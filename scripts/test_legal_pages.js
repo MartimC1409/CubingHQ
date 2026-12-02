@@ -134,7 +134,7 @@ const cookies = read('cookies.html');
 // Every localStorage key the site really writes should be accounted for.
 const KEYS = ['sc-theme', 'sc-accent', 'chq_lang', 'chq_auth_token', 'wca_access_token',
     'cstimer_data_v2', 'sc-history', 'sc-sim-state', 'sor-people', 'sc-consent',
-    'battle_uid'];
+    'battle_uid', 'chq_news_country'];
 for (const key of KEYS) {
     ok(`cookies.html lists ${key}`, cookies.includes(key));
 }

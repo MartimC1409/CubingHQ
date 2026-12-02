@@ -39,7 +39,8 @@ function slice(startsWith, endsWith) {
 
 const BLOB = [
     "const WCA_API = 'https://www.worldcubeassociation.org/api/v0';",
-    slice('    const EVENT_NAMES = {', "'444bf': '4x4 BLD', '555bf': '5x5 BLD'\n    };"),
+    // EVENT_NAMES lives in record-format.js now; app.js only aliases it.
+    'const EVENT_NAMES = ' + JSON.stringify(require('../record-format.js').EVENT_NAMES) + ';',
     slice('    function esc(s) {', "        .replace(/'/g, '&#39;');\n    }"),
     slice('    function countryFlagImg(iso2, size = 20, altText) {', '\n    }'),
     slice('    // ========== SUM OF RANKS ==========', '\n    // ========== START'),

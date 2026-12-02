@@ -1,11 +1,17 @@
 # Rebuilds data/ (record holders and Sum of Ranks boards) from the WCA
-# results export once a day, and commits it if anything changed. The site
-# is static, so a commit here is what puts new records and ranks live.
+# results export once a day, and the news feed (data/news) from those
+# records and a few outside headlines, and commits it if anything changed.
+# The site is static, so a commit here is what puts new records, ranks and
+# news live.
+#
+# The news also runs on its own every six hours, for fresher headlines.
+# Records only change when the export does, so that run skips the export.
 name: WCA data
 
 on:
   schedule:
-    - cron: '17 6 * * *'   # daily, after the mirror's own nightly rebuild
+    - cron: '17 6 * * *'    # daily, after the mirror's own nightly rebuild
+    - cron: '47 */6 * * *'  # news headlines only
   workflow_dispatch:
 
 permissions:
@@ -21,11 +27,21 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          # build_news.js replays the recent data commits to catch up on a
+          # day it missed; a month of them is plenty.
+          fetch-depth: 40
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Build data
+        if: github.event.schedule != '47 */6 * * *'
         run: node --max-old-space-size=6144 scripts/build_wca_data.js
+      # New records are found by comparing the files just written with the
+      # committed ones (HEAD), so this must run before the commit below. A
+      # source that fails is logged and skipped; it never fails the job.
+      - name: Build news
+        run: node scripts/build_news.js
       - name: Commit if changed
         run: |
           git add data
@@ -35,5 +51,9 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Update WCA records and Sum of Ranks data"
+          if [ "${{ github.event.schedule }}" = '47 */6 * * *' ]; then
+            git commit -m "Update speedcubing news"
+          else
+            git commit -m "Update WCA records, Sum of Ranks and news"
+          fi
           git push

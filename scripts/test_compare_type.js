@@ -39,12 +39,12 @@ function slice(startsWith, endsWith) {
 
 const BLOB = [
     "const WCA_API = 'https://www.worldcubeassociation.org/api/v0';",
-    slice('    const EVENT_NAMES = {', "'444bf': '4x4 BLD', '555bf': '5x5 BLD'\n    };"),
+    slice('    const EVENT_NAMES = ', ';\n'),
     slice('    function esc(s) {', "        .replace(/'/g, '&#39;');\n    }"),
     slice('    function initialsOf(name) {', '        return (first + last).toUpperCase();\n    }'),
     slice('    function friendAvatarHtml(person) {', '\n    }'),
     slice("    const WCA_EVENT_ORDER = ['333',", '        return formatTime(best / 100);\n    }'),
-    slice('    function formatTime(seconds) {', '        return `${mins}:${secs}`;\n    }'),
+    slice('    function formatTime(seconds) {', '\n    }'),
     slice('    async function fetchWcaPersonalRecords(wcaId) {', '\n    }'),
     slice('    async function renderComparison(people) {', '\n    }\n'),
 ].join('\n\n');
@@ -60,6 +60,7 @@ async function runRender(people, wcaData, compareType) {
     const els = { '#friends-compare-table-wrap': wrap, '#friends-compare-section': section };
     const ctx = {
         console, JSON, Object, Math, String, Promise, Set, Array, Infinity,
+        window: { RecordFormat: require('../record-format.js') },
         friendsState: { compareType, wcaCache: new Map(), lastCompared: null },
         i18nT: (key, fallback) => fallback,
         $: (sel) => els[sel],

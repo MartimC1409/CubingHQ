@@ -7,13 +7,15 @@
    stale code:
 
      - navigations      -> network-first (deploys take effect at once)
+     - /data/ (news, records, ranks, meta)
+                        -> network-first, the cache only when offline
      - same-origin GET  -> stale-while-revalidate
      - cross-origin     -> untouched, straight to the network
 
    Bump CACHE_VERSION to retire every previous cache.
    ============================================================ */
 
-const CACHE_VERSION = 'v22';
+const CACHE_VERSION = 'v23';
 const CACHE_NAME = `cubinghq-${CACHE_VERSION}`;
 
 // Enough to boot the app offline on a first visit. Runtime caching picks up
@@ -105,6 +107,26 @@ function isVersioned(url) {
     return url.searchParams.has('v');
 }
 
+// The generated data the daily workflow commits: the news feed, record
+// holders, Sum of Ranks boards and the export's date. These keep their
+// names while their contents change every day, so stale-while-revalidate
+// would always answer with the previous copy and show yesterday's news
+// until a second visit. Network first, with the cache as the offline copy.
+function isDailyData(url) {
+    return /^\/data\//.test(url.pathname);
+}
+
+async function handleDailyData(request) {
+    const cache = await caches.open(CACHE_NAME);
+    try {
+        const fresh = await fetch(request);
+        if (isCacheableResponse(fresh)) cache.put(request, fresh.clone());
+        return fresh;
+    } catch (err) {
+        return (await cache.match(request)) || Response.error();
+    }
+}
+
 /**
  * Static assets.
  *
@@ -159,6 +181,11 @@ self.addEventListener('fetch', (event) => {
 
     if (request.mode === 'navigate') {
         event.respondWith(handleNavigation(request));
+        return;
+    }
+
+    if (isDailyData(url)) {
+        event.respondWith(handleDailyData(request));
         return;
     }
 
