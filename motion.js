@@ -1,19 +1,24 @@
 /* ============================================================
    CubingHQ — Motion layer
    ------------------------------------------------------------
-   GSAP-powered entrance and scroll animations (gsap.com), with
-   graceful degradation:
-     - If GSAP fails to load (offline/CDN down), falls back to a
-       lightweight IntersectionObserver reveal.
-     - Respects prefers-reduced-motion (no animation at all).
-   Also drives the cursor spotlight on the bento cards.
+   Scroll reveals for the home page's section headings and cards,
+   and the cursor spotlight on the bento cards. No library: an
+   IntersectionObserver adds a class and CSS does the rest
+   (emerald-ui.css, "Scroll reveal").
+
+   This used to load GSAP and its ScrollTrigger plugin from a CDN —
+   two more third-party requests on every visit, one after the
+   other, for an effect a class and a transition already give.
+
+   Respects prefers-reduced-motion (nothing is hidden or animated),
+   and nothing is hidden at all unless this script runs.
    ============================================================ */
 (function () {
     'use strict';
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    // ---------- Bento cursor spotlight (cheap, no library) ----------
+    // ---------- Bento cursor spotlight ----------
     function initSpotlight() {
         const grid = document.querySelector('.bento-grid');
         if (!grid) return;
@@ -26,73 +31,54 @@
         }, { passive: true });
     }
 
-    // ---------- Reveal targets ----------
-    // The hero animates itself through the Launch UI `lu-appear` CSS
-    // animations; GSAP only drives the scroll-linked reveals.
+    // ---------- Scroll reveal ----------
+    // The hero animates itself (CSS entrance animations); these are the
+    // things further down that rise as they come into view.
     const SCROLL_SEL = '.bento-card, .lu-section-head';
 
-    function loadScript(src) {
-        return new Promise((resolve, reject) => {
-            const s = document.createElement('script');
-            s.src = src;
-            s.onload = resolve;
-            s.onerror = () => { s.remove(); reject(new Error(`failed: ${src}`)); };
-            document.head.appendChild(s);
-        });
-    }
-
-    async function initGsap() {
-        await loadScript('https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js');
-        await loadScript('https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js');
-        window.gsap.registerPlugin(window.ScrollTrigger);
-        const gsap = window.gsap;
-
-        // Ticker fades in behind the hero.
-        const marquee = document.querySelector('.wr-marquee');
-        if (marquee) {
-            gsap.from(marquee, { opacity: 0, duration: 1.1, delay: 0.5, clearProps: 'opacity' });
-        }
-
-        // Cards and section headings rise as they enter the viewport,
-        // matching the Launch UI `appear` curve.
-        document.querySelectorAll(SCROLL_SEL).forEach((el, i) => {
-            gsap.from(el, {
-                y: 30,
-                opacity: 0,
-                filter: 'blur(0.5rem)',
-                duration: 0.7,
-                ease: 'power3.out',
-                delay: (i % 3) * 0.07,
-                clearProps: 'all',
-                scrollTrigger: { trigger: el, start: 'top 88%', once: true },
-            });
-        });
-    }
-
-    // Fallback: simple IntersectionObserver reveal (no dependency).
-    function initFallback() {
+    function initReveal() {
         const els = document.querySelectorAll(SCROLL_SEL);
         if (!els.length || !('IntersectionObserver' in window)) return;
+
+        // Once it has risen, an element goes back to its own styles: the
+        // reveal transition must not linger on the cards' hover effects.
+        const settle = (el) => {
+            el.classList.remove('pre-reveal', 'revealed');
+            el.style.removeProperty('--reveal-delay');
+        };
+
         const io = new IntersectionObserver((entries) => {
             for (const entry of entries) {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add('revealed');
-                    io.unobserve(entry.target);
-                }
+                if (!entry.isIntersecting) continue;
+                const el = entry.target;
+                io.unobserve(el);
+                el.classList.add('revealed');
+                // The card's own transform transition, not one bubbling up
+                // from something inside it.
+                const onEnd = (e) => {
+                    if (e.target !== el || e.propertyName !== 'transform') return;
+                    el.removeEventListener('transitionend', onEnd);
+                    settle(el);
+                };
+                el.addEventListener('transitionend', onEnd);
+                setTimeout(() => settle(el), 1400);   // in case no transition runs
             }
         }, { rootMargin: '0px 0px -10% 0px' });
-        for (const el of els) {
+
+        els.forEach((el, i) => {
             el.classList.add('pre-reveal');
+            // Cards in a row arrive one after another.
+            el.style.setProperty('--reveal-delay', `${(i % 3) * 70}ms`);
             io.observe(el);
-        }
-        // Failsafe: everything visible after 2s no matter what.
-        setTimeout(() => els.forEach(el => el.classList.add('revealed')), 2000);
+        });
+
+        // Printing (and "save as PDF") must not leave anything invisible.
+        window.addEventListener('beforeprint', () => els.forEach(settle));
     }
 
     function init() {
         initSpotlight();
-        if (reduced) return;
-        initGsap().catch(() => initFallback());
+        if (!reduced) initReveal();
     }
 
     if (document.readyState === 'loading') {

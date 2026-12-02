@@ -11,8 +11,10 @@
    nodes, and moving a node keeps its listeners. Cloning would
    silently drop them.
 
-   Above the breakpoint everything is put back where it was, so the
-   desktop nav is untouched.
+   On desktop most buttons live inside the Train / Compete / Data
+   menus (nav-menus.js). Phones get them flat: every button is lifted
+   out of its group, and where it came from is recorded so that above
+   the breakpoint each one goes back exactly where it was.
    ============================================================ */
 (function () {
     'use strict';
@@ -47,7 +49,8 @@
     let sheetItems = null;
     let backdrop = null;
     let moreBtn = null;
-    let originalOrder = [];
+    // Where each moved item lived, in document order: { el, parent, next }.
+    let homes = [];
     let originalParent = null;
     let originalNextSibling = null;
     let applied = false;
@@ -221,17 +224,44 @@
         originalNextSibling = null;
     }
 
+    // Every item of the desktop nav, with the menu groups opened up: the
+    // buttons inside a .nav-group's menu count, the group itself does not.
+    function flatItems() {
+        const out = [];
+        Array.prototype.slice.call(navLinks.children).forEach((el) => {
+            if (el.classList.contains('nav-group')) {
+                const menu = el.querySelector('.nav-menu');
+                if (menu) Array.prototype.push.apply(out, menu.children);
+            } else {
+                out.push(el);
+            }
+        });
+        return out;
+    }
+
+    function remember(el) {
+        homes.push({ el, parent: el.parentNode, next: el.nextSibling });
+    }
+
     function apply() {
         if (applied || !navLinks) return;
         buildSheet();
         ensureMoreButton();
         hoistBar();
 
-        Array.prototype.slice.call(navLinks.children).forEach((el) => {
+        const all = flatItems();
+        homes = [];
+        all.forEach(remember);
+        all.forEach((el) => {
             if (!isPrimary(el)) {
                 sheetItems.appendChild(el);
                 labelSheetItem(el);
             }
+        });
+        // The tabs, in PRIMARY_IDS order: some of them come out of a menu.
+        PRIMARY_IDS.forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) navLinks.appendChild(el);
         });
         navLinks.appendChild(moreBtn);
 
@@ -268,17 +298,22 @@
         closeSheet();
         if (moreBtn && moreBtn.parentNode) moreBtn.parentNode.removeChild(moreBtn);
 
-        // Put every item back in its original document order, dropping the
-        // labels we added for the sheet so the desktop icons stay icons.
-        originalOrder.forEach((el) => {
-            if (!document.contains(el)) return;
+        // Back to where each one was, last first: an item's recorded next
+        // sibling is then either still in place (usually the whitespace
+        // between buttons) or already restored. Drop the labels we added
+        // for the sheet so the desktop icons stay icons.
+        for (let i = homes.length - 1; i >= 0; i--) {
+            const { el, parent, next } = homes[i];
+            if (!document.contains(el) || !document.contains(parent)) continue;
             if (el.dataset.mnavLabelled === '1') {
                 const label = el.querySelector('.mnav-item-label');
                 if (label) label.remove();
                 delete el.dataset.mnavLabelled;
             }
-            navLinks.appendChild(el);
-        });
+            if (next && next.parentNode === parent) parent.insertBefore(el, next);
+            else parent.appendChild(el);
+        }
+        homes = [];
 
         restoreBar();
         document.body.classList.remove('has-mobile-tabs');
@@ -305,8 +340,6 @@
         navLinks = document.getElementById('nav-links');
         if (!navLinks) return;
 
-        originalOrder = Array.prototype.slice.call(navLinks.children);
-
         evaluate();
 
         window.addEventListener('resize', evaluate);
@@ -314,18 +347,18 @@
         // The language toggle is injected by i18n.js and may land after this
         // runs; relocate anything that shows up in the bar later.
         observer = new MutationObserver((records) => {
-            if (!applied) { originalOrder = mergeOrder(); return; }
-            let moved = false;
+            if (!applied) return;
             records.forEach((rec) => {
                 Array.prototype.slice.call(rec.addedNodes).forEach((node) => {
                     if (node.nodeType !== 1 || isPrimary(node)) return;
+                    if (node.classList.contains('nav-group')) return;
                     if (node.parentNode === navLinks) {
+                        remember(node);
                         sheetItems.appendChild(node);
-                        moved = true;
+                        labelSheetItem(node);
                     }
                 });
             });
-            if (moved) originalOrder = mergeOrder();
         });
         observer.observe(navLinks, { childList: true });
 
@@ -346,18 +379,6 @@
             const title = document.getElementById('mnav-sheet-title');
             if (title) title.textContent = T('nav.more', 'More');
         });
-    }
-
-    // Keep a stable restore order that includes anything added later.
-    function mergeOrder() {
-        const seen = new Set(originalOrder);
-        const extra = [];
-        if (sheetItems) {
-            Array.prototype.slice.call(sheetItems.children).forEach((el) => {
-                if (!seen.has(el)) extra.push(el);
-            });
-        }
-        return originalOrder.concat(extra);
     }
 
     if (document.readyState === 'loading') {
