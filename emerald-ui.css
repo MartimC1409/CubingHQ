@@ -1663,6 +1663,13 @@ a.vg-club::after {
     color: #2a1a03;
     text-shadow: 0 1px 0 rgba(255, 250, 228, .7), 0 -1px 0 rgba(90, 58, 10, .25);
 }
+/* The record itself: the number is the headline */
+.vg-club #vg-wr-value {
+    font-family: var(--font-mono);
+    font-size: 26px;
+    letter-spacing: -.02em;
+    line-height: 1.15;
+}
 .vg-club .vg-d {
     font-size: 12px;
     font-weight: 600;

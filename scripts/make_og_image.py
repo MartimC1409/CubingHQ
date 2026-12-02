@@ -22,10 +22,10 @@ COLORS = [
     ["#9B59B6", "#1ABC9C", "#FF6B35"],
 ]
 
-BG = "#09090b"
-TEXT = "#E8E9F0"
-MUTED = "#8B8FA8"
-ACCENT = "#F97316"
+BG = "#060a09"
+TEXT = "#F2F7F4"
+MUTED = "#9DB0A8"
+ACCENT = "#28E39A"
 
 WIDTH, HEIGHT = 1200, 630
 
@@ -103,12 +103,12 @@ def main():
     draw.text((margin, ty), "CubingHQ", font=title_font, fill=TEXT)
 
     ty += int(canvas_h * 0.145)
-    draw.text((margin, ty), "WCA Competition Simulator", font=sub_font, fill=ACCENT)
+    draw.text((margin, ty), "The speedcubing HQ", font=sub_font, fill=ACCENT)
 
     ty += int(canvas_h * 0.080)
     draw.text(
         (margin, ty),
-        "Real scrambles · enforced inspection · scorecards",
+        "Timer · world records · rankings · competitions · algorithms",
         font=tag_font,
         fill=MUTED,
     )
