@@ -20,6 +20,3 @@ http.log
 # packages must never be.
 node_modules/
 
-# Written and removed by scripts/test_coach_api.js to stand in for the
-# Anthropic SDK when testing server logic in a bare checkout.
-scripts/_stub_anthropic.js

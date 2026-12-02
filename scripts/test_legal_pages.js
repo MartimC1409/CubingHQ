@@ -32,7 +32,7 @@ const ok = (label, cond, extra) => check(label, !!cond, extra);
 /* Every page a visitor can land on. The guides are included because a
    search engine sends people straight to them, and a cookie banner that
    only appears on the home page is a cookie banner that does not work. */
-const PAGES = ['index.html', 'timer.html', 'coach.html', 'about.html', 'contact.html',
+const PAGES = ['index.html', 'timer.html', 'about.html', 'contact.html',
     'privacy.html', 'terms.html', 'cookies.html', 'refunds.html']
     .concat(fs.readdirSync(path.join(ROOT, 'guides'))
         .filter(f => f.endsWith('.html')).map(f => 'guides/' + f));
@@ -119,10 +119,6 @@ ok('privacy.html discloses password hashing', /scrypt/.test(privacy));
 ok('privacy.html no longer claims there are no accounts',
     !/we never ask for a password/i.test(privacy));
 
-// The video route sends footage to a third party.
-ok('privacy.html discloses video analysis', /video/i.test(privacy) && privacy.includes('Gemini'));
-ok('privacy.html names the AI providers',
-    privacy.includes('Anthropic') && privacy.includes('OpenRouter'));
 ok('privacy.html names the email provider', privacy.includes('Resend'));
 
 // Rights and the supervisory authority.
@@ -138,7 +134,7 @@ const cookies = read('cookies.html');
 // Every localStorage key the site really writes should be accounted for.
 const KEYS = ['sc-theme', 'sc-accent', 'chq_lang', 'chq_auth_token', 'wca_access_token',
     'cstimer_data_v2', 'sc-history', 'sc-sim-state', 'sor-people', 'sc-consent',
-    'battle_uid', 'chq_coach_v1'];
+    'battle_uid'];
 for (const key of KEYS) {
     ok(`cookies.html lists ${key}`, cookies.includes(key));
 }
@@ -161,12 +157,13 @@ ok('the contact form asks for acknowledgement', contact.includes('cf-consent'));
 check('the notice sits above the submit button',
     contact.indexOf('page-form-notice') < contact.indexOf('id="cf-submit"'));
 
-const video = read('coach-video.js');
-ok('video upload asks for explicit consent first', video.includes('askVideoConsent'));
-ok('the consent is recorded with a timestamp', video.includes('at: Date.now()'));
-ok('consent can be withdrawn', video.includes('withdrawVideoConsent'));
-check('the ask happens before the file picker opens',
-    video.indexOf('askVideoConsent()') < video.indexOf('input.click()'));
+// The AI Coach was retired: nothing sends solves or video to a model
+// provider any more, so the policies must not say anything does.
+const privacyNow = read('privacy.html');
+ok('privacy.html no longer lists AI providers as processors',
+    !/Google Gemini<\/td>|Anthropic \/ OpenRouter/.test(privacyNow));
+ok('privacy.html says the AI Coach is retired', privacyNow.includes('The AI Coach (retired)'));
+ok('terms.html has no AI Coach section', !/<h2>\d+\. The AI Coach<\/h2>/.test(read('terms.html')));
 
 /* ---- advertising claims match the advertising -------------------- */
 

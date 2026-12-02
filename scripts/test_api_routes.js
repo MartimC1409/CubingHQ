@@ -6,23 +6,14 @@
    the build failed outright — nothing shipped, including the parts
    that had nothing to do with the new code.
 
-   Four auth and video endpoints now share two functions. The URLs did
-   not change, which is the thing worth testing: the dispatcher is the
+   Auth endpoints share one function, as do the social actions. The
+   URLs did not change, which is the thing worth testing: the dispatcher is the
    only place that decides which handler a request reaches, and if it
    picks wrong, /api/auth/login quietly becomes /api/auth/me.
 
    Run: node scripts/test_api_routes.js */
 
 'use strict';
-
-const Module = require('module');
-const realResolve = Module._resolveFilename;
-Module._resolveFilename = function (request, ...rest) {
-    if (request === '@anthropic-ai/sdk') return require.resolve('./_stub_anthropic.js');
-    return realResolve.call(this, request, ...rest);
-};
-require('fs').writeFileSync(__dirname + '/_stub_anthropic.js',
-    'module.exports = class Anthropic { constructor() {} };\n');
 
 let pass = 0, fail = 0;
 function check(label, cond, extra) {
@@ -32,9 +23,6 @@ function eq(label, got, want) {
     check(label, Object.is(got, want), `got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`);
 }
 
-process.env.COACH_PROVIDER = 'gemini';
-process.env.GEMINI_API_KEY = 'test-key';
-process.env.COACH_MODEL = 'gemini-3.6-flash';
 // Accounts refuse to run at all unless they can sign a session and
 // store a record, and that check comes before any validation — so
 // without these, every auth assertion below would read 503 and prove
@@ -44,8 +32,6 @@ process.env.FIREBASE_DB_URL = 'https://db.example.com';
 process.env.FIREBASE_DB_SECRET = 'legacy-secret';
 
 const authRoute = require('../api/auth/[action].js');
-const videoRoute = require('../api/coach/video/[step].js');
-const coachRoute = require('../api/coach/[endpoint].js');
 
 /** Runs a dispatcher and reports the status it produced. */
 async function call(route, req) {
@@ -80,8 +66,6 @@ async function call(route, req) {
     /* ---- every URL still reaches its own handler ------------------ */
 
     const actionOf = authRoute._internal.paramOf;
-    const stepOf = videoRoute._internal.paramOf;
-    const endpointOf = coachRoute._internal.paramOf;
 
     eq('a path picks the endpoint', actionOf({ url: '/api/auth/login' }), 'login');
     eq('a query string does not confuse it',
@@ -91,23 +75,13 @@ async function call(route, req) {
         actionOf({ url: '/api/auth/anything', query: { action: 'login' } }), 'login');
     eq('an array parameter takes its first value',
         actionOf({ query: { action: ['me', 'login'] } }), 'me');
-    eq('video steps are read the same way',
-        stepOf({ url: '/api/coach/video/chunk' }), 'chunk');
-    eq('and so are coach endpoints',
-        endpointOf({ url: '/api/coach/chat' }), 'chat');
-    eq('health keeps its query string, which it reads itself',
-        endpointOf({ url: '/api/coach/health?live=1&video=1' }), 'health');
 
-    // Each dispatcher reads its OWN parameter name. Sharing one helper
+    // The dispatcher reads its OWN parameter name. Sharing one helper
     // makes it cheap to pass the wrong one, and the failure would be
     // invisible: every request would fall back to the URL and mostly
     // still work, until one did not.
-    eq('the coach route reads `endpoint`',
-        endpointOf({ url: '/api/coach/x', query: { endpoint: 'chat', action: 'me' } }), 'chat');
     eq('the auth route reads `action`',
         actionOf({ url: '/api/auth/x', query: { endpoint: 'chat', action: 'me' } }), 'me');
-    eq('the video route reads `step`',
-        stepOf({ url: '/api/coach/video/x', query: { step: 'begin', action: 'me' } }), 'begin');
 
     /* ---- and the right handler actually runs ---------------------- */
 
@@ -136,29 +110,6 @@ async function call(route, req) {
     eq('/signup validates its own body', r.status, 400);
     eq('as a weak password', r.body.error.code, 'weak_password');
 
-    // Coach endpoints, each identified by a refusal only it produces.
-    r = await call(coachRoute, { url: '/api/coach/health', method: 'GET' });
-    eq('/health answers without sign-in — a health check that needs one is useless', r.status, 200);
-    check('and reports configuration', typeof r.body.ok === 'boolean', JSON.stringify(r.body));
-
-    r = await call(coachRoute, { url: '/api/coach/health', method: 'DELETE' });
-    eq('/health still refuses a DELETE', r.status, 405);
-
-    r = await call(coachRoute, { url: '/api/coach/profile', method: 'GET', headers: {} });
-    eq('/profile requires sign-in', r.status, 401);
-
-    // These two validate their payload before anything else, and each
-    // says something only it says — which is exactly what proves the
-    // dispatcher sent the request to the right one rather than to a
-    // neighbour that happens to fail the same way.
-    r = await call(coachRoute, { url: '/api/coach/chat', headers: {} });
-    eq('/chat asks for a question', r.status, 400);
-    check('in its own words', /Ask the Coach/.test(r.body.error.message), r.body.error.message);
-
-    r = await call(coachRoute, { url: '/api/coach/assess', headers: {} });
-    eq('/assess asks for statistics', r.status, 400);
-    check('in its own words too', /statistics/.test(r.body.error.message), r.body.error.message);
-
     /* ---- /api/social ------------------------------------------------ */
 
     const socialRoute = require('../api/social/[action].js');
@@ -185,13 +136,6 @@ async function call(route, req) {
         socialRoute._internal.paramOf({ url: '/api/social/remove-friend' }), 'remove-friend');
     eq('reading the group id from a query string',
         socialRoute._internal.groupIdOf({ url: '/api/social/group?id=-Nabc123' }), '-Nabc123');
-
-    r = await call(videoRoute, { url: '/api/coach/video/begin', headers: {} });
-    eq('/begin requires sign-in', r.status, 401);
-    eq('and says which', r.body.error.code, 'no_token');
-
-    r = await call(videoRoute, { url: '/api/coach/video/chunk', headers: {} });
-    eq('/chunk requires sign-in too', r.status, 401);
 
     /* ---- and nothing else is reachable ---------------------------- */
 
@@ -246,15 +190,11 @@ async function call(route, req) {
         r = await call(authRoute, { url });
         eq(`${url} is 404`, r.status, 404);
     }
-    for (const url of ['/api/coach/video/', '/api/coach/video/delete', '/api/coach/video/_begin']) {
-        r = await call(videoRoute, { url });
-        eq(`${url} is 404`, r.status, 404);
-    }
-    for (const url of ['/api/coach/', '/api/coach/video', '/api/coach/_chat',
-        '/api/coach/constructor', '/api/coach/__proto__']) {
-        r = await call(coachRoute, { url });
-        eq(`${url} is 404`, r.status, 404);
-    }
+
+    // The AI Coach was retired with its endpoints: nothing under
+    // /api/coach is deployed any more.
+    check('no /api/coach function is deployed', !files.some(f => f.startsWith('api/coach/')),
+        files.join(', '));
 
     /* ---- the client asks for exactly these ------------------------ */
 
@@ -262,22 +202,16 @@ async function call(route, req) {
     // that changes on one side fails instead of drifting.
     const fs = require('fs');
     const path = require('path');
-    const api = fs.readFileSync(path.join(__dirname, '..', 'coach-api.js'), 'utf8');
-    const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
-    const client = api + app;
+    const client = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
 
     const wanted = new Set();
-    for (const m of client.matchAll(/['"`]\/api\/(auth|coach|coach\/video)\/([a-z]+)['"`]/g)) {
-        wanted.add(`${m[1]}/${m[2]}`);
-    }
+    for (const m of client.matchAll(/['"`]\/api\/auth\/([a-z-]+)['"`]/g)) wanted.add(m[1]);
     check('the client calls some of these at all', wanted.size >= 4, [...wanted].join(', '));
-    for (const url of wanted) {
-        const [group, name] = [url.slice(0, url.lastIndexOf('/')), url.slice(url.lastIndexOf('/') + 1)];
-        const routes = group === 'auth' ? authRoute._internal.ROUTES
-            : group === 'coach' ? coachRoute._internal.ROUTES
-            : videoRoute._internal.ROUTES;
-        check(`/api/${url} is a route that exists`, routes.includes(name), routes.join(', '));
+    for (const name of wanted) {
+        const routes = authRoute._internal.ROUTES;
+        check(`/api/auth/${name} is a route that exists`, routes.includes(name), routes.join(', '));
     }
+    check('and nothing still calls the retired Coach API', !/\/api\/coach\//.test(client));
 
     console.log(`\n${pass} passed, ${fail} failed`);
     process.exit(fail ? 1 : 0);

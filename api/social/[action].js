@@ -13,8 +13,8 @@
      POST /api/social/remove-from-group { groupId, memberUid }
      POST /api/social/delete-group      { groupId }
 
-   One function rather than one file per action, unlike /api/auth and
-   /api/coach: every action here shares the same first two steps —
+   One function rather than one file per action, unlike /api/auth:
+   every action here shares the same first two steps —
    resolve who is calling, make sure they have an account row to hang
    friends off — so splitting them apart would split that prelude
    eleven ways instead of writing it once. See _lib/dispatch.js for why

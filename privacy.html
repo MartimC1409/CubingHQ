@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Privacy Policy — CubingHQ</title>
-    <meta name="description" content="How CubingHQ handles your data: what stays on your device, what accounts and Battle rooms store, what the AI Coach sends to a model provider, who processes what, and how to exercise your GDPR rights.">
+    <meta name="description" content="How CubingHQ handles your data: what stays on your device, what accounts and Battle rooms store, who processes what, and how to exercise your GDPR rights.">
     <link rel="canonical" href="https://cubinghq.online/privacy.html">
 
     <!-- Apply the saved theme before first paint (see index.html). -->
@@ -36,8 +36,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css?v=3f026ab2">
     <link rel="stylesheet" href="page.css?v=3104419d">
-    <link rel="stylesheet" href="emerald-ui.css?v=9711826d">
-    <script src="emerald-ui.js?v=5aeed1c0" defer></script>
+    <link rel="stylesheet" href="emerald-ui.css?v=b9cefe59">
+    <script src="emerald-ui.js?v=a2f4b29e" defer></script>
 
     <!-- Consent defaults, then GA, then the banner that asks. Order matters:
          see analytics.js and consent.js. -->
@@ -64,7 +64,7 @@
     <p class="page-crumb"><a href="/">Home</a> → Privacy Policy</p>
 
     <h1>Privacy Policy</h1>
-    <p class="page-meta">Last updated: 11 October 2026</p>
+    <p class="page-meta">Last updated: 2 December 2026</p>
 
     <p class="page-lede">CubingHQ is a speedcubing practice site. This page explains what
     happens to your data when you use it — what we keep, what never leaves your device,
@@ -98,7 +98,6 @@
         <li>If you create an account, we store your email address, a display name, and a hash of your password — never the password itself.</li>
         <li>Battle rooms are public spaces. Your display name, messages and times there are visible to everyone in the room.</li>
         <li>An online Cube Fight shows your display name, WCA ID and times to your opponent. Fights on one shared device stay on that device.</li>
-        <li>The AI Coach sends your solve <em>statistics</em> to an AI provider. If you upload a video, the video goes to Google to be analysed, and is deleted afterwards.</li>
         <li>We use Google Analytics and Google AdSense. Both set cookies, and neither runs until you agree.</li>
         <li>We do not sell your data, and we do not share it with anyone except the processors listed below.</li>
     </ul>
@@ -184,12 +183,6 @@
                 <td>Until you delete the account</td>
             </tr>
             <tr>
-                <td>AI Coach: your solve statistics, chosen event and goals, plus the conversation</td>
-                <td>To produce a plan and answer your questions about it</td>
-                <td>Contract</td>
-                <td>Until you delete the coaching session</td>
-            </tr>
-            <tr>
                 <td>Anything you send through the contact form or by email: your name, email address and message</td>
                 <td>To reply to you</td>
                 <td>Legitimate interest in answering people who write to us</td>
@@ -213,46 +206,12 @@
     comfortable with strangers seeing, and do not type anything into a chat room that you
     would not want kept.</p>
 
-    <h2>The AI Coach</h2>
+    <h2>The AI Coach (retired)</h2>
 
-    <p>The Coach is optional, and at the time of writing it is still being built — the
-    page says so. This section describes what it does when you use it, and is published in
-    advance rather than after the fact. Nothing below happens unless you open the Coach and
-    ask it for something.</p>
-
-    <h3>What it sends about your solving</h3>
-
-    <p>When you ask for an assessment or a plan, we send an AI provider a summary of your
-    practice: solve times and the statistics computed from them, which event you are
-    working on, your stated goal, and — if you use a Bluetooth smart cube — move-level
-    data from the solves you recorded. We do not send your email address, your name or
-    your WCA ID with it.</p>
-
-    <h3>Video, if you upload one</h3>
-
-    <p>The Coach can take a clip of you solving and comment on things statistics cannot
-    show: pauses, rotations, regrips, grip and turning quality. Before the first upload it
-    asks you to agree to the following, in as many words, and will not open the file picker
-    until you do:</p>
-
-    <ul>
-        <li>The video is uploaded to <strong>Google</strong> and analysed by the Gemini model. It is not analysed on our own servers.</li>
-        <li>A video of you solving usually shows <strong>your hands, your surroundings, and often your face or voice</strong>. That is personal data, and it may be more identifying than anything else on this site.</li>
-        <li>We delete the file from Google as soon as the analysis finishes. Google also expires uploaded files automatically after about two days.</li>
-        <li>We keep the written observations the model produced. We do not keep the video.</li>
-        <li>Because this is optional and involves footage of you, we ask for your <strong>explicit consent</strong> before the first upload, and you can withdraw it at any time by not uploading again.</li>
-    </ul>
-
-    <p>If you would rather not do this, do not upload a video. Every other part of the
-    Coach works without one.</p>
-
-    <h3>Which provider</h3>
-
-    <p>Depending on deployment configuration, coaching text is processed by
-    <strong>Anthropic</strong>, <strong>Google</strong>, or <strong>OpenRouter</strong>
-    (which routes to a model provider). Video is always processed by Google. These
-    providers act as our processors for this purpose. We do not permit your data to be
-    used to train their models.</p>
+    <p>CubingHQ used to offer an AI Coach. It has been removed, and the site no longer
+    sends your solve statistics, or any video, to an AI provider. If you used it while
+    signed in, a coaching session may still be stored with your account: ask and we will
+    delete it, as described under your rights below.</p>
 
     <h2>Signing in with your WCA account</h2>
 
@@ -320,8 +279,6 @@
             <tr><td>Vercel</td><td>Hosting, serverless functions, cookieless analytics</td><td>US / EU</td></tr>
             <tr><td>Google Firebase</td><td>Accounts, friends, Battle rooms, Cube Fights, contact messages, algorithm data</td><td>US</td></tr>
             <tr><td>Google AdSense &amp; Google Analytics</td><td>Advertising and usage measurement</td><td>US</td></tr>
-            <tr><td>Google Gemini</td><td>AI coaching and video analysis</td><td>US</td></tr>
-            <tr><td>Anthropic / OpenRouter</td><td>AI coaching text, depending on configuration</td><td>US</td></tr>
             <tr><td>Resend</td><td>Sending account emails — verification, password resets</td><td>US / EU</td></tr>
             <tr><td>World Cube Association</td><td>Public competition, ranking and profile data</td><td>EU</td></tr>
             <tr><td>Google Fonts, jsDelivr, cdn.cubing.net</td><td>Fonts, charting, 3D puzzle rendering</td><td>Global CDN</td></tr>
@@ -383,9 +340,8 @@
 
     <h2>Automated decisions</h2>
 
-    <p>The AI Coach produces suggestions, not decisions. Nothing on this site makes an
-    automated decision that produces a legal effect for you or similarly significantly
-    affects you, within the meaning of Article 22 GDPR.</p>
+    <p>Nothing on this site makes an automated decision that produces a legal effect for
+    you or similarly significantly affects you, within the meaning of Article 22 GDPR.</p>
 
     <h2>Changes to this policy</h2>
 

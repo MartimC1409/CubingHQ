@@ -19,7 +19,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.join(__dirname, '..');
-const PAGES = ['coach.html', 'index.html', 'timer.html'];
+const PAGES = ['index.html', 'timer.html'];
 
 let pass = 0, fail = 0;
 function check(label, cond, extra) {
@@ -95,7 +95,7 @@ for (const page of PAGES) {
 
 /* ---------- the behaviour, on the page that matters ------------- */
 
-const PAGE = 'coach.html';
+const PAGE = 'timer.html';
 
 // The case this exists for: an update arrives while a page is already
 // controlled, so its scripts are stale.

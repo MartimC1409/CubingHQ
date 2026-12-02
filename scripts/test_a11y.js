@@ -26,7 +26,7 @@ function check(label, cond, extra) {
 }
 const ok = (label, cond, extra) => check(label, !!cond, extra);
 
-const HTML = ['index.html', 'timer.html', 'coach.html', 'about.html', 'contact.html',
+const HTML = ['index.html', 'timer.html', 'about.html', 'contact.html',
     'privacy.html', 'terms.html', 'cookies.html', 'refunds.html'];
 
 /* ---- images ------------------------------------------------------- */
@@ -74,12 +74,6 @@ ok('it skips controls that are disabled or hidden',
 ok('dialogs still close on Escape', app.includes("e.key === 'Escape' && isLoginModalOpen()"));
 ok('focus returns to whatever opened the dialog', app.includes('_loginOpener.focus()'));
 
-// The consent banner and the video dialog bring their own.
-const video = read('coach-video.js');
-ok('the video consent dialog traps Tab', video.includes("e.key !== 'Tab'"));
-ok('the video consent dialog closes on Escape', video.includes("e.key === 'Escape'"));
-ok('backdrop clicks cancel rather than agree',
-    video.includes('if (e.target === wrap) close(false)'));
 
 /* ---- every control has a name ------------------------------------- */
 

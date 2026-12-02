@@ -13,7 +13,7 @@
    Bump CACHE_VERSION to retire every previous cache.
    ============================================================ */
 
-const CACHE_VERSION = 'v21';
+const CACHE_VERSION = 'v22';
 const CACHE_NAME = `cubinghq-${CACHE_VERSION}`;
 
 // Enough to boot the app offline on a first visit. Runtime caching picks up
@@ -22,7 +22,6 @@ const CACHE_NAME = `cubinghq-${CACHE_VERSION}`;
 const PRECACHE_URLS = [
     '/index.html',
     '/timer.html',
-    '/coach.html',
     // The static content pages. Small, rarely change, and the footer links to
     // them from every page — so a visitor offline on the timer can still open
     // the privacy policy.
@@ -45,9 +44,9 @@ const PRECACHE_URLS = [
 // would otherwise be cached stale-while-revalidate — an analytics script served
 // from cache is pointless at best and misleading at worst.
 //
-// /api/ is the same: the Coach's endpoints are same-origin, so without this
-// they would be served stale-while-revalidate and a user could be shown a
-// previous assessment as if it were the answer to their latest question.
+// /api/ is the same: accounts, Battle and friends are same-origin endpoints,
+// and served stale-while-revalidate they would show a previous answer as if
+// it were the answer to the latest request.
 const EXCLUDED = [/\/admin\.html$/, /\/admin_records\.html$/, /^\/_vercel\//, /^\/api\//];
 
 self.addEventListener('install', (event) => {

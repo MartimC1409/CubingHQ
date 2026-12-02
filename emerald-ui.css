@@ -11,13 +11,13 @@
      · "solid" 3D buttons: a lit top edge, a coloured base
        that sits 5px below the face and collapses when pressed,
        and a spotlight that follows the pointer
-     · a brushed-gold riveted plate for the AI Coach
+     · a brushed-gold riveted plate for the competition simulator
      · serif-italic pill tags with a breathing dot, gradient
        headings with a soft glow, monospace micro-labels
      · dark glass cards with a hairline of light on top
 
    Loaded after style.css, launch-ui.css (and timer.css,
-   coach.css, page.css where a page uses them), so it only
+   fight.css, page.css where a page uses them), so it only
    re-points tokens and restyles shared component classes.
    The accent picker still works: every colour below is set
    per data-accent on <html>; green is the default.
@@ -428,7 +428,7 @@ body {
 }
 @media (pointer: coarse) { .vg-noise { display: none; } }
 
-/* Pages where people concentrate (the timer, the coach) keep the
+/* Pages where people concentrate (the timer) keep the
    light still and drop the particles. */
 .vg-calm .vg-bl,
 .vg-calm .vg-beam { animation: none; }
@@ -761,25 +761,94 @@ a.vg-solid { position: relative; isolation: isolate; overflow: hidden; }
     box-shadow: 0 4px 12px rgba(0, 0, 0, .08);
 }
 
-/* The Coach is the gold door, everywhere it appears */
-.nav-btn--coach,
+/* Premium (withdrawn for now) keeps the gold of the plate */
 .nav-btn--premium {
     color: var(--vg-gold);
     border: 1px solid color-mix(in srgb, var(--vg-gold) 26%, transparent);
     background: linear-gradient(180deg, color-mix(in srgb, var(--vg-gold) 12%, transparent), color-mix(in srgb, var(--vg-gold) 4%, transparent));
 }
-.nav-btn--coach svg,
 .nav-btn--premium svg { color: var(--vg-gold); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--vg-gold) 55%, transparent)); }
-.nav-btn--coach:hover,
 .nav-btn--premium:hover {
     color: #ffe7a6;
     background: linear-gradient(180deg, color-mix(in srgb, var(--vg-gold) 20%, transparent), color-mix(in srgb, var(--vg-gold) 7%, transparent));
     border-color: color-mix(in srgb, var(--vg-gold) 45%, transparent);
 }
-[data-theme="light"] .nav-btn--coach,
 [data-theme="light"] .nav-btn--premium { color: #7a5212; }
-[data-theme="light"] .nav-btn--coach svg,
 [data-theme="light"] .nav-btn--premium svg { color: #7a5212; }
+
+/* ---- 6b. The bar: one row, 64px, nothing overlapping ----
+   In the markup .nav-links is not inside .navbar (on phones the same
+   element becomes the bottom tab bar), and it used to be pinned at a
+   fixed 20px from the top — so it sat lower than the brand, and when
+   the labelled row was wider than the room left it slid underneath the
+   logo. Now, on desktop, it takes the bar's exact height and centres
+   its buttons in it, never wraps a label, and shows labels only when
+   the whole labelled row clears the brand: emerald-ui.js measures that
+   and sets html.vg-nav-roomy. Otherwise every button is a 38px icon
+   with its title as the tooltip. */
+:root { --vg-nav-h: 64px; }
+@media (min-width: 851px) {
+    .navbar {
+        height: var(--vg-nav-h);
+        padding: 0 clamp(16px, 2.2vw, 32px);
+        box-sizing: border-box;
+    }
+    /* html-prefixed: timer.html's own <style> comes after this sheet */
+    html .cs-fixed-navbar #site-header { padding: 0; }
+    .nav-links,
+    html .cs-fixed-navbar .nav-links {
+        top: 0;
+        right: clamp(12px, 2vw, 28px);
+        height: var(--vg-nav-h);
+        padding: 0;
+        gap: 4px;
+        flex-wrap: nowrap;
+        align-items: center;
+    }
+    .nav-links .nav-btn,
+    .nav-links .theme-toggle {
+        flex: none;
+        height: 38px;
+        white-space: nowrap;
+        box-sizing: border-box;
+        /* style.css animates `all`: switching between icons and labels
+           would then animate the width, and the fit check would measure
+           the row half-way there. Only the colours ease. */
+        transition-property: color, background-color, border-color, box-shadow;
+    }
+    .nav-links .theme-toggle { width: 38px; }
+    html:not(.vg-nav-roomy) .nav-links .nav-btn {
+        font-size: 0;
+        gap: 0;
+        width: 38px;
+        padding: 0;
+        justify-content: center;
+    }
+    html:not(.vg-nav-roomy) .nav-links #lang-toggle {
+        font-size: .8rem;
+        gap: 5px;
+        width: auto;
+        padding: 0 10px;
+    }
+    html.vg-nav-roomy .nav-links .nav-btn {
+        font-size: .84rem;
+        gap: 6px;
+        padding: 0 11px;
+    }
+    /* The timer page clears the bar with a spacer sized for the old
+       two-row header; the bar is one 64px row now. */
+    html .cs-navbar-spacer { height: var(--vg-nav-h); }
+    /* The spacer already clears the bar; the view's own 80px top
+       padding (meant for index.html, which has no spacer) cleared it a
+       second time and left a band of empty page above the timer. */
+    html .cs-navbar-spacer ~ #app-main > .view { padding-top: 0; }
+}
+/* …and sizes the timer to the viewport minus that header (timer.html
+   only: the spacer is what marks it). Above the width where timer.css
+   lets the layout grow to its content. */
+@media (min-width: 1101px) {
+    html .cs-navbar-spacer ~ #app-main .cstimer-layout { height: calc(100vh - var(--vg-nav-h)); }
+}
 
 @media (max-width: 850px) {
     .nav-links {
@@ -952,7 +1021,7 @@ a.vg-solid { position: relative; isolation: isolate; overflow: hidden; }
 
 /* ============================================================
    8. HOME HERO — one centred column
-   Avatar, tag, title, line, the gold Coach plate, three solid
+   Avatar, tag, title, line, the gold simulator plate, three solid
    links, glass shortcuts, the stats card.
    ============================================================ */
 .lu-hero.vg-hero {
@@ -1091,7 +1160,7 @@ a.vg-link {
 }
 .vg-link:hover .vg-ar { transform: translateX(3px); }
 
-/* ---------- The gold plate (AI Coach) ---------- */
+/* ---------- The gold plate (competition simulator) ---------- */
 .vg-clubwrap { position: relative; margin: 14px 0 0 !important; }
 .vg-free {
     position: absolute;
@@ -1275,7 +1344,7 @@ a.vg-club::after {
     border-top: 1px solid rgba(110, 72, 14, .4);
     border-bottom: 1px solid rgba(255, 250, 225, .55);
 }
-/* The coaching loop, stamped into the plate */
+/* The steps of a round, stamped into the plate */
 .vg-steps {
     list-style: none;
     margin: 0;

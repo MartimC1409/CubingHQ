@@ -5,8 +5,9 @@
    thin — a single REST call to Resend (https://resend.com), chosen
    for the same reason firebase-auth.js signs its own JWTs instead of
    pulling in a client library: one `fetch` call needs no dependency,
-   and this project has exactly one (@anthropic-ai/sdk). An SMTP
-   library would be a second.
+   and the API keeps its dependencies to the one it cannot avoid
+   (cubing, for Cube Fights scrambles). An SMTP library would be
+   another.
 
    Requires a verified sending domain in the Resend dashboard — mail
    `from` an unverified domain is rejected or lands as spam, and no

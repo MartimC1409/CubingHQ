@@ -99,7 +99,4 @@ const patch = (path, value) => request(path, 'PATCH', value);
 const push = (path, value) => request(path, 'POST', value);
 const del = (path) => request(path, 'DELETE');
 
-/** Root for one user's coaching data. Everything else hangs off this. */
-const coachPath = (uid, ...rest) => ['coach', uid, ...rest].join('/');
-
-module.exports = { get, set, patch, push, del, coachPath, isConfigured, StorageError };
+module.exports = { get, set, patch, push, del, isConfigured, StorageError };
