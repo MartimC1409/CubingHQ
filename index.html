@@ -2417,13 +2417,16 @@
     <!-- Must precede app.js: WORLD_RECORDS is read at IIFE init. Shared with
          admin_records.html so the two can never drift apart again. -->
     <script src="world-records.js?v=46c5562a"></script>
+    <!-- Must precede app.js: how a WCA result is written ("1:02.45",
+         "62/65 59:46"). Shared with scripts/build_news.js. -->
+    <script src="record-format.js?v=5e5a16fe"></script>
     <!-- Cube Fights: the engine and the timer core are shared with the
          server; the transport and UI only run here. -->
     <script src="fight-engine.js?v=22d2123d"></script>
     <script src="fight-transport.js?v=93f5d1f5"></script>
     <script src="fight-ui.js?v=233cb9e1"></script>
     <script src="fight-online.js?v=aabb1940"></script>
-    <script src="app.js?v=b2cadfa9"></script>
+    <script src="app.js?v=50ddab05"></script>
     <!-- Opens and closes the Train / Compete / Data menus on desktop. -->
     <script src="nav-menus.js?v=3878df8e"></script>
     <script src="mobile-nav.js?v=75b54be0"></script>

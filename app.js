@@ -2974,15 +2974,9 @@
     ];
 
     // Convert a raw WCA record value into the format used by our record store.
+    // record-format.js holds the rules, shared with the news generator.
     function wcaRawToDisplay(eventId, raw, isAverage) {
-        if (raw === null || raw === undefined) return null;
-        if (eventId === '333mbf') return { time: decodeMBLD(raw), isMulti: true };
-        if (eventId === '333fm') {
-            return isAverage
-                ? { time: raw / 100, isMoves: true }
-                : { time: raw, isMoves: true };
-        }
-        return { time: raw / 100 }; // centiseconds -> seconds
+        return window.RecordFormat.toDisplay(eventId, raw, isAverage);
     }
 
     /**
@@ -3660,17 +3654,7 @@
     }
 
     function decodeMBLD(value) {
-        if (!value || value <= 0) return '—';
-        const str = String(value).padStart(9, '0');
-        const difference = 99 - parseInt(str.slice(0, 2), 10);
-        const timeInSeconds = parseInt(str.slice(2, 7), 10);
-        const missed = parseInt(str.slice(7, 9), 10);
-        const solved = difference + missed;
-        const attempted = solved + missed;
-
-        const mins = Math.floor(timeInSeconds / 60);
-        const secs = timeInSeconds % 60;
-        return `${solved}/${attempted} ${mins}:${secs.toString().padStart(2, '0')}`;
+        return window.RecordFormat.decodeMBLD(value);
     }
 
     // ========== WCA API: PERSON LOOKUP ==========
@@ -5231,11 +5215,7 @@
 
     // ========== UTILITIES ==========
     function formatTime(seconds) {
-        if (seconds === Infinity) return 'DNF';
-        if (seconds < 60) return seconds.toFixed(2);
-        const mins = Math.floor(seconds / 60);
-        const secs = (seconds % 60).toFixed(2).padStart(5, '0');
-        return `${mins}:${secs}`;
+        return window.RecordFormat.formatTime(seconds);
     }
 
     function truncateScramble(scramble) {

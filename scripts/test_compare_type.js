@@ -44,7 +44,7 @@ const BLOB = [
     slice('    function initialsOf(name) {', '        return (first + last).toUpperCase();\n    }'),
     slice('    function friendAvatarHtml(person) {', '\n    }'),
     slice("    const WCA_EVENT_ORDER = ['333',", '        return formatTime(best / 100);\n    }'),
-    slice('    function formatTime(seconds) {', '        return `${mins}:${secs}`;\n    }'),
+    slice('    function formatTime(seconds) {', '\n    }'),
     slice('    async function fetchWcaPersonalRecords(wcaId) {', '\n    }'),
     slice('    async function renderComparison(people) {', '\n    }\n'),
 ].join('\n\n');
@@ -60,6 +60,7 @@ async function runRender(people, wcaData, compareType) {
     const els = { '#friends-compare-table-wrap': wrap, '#friends-compare-section': section };
     const ctx = {
         console, JSON, Object, Math, String, Promise, Set, Array, Infinity,
+        window: { RecordFormat: require('../record-format.js') },
         friendsState: { compareType, wcaCache: new Map(), lastCompared: null },
         i18nT: (key, fallback) => fallback,
         $: (sel) => els[sel],

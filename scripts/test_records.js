@@ -60,7 +60,10 @@ const ctx = {
     countryFlagImg: (c) => `[${c || '?'}]`,
     formatTime: (t) => String(t),
     decodeMBLD: (raw) => `mbld:${raw}`,
-    Set, Object, Math, String, Number, JSON, isFinite, window: undefined,
+    Set, Object, Math, String, Number, JSON, isFinite,
+    // The raw-value rules live in record-format.js, shared with the news
+    // generator; app.js reaches them through window.RecordFormat.
+    window: { RecordFormat: require('../record-format.js') },
 };
 vm.runInNewContext(
     CODE + '\nthis.api = { liveSide, buildRecordFor, formatRecordValue, formatRecordHolder, wcaRawToDisplay };',
