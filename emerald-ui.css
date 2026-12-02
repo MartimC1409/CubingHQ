@@ -817,7 +817,8 @@ a.vg-solid { position: relative; isolation: isolate; overflow: hidden; }
         transition-property: color, background-color, border-color, box-shadow;
     }
     .nav-links .theme-toggle { width: 38px; }
-    html:not(.vg-nav-roomy) .nav-links .nav-btn {
+    html:not(.vg-nav-roomy) .nav-links > .nav-btn,
+    html:not(.vg-nav-roomy) .nav-links > .nav-group > .nav-group-btn {
         font-size: 0;
         gap: 0;
         width: 38px;
@@ -830,7 +831,8 @@ a.vg-solid { position: relative; isolation: isolate; overflow: hidden; }
         width: auto;
         padding: 0 10px;
     }
-    html.vg-nav-roomy .nav-links .nav-btn {
+    html.vg-nav-roomy .nav-links > .nav-btn,
+    html.vg-nav-roomy .nav-links > .nav-group > .nav-group-btn {
         font-size: .84rem;
         gap: 6px;
         padding: 0 11px;
@@ -848,6 +850,162 @@ a.vg-solid { position: relative; isolation: isolate; overflow: hidden; }
    lets the layout grow to its content. */
 @media (min-width: 1101px) {
     html .cs-navbar-spacer ~ #app-main .cstimer-layout { height: calc(100vh - var(--vg-nav-h)); }
+}
+
+/* ---- 6c. Menus: Train, Compete, Data (nav-menus.js) ----
+   Most nav buttons live in three groups: a trigger, and under it a
+   panel of the original buttons as labelled rows. The trigger of the
+   group you are in stays lit, and carries a dot while a friend request
+   is waiting inside. On phones the groups dissolve (mobile-nav.js
+   lifts the buttons out into the tab bar and the "More" sheet). */
+@media (min-width: 851px) {
+    .nav-group {
+        position: relative;
+        display: flex;
+        align-items: center;
+        flex: none;
+    }
+    .nav-group-btn { position: relative; }
+    .nav-group-btn .nav-caret {
+        flex: none;
+        width: 12px;
+        height: 12px;
+        opacity: .6;
+        transition: transform .2s var(--vg-ease), opacity .2s;
+    }
+    .nav-group.open > .nav-group-btn .nav-caret { transform: rotate(180deg); opacity: 1; }
+    /* Icons-only bar: the trigger keeps its caret, so it reads as a menu */
+    html:not(.vg-nav-roomy) .nav-links > .nav-group > .nav-group-btn {
+        width: auto;
+        padding: 0 7px 0 10px;
+        gap: 3px;
+    }
+
+    .nav-group.is-current > .nav-group-btn,
+    .nav-group.open > .nav-group-btn {
+        color: var(--vg-a2);
+        background-image: linear-gradient(150deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .03));
+        border-color: rgba(255, 255, 255, .14);
+        border-top-color: rgba(255, 255, 255, .24);
+        box-shadow: inset 0 1px 1px rgba(255, 255, 255, .25), 0 6px 16px rgba(0, 0, 0, .35);
+    }
+    .nav-group.is-current > .nav-group-btn { box-shadow: inset 0 1px 1px rgba(255, 255, 255, .25), 0 6px 16px rgba(0, 0, 0, .35), 0 0 24px -6px var(--vg-glow); }
+    [data-theme="light"] .nav-group.is-current > .nav-group-btn,
+    [data-theme="light"] .nav-group.open > .nav-group-btn {
+        color: var(--vg-btn-3);
+        background-image: linear-gradient(150deg, #fff, rgba(255, 255, 255, .6));
+        border-color: rgba(0, 0, 0, .08);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, .08);
+    }
+
+    .nav-group.has-badge > .nav-group-btn::after {
+        content: "";
+        position: absolute;
+        top: 5px;
+        right: 5px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #ff5a69;
+        box-shadow: 0 0 0 2px var(--vg-bg), 0 0 10px rgba(255, 90, 105, .7);
+    }
+
+    .nav-menu {
+        position: absolute;
+        top: calc(100% + 12px);
+        left: 50%;
+        z-index: 120;
+        min-width: 236px;
+        padding: 6px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        border-radius: 16px;
+        background-color: var(--vg-bg-2);
+        background-image:
+            linear-gradient(90deg, transparent, color-mix(in srgb, var(--vg-a2) 42%, transparent), transparent),
+            linear-gradient(180deg, var(--vg-card-1), var(--vg-card-2));
+        background-size: 100% 1px, 100% 100%;
+        background-repeat: no-repeat;
+        border: 1px solid var(--vg-line);
+        border-top-color: var(--vg-line-top);
+        box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, .06),
+            0 26px 60px -14px rgba(0, 0, 0, .9),
+            0 0 50px -22px var(--vg-glow);
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transform: translate(-50%, -6px) scale(.98);
+        transform-origin: top center;
+        transition: opacity .16s ease, transform .2s var(--vg-ease), visibility 0s linear .2s;
+    }
+    .nav-group.open > .nav-menu {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transform: translate(-50%, 0) scale(1);
+        transition: opacity .16s ease, transform .2s var(--vg-ease), visibility 0s;
+    }
+    [data-theme="light"] .nav-menu {
+        background-color: #fff;
+        border-color: rgba(0, 0, 0, .08);
+        border-top-color: #fff;
+        box-shadow: 0 22px 50px -16px rgba(0, 0, 0, .28);
+    }
+
+    /* The buttons, as labelled rows */
+    .nav-links .nav-menu .nav-btn {
+        width: 100%;
+        height: 40px;
+        padding: 0 12px;
+        gap: 11px;
+        justify-content: flex-start;
+        font-size: .875rem;
+        font-weight: 550;
+        border-radius: 10px;
+        border-color: transparent;
+        color: var(--vg-ink2);
+        background: transparent;
+        box-shadow: none;
+    }
+    .nav-links .nav-menu .nav-btn svg { flex: none; width: 18px; height: 18px; color: var(--vg-ink3); }
+    .nav-links .nav-menu .nav-btn:hover,
+    .nav-links .nav-menu .nav-btn:focus-visible {
+        color: var(--vg-ink);
+        background: rgba(255, 255, 255, .06);
+    }
+    .nav-links .nav-menu .nav-btn:hover svg,
+    .nav-links .nav-menu .nav-btn:focus-visible svg { color: var(--vg-a2); }
+    .nav-links .nav-menu .nav-btn.active {
+        color: var(--vg-a2);
+        background: color-mix(in srgb, var(--vg-a) 12%, transparent);
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--vg-a) 24%, transparent);
+    }
+    .nav-links .nav-menu .nav-btn.active svg { color: var(--vg-a2); }
+    [data-theme="light"] .nav-links .nav-menu .nav-btn:hover,
+    [data-theme="light"] .nav-links .nav-menu .nav-btn:focus-visible { background: rgba(0, 0, 0, .05); }
+    [data-theme="light"] .nav-links .nav-menu .nav-btn.active { color: var(--vg-btn-3); background: color-mix(in srgb, var(--vg-btn-2) 10%, transparent); }
+    [data-theme="light"] .nav-links .nav-menu .nav-btn.active svg,
+    [data-theme="light"] .nav-links .nav-menu .nav-btn:hover svg { color: var(--vg-btn-2); }
+    /* The friend-request count sits at the end of its row */
+    .nav-links .nav-menu .friends-nav-badge { order: 2; margin-left: auto; position: static; }
+}
+@media (max-width: 850px) {
+    /* mobile-nav.js lifts the buttons out of the groups; should it not
+       run, they still show, flat, as before the menus existed. */
+    .nav-group,
+    .nav-menu { display: contents; }
+    .nav-group-btn { display: none !important; }
+    /* The "More" sheet forces every span visible to keep tile labels
+       (launch-ui.css § 18), which also showed the friend-request count
+       as a red "0". app.js hides it inline when there are none. */
+    .mnav-sheet-items .friends-nav-badge[style*="none"] { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .nav-menu,
+    .nav-group.open > .nav-menu,
+    .nav-group-btn .nav-caret { transition: none; }
 }
 
 @media (max-width: 850px) {

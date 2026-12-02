@@ -32,6 +32,9 @@
             'nav.compsim': 'Comp Sim',
             'nav.records': 'Records',
             'nav.sor': 'Sum of Ranks',
+            'nav.group.train': 'Train',
+            'nav.group.compete': 'Compete',
+            'nav.group.data': 'Data',
             // --- Cube Fights ---
             'fight.accept': 'Accept',
             'fight.autoIn': 'Next round in {s}s',
@@ -970,6 +973,9 @@
             'nav.compsim': 'Simulação',
             'nav.records': 'Recordes',
             'nav.sor': 'Soma de Ranks',
+            'nav.group.train': 'Treinar',
+            'nav.group.compete': 'Competir',
+            'nav.group.data': 'Dados',
             // --- Cube Fights ---
             'fight.accept': 'Aceitar',
             'fight.autoIn': 'Próxima ronda em {s}s',
