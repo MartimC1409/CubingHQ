@@ -34,26 +34,25 @@
         })();
     </script>
     <!-- The vault intro (emerald-ui.css § 9): the home page, the first
-         visit of a tab session, never with reduced motion or under
-         automation. Decided before first paint so the doors are shut from
-         the first frame; three.js starts downloading now so the corner
-         cubes are ready to pop in as the doors part. Set VG_INTRO to false
-         to switch the intro off. -->
+         visit of a tab session; never with reduced motion, under
+         automation, or when the visitor's browser asks to save data or
+         reports a 2G-class connection — a slow first load should not be
+         slowed further by a flourish. Decided before first paint so the
+         doors are shut from the first frame. It is CSS only and takes
+         about a second; three.js is not fetched for it. Set VG_INTRO to
+         false to switch the intro off. -->
     <script>
         (function () {
             var VG_INTRO = true;
             try {
                 var h = location.hash || '';
-                if (VG_INTRO && (h === '' || h === '#home') &&
+                var c = navigator.connection || {};
+                var slow = c.saveData || /(^|-)2g$/.test(c.effectiveType || '');
+                if (VG_INTRO && !slow && (h === '' || h === '#home') &&
                     !sessionStorage.getItem('vg-intro') && !navigator.webdriver &&
                     !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
                     sessionStorage.setItem('vg-intro', '1');
                     document.documentElement.classList.add('vg-intro');
-                    var s = document.createElement('script');
-                    s.id = 'vg-three';
-                    s.async = true;
-                    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
-                    document.head.appendChild(s);
                 }
             } catch (e) { /* storage blocked: no intro */ }
         })();
@@ -108,14 +107,12 @@
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='8' height='8' rx='1.5' fill='%23FF6B35'/%3E%3Crect x='12' y='2' width='8' height='8' rx='1.5' fill='%23F7C948'/%3E%3Crect x='22' y='2' width='8' height='8' rx='1.5' fill='%232ECC71'/%3E%3Crect x='2' y='12' width='8' height='8' rx='1.5' fill='%23E74C3C'/%3E%3Crect x='12' y='12' width='8' height='8' rx='1.5' fill='%236366F1'/%3E%3Crect x='22' y='12' width='8' height='8' rx='1.5' fill='%233498DB'/%3E%3Crect x='2' y='22' width='8' height='8' rx='1.5' fill='%239B59B6'/%3E%3Crect x='12' y='22' width='8' height='8' rx='1.5' fill='%231ABC9C'/%3E%3Crect x='22' y='22' width='8' height='8' rx='1.5' fill='%23FF6B35'/%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css?v=3f026ab2">
     <link rel="stylesheet" href="launch-ui.css?v=ef07f5b5">
     <link rel="stylesheet" href="fight.css?v=e77b8e7b">
-    <link rel="stylesheet" href="emerald-ui.css?v=0e1871bc">
-    <script src="emerald-ui.js?v=a2f4b29e" defer></script>
-    <!-- Chart.js for stats -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="emerald-ui.css?v=b4aaa2e0">
+    <script src="emerald-ui.js?v=41ac289f" defer></script>
     <!-- TwistyPlayer for native algorithm rendering -->
     <script src="https://cdn.cubing.net/v0/js/cubing/twisty" type="module"></script>
     
@@ -2498,7 +2495,7 @@
     <script src="solve-analysis.js?v=b4c9c90e"></script>
     <script src="smartcube.js?v=f4c0f850"></script>
     <script src="cube-decor.js?v=1b2ff241"></script>
-    <script src="motion.js?v=8fdec7b5"></script>
+    <script src="motion.js?v=ee97a15d"></script>
     <!-- Must precede app.js: app.js calls window.createAmbientNoise() at init. -->
     <script src="ambient-noise.js?v=b03aa034"></script>
     <!-- Must precede app.js: the battle chat filters on both send and render. -->

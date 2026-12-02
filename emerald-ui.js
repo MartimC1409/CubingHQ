@@ -12,12 +12,14 @@
                  the corners, follow the pointer, and every few
                  seconds turn one of their layers — real quarter
                  turns, so they stay legal cubes. three.js is
-                 fetched only here, only if WebGL works and the
-                 visitor has not asked for reduced motion.
+                 fetched only here, after the page has loaded and
+                 the browser is idle, only if WebGL works, and
+                 not for reduced motion, Save-Data, a 2G-class
+                 connection or a low-end device.
                  On the first visit of a session the home page
                  opens on the vault intro (index.html, CSS § 9):
                  a cube turns in front of two doors, the doors
-                 part, and these cubes pop into their corners.
+                 part; these cubes pop in once they are ready.
 
    Nothing here is needed to use the site: if three.js never
    arrives the CSS cubes in the hero stay, and the intro runs
@@ -117,16 +119,16 @@
     /* ---------------------------------------------------------
        Intro staging
        The intro is pure CSS, timed from --vg-go (seconds after its
-       animations start; .35s by default). This reads that same
+       animations start; .15s by default). This reads that same
        clock — the doors' animation start time — so the stage
        classes land exactly when the doors move, moves them along,
        and lets a tap or a key skip straight to the doors parting.
        --------------------------------------------------------- */
-    const DOORS = 1.05;      // doors start to part, after go
-    const POP = 1.45;        // corner cubes pop in
-    const DONE = 1.5;        // canvas drops back behind the page
-    const GONE = 2.15;       // doors fully off screen
-    const SETTLED = 2.9;     // hero has finished rising
+    const DOORS = 0.7;       // doors start to part, after go
+    const POP = 0.95;        // corner cubes pop in
+    const DONE = 1.0;        // canvas drops back behind the page
+    const GONE = 1.6;        // doors fully off screen
+    const SETTLED = 2.1;     // hero has finished rising
 
     const now = () => performance.now() / 1000;
     function introActive() { return root.classList.contains('vg-intro'); }
@@ -601,16 +603,37 @@
         setActive(homeActive());
     }
 
+    // The WebGL cubes are decoration, so they wait their turn and stay away
+    // from devices and connections that would pay most for them.
+    function cubesWelcome() {
+        const c = navigator.connection || {};
+        if (c.saveData || /(^|-)2g$/.test(c.effectiveType || '')) return false;
+        if (navigator.deviceMemory && navigator.deviceMemory < 4) return false;
+        if (navigator.hardwareConcurrency && navigator.hardwareConcurrency < 4) return false;
+        return true;
+    }
+
+    // After the page has loaded and the browser has a quiet moment: three.js
+    // is ~150 KB and building the scene is real work, and neither should
+    // compete with the page itself for the network or the main thread.
+    function whenIdleAfterLoad(fn) {
+        const idle = () => (window.requestIdleCallback
+            ? window.requestIdleCallback(fn, { timeout: 1500 })
+            : setTimeout(fn, 200));
+        if (doc.readyState === 'complete') idle();
+        else window.addEventListener('load', idle, { once: true });
+    }
+
     function initCubes() {
         const homeView = doc.getElementById('home-view');
-        if (!homeView || reduced || !webglOk()) return;
+        if (!homeView || reduced || !cubesWelcome() || !webglOk()) return;
         let started = false;
         const begin = () => {
             if (started) return;
             started = true;
-            loadThree()
+            whenIdleAfterLoad(() => loadThree()
                 .then((THREE) => startCubes(THREE, homeView))
-                .catch(() => { /* the CSS cubes in the hero stay */ });
+                .catch(() => { /* the CSS cubes in the hero stay */ }));
         };
         // Arriving on another view (a deep link), wait until home shows.
         if (homeView.classList.contains('active') && !doc.getElementById('boot-view-style')) begin();
