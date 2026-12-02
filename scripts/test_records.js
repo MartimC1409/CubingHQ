@@ -266,5 +266,27 @@ for (const key of ['records.pending', 'records.pendingHint',
         (i18n.match(new RegExp(`'${key.replace('.', '\\.')}':`, 'g')) || []).length, 2);
 }
 
+/* ---- the table fits its card --------------------------------------- */
+
+// The table measured 1321px on every screen because one cell — a record
+// tied five ways (FMC single), written on a line that could not break —
+// set its minimum width. Ties now wrap between holders, never inside a
+// name, and the phone cards cannot be pushed wider than the screen.
+{
+    const css = fs.readFileSync(path.join(ROOT, 'emerald-ui.css'), 'utf8');
+    const block = (q) => { const i = css.indexOf(q); return i === -1 ? '' : css.slice(i, css.indexOf('\n}\n', i)); };
+    const desktop = block('@media (min-width: 851px) {\n    .records-table-enhanced { width: 100%;');
+    check('desktop: the records table is held to its card', /width: 100%/.test(desktop));
+    check('desktop: tied holders wrap between names',
+        /\.records-table-enhanced \.rec-holder \{ white-space: normal;/.test(desktop));
+    const phones = block('@media (max-width: 850px) {\n    .records-table-enhanced tr.records-row');
+    check('phones: a card column cannot grow past half the card',
+        /grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\)/.test(phones));
+    check('phones: a tie lists its holders on separate lines', /flex-wrap: wrap/.test(phones));
+    // Tied holders are separate elements, which is what lets them wrap.
+    const tie = A.formatRecordHolder({ holder: 'A', holders: [{ name: 'A', country: 'PT' }, { name: 'B', country: 'ES' }] }, '333fm', false);
+    check('a tie renders one element per holder', (tie.match(/class="rec-holder-person"/g) || []).length === 2, tie);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

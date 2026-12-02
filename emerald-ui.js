@@ -649,11 +649,41 @@
         }
     }
 
+    /* ---------------------------------------------------------
+       Text-page tables on phones
+       The tables in Privacy, Cookies, About and the guides were a
+       min-width of 460-500px inside a 312px column, so they scrolled
+       sideways. Below 600px emerald-ui.css lays each row out as a
+       small card; this copies every column heading onto its cells so
+       a card can still say which value is which.
+       --------------------------------------------------------- */
+    function labelPageTables() {
+        doc.querySelectorAll('table.page-table').forEach((table) => {
+            const head = table.tHead && table.tHead.rows[0];
+            if (!head) return;
+            const labels = [];
+            Array.prototype.forEach.call(head.cells, (cell) => {
+                for (let i = 0; i < (cell.colSpan || 1); i++) labels.push(cell.textContent.trim());
+            });
+            Array.prototype.forEach.call(table.tBodies, (body) => {
+                Array.prototype.forEach.call(body.rows, (row) => {
+                    let col = 0;
+                    Array.prototype.forEach.call(row.cells, (cell) => {
+                        if (labels[col] && !cell.hasAttribute('data-label')) cell.setAttribute('data-label', labels[col]);
+                        col += cell.colSpan || 1;
+                    });
+                });
+            });
+            table.classList.add('vg-stack');
+        });
+    }
+
     /* --------------------------------------------------------- */
     function init() {
         buildBackdrop();
         initSpotlight();
         try { initNavFit(); } catch (e) { /* the icon-only bar is the fallback */ }
+        try { labelPageTables(); } catch (e) { /* the cards just lose their labels */ }
         try { initIntroStaging(); } catch (e) { /* the inline failsafe still clears it */ }
         try { initCubes(); } catch (e) { /* decoration only */ }
     }

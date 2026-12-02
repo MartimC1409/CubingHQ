@@ -1163,6 +1163,57 @@ a.vg-solid { position: relative; isolation: isolate; overflow: hidden; }
     transition-delay: var(--reveal-delay, 0s);
 }
 
+/* ---- Records table: always fits its card ----
+   It used to measure 1321px whatever the screen, inside a card of
+   772-1072px, so it scrolled sideways (or was clipped). One cell did
+   that: a record shared by five people (FMC single), written as one
+   line that was not allowed to break. Names now wrap between holders —
+   never inside a name — and the two holder columns take the spare
+   room, so the times keep their natural width. Phones already get
+   the table as stacked cards (launch-ui.css § 18). */
+@media (min-width: 851px) {
+    .records-table-enhanced { width: 100%; table-layout: auto; }
+    .records-table-enhanced .rec-holder { white-space: normal; line-height: 1.5; }
+    .records-table-enhanced .rec-holder-person {
+        display: inline-block;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        vertical-align: top;
+    }
+    .records-table-enhanced .rec-th-holder { width: 30%; }
+    .records-table-enhanced .rec-th-time,
+    .records-table-enhanced .rec-time,
+    .records-table-enhanced .rec-event { white-space: nowrap; }
+    .records-table-enhanced thead th,
+    .records-table-enhanced .records-row td { padding-inline: 14px; }
+    .records-table-enhanced .rec-expand-icon { padding-inline: 6px; }
+}
+/* Phones: the stacked cards had the same fault — a tie's names in one
+   unbreakable flex row pushed the WR Average column out of the card.
+   Columns may not grow past half the card, and a tie lists one holder
+   per line (each starts with its flag, so the commas go). */
+@media (max-width: 850px) {
+    .records-table-enhanced tr.records-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .records-table-enhanced .rec-holder {
+        flex-wrap: wrap;
+        align-items: flex-start;
+        row-gap: 3px;
+        min-width: 0;
+    }
+    .records-table-enhanced .rec-holder-sep { display: none; }
+    .records-table-enhanced .rec-holder-person { white-space: normal; min-width: 0; }
+}
+/* Narrow desktops and tablets in landscape: a long name may wrap too,
+   and the chevron column goes (the whole row still opens the details). */
+@media (min-width: 851px) and (max-width: 1100px) {
+    .records-table-enhanced .rec-holder-person { white-space: normal; }
+    .records-table-enhanced .rec-th-expand,
+    .records-table-enhanced .rec-expand-icon { display: none; }
+    .records-table-enhanced thead th,
+    .records-table-enhanced .records-row td { padding-inline: 10px; }
+}
+
 /* World-record ticker */
 .wr-marquee { border-color: var(--vg-line); }
 .wr-item { font-family: var(--vg-mono); color: var(--vg-ink3); }
@@ -1204,10 +1255,13 @@ a.vg-solid { position: relative; isolation: isolate; overflow: hidden; }
     position: relative;
     z-index: 1;
     width: 100%;
-    max-width: 390px;
+    /* border-box: 390px of column plus its gutters. As content-box the
+       gutters were added on top of 100% and pushed the page 20px past
+       the edge of a phone. */
+    max-width: 430px;
     margin: 0 auto;
     padding-inline: 20px;
-    box-sizing: content-box;
+    box-sizing: border-box;
     display: flex;
     flex-direction: column;
     align-items: stretch;
@@ -1653,6 +1707,100 @@ a.vg-s:active { transform: scale(.94); }
     .vg-steps li { flex: 1 1 40%; }
 }
 
+/* ---- 8b. Below the hero: the "why", the guides, the ad slot ----
+   The written section is the one part of the home that is not a
+   tool: a dark glass panel like the stats card, with the guides as a
+   two-column list of rows. */
+#lu-explore { padding-top: clamp(32px, 5vw, 56px); }
+.home-editorial {
+    position: relative;
+    max-width: 820px;
+    margin: 0 auto;
+    padding: clamp(22px, 4vw, 40px);
+    border-radius: 22px;
+    background-color: var(--vg-bg-2);
+    background-image:
+        linear-gradient(90deg, transparent, color-mix(in srgb, var(--vg-a2) 45%, transparent), transparent),
+        linear-gradient(180deg, var(--vg-card-1), var(--vg-card-2));
+    background-size: 100% 1px, 100% 100%;
+    background-repeat: no-repeat;
+    border: 1px solid var(--vg-line);
+    border-top-color: var(--vg-line-top);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 24px 60px -24px rgba(0, 0, 0, .9), 0 0 60px -30px var(--vg-glow);
+}
+.home-editorial h2 {
+    font-size: clamp(1.45rem, 3.2vw, 2rem);
+    font-weight: 750;
+    letter-spacing: -.035em;
+    background-image: linear-gradient(180deg, var(--vg-ink) 18%, var(--vg-head-2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+}
+.home-editorial p { color: var(--vg-ink2); }
+.home-editorial-links {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 22px 0 18px;
+}
+.home-editorial-links li { padding: 0; }
+.home-editorial-links li::before { content: none; }
+.home-editorial-links a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 100%;
+    padding: 11px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--vg-line);
+    background: rgba(255, 255, 255, .025);
+    color: var(--vg-ink);
+    font-size: .92rem;
+    font-weight: 550;
+    line-height: 1.35;
+    text-decoration: none;
+    transition: border-color .2s, background-color .2s, transform .2s var(--vg-ease);
+}
+.home-editorial-links a::after {
+    content: "\2192";
+    margin-left: auto;
+    padding-left: 6px;
+    color: var(--vg-a2);
+    transition: transform .2s var(--vg-ease);
+}
+.home-editorial-links a:hover,
+.home-editorial-links a:focus-visible {
+    color: var(--vg-ink);
+    text-decoration: none;
+    border-color: color-mix(in srgb, var(--vg-a2) 35%, transparent);
+    background: color-mix(in srgb, var(--vg-a) 7%, transparent);
+}
+.home-editorial-links a:hover::after { transform: translateX(3px); }
+.home-editorial-all { color: var(--vg-a2); }
+[data-theme="light"] .home-editorial {
+    border-color: rgba(0, 0, 0, .07);
+    border-top-color: #fff;
+    box-shadow: 0 18px 40px -22px rgba(0, 0, 0, .25);
+}
+[data-theme="light"] .home-editorial-links a { background: #fff; border-color: rgba(0, 0, 0, .08); }
+[data-theme="light"] .home-editorial-links a::after,
+[data-theme="light"] .home-editorial-all { color: var(--vg-btn-2); }
+@media (max-width: 640px) {
+    .home-editorial-links { grid-template-columns: 1fr; }
+}
+
+/* The ad slot reserves its space only once AdSense has filled it. No
+   ads run today, so the label and 140px of empty page sat at the end
+   of the home for nothing. The slot keeps its full width, so the
+   script that requests an ad (index.html) still sees it as visible. */
+.home-ad:not(:has(.adsbygoogle[data-ad-status="filled"])) {
+    min-height: 0;
+    margin-block: 0;
+}
+.home-ad:not(:has(.adsbygoogle[data-ad-status="filled"])) .home-ad-label { display: none; }
+.home-ad .adsbygoogle[data-ad-status="unfilled"] { display: none !important; }
+
 /* ============================================================
    9. THE VAULT INTRO
    Two doors meet in the middle of the screen; a seam of light
@@ -1818,6 +1966,44 @@ html.vg-intro #home-view .vg-hero .lu-appear {
 .page-topbar-links a { color: var(--vg-ink2); }
 .page-topbar-links a:hover { color: var(--vg-a2); }
 .page-crumb a:hover { color: var(--vg-a2); }
+
+/* Their tables, on phones: one small card per row instead of a
+   460-500px grid scrolling sideways in a 312px column. The first cell
+   is the card's title; the others carry their column's name, copied
+   from the header by emerald-ui.js. Without the script the header row
+   simply stays, stacked, above the cards. */
+@media (max-width: 600px) {
+    .page-table-scroll { overflow-x: visible; }
+    .page-table { min-width: 0; }
+    .page-table,
+    .page-table tbody,
+    .page-table tr,
+    .page-table th,
+    .page-table td { display: block; }
+    .page-table.vg-stack thead { display: none; }
+    .page-table tr {
+        padding: 12px 0;
+        border-bottom: 1px solid var(--vg-line);
+    }
+    .page-table th,
+    .page-table td {
+        padding: 1px 0;
+        border: 0;
+        white-space: normal;
+    }
+    .page-table tbody th,
+    .page-table tbody td:first-child { color: var(--vg-ink); font-weight: 600; }
+    .page-table td[data-label]::before {
+        content: attr(data-label);
+        display: block;
+        margin-top: 8px;
+        font: 600 10px var(--vg-mono);
+        letter-spacing: .14em;
+        text-transform: uppercase;
+        color: var(--vg-ink3);
+    }
+    .page-table td:first-child[data-label]::before { content: none; }
+}
 
 /* ============================================================
    11. REDUCED MOTION

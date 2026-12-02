@@ -238,7 +238,7 @@ function ranks(best, world, continent, country) {
     /* ---- the view is actually reachable -------------------------- */
     ok('index.html carries the Sum of Ranks view', INDEX.includes('id="sor-view"'));
     ok('...and a nav button for it', INDEX.includes('id="nav-sor-btn"'));
-    ok('...and the home grid links to it', INDEX.includes('bento-sor'));
+    ok('...and the home page links to it', /<a class="vg-s" href="#sor"/.test(INDEX));
     ok('...and a region picker', INDEX.includes('id="sor-region"'));
     ok('app.js routes #sor to the view', SRC.includes("'#sor': 'sor'"));
     ok('...and the view back to #sor', SRC.includes("'sor': '#sor'"));

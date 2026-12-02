@@ -34,7 +34,7 @@
     // ---------- Scroll reveal ----------
     // The hero animates itself (CSS entrance animations); these are the
     // things further down that rise as they come into view.
-    const SCROLL_SEL = '.bento-card, .lu-section-head';
+    const SCROLL_SEL = '.bento-card, .lu-section-head, .home-editorial';
 
     function initReveal() {
         const els = document.querySelectorAll(SCROLL_SEL);
