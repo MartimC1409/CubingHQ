@@ -1,0 +1,36 @@
+{
+  "_comment": "The only places scripts/build_news.js may take headlines from, and the only domains a headline may link to. Adding a source means adding it here; nothing else in the code names one. Reddit is not listed: it ended RSS on 13 Nov 2026 and its terms require a contract for commercial use. speedsolving.com is not listed: no public feed or terms for reuse could be verified.",
+  "limits": {
+    "feedDays": 90,
+    "feedItems": 300,
+    "countryDays": 180,
+    "countryItems": 120,
+    "titleChars": 160,
+    "summaryChars": 280,
+    "rssItems": 50,
+    "seedDays": 30,
+    "announcedDays": 21,
+    "championshipSoonDays": 10
+  },
+  "allowedLinkDomains": [
+    "www.worldcubeassociation.org",
+    "worldcubeassociation.org",
+    "www.youtube.com",
+    "youtube.com",
+    "cubinghq.online"
+  ],
+  "wca": {
+    "name": "WCA",
+    "api": "https://www.worldcubeassociation.org/api/v0",
+    "rss": "https://www.worldcubeassociation.org/rss.xml",
+    "mirror": "https://raw.githubusercontent.com/robiningelbrecht/wca-rest-api/v1"
+  },
+  "youtube": [
+    { "name": "World Cube Association", "channelId": "UC5OUMUnS8PvY1RvtB1pQZ0g" },
+    { "name": "J Perm", "channelId": "UCqTVfT9JQqhA6_Hi_h_h97Q" },
+    { "name": "CubeHead", "channelId": "UC9wvQsn9VGQsX9uFWEuQW4A" },
+    { "name": "SpeedCubeReview", "channelId": "UC8TCeJ6Es8hU9oOzRZhxzfQ" },
+    { "name": "CUBASTIC", "channelId": "UCe3PuUCjh1fNxRFFmjbMSCw" },
+    { "name": "Cubeorithms", "channelId": "UCvfwnt0El9Rd-aFdQWGzvug" }
+  ]
+}

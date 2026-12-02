@@ -17,3 +17,7 @@ admin_records.html
 .env.*
 node_modules/
 http.log
+
+# CubingHQ news posts: the source the daily build compiles into
+# data/news/feed.json. The page reads the compiled feed, never these.
+content/

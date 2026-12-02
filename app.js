@@ -17,14 +17,8 @@
     const WCA_CLIENT_ID = '1JYkddNS-8RmLWFIWcfkzxCDReFBT8lSoOZpY4j4_YY'; // Replace with real Client ID from WCA
     const OAUTH_REDIRECT_URI = window.location.origin + window.location.pathname;
 
-    const EVENT_NAMES = {
-        '333': '3x3x3', '222': '2x2x2', '444': '4x4x4', '555': '5x5x5',
-        '666': '6x6x6', '777': '7x7x7', '333oh': '3x3 OH', '333bf': '3x3 BLD',
-        '333fm': '3x3 FMC', '333mbf': '3x3 Multi-BLD',
-        'pyram': 'Pyraminx', 'skewb': 'Skewb', 'sq1': 'Square-1',
-        'minx': 'Megaminx', 'clock': 'Clock',
-        '444bf': '4x4 BLD', '555bf': '5x5 BLD'
-    };
+    // Shared with the news generator: record-format.js.
+    const EVENT_NAMES = window.RecordFormat.EVENT_NAMES;
 
     // WCA round-naming convention, given the TOTAL number of rounds an
     // event has: the last round is always the Final, the one before it a

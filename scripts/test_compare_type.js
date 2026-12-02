@@ -39,7 +39,7 @@ function slice(startsWith, endsWith) {
 
 const BLOB = [
     "const WCA_API = 'https://www.worldcubeassociation.org/api/v0';",
-    slice('    const EVENT_NAMES = {', "'444bf': '4x4 BLD', '555bf': '5x5 BLD'\n    };"),
+    slice('    const EVENT_NAMES = ', ';\n'),
     slice('    function esc(s) {', "        .replace(/'/g, '&#39;');\n    }"),
     slice('    function initialsOf(name) {', '        return (first + last).toUpperCase();\n    }'),
     slice('    function friendAvatarHtml(person) {', '\n    }'),

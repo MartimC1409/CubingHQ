@@ -22,6 +22,16 @@
 })(typeof self !== 'undefined' ? self : this, function () {
     'use strict';
 
+    /** The seventeen WCA events, as the records table names them. */
+    const EVENT_NAMES = {
+        '333': '3x3x3', '222': '2x2x2', '444': '4x4x4', '555': '5x5x5',
+        '666': '6x6x6', '777': '7x7x7', '333oh': '3x3 OH', '333bf': '3x3 BLD',
+        '333fm': '3x3 FMC', '333mbf': '3x3 Multi-BLD',
+        'pyram': 'Pyraminx', 'skewb': 'Skewb', 'sq1': 'Square-1',
+        'minx': 'Megaminx', 'clock': 'Clock',
+        '444bf': '4x4 BLD', '555bf': '5x5 BLD'
+    };
+
     /** Seconds -> "9.87" / "1:02.45"; Infinity is a DNF. */
     function formatTime(seconds) {
         if (seconds === Infinity) return 'DNF';
@@ -96,5 +106,5 @@
         return eventId === '333fm';
     }
 
-    return { formatTime, decodeMBLD, multiParts, toDisplay, displayText, text, improvement, isMoves };
+    return { EVENT_NAMES, formatTime, decodeMBLD, multiParts, toDisplay, displayText, text, improvement, isMoves };
 });
