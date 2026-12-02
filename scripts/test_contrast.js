@@ -220,5 +220,36 @@ for (const accent of ACCENTS) {
     }
 }
 
+/* ---- the news page's type badges, on every accent ---------------- */
+
+// Each item on #news carries a badge in its type's colour (records gold,
+// competitions blue, ...), drawn as text on a 12% tint of that colour over
+// the card. The colours are fixed while the cards change with the accent,
+// so every pairing is measured. The CubingHQ badge is the accent itself.
+{
+    const darkNews = ruleBody(EMERALD, '#news-view {');
+    const lightNews = ruleBody(EMERALD, ':root[data-theme="light"] #news-view {');
+    const TYPES = ['news-rec', 'news-comp', 'news-wca', 'news-community'];
+    check('emerald-ui.css defines the news badge colours', TYPES.every(n => tokenIn(darkNews, n) && tokenIn(lightNews, n)));
+    for (const accent of ACCENTS) {
+        const body = ruleBody(EMERALD, `:root[data-accent="${accent}"]`);
+        const T = (n) => tokenIn(body, n);
+        const grounds = [['card', T('clr-bg-card')], ['surface', T('clr-surface')], ['page', T('vg-bg')]];
+        const fgs = TYPES.map(n => [n, tokenIn(darkNews, n)]).concat([['news-hq (accent)', T('clr-primary')]]);
+        for (const [name, fg] of fgs) {
+            for (const [label, ground] of grounds) {
+                assertContrast(`news ${accent}: ${name} badge on its tint over the ${label}`, fg, mix(fg, ground, 0.12));
+            }
+        }
+        const paper = mix(T('vg-a'), fromHex('#f6f8f7'), 0.07);
+        const lightFgs = TYPES.map(n => [n, tokenIn(lightNews, n)]).concat([['news-hq (deep accent)', T('vg-btn-3')]]);
+        for (const [name, fg] of lightFgs) {
+            for (const [label, ground] of [['white card', WHITE], ['paper', paper], ['surface', fromHex('#e9efec')]]) {
+                assertContrast(`news ${accent} light: ${name} badge on its tint over the ${label}`, fg, mix(fg, ground, 0.12));
+            }
+        }
+    }
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

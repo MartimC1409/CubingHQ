@@ -2163,7 +2163,7 @@ html.vg-intro #home-view .vg-hero .lu-appear {
     --news-comp: #0b5a94;
     --news-wca: #6236ad;
     --news-community: #a3203f;
-    --news-hq: var(--vg-btn-2);
+    --news-hq: var(--vg-btn-3);
 }
 .news-container {
     max-width: 860px;
