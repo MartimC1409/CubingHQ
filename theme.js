@@ -22,15 +22,15 @@
     const MODES = ['dark', 'light'];
     const ACCENTS = ['orange', 'green', 'blue', 'red'];
     const DEFAULT_MODE = 'dark';
-    const DEFAULT_ACCENT = 'orange';
+    const DEFAULT_ACCENT = 'green';
 
     // Swatches for the picker, matching the resolved --clr-primary of
     // each accent so the dot shows the colour you actually get.
     const SWATCH = {
-        orange: '#D04600',
-        green: '#008231',
-        blue: '#006CD8',
-        red: '#CC3336',
+        orange: '#A8460F',
+        green: '#157550',
+        blue: '#1A5C9E',
+        red: '#B0263A',
     };
 
     const T = (key, fallback) =>
@@ -56,7 +56,9 @@
         // Keep the installed-app status bar and browser chrome in step.
         const meta = document.querySelector('meta[name="theme-color"]');
         if (meta) {
-            meta.setAttribute('content', mode === 'light' ? '#f7f7f7' : '#09090b');
+            // Read the page colour back so the bar matches the accent's tint.
+            const bg = getComputedStyle(root).getPropertyValue('--vg-bg').trim();
+            meta.setAttribute('content', bg || (mode === 'light' ? '#f7f7f7' : '#060a09'));
         }
         document.dispatchEvent(new CustomEvent('app-theme-changed', {
             detail: { mode, accent },

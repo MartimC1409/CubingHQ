@@ -155,12 +155,70 @@ assertContrast('launch-ui.css light body text on the background', luFg[1], luBg[
 for (const [name, css] of [['style.css', STYLE], ['launch-ui.css', LAUNCH],
                            ['timer.css', fs.readFileSync(path.join(ROOT, 'timer.css'), 'utf8')],
                            ['coach.css', fs.readFileSync(path.join(ROOT, 'coach.css'), 'utf8')],
-                           ['page.css', fs.readFileSync(path.join(ROOT, 'page.css'), 'utf8')]]) {
+                           ['page.css', fs.readFileSync(path.join(ROOT, 'page.css'), 'utf8')],
+                           ['emerald-ui.css', fs.readFileSync(path.join(ROOT, 'emerald-ui.css'), 'utf8')]]) {
     // A fill of the bright --clr-primary with a hardcoded white on top is
     // the exact pairing that measured 4.24:1. It must use the solid token.
     const offenders = [...css.matchAll(/background:\s*var\(--clr-primary\)\s*;[\s\S]{0,80}?color:\s*(#fff|#ffffff|white)\b/gi)];
     check(`${name}: no white text on the bright accent fill`, offenders.length === 0,
         offenders.length ? offenders[0][0].replace(/\s+/g, ' ').slice(0, 90) : '');
+}
+
+/* ---- emerald-ui.css: the current palette, per accent ------------ */
+
+// The design layer loaded last on every page. Each accent sets its own
+// page colour, surfaces and text tokens, so each is measured on its own
+// backgrounds rather than on one shared one.
+const EMERALD = fs.readFileSync(path.join(ROOT, 'emerald-ui.css'), 'utf8');
+
+/** The declarations of the first rule whose selector contains `sel`. */
+function ruleBody(css, sel) {
+    const at = css.indexOf(sel);
+    if (at === -1) return '';
+    const open = css.indexOf('{', at);
+    return css.slice(open + 1, css.indexOf('}', open));
+}
+function tokenIn(body, name) {
+    const m = new RegExp('--' + name + ':\\s*([^;]+);').exec(body);
+    return m ? parseColour(m[1].trim()) : null;
+}
+/** sRGB mix, as color-mix(in srgb, a p%, b). */
+function mix(a, b, p) {
+    return a.map((v, i) => Math.round(v * p + b[i] * (1 - p)));
+}
+
+const ACCENTS = ['green', 'orange', 'blue', 'red'];
+const lightBody = ruleBody(EMERALD, ':root[data-theme="light"] {');
+for (const accent of ACCENTS) {
+    const body = ruleBody(EMERALD, `:root[data-accent="${accent}"]`);
+    check(`emerald-ui.css defines the ${accent} accent`, body.length > 0);
+    const T = (n) => tokenIn(body, n);
+    const bg = T('vg-bg');
+    const grounds = [['page', bg], ['card', T('clr-bg-card')], ['surface', T('clr-surface')]];
+
+    for (const [label, ground] of grounds) {
+        assertContrast(`emerald ${accent}: body text on the ${label}`, T('vg-ink'), ground);
+        assertContrast(`emerald ${accent}: secondary text on the ${label}`, T('clr-text-secondary'), ground);
+        assertContrast(`emerald ${accent}: muted text on the ${label}`, T('clr-text-muted'), ground);
+        assertContrast(`emerald ${accent}: micro labels on the ${label}`, T('vg-ink3'), ground);
+        assertContrast(`emerald ${accent}: accent text on the ${label}`, T('clr-primary'), ground);
+    }
+    assertContrast(`emerald ${accent}: white on the solid accent`, WHITE, T('clr-primary-solid'));
+    assertContrast(`emerald ${accent}: white on a solid button face`, WHITE, T('vg-btn-2'));
+    for (const stop of ['vg-hero-1', 'vg-hero-2', 'vg-hero-3']) {
+        assertContrast(`emerald ${accent}: hero button ink on ${stop}`, T('vg-hero-ink'), T(stop));
+    }
+
+    // Light appearance: the page is the accent mixed 7% into off-white.
+    const paper = mix(T('vg-a'), fromHex('#f6f8f7'), 0.07);
+    for (const [label, ground] of [['paper', paper], ['white', WHITE]]) {
+        assertContrast(`emerald ${accent} light: body text on ${label}`, tokenIn(lightBody, 'clr-text'), ground);
+        assertContrast(`emerald ${accent} light: secondary text on ${label}`, tokenIn(lightBody, 'clr-text-secondary'), ground);
+        assertContrast(`emerald ${accent} light: muted text on ${label}`, tokenIn(lightBody, 'clr-text-muted'), ground);
+        assertContrast(`emerald ${accent} light: micro labels on ${label}`, tokenIn(lightBody, 'vg-ink3'), ground);
+        // --clr-primary is var(--vg-btn-2) in light mode
+        assertContrast(`emerald ${accent} light: accent text on ${label}`, T('vg-btn-2'), ground);
+    }
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

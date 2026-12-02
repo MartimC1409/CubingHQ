@@ -26,11 +26,36 @@
                 document.documentElement.setAttribute('data-theme',
                     (m === 'light' || m === 'dark') ? m : 'dark');
                 document.documentElement.setAttribute('data-accent',
-                    ['orange', 'green', 'blue', 'red'].indexOf(a) !== -1 ? a : 'orange');
+                    ['orange', 'green', 'blue', 'red'].indexOf(a) !== -1 ? a : 'green');
             } catch (e) {
                 document.documentElement.setAttribute('data-theme', 'dark');
-                document.documentElement.setAttribute('data-accent', 'orange');
+                document.documentElement.setAttribute('data-accent', 'green');
             }
+        })();
+    </script>
+    <!-- The vault intro (emerald-ui.css § 9): the home page, the first
+         visit of a tab session, never with reduced motion or under
+         automation. Decided before first paint so the doors are shut from
+         the first frame; three.js starts downloading now so the corner
+         cubes are ready to pop in as the doors part. Set VG_INTRO to false
+         to switch the intro off. -->
+    <script>
+        (function () {
+            var VG_INTRO = true;
+            try {
+                var h = location.hash || '';
+                if (VG_INTRO && (h === '' || h === '#home') &&
+                    !sessionStorage.getItem('vg-intro') && !navigator.webdriver &&
+                    !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+                    sessionStorage.setItem('vg-intro', '1');
+                    document.documentElement.classList.add('vg-intro');
+                    var s = document.createElement('script');
+                    s.id = 'vg-three';
+                    s.async = true;
+                    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+                    document.head.appendChild(s);
+                }
+            } catch (e) { /* storage blocked: no intro */ }
         })();
     </script>
     <!-- Land on the requested view before the first paint. app.js only
@@ -83,10 +108,12 @@
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='8' height='8' rx='1.5' fill='%23FF6B35'/%3E%3Crect x='12' y='2' width='8' height='8' rx='1.5' fill='%23F7C948'/%3E%3Crect x='22' y='2' width='8' height='8' rx='1.5' fill='%232ECC71'/%3E%3Crect x='2' y='12' width='8' height='8' rx='1.5' fill='%23E74C3C'/%3E%3Crect x='12' y='12' width='8' height='8' rx='1.5' fill='%236366F1'/%3E%3Crect x='22' y='12' width='8' height='8' rx='1.5' fill='%233498DB'/%3E%3Crect x='2' y='22' width='8' height='8' rx='1.5' fill='%239B59B6'/%3E%3Crect x='12' y='22' width='8' height='8' rx='1.5' fill='%231ABC9C'/%3E%3Crect x='22' y='22' width='8' height='8' rx='1.5' fill='%23FF6B35'/%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css?v=3f026ab2">
     <link rel="stylesheet" href="launch-ui.css?v=ef07f5b5">
     <link rel="stylesheet" href="fight.css?v=e77b8e7b">
+    <link rel="stylesheet" href="emerald-ui.css?v=9711826d">
+    <script src="emerald-ui.js?v=5aeed1c0" defer></script>
     <!-- Chart.js for stats -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <!-- TwistyPlayer for native algorithm rendering -->
@@ -113,6 +140,42 @@
 </head>
 <body>
     <a href="#app-main" class="skip-link" data-i18n="common.skipToContent">Skip to main content</a>
+
+    <!-- Vault intro: shown only while <html> has .vg-intro (see <head>);
+         otherwise the script below removes it before it is ever drawn. -->
+    <div id="vg-intro" aria-hidden="true">
+        <div class="vg-door vg-l"><div class="vg-ring"></div></div>
+        <div class="vg-door vg-r"><div class="vg-ring"></div></div>
+        <div class="vg-halo"></div>
+        <div class="vg-seam"></div>
+        <div class="vg-icube"></div>
+    </div>
+    <script>
+        /* Builds the intro's CSS cube here rather than in cube-decor.js,
+           which runs too late for the first frame. The stickers are a
+           fixed mix (centres keep their face colour, as on a real cube).
+           The last timer is a hard stop: whatever else broke, the intro
+           and its delays are gone after six seconds. */
+        (function () {
+            var r = document.documentElement, el = document.getElementById('vg-intro');
+            if (!el) return;
+            if (!r.classList.contains('vg-intro')) { el.remove(); return; }
+            var C = ['#f8f8f8', '#ffd500', '#00b04f', '#0046ad', '#c41e3a', '#ff8c00'];
+            var F = ['u', 'd', 'f', 'b', 'r', 'l'], h = '';
+            for (var i = 0; i < 6; i++) {
+                h += '<div class="cube3d-face cube3d-face--' + F[i] + '">';
+                for (var j = 0; j < 9; j++) {
+                    h += '<div class="cube3d-sticker" style="--c:' + (j === 4 ? C[i] : C[(i * 7 + j * 5 + (j > 4 ? 1 : 0)) % 6]) + '"></div>';
+                }
+                h += '</div>';
+            }
+            el.querySelector('.vg-icube').innerHTML = '<div class="cube3d">' + h + '</div>';
+            setTimeout(function () {
+                if (el.isConnected) el.remove();
+                r.classList.remove('vg-intro', 'vg-intro-open', 'vg-intro-done');
+            }, 6000);
+        })();
+    </script>
     <!-- Animated Background -->
     <div class="bg-grid" aria-hidden="true"></div>
     <div class="bg-glow bg-glow--1"></div>
@@ -693,76 +756,91 @@
 
         <!-- ========== HOME VIEW ========== -->
         <section id="home-view" class="view active">
-            <!-- HERO -->
-            <div class="lu-section lu-hero fade-bottom">
+            <!-- HERO — one centred column: avatar, tag, title, the gold
+                 Coach plate, three solid links into the tools, glass
+                 shortcuts and a stats card (emerald-ui.css § 8). The CSS
+                 cubes in the corners are the no-WebGL fallback for the
+                 three.js cubes emerald-ui.js floats behind the page. -->
+            <div class="lu-section lu-hero vg-hero">
                 <div class="cube-decor cube-decor--a"></div>
                 <div class="cube-decor cube-decor--b"></div>
                 <div class="cube-decor cube-decor--c"></div>
                 <div class="cube-decor cube-decor--d"></div>
 
-                <div class="lu-container lu-hero-inner">
-                    <h1 class="lu-hero-title lu-appear">
+                <div class="vg-w">
+                    <div class="vg-ava lu-appear" style="--d:.02s" aria-hidden="true">
+                        <div class="cube-decor" data-cube-scrambled="false"></div>
+                    </div>
+
+                    <p class="vg-tag lu-appear" style="--d:.06s"><b data-i18n="hero.tag">Speedcubing &amp; AI</b></p>
+
+                    <h1 class="lu-hero-title lu-appear" style="--d:.1s">
                         <span data-i18n="hero.title.a">Your personal</span>
                         <em data-i18n="hero.title.b">AI speedcubing coach.</em>
                     </h1>
 
-                    <p class="lu-hero-desc lu-appear lu-delay-100" data-i18n="hero.sub">Upload your solves, set your goal and get a personalised training plan built around your actual performance.</p>
+                    <p class="lu-hero-desc lu-appear" style="--d:.14s" data-i18n="hero.sub">Upload your solves, set your goal and get a personalised training plan built around your actual performance.</p>
 
-                    <div class="lu-hero-actions lu-appear lu-delay-300">
-                        <button class="lu-btn lu-btn-default lu-btn-lg" onclick="document.getElementById('nav-coach-btn').click()">
-                            <span data-i18n="hero.cta.coach">Start coaching</span>
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-                        </button>
-                        <button class="lu-btn lu-btn-glow lu-btn-lg" onclick="document.getElementById('lu-explore').scrollIntoView({behavior:'smooth'})">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                            <span data-i18n="hero.cta.explore">Explore CubingHQ</span>
-                        </button>
+                    <!-- The Coach is the thing being sold, so it is the gold
+                         plate; the coaching loop is stamped into it. -->
+                    <div class="vg-clubwrap lu-appear" style="--d:.2s">
+                        <span class="vg-free" data-i18n="hero.club.free">Free</span>
+                        <a class="vg-solid vg-club" href="coach.html">
+                            <i class="vg-rv tl"></i><i class="vg-rv tr"></i><i class="vg-rv bl"></i><i class="vg-rv br"></i>
+                            <span class="vg-frame">
+                                <span class="vg-club-top">
+                                    <span class="vg-ic" aria-hidden="true">
+                                        <svg width="24" height="24" viewBox="0 0 24 24"><defs><linearGradient id="vg-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6d2"/><stop offset=".35" stop-color="#f4cc62"/><stop offset=".7" stop-color="#b98829"/><stop offset="1" stop-color="#7a5212"/></linearGradient></defs><path fill="url(#vg-gold)" d="M12 1.5l2.6 7.9 7.9 2.6-7.9 2.6L12 22.5l-2.6-7.9L1.5 12l7.9-2.6z"/></svg>
+                                    </span>
+                                    <span class="vg-tx">
+                                        <span class="vg-club-tag"><svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg><span data-i18n="hero.club.tag">AI Coach</span></span>
+                                        <span class="vg-t" data-i18n="hero.cta.coach">Start coaching</span>
+                                        <span class="vg-d" data-i18n="hero.club.desc">A plan built on your real solves, csTimer sessions included</span>
+                                    </span>
+                                    <span class="vg-ar" aria-hidden="true">&#8594;</span>
+                                </span>
+                                <span class="vg-rule" data-i18n="hero.club.rule">How it works</span>
+                                <ol class="vg-steps" aria-label="How the AI Coach works" data-i18n-aria="hero.club.stepsAria">
+                                    <li><b>1</b><span data-i18n="hero.journey.1">Your solves</span></li>
+                                    <li><b>2</b><span data-i18n="hero.journey.2">AI analysis</span></li>
+                                    <li><b>3</b><span data-i18n="hero.journey.3">Daily training</span></li>
+                                    <li><b>4</b><span data-i18n="hero.journey.4">Progress</span></li>
+                                    <li><b>5</b><span data-i18n="hero.journey.5">Goal</span></li>
+                                </ol>
+                            </span>
+                        </a>
                     </div>
 
-                    <p class="lu-hero-note lu-appear lu-delay-500" data-i18n="hero.note">Free · no install · works with your existing csTimer sessions</p>
+                    <a class="vg-solid vg-link lu-appear" style="--d:.24s" href="timer.html">
+                        <span class="vg-ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5M12 2.5V5"/></svg></span>
+                        <span class="vg-tx"><span class="vg-t" data-i18n="hero.link.timer">Open the timer</span><span class="vg-d" data-i18n="hero.link.timer.d">csTimer-style sessions, stats and smart cubes</span></span>
+                        <span class="vg-ar" aria-hidden="true">&#8594;</span>
+                    </a>
+                    <a class="vg-solid vg-link lu-appear" style="--d:.255s" href="#simulation">
+                        <span class="vg-ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/></svg></span>
+                        <span class="vg-tx"><span class="vg-t" data-i18n="hero.link.sim">Simulate a WCA round</span><span class="vg-d" data-i18n="hero.link.sim.d">Real scrambles, inspection and a scorecard</span></span>
+                        <span class="vg-ar" aria-hidden="true">&#8594;</span>
+                    </a>
+                    <a class="vg-solid vg-link lu-appear" style="--d:.27s" href="#algorithms">
+                        <span class="vg-ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/></svg></span>
+                        <span class="vg-tx"><span class="vg-t" data-i18n="hero.link.algs">Drill your algorithms</span><span class="vg-d" data-i18n="hero.link.algs.d">From PLL to ZBLL, with live previews</span></span>
+                        <span class="vg-ar" aria-hidden="true">&#8594;</span>
+                    </a>
 
-                    <!-- The coaching loop, stated as a journey rather than a
-                         feature list: it is the thing being sold. -->
-                    <ol class="lu-journey lu-appear lu-delay-500" aria-label="How the AI Coach works">
-                        <li><span class="lu-journey-num">1</span><span data-i18n="hero.journey.1">Your solves</span></li>
-                        <li aria-hidden="true" class="lu-journey-arrow">→</li>
-                        <li><span class="lu-journey-num">2</span><span data-i18n="hero.journey.2">AI analysis</span></li>
-                        <li aria-hidden="true" class="lu-journey-arrow">→</li>
-                        <li><span class="lu-journey-num">3</span><span data-i18n="hero.journey.3">Daily training</span></li>
-                        <li aria-hidden="true" class="lu-journey-arrow">→</li>
-                        <li><span class="lu-journey-num">4</span><span data-i18n="hero.journey.4">Progress</span></li>
-                        <li aria-hidden="true" class="lu-journey-arrow">→</li>
-                        <li><span class="lu-journey-num">5</span><span data-i18n="hero.journey.5">Goal</span></li>
-                    </ol>
+                    <!-- Shortcuts, each icon in a cube colour -->
+                    <nav class="vg-socs lu-appear" style="--d:.36s" aria-label="Shortcuts" data-i18n-aria="hero.shortcuts">
+                        <a class="vg-s" href="#records" aria-label="Records" data-i18n-aria="nav.records" title="Records" data-i18n-title="nav.records"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F7C948" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></a>
+                        <a class="vg-s" href="#competitions" aria-label="Competitions" data-i18n-aria="nav.competitions" title="Competitions" data-i18n-title="nav.competitions"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4DA3FF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg></a>
+                        <a class="vg-s" href="#battle" aria-label="Battle" data-i18n-aria="nav.battle" title="Battle" data-i18n-title="nav.battle"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FF5A5F" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/></svg></a>
+                        <a class="vg-s" href="/guides/" aria-label="Guides" data-i18n-aria="footer.guides" title="Guides" data-i18n-title="footer.guides"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FF8A1F" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v15H6.5A2.5 2.5 0 0 0 4 20.5 2.5 2.5 0 0 0 6.5 23H20v-5"/></svg></a>
+                    </nav>
 
-                    <!-- App preview mockup -->
-                    <div class="lu-mockup-wrap">
-                        <div class="lu-mockup-frame lu-appear lu-delay-700">
-                            <div class="lu-mockup">
-                                <div class="lu-mockup-bar">
-                                    <span class="lu-mockup-dot"></span>
-                                    <span class="lu-mockup-dot"></span>
-                                    <span class="lu-mockup-dot"></span>
-                                    <span class="lu-mockup-title" data-i18n="hero.mock.title">cubinghq — Final · 3×3 · solve 4 of 5</span>
-                                </div>
-                                <div class="lu-mockup-body">
-                                    <div class="lu-mockup-col">
-                                        <span class="lu-mock-label" data-i18n="hero.mock.scramble">Scramble</span>
-                                        <div class="lu-mock-scramble">D2 F' L2 U R' F2 D' B2 R U2 F' R2 U' B D F2 L' U2 B'</div>
-                                        <div class="lu-mock-timer">8.71</div>
-                                    </div>
-                                    <div class="lu-mockup-col">
-                                        <span class="lu-mock-label" data-i18n="hero.mock.live">Live results</span>
-                                        <!-- Only your own row: the other competitors were invented
-                                             names and times, which this preview should not imply are real. -->
-                                        <div class="lu-mock-rows">
-                                            <div class="lu-mock-row lu-mock-row--you"><span>1</span><span data-i18n="home.sim.you">You</span><span>8.71</span></div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                    <div class="vg-proof lu-appear" style="--d:.38s">
+                        <div class="vg-stat"><small data-i18n="hero.stat.sim">Simulates</small><b>12</b><span data-i18n="hero.stat.sim.u">WCA events</span></div>
+                        <div class="vg-stat"><small data-i18n="hero.stat.insp">Inspection</small><b>15 s</b><span data-i18n="hero.stat.insp.u">WCA rules</span></div>
+                        <div class="vg-stat"><small data-i18n="hero.stat.price">Price</small><b data-i18n="hero.stat.price.v">Free</b><span data-i18n="hero.stat.price.u">no install</span></div>
                     </div>
+
                 </div>
             </div>
 
@@ -2374,6 +2452,7 @@
                 <span data-i18n-html="footer.about"><strong>CubingHQ</strong> — an unofficial fan project, not affiliated with the <a href="https://www.worldcubeassociation.org" target="_blank" rel="noopener noreferrer">WCA</a>. "Rubik's Cube" is a trademark of Spin Master.</span>
                 <span data-i18n-html="footer.credits">Algorithms sourced from <a href="https://speedcubedb.com" target="_blank" rel="noopener noreferrer">SpeedCubeDB</a> · Scrambles &amp; puzzle rendering by <a href="https://js.cubing.net" target="_blank" rel="noopener noreferrer">cubing.js</a> · Inspired by <a href="https://cstimer.net" target="_blank" rel="noopener noreferrer">csTimer</a>.</span>
             </div>
+            <p class="vg-motto" data-i18n="footer.motto">Road to sub-10</p>
         </div>
     </footer>
 
@@ -2381,10 +2460,10 @@
     <div class="toast-container" id="toast-container">    </div>
     
     
-    <script src="i18n.js?v=0181ceca"></script>
+    <script src="i18n.js?v=0fc93b9d"></script>
     <!-- Before app.js: it checks for window.AppTheme to avoid double-binding
          the theme button. -->
-    <script src="theme.js?v=db71e576"></script>
+    <script src="theme.js?v=4e3864f5"></script>
     <!-- Holds a screen wake lock for as long as the site is open, so a phone
          doesn't dim and lock partway through a solve. Standalone. -->
     <script src="wake-lock.js?v=88cc357d"></script>

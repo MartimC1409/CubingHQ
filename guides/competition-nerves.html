@@ -15,10 +15,10 @@
                 document.documentElement.setAttribute('data-theme',
                     (m === 'light' || m === 'dark') ? m : 'dark');
                 document.documentElement.setAttribute('data-accent',
-                    ['orange', 'green', 'blue', 'red'].indexOf(a) !== -1 ? a : 'orange');
+                    ['orange', 'green', 'blue', 'red'].indexOf(a) !== -1 ? a : 'green');
             } catch (e) {
                 document.documentElement.setAttribute('data-theme', 'dark');
-                document.documentElement.setAttribute('data-accent', 'orange');
+                document.documentElement.setAttribute('data-accent', 'green');
             }
         })();
     </script>
@@ -32,9 +32,11 @@
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/style.css?v=3f026ab2">
     <link rel="stylesheet" href="/page.css?v=3104419d">
+    <link rel="stylesheet" href="/emerald-ui.css?v=9711826d">
+    <script src="/emerald-ui.js?v=5aeed1c0" defer></script>
 
     <script src="/analytics.js?v=93ef4ca4"></script>
     <script src="/consent.js?v=1f712fb6"></script>
@@ -254,6 +256,7 @@
             <span><strong>CubingHQ</strong> — an unofficial fan project, not affiliated with the <a href="https://www.worldcubeassociation.org" target="_blank" rel="noopener noreferrer">WCA</a>. "Rubik's Cube" is a trademark of Spin Master.</span>
             <span>Algorithms sourced from <a href="https://speedcubedb.com" target="_blank" rel="noopener noreferrer">SpeedCubeDB</a> · Scrambles &amp; puzzle rendering by <a href="https://js.cubing.net" target="_blank" rel="noopener noreferrer">cubing.js</a> · Inspired by <a href="https://cstimer.net" target="_blank" rel="noopener noreferrer">csTimer</a>.</span>
         </div>
+        <p class="vg-motto">Road to sub-10</p>
     </div>
 </footer>
 
