@@ -39,7 +39,7 @@ function ok(label, cond, extra) {
 ok('index.html has the Fights view', INDEX.includes('id="fights-view"'));
 ok('...a Fights nav button', INDEX.includes('id="nav-fights-btn"'));
 ok('...and the full-screen split-screen layer', INDEX.includes('id="fight-local"'));
-for (const page of ['timer.html', 'coach.html']) {
+for (const page of ['timer.html']) {
     const html = read(page);
     ok(`${page} links the Fights button to index.html#fights`, /'nav-fights-btn':\s*'index\.html#fights'/.test(html));
 }

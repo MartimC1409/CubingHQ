@@ -66,6 +66,55 @@
     }
 
     /* ---------------------------------------------------------
+       Navbar fit (desktop)
+       Labels only when the whole labelled row clears the brand.
+       Measured rather than guessed from the viewport width: the row's
+       width depends on the language, the font that actually loaded
+       and whether someone is signed in. Sets html.vg-nav-roomy, which
+       emerald-ui.css § 6b reads.
+       --------------------------------------------------------- */
+    function initNavFit() {
+        const links = doc.getElementById('nav-links');
+        const brand = doc.querySelector('.nav-brand');
+        if (!links || !brand) return;
+        const desk = window.matchMedia ? window.matchMedia('(min-width: 851px)') : null;
+        const GAP = 24;   // clear space kept between the brand and the row
+        // Where the row actually starts: its first visible button. The
+        // container's own box is no guide — it can be wider than what
+        // it holds.
+        const rowLeft = () => {
+            let left = Infinity;
+            for (const el of links.children) {
+                if (!el.offsetParent && getComputedStyle(el).position !== 'fixed') continue;
+                const r = el.getBoundingClientRect();
+                if (r.width) left = Math.min(left, r.left);
+            }
+            return left;
+        };
+        let raf = 0;
+        const check = () => {
+            raf = 0;
+            if (!desk || !desk.matches) { root.classList.remove('vg-nav-roomy'); return; }
+            root.classList.add('vg-nav-roomy');   // measure with labels shown
+            const fits = rowLeft() >= brand.getBoundingClientRect().right + GAP;
+            if (!fits) root.classList.remove('vg-nav-roomy');
+        };
+        const queue = () => { if (!raf) raf = requestAnimationFrame(check); };
+        check();
+        window.addEventListener('resize', queue, { passive: true });
+        if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(queue);
+        // The row changes size with the language, the font that loads,
+        // and buttons appearing on sign-in; re-measure whenever it does.
+        // Settles in one extra frame at most: a check ends either where
+        // it started (no change to report) or labelled and fitting.
+        if (window.ResizeObserver) new ResizeObserver(queue).observe(links);
+        new MutationObserver(queue).observe(links, {
+            subtree: true, childList: true, characterData: true,
+            attributes: true, attributeFilter: ['style', 'hidden', 'class'],
+        });
+    }
+
+    /* ---------------------------------------------------------
        Intro staging
        The intro is pure CSS, timed from --vg-go (seconds after its
        animations start; .35s by default). This reads that same
@@ -581,6 +630,7 @@
     function init() {
         buildBackdrop();
         initSpotlight();
+        try { initNavFit(); } catch (e) { /* the icon-only bar is the fallback */ }
         try { initIntroStaging(); } catch (e) { /* the inline failsafe still clears it */ }
         try { initCubes(); } catch (e) { /* decoration only */ }
     }

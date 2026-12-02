@@ -1,4 +1,4 @@
-/* Tests that the standalone pages (timer.html, coach.html) show a signed-in
+/* Tests that the standalone page (timer.html) shows a signed-in
    person as signed in, and that a WCA outage no longer signs anyone out.
 
    The report was "using the timer logs me out". It did not: timer.html is
@@ -109,7 +109,7 @@ r = run({ wca_access_token: 'abc' });
 eq('even before a name was ever saved', r.button.id, 'nav-profile-btn');
 
 /* ---- the pages load it in the right place ------------------------- */
-for (const page of ['timer.html', 'coach.html']) {
+for (const page of ['timer.html']) {
     const html = read(page);
     const at = html.indexOf('nav-session.js?v=');
     ok(`${page} loads nav-session.js`, at !== -1);

@@ -5,11 +5,10 @@
    functions, and every file under api/ is one. A dynamic route
    counts once however many endpoints it serves, so groups of
    endpoints that share a library and a request shape share a
-   function: /api/auth/:action, /api/coach/:endpoint and
-   /api/coach/video/:step.
+   function: /api/auth/:action and /api/social/:action.
 
    The URLs are unchanged by this — filesystem routing maps
-   /api/coach/chat here with `chat` as the parameter — and so are
+   /api/auth/login here with `login` as the parameter — and so are
    the handlers, which keep deciding their own methods, validation
    and errors. This chooses between them and nothing else.
 

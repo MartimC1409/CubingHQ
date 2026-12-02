@@ -154,7 +154,6 @@ assertContrast('launch-ui.css light body text on the background', luFg[1], luBg[
 
 for (const [name, css] of [['style.css', STYLE], ['launch-ui.css', LAUNCH],
                            ['timer.css', fs.readFileSync(path.join(ROOT, 'timer.css'), 'utf8')],
-                           ['coach.css', fs.readFileSync(path.join(ROOT, 'coach.css'), 'utf8')],
                            ['page.css', fs.readFileSync(path.join(ROOT, 'page.css'), 'utf8')],
                            ['emerald-ui.css', fs.readFileSync(path.join(ROOT, 'emerald-ui.css'), 'utf8')]]) {
     // A fill of the bright --clr-primary with a hardcoded white on top is

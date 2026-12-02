@@ -112,8 +112,8 @@
     <link rel="stylesheet" href="style.css?v=3f026ab2">
     <link rel="stylesheet" href="launch-ui.css?v=ef07f5b5">
     <link rel="stylesheet" href="fight.css?v=e77b8e7b">
-    <link rel="stylesheet" href="emerald-ui.css?v=9711826d">
-    <script src="emerald-ui.js?v=5aeed1c0" defer></script>
+    <link rel="stylesheet" href="emerald-ui.css?v=b9cefe59">
+    <script src="emerald-ui.js?v=a2f4b29e" defer></script>
     <!-- Chart.js for stats -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <!-- TwistyPlayer for native algorithm rendering -->
@@ -205,10 +205,6 @@
     </header>
 
     <div class="nav-links" id="nav-links" role="navigation" aria-label="Primary navigation" data-i18n-aria="aria.primaryNav">
-        <button class="nav-btn nav-btn--coach" id="nav-coach-btn" title="AI Coach" data-i18n="nav.coach" data-i18n-title="nav.coach">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v1a4 4 0 0 0-1 7.87V17a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3v-1.13A4 4 0 0 0 17 8V7a5 5 0 0 0-5-5z"/><path d="M9 22h6"/></svg>
-            Coach
-        </button>
         <!-- Premium is not a shippable feature yet: there is no billing and
              no account entitlement behind it. The entry point is withdrawn
              until there is. See the <template> below for the markup. -->
@@ -512,15 +508,13 @@
                     <ul class="premium-feature-list">
                         <li><span>✓</span> Ad-free focus across CubingHQ</li>
                         <li><span>✓</span> Unlimited solve history and deep analytics</li>
-                        <li><span>✓</span> Unlimited AI Coach chats and roadmaps</li>
-                        <li><span>✓</span> Video solve reviews with actionable feedback</li>
                         <li><span>✓</span> Advanced training plans and progress insights</li>
                     </ul>
                     <button class="premium-plan-button premium-plan-button--primary" id="premium-upgrade-btn" disabled>Coming soon <span>✦</span></button>
                     <p class="premium-fine-print">Premium sign-ups will open when construction is complete.</p>
                 </article>
             </div>
-            <p class="premium-footnote">Premium would support the servers and coaching work behind CubingHQ. Nothing is for sale yet; when it is, the <a href="/refunds.html">Refund Policy</a> applies.</p>
+            <p class="premium-footnote">Premium would support the servers behind CubingHQ. Nothing is for sale yet; when it is, the <a href="/refunds.html">Refund Policy</a> applies.</p>
         </div>
     </div>
     </template>
@@ -757,7 +751,8 @@
         <!-- ========== HOME VIEW ========== -->
         <section id="home-view" class="view active">
             <!-- HERO — one centred column: avatar, tag, title, the gold
-                 Coach plate, three solid links into the tools, glass
+                 plate for the competition simulator (the thing CubingHQ is
+                 for), three solid links into the other tools, glass
                  shortcuts and a stats card (emerald-ui.css § 8). The CSS
                  cubes in the corners are the no-WebGL fallback for the
                  three.js cubes emerald-ui.js floats behind the page. -->
@@ -772,40 +767,40 @@
                         <div class="cube-decor" data-cube-scrambled="false"></div>
                     </div>
 
-                    <p class="vg-tag lu-appear" style="--d:.06s"><b data-i18n="hero.tag">Speedcubing &amp; AI</b></p>
+                    <p class="vg-tag lu-appear" style="--d:.06s"><b data-i18n="hero.tag">WCA competition practice</b></p>
 
                     <h1 class="lu-hero-title lu-appear" style="--d:.1s">
-                        <span data-i18n="hero.title.a">Your personal</span>
-                        <em data-i18n="hero.title.b">AI speedcubing coach.</em>
+                        <span data-i18n="hero.title.a">Practise like it's</span>
+                        <em data-i18n="hero.title.b">competition day.</em>
                     </h1>
 
-                    <p class="lu-hero-desc lu-appear" style="--d:.14s" data-i18n="hero.sub">Upload your solves, set your goal and get a personalised training plan built around your actual performance.</p>
+                    <p class="lu-hero-desc lu-appear" style="--d:.14s" data-i18n="hero.sub">Real scrambles, enforced inspection and five attempts that all count. Train the conditions, not just the solves.</p>
 
-                    <!-- The Coach is the thing being sold, so it is the gold
-                         plate; the coaching loop is stamped into it. -->
+                    <!-- The simulator is what CubingHQ exists for, so it is the
+                         gold plate; a round's steps are stamped into it. -->
                     <div class="vg-clubwrap lu-appear" style="--d:.2s">
                         <span class="vg-free" data-i18n="hero.club.free">Free</span>
-                        <a class="vg-solid vg-club" href="coach.html">
+                        <a class="vg-solid vg-club" href="#simulation">
                             <i class="vg-rv tl"></i><i class="vg-rv tr"></i><i class="vg-rv bl"></i><i class="vg-rv br"></i>
                             <span class="vg-frame">
                                 <span class="vg-club-top">
                                     <span class="vg-ic" aria-hidden="true">
-                                        <svg width="24" height="24" viewBox="0 0 24 24"><defs><linearGradient id="vg-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6d2"/><stop offset=".35" stop-color="#f4cc62"/><stop offset=".7" stop-color="#b98829"/><stop offset="1" stop-color="#7a5212"/></linearGradient></defs><path fill="url(#vg-gold)" d="M12 1.5l2.6 7.9 7.9 2.6-7.9 2.6L12 22.5l-2.6-7.9L1.5 12l7.9-2.6z"/></svg>
+                                        <svg width="24" height="24" viewBox="0 0 24 24"><defs><linearGradient id="vg-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6d2"/><stop offset=".35" stop-color="#f4cc62"/><stop offset=".7" stop-color="#b98829"/><stop offset="1" stop-color="#7a5212"/></linearGradient></defs><path fill="url(#vg-gold)" d="M7 3h10v5a5 5 0 0 1-10 0zM11 12.5h2V17h3.5v3.5h-9V17H11z"/><path fill="none" stroke="url(#vg-gold)" stroke-width="1.8" d="M7 5H4.5v1.5A3.5 3.5 0 0 0 8 10M17 5h2.5v1.5A3.5 3.5 0 0 1 16 10"/></svg>
                                     </span>
                                     <span class="vg-tx">
-                                        <span class="vg-club-tag"><svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg><span data-i18n="hero.club.tag">AI Coach</span></span>
-                                        <span class="vg-t" data-i18n="hero.cta.coach">Start coaching</span>
-                                        <span class="vg-d" data-i18n="hero.club.desc">A plan built on your real solves, csTimer sessions included</span>
+                                        <span class="vg-club-tag"><svg width="9" height="10" viewBox="0 0 24 26" fill="currentColor" aria-hidden="true"><path d="M4 2h2v22H4zM7 3c4-2 6 2 13 0v11c-7 2-9-2-13 0z"/></svg><span data-i18n="hero.club.tag">Competition simulator</span></span>
+                                        <span class="vg-t" data-i18n="hero.cta.sim">Start a simulation</span>
+                                        <span class="vg-d" data-i18n="hero.club.desc">Pick a real WCA competition and run its rounds</span>
                                     </span>
                                     <span class="vg-ar" aria-hidden="true">&#8594;</span>
                                 </span>
                                 <span class="vg-rule" data-i18n="hero.club.rule">How it works</span>
-                                <ol class="vg-steps" aria-label="How the AI Coach works" data-i18n-aria="hero.club.stepsAria">
-                                    <li><b>1</b><span data-i18n="hero.journey.1">Your solves</span></li>
-                                    <li><b>2</b><span data-i18n="hero.journey.2">AI analysis</span></li>
-                                    <li><b>3</b><span data-i18n="hero.journey.3">Daily training</span></li>
-                                    <li><b>4</b><span data-i18n="hero.journey.4">Progress</span></li>
-                                    <li><b>5</b><span data-i18n="hero.journey.5">Goal</span></li>
+                                <ol class="vg-steps" aria-label="How a simulation works" data-i18n-aria="hero.club.stepsAria">
+                                    <li><b>1</b><span data-i18n="hero.step.1">Pick a comp</span></li>
+                                    <li><b>2</b><span data-i18n="hero.step.2">Real scrambles</span></li>
+                                    <li><b>3</b><span data-i18n="hero.step.3">15 s inspection</span></li>
+                                    <li><b>4</b><span data-i18n="hero.step.4">Five attempts</span></li>
+                                    <li><b>5</b><span data-i18n="hero.step.5">Scorecard</span></li>
                                 </ol>
                             </span>
                         </a>
@@ -816,14 +811,14 @@
                         <span class="vg-tx"><span class="vg-t" data-i18n="hero.link.timer">Open the timer</span><span class="vg-d" data-i18n="hero.link.timer.d">csTimer-style sessions, stats and smart cubes</span></span>
                         <span class="vg-ar" aria-hidden="true">&#8594;</span>
                     </a>
-                    <a class="vg-solid vg-link lu-appear" style="--d:.255s" href="#simulation">
-                        <span class="vg-ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/></svg></span>
-                        <span class="vg-tx"><span class="vg-t" data-i18n="hero.link.sim">Simulate a WCA round</span><span class="vg-d" data-i18n="hero.link.sim.d">Real scrambles, inspection and a scorecard</span></span>
-                        <span class="vg-ar" aria-hidden="true">&#8594;</span>
-                    </a>
-                    <a class="vg-solid vg-link lu-appear" style="--d:.27s" href="#algorithms">
+                    <a class="vg-solid vg-link lu-appear" style="--d:.255s" href="#algorithms">
                         <span class="vg-ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/></svg></span>
                         <span class="vg-tx"><span class="vg-t" data-i18n="hero.link.algs">Drill your algorithms</span><span class="vg-d" data-i18n="hero.link.algs.d">From PLL to ZBLL, with live previews</span></span>
+                        <span class="vg-ar" aria-hidden="true">&#8594;</span>
+                    </a>
+                    <a class="vg-solid vg-link lu-appear" style="--d:.27s" href="#battle">
+                        <span class="vg-ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/></svg></span>
+                        <span class="vg-tx"><span class="vg-t" data-i18n="hero.link.battle">Race other cubers</span><span class="vg-d" data-i18n="hero.link.battle.d">Head-to-head rooms, in real time</span></span>
                         <span class="vg-ar" aria-hidden="true">&#8594;</span>
                     </a>
 
@@ -831,7 +826,7 @@
                     <nav class="vg-socs lu-appear" style="--d:.36s" aria-label="Shortcuts" data-i18n-aria="hero.shortcuts">
                         <a class="vg-s" href="#records" aria-label="Records" data-i18n-aria="nav.records" title="Records" data-i18n-title="nav.records"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F7C948" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></a>
                         <a class="vg-s" href="#competitions" aria-label="Competitions" data-i18n-aria="nav.competitions" title="Competitions" data-i18n-title="nav.competitions"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4DA3FF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg></a>
-                        <a class="vg-s" href="#battle" aria-label="Battle" data-i18n-aria="nav.battle" title="Battle" data-i18n-title="nav.battle"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FF5A5F" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/></svg></a>
+                        <a class="vg-s" href="#sor" aria-label="Sum of Ranks" data-i18n-aria="nav.sor" title="Sum of Ranks" data-i18n-title="nav.sor"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2ECC71" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg></a>
                         <a class="vg-s" href="/guides/" aria-label="Guides" data-i18n-aria="footer.guides" title="Guides" data-i18n-title="footer.guides"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FF8A1F" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v15H6.5A2.5 2.5 0 0 0 4 20.5 2.5 2.5 0 0 0 6.5 23H20v-5"/></svg></a>
                     </nav>
 
@@ -840,7 +835,6 @@
                         <div class="vg-stat"><small data-i18n="hero.stat.insp">Inspection</small><b>15 s</b><span data-i18n="hero.stat.insp.u">WCA rules</span></div>
                         <div class="vg-stat"><small data-i18n="hero.stat.price">Price</small><b data-i18n="hero.stat.price.v">Free</b><span data-i18n="hero.stat.price.u">no install</span></div>
                     </div>
-
                 </div>
             </div>
 
@@ -880,8 +874,8 @@
             <div class="lu-section lu-section--tight" id="lu-explore">
                 <div class="lu-container">
                     <div class="lu-section-head">
-                        <h2 class="lu-section-title" data-i18n="home.section.title">The tools your coach trains you with</h2>
-                        <p class="lu-section-desc" data-i18n="home.section.desc">Everything below feeds the Coach, and the Coach decides when and why to send you to each of them.</p>
+                        <h2 class="lu-section-title" data-i18n="home.section.title">Everything you need to train for comps</h2>
+                        <p class="lu-section-desc" data-i18n="home.section.desc">Simulate rounds, time your sessions, drill algorithms and race other cubers — free, in the browser.</p>
                     </div>
                 <div class="bento-grid">
                     <article class="bento-card bento-sim" data-accent="orange" onclick="document.getElementById('nav-simulation-btn').click()">
@@ -2460,7 +2454,7 @@
     <div class="toast-container" id="toast-container">    </div>
     
     
-    <script src="i18n.js?v=0fc93b9d"></script>
+    <script src="i18n.js?v=96ad4335"></script>
     <!-- Before app.js: it checks for window.AppTheme to avoid double-binding
          the theme button. -->
     <script src="theme.js?v=4e3864f5"></script>
@@ -2494,8 +2488,8 @@
     <script src="fight-transport.js?v=93f5d1f5"></script>
     <script src="fight-ui.js?v=233cb9e1"></script>
     <script src="fight-online.js?v=aabb1940"></script>
-    <script src="app.js?v=84a8640a"></script>
-    <script src="mobile-nav.js?v=9c5da4eb"></script>
+    <script src="app.js?v=87da9139"></script>
+    <script src="mobile-nav.js?v=d44fc241"></script>
 
     <!-- Offline support / installability. Never allowed to break the page. -->
     <script>

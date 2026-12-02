@@ -1,10 +1,10 @@
 /* ============================================================
    CubingHQ — signed-in state on the standalone pages
    ------------------------------------------------------------
-   timer.html and coach.html are pages of their own, not views of
-   index.html, so app.js — which restores the session and swaps the
-   navbar's Login button for the account picture — never runs on
-   them. Their navbar always said "Login", and someone who opened
+   timer.html is a page of its own, not a view of index.html, so
+   app.js — which restores the session and swaps the navbar's Login
+   button for the account picture — never runs on it. Its navbar
+   always said "Login", and someone who opened
    the timer while signed in read that as having been signed out.
    They had not: the session was still stored, and going back to
    any other page showed them signed in again.

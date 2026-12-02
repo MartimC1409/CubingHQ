@@ -320,7 +320,7 @@
         }
     }
 
-    // What timer.html and coach.html show in their navbar (nav-session.js):
+    // What timer.html shows in its navbar (nav-session.js):
     // a name and a picture, never a credential. They cannot restore a
     // session themselves, so without this they said "Login" to people who
     // were signed in.
@@ -1230,7 +1230,7 @@
         fetchWCAProfile();
     }
 
-    // The account button on timer.html / coach.html (nav-session.js) brings
+    // The account button on timer.html (nav-session.js) brings
     // an email account here asking for its account panel.
     function openAccountIfAsked() {
         let asked = false;
@@ -1657,15 +1657,6 @@
             timerNav._scBound = true;
         }
 
-        // The AI Coach lives on its own page, like the timer.
-        const coachNav = $('#nav-coach-btn');
-        if (coachNav && !coachNav._scBound) {
-            coachNav.addEventListener('click', (e) => {
-                e.preventDefault();
-                window.location.href = 'coach.html';
-            });
-            coachNav._scBound = true;
-        }
 
         $('#nav-records-btn').addEventListener('click', () => {
             switchView('records');

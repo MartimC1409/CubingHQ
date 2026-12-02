@@ -1,10 +1,9 @@
 /* Tests that every nav button on the SPA also exists on the standalone
-   pages — coach.html and timer.html each carry their own copy of the
-   navbar rather than sharing index.html's, because they are not part
-   of the single-page app.
+   page — timer.html carries its own copy of the navbar rather than
+   sharing index.html's, because it is not part of the single-page app.
 
    The Friends button was added to index.html when friends shipped and
-   never copied to the other two, so opening the Coach or Timer page
+   never copied to the standalone pages, so opening the Timer page
    made it vanish — the same button, present a moment ago on Home,
    gone on the next click. Nothing broke loudly: the id was simply
    absent, so nothing rendered and nothing errored.
@@ -44,7 +43,7 @@ check(`found index.html's nav buttons (${spaButtons.size})`, spaButtons.size >= 
 // in anyone's static markup and must not be expected there.
 spaButtons.delete('nav-profile-btn');
 
-for (const page of ['coach.html', 'timer.html']) {
+for (const page of ['timer.html']) {
     const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
     const pageButtons = navButtonIds(html);
 
@@ -56,7 +55,7 @@ for (const page of ['coach.html', 'timer.html']) {
     // NAV_MAP to go somewhere — otherwise it renders but does nothing
     // on click, a quieter version of the same bug: present, but dead.
     // The current-page button carries "active" in its class and is
-    // exempt, matching wireCoachNavbar/wireCsNavbar's own convention of
+    // exempt, matching wireCsNavbar's own convention of
     // mapping it to null.
     const navMapMatch = html.match(/const NAV_MAP = \{([\s\S]*?)\};/);
     check(`${page} defines its own NAV_MAP`, !!navMapMatch);

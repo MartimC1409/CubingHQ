@@ -49,8 +49,8 @@
     <link rel="stylesheet" href="style.css?v=3f026ab2">
     <link rel="stylesheet" href="timer.css?v=98f94094">
     <link rel="stylesheet" href="launch-ui.css?v=ef07f5b5">
-    <link rel="stylesheet" href="emerald-ui.css?v=9711826d">
-    <script src="emerald-ui.js?v=5aeed1c0" defer></script>
+    <link rel="stylesheet" href="emerald-ui.css?v=b9cefe59">
+    <script src="emerald-ui.js?v=a2f4b29e" defer></script>
     <script src="https://cdn.cubing.net/v0/js/cubing/twisty" type="module"></script>
     <style>
         body { overflow: auto; min-height: 100vh; }
@@ -157,10 +157,6 @@
     </header>
 
     <div class="nav-links" id="nav-links" role="navigation" aria-label="Primary navigation" data-i18n-aria="aria.primaryNav">
-        <button class="nav-btn nav-btn--coach" id="nav-coach-btn" title="AI Coach" data-i18n="nav.coach" data-i18n-title="nav.coach">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v1a4 4 0 0 0-1 7.87V17a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3v-1.13A4 4 0 0 0 17 8V7a5 5 0 0 0-5-5z"/><path d="M9 22h6"/></svg>
-            Coach
-        </button>
         <button class="nav-btn" id="nav-home-btn" title="Home" data-i18n="nav.home" data-i18n-title="nav.home">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
             Home
@@ -463,7 +459,7 @@
             return id;
         }
     </script>
-    <script src="i18n.js?v=0fc93b9d"></script>
+    <script src="i18n.js?v=96ad4335"></script>
     <script src="theme.js?v=4e3864f5"></script>
     <!-- Holds a screen wake lock for as long as the site is open, so a phone
          doesn't dim and lock partway through a solve. Standalone. -->
@@ -476,7 +472,6 @@
     <script src="timer-mobile.js?v=51e8e43d"></script>
     <script src="solve-analysis.js?v=b4c9c90e"></script>
     <script src="smartcube.js?v=f4c0f850"></script>
-    <script src="coach-timer-bridge.js?v=3740f3a8"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             if (window.TimerModule && typeof window.TimerModule.init === 'function') {
@@ -490,14 +485,13 @@
     <!-- Shows the account button instead of "Login" when signed in: this
          page does not run app.js, which is what does that elsewhere. Must
          run before the navbar is wired and before mobile-nav.js. -->
-    <script src="nav-session.js?v=b73de7ad"></script>
+    <script src="nav-session.js?v=3413a892"></script>
     <script>
         // Wire up the main-app navbar buttons on this standalone page.
         // - Timer button: stays here (current page), mark as active.
         // - All other view buttons: navigate back to index.html#hash.
         (function wireCsNavbar() {
             const NAV_MAP = {
-                'nav-coach-btn':        'coach.html',
                 'nav-home-btn':         'index.html#home',
                 'nav-timer-btn':        null, // current page
                 'nav-simulation-btn':   'index.html#simulation',
@@ -575,7 +569,7 @@
 
     <!-- Loaded last: it moves the secondary nav buttons into the mobile
          sheet, and the wiring above must have run first. -->
-    <script src="mobile-nav.js?v=9c5da4eb"></script>
+    <script src="mobile-nav.js?v=d44fc241"></script>
 
     <!-- Offline support / installability. Never allowed to break the page. -->
     <script>
