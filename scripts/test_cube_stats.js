@@ -37,6 +37,17 @@ eq('ao5 too few', S.getAverage([ok(1), ok(2)], 5), null);
 // Uses the LAST n, not the first.
 eq('ao5 uses tail', S.getAverage([ok(99000), ...[10, 11, 12, 13, 14].map(n => ok(n * 1000))], 5), 12000);
 
+// --- Ao100: 5% from each end, as csTimer (it used to drop one) ---
+// 1.0 s .. 10.9 s in 0.1 s steps; the five fastest and five slowest go.
+const hundred = Array.from({ length: 100 }, (_, i) => ok((10 + i) * 100));
+eq('ao100 trims five each end', S.getAverage(hundred, 100), (15 + 104) / 2 * 100);
+const fiveDnf = hundred.map((s, i) => (i % 20 === 0 ? dnf(1) : s));
+eq('ao100 survives five DNFs', Number.isFinite(S.getAverage(fiveDnf, 100)), true);
+const sixDnf = fiveDnf.map((s, i) => (i === 7 ? dnf(1) : s));
+eq('ao100 is a DNF with six', S.getAverage(sixDnf, 100), Infinity);
+const twelveTwoDnf = Array.from({ length: 12 }, (_, i) => (i < 2 ? dnf(1) : ok(10000)));
+eq('ao12 still allows only one DNF', S.getAverage(twelveTwoDnf, 12), Infinity);
+
 // --- Mo3: no trimming, any DNF kills it --------------------------
 eq('mo3 means all', S.getAverage([ok(10000), ok(11000), ok(12000)], 3, true), 11000);
 eq('mo3 one DNF', S.getAverage([ok(10000), ok(11000), dnf(1)], 3, true), Infinity);

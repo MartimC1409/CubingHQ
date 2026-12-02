@@ -1073,48 +1073,40 @@
             bestPfx: T('stats.bestPrefix', 'Best'),
             currPfx: T('stats.currPrefix', 'Curr'),
             success: T('stats.success', 'Success'),
+            averages: T('stats.averages', 'Averages'),
         };
+        // A blank value is "is-empty", never "cs-empty": that class is the
+        // "No solves yet" message, and its padding made each blank row 80px.
+        const val = (v, f) => v === null
+            ? { cls: 'is-empty', text: '—' }
+            : { cls: '', text: f(v) };
+        const line = (label, v) => `
+            <div class="cs-statline">
+                <span class="cs-label">${label}</span>
+                <strong class="cs-val ${v.cls}">${v.text}</strong>
+            </div>`;
+        const cell = (v) => `<td class="${v.cls}">${v.text}</td>`;
+        const avgRow = (label, cur, bestV) => `
+                <tr><th scope="row">${label}</th>${cell(val(cur, fmtMean))}${cell(val(bestV, fmtMean))}</tr>`;
+
+        // Singles first, then every average as current | best on one row:
+        // ten stacked lines became five and a three-row table, and the
+        // current Ao100 (computed all along) finally shows.
         statsEl.innerHTML = `
-            <div class="cs-statline">
-                <span class="cs-label">${L.count}</span>
-                <strong class="cs-val">${count}</strong>
-            </div>
-            <div class="cs-statline">
-                <span class="cs-label">${L.best}</span>
-                <strong class="cs-val ${best === null ? 'cs-empty' : ''}">${best === null ? '—' : fmt(best)}</strong>
-            </div>
-            <div class="cs-statline">
-                <span class="cs-label">${L.mean}</span>
-                <strong class="cs-val ${mean === null ? 'cs-empty' : ''}">${mean === null ? '—' : fmt(mean)}</strong>
-            </div>
-            <div class="cs-statline">
-                <span class="cs-label">${L.std}</span>
-                <strong class="cs-val ${stdDev === null ? 'cs-empty' : ''}">${stdDev === null ? '—' : fmt(stdDev)}</strong>
-            </div>
-            <div class="cs-statline">
-                <span class="cs-label">${L.bestPfx} ${avgLabel}</span>
-                <strong class="cs-val ${bestAo5 === null ? 'cs-empty' : ''}">${bestAo5 === null ? '—' : fmtMean(bestAo5)}</strong>
-            </div>
-            <div class="cs-statline">
-                <span class="cs-label">${L.currPfx} ${avgLabel}</span>
-                <strong class="cs-val ${curAo5 === null ? 'cs-empty' : ''}">${curAo5 === null ? '—' : fmtMean(curAo5)}</strong>
-            </div>
-            <div class="cs-statline">
-                <span class="cs-label">${L.bestPfx} Ao12</span>
-                <strong class="cs-val ${bestAo12 === null ? 'cs-empty' : ''}">${bestAo12 === null ? '—' : fmtMean(bestAo12)}</strong>
-            </div>
-            <div class="cs-statline">
-                <span class="cs-label">${L.currPfx} Ao12</span>
-                <strong class="cs-val ${curAo12 === null ? 'cs-empty' : ''}">${curAo12 === null ? '—' : fmtMean(curAo12)}</strong>
-            </div>
-            <div class="cs-statline">
-                <span class="cs-label">${L.bestPfx} Ao100</span>
-                <strong class="cs-val ${bestAo100 === null ? 'cs-empty' : ''}">${bestAo100 === null ? '—' : fmtMean(bestAo100)}</strong>
-            </div>
-            <div class="cs-statline">
-                <span class="cs-label">${L.success}</span>
-                <strong class="cs-val ${success === null ? 'cs-empty' : ''}">${success === null ? '—' : (success * 100).toFixed(1) + '%'}</strong>
-            </div>
+            ${line(L.count, { cls: '', text: String(count) })}
+            ${line(L.best, val(best, fmt))}
+            ${line(L.mean, val(mean, fmt))}
+            ${line(L.std, val(stdDev, fmt))}
+            ${line(L.success, val(success, (x) => (x * 100).toFixed(1) + '%'))}
+            <table class="cs-avg-table">
+                <thead><tr>
+                    <th scope="col"><span class="cs-sr">${L.averages}</span></th>
+                    <th scope="col">${L.currPfx}</th>
+                    <th scope="col">${L.bestPfx}</th>
+                </tr></thead>
+                <tbody>${avgRow(avgLabel, curAo5, bestAo5)}${avgRow('Ao12', curAo12, bestAo12)}${avgRow('Ao100', curAo100, bestAo100)}
+                </tbody>
+            </table>
         `;
     }
 

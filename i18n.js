@@ -21,12 +21,6 @@
         en: {
             // ----- Navigation -----
             'hero.cta.explore': 'Explore CubingHQ',
-            'home.role.sim': 'Prepare under pressure',
-            'home.role.battle': 'Test your progress',
-            'home.role.timer': 'Analyse your solves',
-            'home.role.algs': 'Master your weaknesses',
-            'home.role.records': 'Track your competitive level',
-            'home.role.comps': 'Plan your season',
             'nav.home': 'Home',
             'nav.timer': 'Timer',
             'nav.compsim': 'Comp Sim',
@@ -213,9 +207,6 @@
             'sor.note': 'Each competitor\'s rank in every event, added up — the lower the total, the better. An event a competitor is not ranked in counts as the number of people ranked in it plus one, shown faded. Based on official WCA results, updated daily.',
             'sor.notFound': 'No WCA competitor with that ID.',
             'sor.noResults': '{name} has no official results yet.',
-            'home.role.sor': 'See where you stand overall',
-            'home.card.sor': 'Sum of Ranks',
-            'home.card.sor.desc': "The world, continental and national Sum of Ranks boards across every WCA event — and where you stand on them.",
             'nav.competitions': 'Competitions',
             'nav.algorithms': 'Algorithms',
             'nav.history': 'History',
@@ -393,8 +384,6 @@
             'hero.mock.title': 'cubinghq — Final · 3×3 · solve 4 of 5',
             'hero.mock.scramble': 'Scramble',
             'hero.mock.live': 'Live results',
-            'home.section.title': 'Everything you need to train for comps',
-            'home.section.desc': 'Simulate rounds, time your sessions, drill algorithms and race other cubers — free, in the browser.',
             'hero.title.a': 'Practise like it\'s',
             'hero.title.b': 'competition day.',
             'hero.sub': 'Real scrambles, enforced inspection and five attempts that all count. Train the conditions, not just the solves.',
@@ -428,20 +417,7 @@
             'hero.stat.price.u': 'no install',
             'footer.motto': 'Road to sub-10',
             'home.card.sim': 'Comp Simulation',
-            'home.card.sim.desc': 'Full WCA rounds with real scrambles, scorecards and a live leaderboard — feel the pressure of comp day at home.',
             'home.sim.you': 'You',
-            'home.sim.round': 'Final · 3×3 · solve 4/5',
-            'home.card.battle': 'Battle',
-            'home.card.battle.desc': 'Head-to-head races against cubers around the world, in real time.',
-            'home.card.timer': 'Timer',
-            'home.card.timer.desc': 'csTimer-style sessions and stats, with smart-cube auto start & stop.',
-            'home.card.algs': 'Algorithm Database',
-            'home.card.algs.desc': 'From PLL to ZBLL — thousands of cases with native previews.',
-            'home.card.records': 'WCA Records',
-            'home.card.records.desc': 'World, continental and national records, always current.',
-            'home.card.comps': 'Competitions',
-            'home.card.comps.desc': "Browse upcoming WCA competitions and see who's going.",
-
             // ----- Setup (comp sim) hero -----
             'setup.badge': 'WCA COMPETITION SIMULATOR',
             'setup.subtitle': "Enter your WCA ID and competition ID below. We'll pull real competition data, your PRs, and simulate the experience.",
@@ -504,6 +480,7 @@
             'stats.bestPrefix': 'Best',
             'stats.currPrefix': 'Curr',
             'stats.success': 'Success',
+            'stats.averages': 'Averages',
 
             // ----- Bluetooth smart cube -----
             'bt.connect': 'Smart Cube',
@@ -534,9 +511,6 @@
             'battle.roomName': 'Room Name',
             'battle.roomPassword': 'Room Password',
             'battle.wrongPassword': 'Incorrect password. Try again.',
-
-            'home.liveBadge': 'LIVE',
-
             'algs.copy': 'Copy',
             'algs.practice': 'Practice',
             'aria.copyAlg': 'Copy algorithm for {name}',
@@ -962,12 +936,6 @@
         pt: {
             // ----- Navegação -----
             'hero.cta.explore': 'Explorar o CubingHQ',
-            'home.role.sim': 'Preparar sob pressão',
-            'home.role.battle': 'Testar o teu progresso',
-            'home.role.timer': 'Analisar as tuas resoluções',
-            'home.role.algs': 'Dominar as tuas fraquezas',
-            'home.role.records': 'Acompanhar o teu nível competitivo',
-            'home.role.comps': 'Planear a tua época',
             'nav.home': 'Início',
             'nav.timer': 'Cronómetro',
             'nav.compsim': 'Simulação',
@@ -1154,9 +1122,6 @@
             'sor.note': 'O rank de cada competidor em todos os eventos, somado — quanto menor o total, melhor. Um evento sem rank conta como o número de pessoas com rank nesse evento mais um, a esmaecido. Baseado nos resultados oficiais da WCA, atualizado diariamente.',
             'sor.notFound': 'Não existe nenhum competidor WCA com esse ID.',
             'sor.noResults': '{name} ainda não tem resultados oficiais.',
-            'home.role.sor': 'Vê onde estás no conjunto',
-            'home.card.sor': 'Soma de Ranks',
-            'home.card.sor.desc': 'As tabelas de Soma de Ranks mundial, continental e nacional em todos os eventos WCA — e onde tu estás nelas.',
             'nav.competitions': 'Competições',
             'nav.algorithms': 'Algoritmos',
             'nav.history': 'Histórico',
@@ -1330,8 +1295,6 @@
             'hero.mock.title': 'cubinghq — Final · 3×3 · solve 4 de 5',
             'hero.mock.scramble': 'Scramble',
             'hero.mock.live': 'Resultados ao vivo',
-            'home.section.title': 'Tudo o que precisas para treinar para competições',
-            'home.section.desc': 'Simula rondas, cronometra sessões, treina algoritmos e compete contra outros cubers — grátis, no browser.',
             'hero.title.a': 'Treina como se fosse',
             'hero.title.b': 'dia de competição.',
             'hero.sub': 'Scrambles reais, inspeção a sério e cinco tentativas que contam todas. Treina as condições, não só as resoluções.',
@@ -1365,20 +1328,7 @@
             'hero.stat.price.u': 'sem instalar',
             'footer.motto': 'Rumo ao sub-10',
             'home.card.sim': 'Simulação de Competição',
-            'home.card.sim.desc': 'Rondas WCA completas com scrambles reais, scorecards e leaderboard ao vivo — sente a pressão do dia da competição em casa.',
             'home.sim.you': 'Tu',
-            'home.sim.round': 'Final · 3×3 · solve 4/5',
-            'home.card.battle': 'Batalha',
-            'home.card.battle.desc': 'Corridas frente a frente contra cubers de todo o mundo, em tempo real.',
-            'home.card.timer': 'Cronómetro',
-            'home.card.timer.desc': 'Sessões ao estilo csTimer com estatísticas e início/paragem automáticos com cubo bluetooth.',
-            'home.card.algs': 'Base de Algoritmos',
-            'home.card.algs.desc': 'De PLL a ZBLL — milhares de casos com pré-visualização nativa.',
-            'home.card.records': 'Recordes WCA',
-            'home.card.records.desc': 'Recordes mundiais, continentais e nacionais, sempre atuais.',
-            'home.card.comps': 'Competições',
-            'home.card.comps.desc': 'Explora as próximas competições WCA e vê quem vai.',
-
             // ----- Herói da simulação -----
             'setup.badge': 'SIMULADOR DE COMPETIÇÕES WCA',
             'setup.subtitle': 'Introduz o teu WCA ID e o ID da competição. Vamos buscar dados reais da competição e os teus PRs, e simular a experiência.',
@@ -1441,6 +1391,7 @@
             'stats.bestPrefix': 'Melhor',
             'stats.currPrefix': 'Atual',
             'stats.success': 'Sucesso',
+            'stats.averages': 'Médias',
 
             // ----- Cubo Bluetooth -----
             'bt.connect': 'Cubo Bluetooth',
@@ -1471,9 +1422,6 @@
             'battle.roomName': 'Nome da sala',
             'battle.roomPassword': 'Palavra-passe da sala',
             'battle.wrongPassword': 'Palavra-passe incorreta. Tenta novamente.',
-
-            'home.liveBadge': 'AO VIVO',
-
             'algs.copy': 'Copiar',
             'algs.practice': 'Praticar',
             'aria.copyAlg': 'Copiar algoritmo de {name}',
