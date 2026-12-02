@@ -164,6 +164,17 @@ function ranks(best, world, continent, country) {
     ok('a penalty cell is drawn faded', body.children[0].innerHTML.includes('sor-pen'));
     ok('and shows the penalty', body.children[0].innerHTML.includes('>501<'), body.children[0].innerHTML);
     ok('the head names the events', h.els['#sor-board-head'].innerHTML.includes('Pyra'));
+    // Four columns, not one per event: the board used to be up to 17
+    // numbers wide and scrolled sideways on every screen.
+    ok('the head is four columns, the events sharing one',
+        (h.els['#sor-board-head'].innerHTML.match(/<th\b/g) || []).length === 4 &&
+        h.els['#sor-board-head'].innerHTML.includes('sor-th-events'));
+    const firstRow = body.children[0].innerHTML;
+    ok('a row is four cells too', (firstRow.match(/<td\b/g) || []).length === 4, firstRow);
+    ok('...its ranks in one events cell, one per event',
+        (firstRow.match(/class="sor-ev(?: sor-pen)?"/g) || []).length === 3, firstRow);
+    ok('...each naming its event for the phone cards and screen readers',
+        (firstRow.match(/class="sor-ev-name"/g) || []).length === 3, firstRow);
     ok('the meta line says how many are ranked', h.els['#sor-board-meta'].textContent.includes('1,000'),
         h.els['#sor-board-meta'].textContent);
 
@@ -244,6 +255,17 @@ function ranks(best, world, continent, country) {
     ok('...and the view back to #sor', SRC.includes("'sor': '#sor'"));
     ok('...and initialises it on arrival', SRC.includes("if (targetView === 'sor') initSorView();"));
 
-    console.log(`\n${pass} passed, ${fail} failed`);
+    {
+    // The layout that keeps it on screen (emerald-ui.css, "Sum of Ranks").
+    const css = fs.readFileSync(path.join(ROOT, 'emerald-ui.css'), 'utf8');
+    ok('the board no longer scrolls sideways', /\.sor-table-wrap \{ overflow-x: visible; \}/.test(css));
+    ok('its events lay out in tiers of --sor-cols',
+        /grid-template-columns: repeat\(var\(--sor-cols, 9\), minmax\(0, 1fr\)\)/.test(css));
+    ok('app.js sets --sor-cols to half the events', /Math\.ceil\(board\.events\.length \/ 2\)/.test(SRC));
+    ok('phones get one card per competitor',
+        /@media \(max-width: 850px\) \{\s*\.sor-board,\s*\.sor-board tbody \{ display: block; \}/.test(css));
+}
+
+console.log(`\n${pass} passed, ${fail} failed`);
     process.exit(fail ? 1 : 0);
 })();

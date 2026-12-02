@@ -7535,23 +7535,35 @@
             : i18nT('records.type.average', 'Average');
     }
 
+    /* The board is four columns: position, competitor, sum, and every
+       event's rank together in one cell, laid out as a grid of two tiers
+       (emerald-ui.css, "Sum of Ranks"). With one column per event it was
+       up to 17 numbers wide and scrolled sideways at every screen size.
+       The heading's event labels sit in the same grid, so each rank still
+       lines up under its event. --sor-cols is half the events, rounded
+       up, set on the table by sorSizeTable(). */
     function sorHeadHtml(board) {
-        const cells = board.events.map(e =>
-            `<th class="sor-th-num sor-th-event" title="${esc(EVENT_NAMES[e] || e)}">${esc(SOR_EVENT_SHORT[e] || e)}</th>`).join('');
+        const labels = board.events.map(e =>
+            `<span class="sor-ev-label" title="${esc(EVENT_NAMES[e] || e)}">${esc(SOR_EVENT_SHORT[e] || e)}</span>`).join('');
         return `<tr>
             <th class="sor-th-pos">#</th>
             <th class="sor-th-name">${esc(i18nT('sor.col.competitor', 'Competitor'))}</th>
             <th class="sor-th-num sor-th-sum">${esc(i18nT('sor.col.sum', 'Sum'))}</th>
-            ${cells}
+            <th class="sor-th-events"><span class="sor-ev-grid">${labels}</span></th>
         </tr>`;
     }
 
     function sorRowHtml(board, pos, wcaId, name, iso2, sum, ranks) {
         const notRanked = i18nT('sor.unrankedHint', 'Not ranked — counts as {n}');
-        const cells = ranks.map((rank, i) => rank
-            ? `<td class="sor-num">${rank.toLocaleString()}</td>`
-            : `<td class="sor-num sor-pen" title="${esc(notRanked.replace('{n}', board.penalties[i].toLocaleString()))}">${board.penalties[i].toLocaleString()}</td>`
-        ).join('');
+        // Each rank carries its event's name: hidden beside the heading on
+        // wide screens, shown on the phone cards, read out by screen readers.
+        const cells = ranks.map((rank, i) => {
+            const ev = board.events[i];
+            const label = `<span class="sor-ev-name">${esc(SOR_EVENT_SHORT[ev] || ev)}</span>`;
+            return rank
+                ? `<span class="sor-ev">${label}<span class="sor-ev-rank">${rank.toLocaleString()}</span></span>`
+                : `<span class="sor-ev sor-pen" title="${esc(notRanked.replace('{n}', board.penalties[i].toLocaleString()))}">${label}<span class="sor-ev-rank">${board.penalties[i].toLocaleString()}</span></span>`;
+        }).join('');
         const href = `https://www.worldcubeassociation.org/persons/${encodeURIComponent(wcaId)}`;
         return `
             <td class="sor-pos">${pos === null ? '—' : pos.toLocaleString()}</td>
@@ -7562,7 +7574,14 @@
                 </span>
             </td>
             <td class="sor-num sor-total">${sum.toLocaleString()}</td>
-            ${cells}`;
+            <td class="sor-events"><span class="sor-ev-grid">${cells}</span></td>`;
+    }
+
+    // Two tiers of event ranks: half the events, rounded up, per tier.
+    function sorSizeTable(table, board) {
+        if (table && table.style && table.style.setProperty) {
+            table.style.setProperty('--sor-cols', String(Math.max(1, Math.ceil(board.events.length / 2))));
+        }
     }
 
     function sorSetState(el, message) {
@@ -7593,6 +7612,7 @@
 
         const head = $('#sor-board-head');
         if (head) head.innerHTML = sorHeadHtml(board);
+        sorSizeTable($('#sor-board-table'), board);
 
         const pages = Math.max(1, Math.ceil(board.rows.length / SOR_PAGE_SIZE));
         sorState.page = Math.min(Math.max(0, sorState.page), pages - 1);
@@ -7609,7 +7629,7 @@
                 body.appendChild(tr);
             });
             if (!board.rows.length) {
-                body.innerHTML = `<tr><td colspan="${board.events.length + 3}" class="sor-empty-row">${esc(i18nT('sor.noneHere', 'No ranked competitors in this region yet.'))}</td></tr>`;
+                body.innerHTML = `<tr><td colspan="4" class="sor-empty-row">${esc(i18nT('sor.noneHere', 'No ranked competitors in this region yet.'))}</td></tr>`;
             }
         }
 
@@ -7645,6 +7665,7 @@
         if (title) title.textContent = person.name;
         const head = $('#sor-found-head');
         if (head) head.innerHTML = sorHeadHtml(board);
+        sorSizeTable($('#sor-found-table'), board);
 
         const body = $('#sor-found-body');
         const note = $('#sor-found-note');

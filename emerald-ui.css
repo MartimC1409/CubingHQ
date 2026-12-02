@@ -1214,6 +1214,138 @@ a.vg-solid { position: relative; isolation: isolate; overflow: hidden; }
     .records-table-enhanced .records-row td { padding-inline: 10px; }
 }
 
+/* ---- Sum of Ranks: four columns, the events in two tiers ----
+   One column per event made the board up to 17 numbers wide, so it
+   scrolled sideways on every screen. Now: position, competitor, sum,
+   and one cell holding every event's rank in a grid of two tiers
+   (--sor-cols = half the events, set by app.js). The heading's event
+   labels use the same grid, so each rank still sits under its event
+   and a column can be read down the page. Nothing scrolls, so the
+   pinned (sticky) first columns are let go. Phones get one card per
+   competitor, each rank labelled with its event. */
+.sor-table-wrap { overflow-x: visible; }
+.sor-board { table-layout: fixed; width: 100%; --sor-pos-w: 3rem; --sor-name-w: 13rem; --sor-sum-w: 5rem; }
+.sor-board th:nth-child(-n+3),
+.sor-board td:nth-child(-n+3) { position: static; }
+.sor-board th:nth-child(3),
+.sor-board td:nth-child(3) { box-shadow: none; }
+.sor-board .sor-th-events,
+.sor-board td.sor-events {
+    width: auto;
+    padding-block: .4rem;
+    border-left: 1px solid var(--vg-line);
+}
+.sor-ev-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--sor-cols, 9), minmax(0, 1fr));
+    gap: 3px;
+}
+.sor-ev,
+.sor-ev-label {
+    min-width: 0;
+    padding: 2px 6px;
+    text-align: right;
+    font-family: var(--font-mono);
+    white-space: nowrap;
+    overflow: hidden;
+}
+.sor-ev-label {
+    font-size: .64rem;
+    letter-spacing: .06em;
+    color: var(--vg-ink3);
+}
+.sor-ev {
+    font-size: .78rem;
+    color: var(--vg-ink);
+    border-radius: 6px;
+    background: rgba(255, 255, 255, .025);
+}
+.sor-ev.sor-pen { color: var(--clr-text-muted); opacity: .55; }
+[data-theme="light"] .sor-ev { background: rgba(0, 0, 0, .03); }
+/* The event's name inside each rank: for screen readers on wide
+   screens (the heading shows it), on screen on the phone cards. */
+.sor-ev-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+.sor-board td.sor-pos,
+.sor-board td.sor-name-cell,
+.sor-board td.sor-total { vertical-align: middle; }
+/* A row is two tiers tall already, so a long name takes two lines
+   instead of being cut short with an ellipsis. */
+.sor-board .sor-competitor-name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.3;
+}
+.sor-board-row.selected td.sor-events .sor-ev { background: color-mix(in srgb, var(--vg-a) 10%, transparent); }
+
+@media (min-width: 851px) and (max-width: 1100px) {
+    .sor-board { --sor-pos-w: 2.4rem; --sor-name-w: 10rem; --sor-sum-w: 4.2rem; }
+    .sor-ev, .sor-ev-label { padding-inline: 4px; }
+    .sor-ev { font-size: .72rem; }
+}
+
+@media (max-width: 850px) {
+    .sor-board,
+    .sor-board tbody { display: block; }
+    .sor-board thead { display: none; }
+    .sor-board tr.sor-board-row {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 8px 10px;
+        margin: 0 0 10px;
+        padding: 10px 12px;
+        border: 1px solid var(--vg-line);
+        border-radius: 14px;
+        background: var(--clr-surface);
+    }
+    .sor-board tr.sor-board-row.selected { border-color: color-mix(in srgb, var(--vg-a) 45%, transparent); }
+    .sor-board td,
+    .sor-board th:nth-child(-n+3),
+    .sor-board td:nth-child(-n+3) {
+        display: block;
+        width: auto;
+        min-width: 0;
+        max-width: none;
+        padding: 0;
+        border: 0;
+        background: transparent;
+    }
+    .sor-board td.sor-pos::before { content: "#"; opacity: .6; }
+    .sor-board td.sor-total { font-size: .95rem; }
+    .sor-board td.sor-events { grid-column: 1 / -1; border: 0; padding: 0; }
+    .sor-ev-grid { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 4px; }
+    .sor-ev {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 4px 7px;
+        text-align: left;
+        border-radius: 8px;
+    }
+    .sor-ev-name {
+        position: static;
+        width: auto;
+        height: auto;
+        clip: auto;
+        font-size: .58rem;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+        color: var(--vg-ink3);
+    }
+    .sor-board td.sor-empty-row { padding: 14px 4px; }
+}
+
 /* World-record ticker */
 .wr-marquee { border-color: var(--vg-line); }
 .wr-item { font-family: var(--vg-mono); color: var(--vg-ink3); }
