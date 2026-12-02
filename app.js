@@ -7906,8 +7906,95 @@
             who.textContent = list[0].name.replace(/\s*\(.*\)\s*$/, '');
         });
     }
+
+    // The home page's gold plate: the newest world record, and the next few
+    // after it, from the same daily file the ticker reads. The markup holds
+    // a snapshot so the page reads right before this runs.
+    let latestRecords = null;
+    async function refreshLatestRecords() {
+        if (!document.getElementById('vg-wr-plate')) return;
+        if (!latestRecords) {
+            const holders = await loadRecordHolders('world');
+            if (!holders) return;
+            const rows = [];
+            Object.keys(holders).forEach(ev => ['single', 'average'].forEach(type => {
+                const list = holders[ev] && holders[ev][type];
+                if (!Array.isArray(list) || !list.length) return;
+                // A shared record is news when someone last equalled it, so
+                // the newest holder of a tie is the one that counts.
+                const rec = list.reduce((a, b) => (String(b.date || '') > String(a.date || '') ? b : a));
+                if (!rec.date) return;
+                rows.push({ ev, type, rec, tied: list.length });
+            }));
+            rows.sort((a, b) => String(b.rec.date).localeCompare(String(a.rec.date)));
+            latestRecords = rows;
+        }
+        renderLatestRecords();
+    }
+
+    function renderLatestRecords() {
+        const rows = latestRecords;
+        if (!rows || !rows.length) return;
+        const locale = document.documentElement.lang === 'pt' ? 'pt-PT' : 'en-GB';
+        const value = (r) => {
+            const shown = wcaRawToDisplay(r.ev, r.rec.value, r.type === 'average');
+            return shown ? String(formatRecordValue(shown, r.type === 'average', r.ev)) : '—';
+        };
+        const typeLabel = (t) => (t === 'average'
+            ? i18nT('records.type.average', 'Average')
+            : i18nT('records.type.single', 'Single'));
+        const setText = (sel, text) => { const el = $(sel); if (el) el.textContent = text; };
+
+        const top = rows[0];
+        const when = new Date(`${top.rec.date}T12:00:00Z`)
+            .toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
+        setText('#vg-wr-what', `${EVENT_NAMES[top.ev] || top.ev} · ${typeLabel(top.type)} · ${when}`);
+        // FMC is counted in moves, not seconds; a bare "16" reads as a time.
+        setText('#vg-wr-value', top.ev === '333fm' && top.type === 'single'
+            ? `${value(top)} ${i18nT('hero.wr.moves', 'moves')}` : value(top));
+        // A shared record names its newest holder and says it is shared.
+        const who = top.tied > 1
+            ? `${top.rec.name} (${i18nT('hero.wr.tied', 'tied with {n} others').replace('{n}', top.tied - 1)})`
+            : top.rec.name;
+        setText('#vg-wr-who', top.rec.competition ? `${who} · ${top.rec.competition}` : who);
+
+        const list = $('#vg-wr-list');
+        if (list) {
+            list.innerHTML = rows.slice(1, 5).map(r => {
+                const label = (SOR_EVENT_SHORT[r.ev] || r.ev) +
+                    (r.type === 'average' ? ` ${i18nT('hero.wr.avg', 'avg')}` : '');
+                return `<li><b>${esc(label)}</b><span>${esc(value(r))}</span></li>`;
+            }).join('');
+        }
+    }
+
+    // How many competitors the WCA ranks, from the daily export's summary.
+    let rankedCount = null;
+    async function refreshRankedCount() {
+        const el = document.getElementById('vg-stat-ranked');
+        if (!el) return;
+        if (rankedCount === null) {
+            const res = await fetch('data/meta.json');
+            if (!res.ok) return;
+            const meta = await res.json();
+            rankedCount = meta && meta.regions && meta.regions.world && meta.regions.world.single;
+        }
+        if (typeof rankedCount === 'number') {
+            el.textContent = rankedCount.toLocaleString(document.documentElement.lang === 'pt' ? 'pt-PT' : 'en-GB');
+        }
+    }
+
+    document.addEventListener('app-language-changed', () => {
+        renderLatestRecords();
+        refreshRankedCount().catch(() => {});
+    });
+
     window.addEventListener('load', () => {
-        const run = () => refreshWrTicker().catch(() => {});
+        const run = () => {
+            refreshWrTicker().catch(() => {});
+            refreshLatestRecords().catch(() => {});
+            refreshRankedCount().catch(() => {});
+        };
         if ('requestIdleCallback' in window) requestIdleCallback(run, { timeout: 4000 });
         else setTimeout(run, 1500);
     });
