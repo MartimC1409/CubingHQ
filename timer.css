@@ -209,6 +209,52 @@
 }
 
 .cs-statline .cs-val.cs-empty { color: var(--clr-text-muted); font-weight: 400; }
+/* A blank stat ("—"). Its own class: it used to borrow .cs-empty, the
+   "No solves yet" message below, whose 24px padding made every blank
+   row 80px tall and spread a new session's stats down the whole column. */
+.cs-statline .cs-val.is-empty { color: var(--clr-text-muted); font-weight: 400; }
+
+/* Averages: current and best side by side, one row per window */
+.cs-avg-table {
+    width: 100%;
+    margin-top: 6px;
+    border-collapse: collapse;
+}
+.cs-avg-table th,
+.cs-avg-table td {
+    padding: 4px 6px;
+    text-align: right;
+}
+.cs-avg-table thead th {
+    padding-block: 2px;
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--clr-text-muted);
+}
+.cs-avg-table tbody tr { border-top: 1px solid var(--clr-border); }
+.cs-avg-table tbody th {
+    text-align: left;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--clr-text-secondary);
+}
+.cs-avg-table td {
+    font-family: var(--font-mono);
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--clr-text);
+}
+.cs-avg-table td.is-empty { color: var(--clr-text-muted); font-weight: 400; }
+.cs-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
 
 /* Scramble bar */
 .cs-scramble-bar {
@@ -677,6 +723,7 @@
     .cstimer-left { flex-direction: column; }
     .cs-stats-summary { flex-direction: row; flex-wrap: wrap; gap: 4px; }
     .cs-statline { flex: 1 1 calc(50% - 4px); padding: 4px 8px; }
+    .cs-avg-table { flex: 1 1 100%; }
     .cs-solve-list { max-height: 30vh; }
     .cs-settings-panel { max-height: 40vh; }
 }
@@ -1044,6 +1091,7 @@
     flex: none;
     min-height: 0;
 }
+.cs-sheet-body .cs-avg-table { grid-column: 1 / -1; }
 .cs-sheet-body .cs-bottom-bar {
     display: flex;
     flex-wrap: wrap;

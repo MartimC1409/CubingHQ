@@ -480,6 +480,7 @@
             'stats.bestPrefix': 'Best',
             'stats.currPrefix': 'Curr',
             'stats.success': 'Success',
+            'stats.averages': 'Averages',
 
             // ----- Bluetooth smart cube -----
             'bt.connect': 'Smart Cube',
@@ -1390,6 +1391,7 @@
             'stats.bestPrefix': 'Melhor',
             'stats.currPrefix': 'Atual',
             'stats.success': 'Sucesso',
+            'stats.averages': 'Médias',
 
             // ----- Cubo Bluetooth -----
             'bt.connect': 'Cubo Bluetooth',

@@ -58,7 +58,11 @@
 
     /**
      * Average of the last `n` solves.
-     * n = 5 (Ao5), 12 (Ao12), 100 (Mo100) when mo3 = false.
+     * n = 5 (Ao5), 12 (Ao12), 100 (Ao100) when mo3 = false: drop 5% of the
+     * solves from each end, rounded up — 1 for Ao5 and Ao12, 5 for Ao100,
+     * as csTimer does — and it is a DNF only when more DNFs than that
+     * remain. Ao100 used to drop just one from each end like Ao5, so two
+     * DNFs in a hundred solves made the whole Ao100 a DNF.
      * When mo3 = true (WCA Mean-of-3 for 6x6 / 7x7 / FMC / etc.),
      * don't drop best & worst — average all 3.
      * Returns null when there aren't n solves yet, Infinity for a DNF average.
@@ -69,12 +73,13 @@
         const window = solves.slice(start, end);
         if (window.length < n) return null;
 
+        const trim = n >= 5 ? Math.ceil(n * 0.05) : 0;
         let dnfCount = window.filter(s => s.penalty === 'DNF').length;
         if (mo3) {
             if (dnfCount >= 1) return Infinity;
         } else {
             if (n >= 5) {
-                if (dnfCount >= 2) return Infinity;
+                if (dnfCount > trim) return Infinity;
             } else {
                 if (dnfCount >= 1) return Infinity;
             }
@@ -90,7 +95,7 @@
             return sum / times.length;
         }
         const sorted = [...times].sort((a, b) => a - b);
-        const mid = sorted.slice(1, -1);   // drop best and worst
+        const mid = trim ? sorted.slice(trim, -trim) : sorted.slice(1, -1);   // drop best and worst
         const sum = mid.reduce((a, b) => a + b, 0);
         return sum / mid.length;
     }
