@@ -7,6 +7,10 @@
    users a full page-load late. Several rounds of debugging were spent
    looking at code one revision behind what had just shipped.
 
+   The generated data under /data/ is the opposite case: same name, new
+   contents every day. It is network-first, with the cache only for when
+   there is no network — else the news page shows yesterday's feed.
+
    Run: node scripts/test_sw_cache.js */
 
 'use strict';
@@ -32,6 +36,7 @@ function makeResponse(body, { ok = true, type = 'basic' } = {}) {
 /** @param entries {Object} url -> body already in the cache */
 function loadWorker({ entries = {}, offline = false, network = {} } = {}) {
     const store = new Map(Object.entries(entries));
+    const listeners = {};
     const puts = [];
     let fetches = 0;
 
@@ -66,7 +71,7 @@ function loadWorker({ entries = {}, offline = false, network = {} } = {}) {
         Response: { error: () => makeResponse('ERROR', { ok: false }) },
         URL, TypeError, Promise, Object, Map, Set, JSON, console,
         self: {
-            addEventListener() { },
+            addEventListener(type, fn) { listeners[type] = fn; },
             skipWaiting() { },
             clients: { claim() { } },
             location: { origin: 'https://www.cubinghq.online' },
@@ -79,11 +84,21 @@ function loadWorker({ entries = {}, offline = false, network = {} } = {}) {
     // The file registers listeners against `self`; expose its functions
     // by evaluating it and reading them out of the context.
     vm.runInContext(code + '\n;globalThis.__handleStatic = handleStatic;'
-        + 'globalThis.__isVersioned = isVersioned;', ctx);
+        + 'globalThis.__isVersioned = isVersioned;'
+        + 'globalThis.__isDailyData = isDailyData;'
+        + 'globalThis.__version = CACHE_VERSION;', ctx);
 
     return {
         handleStatic: ctx.__handleStatic,
         isVersioned: ctx.__isVersioned,
+        isDailyData: ctx.__isDailyData,
+        version: ctx.__version,
+        /** Runs the worker's own fetch listener; resolves to its answer, or null if it let the request through. */
+        async dispatch(url, mode = 'cors') {
+            let answer = null;
+            listeners.fetch({ request: { url, method: 'GET', mode }, respondWith: (p) => { answer = p; } });
+            return answer ? await answer : null;
+        },
         puts,
         get fetches() { return fetches; },
         store,
@@ -172,6 +187,44 @@ const req = (url) => ({ url });
     res = await w.handleStatic(req('https://www.cubinghq.online/new.js'),
         new URL('https://www.cubinghq.online/new.js'));
     eq('an uncached asset comes from the network', res._body, 'FRESH');
+
+    /* ---------- the daily data: network first ------------------ */
+
+    // data/news/feed.json keeps its name while its contents change every
+    // day. Stale-while-revalidate answered from the cache first, so the
+    // news page showed yesterday's feed until a second visit.
+    const FEED = 'https://www.cubinghq.online/data/news/feed.json';
+    const w1 = loadWorker();
+    check('the news feed is daily data', w1.isDailyData(new URL(FEED)));
+    check('so is a country file', w1.isDailyData(new URL('https://www.cubinghq.online/data/news/nr/pt.json')));
+    check('and the record holders', w1.isDailyData(new URL('https://www.cubinghq.online/data/records/world.json')));
+    check('and the export date', w1.isDailyData(new URL('https://www.cubinghq.online/data/meta.json')));
+    check('a script is not', !w1.isDailyData(new URL('https://www.cubinghq.online/news.js?v=1')));
+    check('nor a page that merely mentions data', !w1.isDailyData(new URL('https://www.cubinghq.online/guides/data.html')));
+
+    w = loadWorker({ entries: { [FEED]: 'YESTERDAY' }, network: { [FEED]: 'TODAY' } });
+    res = await w.dispatch(FEED);
+    eq('the feed comes from the network even when cached', res._body, 'TODAY');
+    check('and the fresh copy replaces the cached one', w.store.get(FEED) === 'TODAY');
+
+    w = loadWorker({ entries: { [FEED]: 'YESTERDAY' }, offline: true });
+    res = await w.dispatch(FEED);
+    eq('offline, the last feed in the cache is shown', res._body, 'YESTERDAY');
+
+    w = loadWorker({ offline: true });
+    res = await w.dispatch(FEED);
+    check('offline with nothing cached, the page gets an error to show', res && res.ok === false);
+
+    // Unchanged elsewhere: a plain asset is still stale-while-revalidate.
+    w = loadWorker({
+        entries: { 'https://www.cubinghq.online/logo.png': 'CACHED' },
+        network: { 'https://www.cubinghq.online/logo.png': 'FRESH' },
+    });
+    res = await w.dispatch('https://www.cubinghq.online/logo.png');
+    eq('other assets keep their strategy', res._body, 'CACHED');
+
+    // Changing the strategy must retire the caches the old worker filled.
+    check('CACHE_VERSION moved on from v22', w.version !== 'v22' && /^v\d+$/.test(w.version), w.version);
 
     console.log(`\n${pass} passed, ${fail} failed`);
     process.exit(fail ? 1 : 0);

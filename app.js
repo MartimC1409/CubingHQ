@@ -1283,10 +1283,10 @@
     // ========== NAVIGATION (Hash-based Routing) ==========
     const VIEW_TO_HASH = {
         'home': '#home', 'setup': '#simulation', 'dashboard': '#simulation',
-        'statistics': '#stats', 'records': '#records', 'history': '#history', 'competitions': '#competitions', 'algorithms': '#algorithms', 'practice': '#practice', 'battle': '#battle', 'friends': '#friends', 'sor': '#sor', 'fights': '#fights'
+        'statistics': '#stats', 'records': '#records', 'history': '#history', 'competitions': '#competitions', 'algorithms': '#algorithms', 'practice': '#practice', 'battle': '#battle', 'friends': '#friends', 'sor': '#sor', 'fights': '#fights', 'news': '#news'
     };
     const HASH_TO_VIEW = {
-        '#home': 'home', '#simulation': 'setup', '#stats': 'statistics', '#records': 'records', '#history': 'history', '#competitions': 'competitions', '#algorithms': 'algorithms', '#practice': 'practice', '#battle': 'battle', '#friends': 'friends', '#sor': 'sor', '#fights': 'fights', '': 'home'
+        '#home': 'home', '#simulation': 'setup', '#stats': 'statistics', '#records': 'records', '#history': 'history', '#competitions': 'competitions', '#algorithms': 'algorithms', '#practice': 'practice', '#battle': 'battle', '#friends': 'friends', '#sor': 'sor', '#fights': 'fights', '#news': 'news', '': 'home'
     };
 
     function switchView(viewName, updateHash = true) {
@@ -1322,6 +1322,8 @@
             $('#nav-simulation-btn').classList.add('active');
         } else if (viewName === 'home') {
             $('#nav-home-btn').classList.add('active');
+        } else if (viewName === 'news') {
+            if ($('#nav-news-btn')) $('#nav-news-btn').classList.add('active');
         } else if (viewName === 'statistics') {
             if ($('#nav-profile-btn')) $('#nav-profile-btn').classList.add('active');
         } else if (viewName === 'records') {
@@ -1360,6 +1362,20 @@
             if (window.CubeFights) window.CubeFights.enter({ join: invite[1].toUpperCase() });
             return;
         }
+        // The news, opened on one filter (#news/records) or on one record's
+        // story (#news/records/333/single/world, from the records table).
+        const news = /^#news(?:\/([a-z]+)(?:\/([a-z0-9]+)\/(single|average)\/([a-z0-9-]+))?)?$/.exec(hash);
+        if (news) {
+            switchView('news', false);
+            if (window.CubingNews) {
+                window.CubingNews.enter({
+                    filter: news[1] || null,
+                    focus: news[2] ? { event: news[2], kind: news[3], region: news[4] } : null,
+                    profileIso2: profileCountryIso2(),
+                });
+            }
+            return;
+        }
         const targetView = HASH_TO_VIEW[hash] || 'setup';
 
         // If navigating to #home and simulation is active, show dashboard
@@ -1376,6 +1392,15 @@
             if (targetView === 'friends') initFriends();
             if (targetView === 'fights' && window.CubeFights) window.CubeFights.enter({});
         }
+    }
+
+    // The signed-in WCA profile's country, for the news page's national
+    // records. Email accounts carry no country; the page falls back to
+    // the browser's locale.
+    function profileCountryIso2() {
+        const p = state.userProfile;
+        if (!p) return '';
+        return String(p.country_iso2 || (p.country && p.country.iso2) || '').toUpperCase();
     }
 
     function isSimulationActive() {
@@ -1656,6 +1681,14 @@
             switchView('records');
             loadWorldRecords();
         });
+        // switchView moves the hash to #news, and handleHashRoute opens the
+        // page from there (news.js loads the feed on its first visit).
+        if ($('#nav-news-btn')) {
+            $('#nav-news-btn').addEventListener('click', () => {
+                if (window.location.hash === '#news') handleHashRoute();
+                else switchView('news');
+            });
+        }
         if ($('#nav-sor-btn')) {
             $('#nav-sor-btn').addEventListener('click', () => {
                 switchView('sor');
@@ -3085,6 +3118,8 @@
             holder: list[0].name,
             country: list[0].iso2 || '',
             competition: list[0].competition || '',
+            // When the record was last set or equalled, for the news link.
+            date: list.reduce((d, h) => (String(h.date || '') > d ? String(h.date) : d), ''),
             holders: list.map(h => ({
                 name: h.name, country: h.iso2 || '', wcaId: h.id || '',
                 competition: h.competition || '',
@@ -3137,8 +3172,10 @@
         const metaFor = (key, liveVal, liveRaw) => {
             const src = sources.find(s => matches(s[key], liveVal, liveRaw));
             if (!src) return {};
-            const { holder, country, competition, holders: all } = src[key];
-            return all ? { holder, country, competition, holders: all } : { holder, country, competition };
+            const { holder, country, competition, holders: all, date } = src[key];
+            const meta = all ? { holder, country, competition, holders: all } : { holder, country, competition };
+            if (date) meta.date = date;
+            return meta;
         };
 
         // A live name, where one exists, is layered over the stored one:
@@ -3579,6 +3616,17 @@
             }).join('');
         };
 
+        // A record set in the last 90 days has a story on the news page.
+        const newsLink = (side, kind) => {
+            if (!side || !side.date) return '';
+            const age = (Date.now() - Date.parse(`${side.date}T12:00:00Z`)) / 86400000;
+            if (!(age <= 90)) return '';
+            const W = window.WcaCountries;
+            const region = W && W.fileKey ? W.fileKey(recordsFilter.region) : 'world';
+            if (!region) return '';
+            return `<a class="record-detail-news" href="#news/records/${esc(eventId)}/${kind}/${esc(region)}">${esc(i18nT('records.newsLink', 'Read the news about this record'))} &rarr;</a>`;
+        };
+
         let singleCard = '';
         if (rec.single) {
             let timeDisplay;
@@ -3591,6 +3639,7 @@
                     <div class="record-detail-badge">${level} SINGLE</div>
                     <div class="record-detail-time">${timeDisplay}</div>
                     ${detailMeta(rec.single)}
+                    ${newsLink(rec.single, 'single')}
                 </div>
             `;
         }
@@ -3606,6 +3655,7 @@
                     <div class="record-detail-badge avg-badge">${level} AVERAGE</div>
                     <div class="record-detail-time">${timeDisplay}</div>
                     ${detailMeta(rec.average)}
+                    ${newsLink(rec.average, 'average')}
                 </div>
             `;
         }
