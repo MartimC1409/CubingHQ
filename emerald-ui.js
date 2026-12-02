@@ -1,0 +1,590 @@
+/* ============================================================
+   CubingHQ — Emerald layer: behaviour
+   ------------------------------------------------------------
+   Three independent pieces, each safe to fail on its own:
+
+   1. Backdrop   builds the fixed .vg-bg layers (blobs, beam,
+                 cube-face floor, rails, particles, grain) on
+                 every page that loads this file.
+   2. Spotlight  solid buttons light up under the pointer
+                 (--mx / --my, read by emerald-ui.css).
+   3. Cubes      home view only: WebGL Rubik's cubes float in
+                 the corners, follow the pointer, and every few
+                 seconds turn one of their layers — real quarter
+                 turns, so they stay legal cubes. three.js is
+                 fetched only here, only if WebGL works and the
+                 visitor has not asked for reduced motion.
+                 On the first visit of a session the home page
+                 opens on the vault intro (index.html, CSS § 9):
+                 a cube turns in front of two doors, the doors
+                 part, and these cubes pop into their corners.
+
+   Nothing here is needed to use the site: if three.js never
+   arrives the CSS cubes in the hero stay, and the intro runs
+   and clears itself on its own CSS clock.
+   ============================================================ */
+(function () {
+    'use strict';
+
+    const doc = document;
+    const root = doc.documentElement;
+    const mq = (q) => !!(window.matchMedia && window.matchMedia(q).matches);
+    const reduced = mq('(prefers-reduced-motion: reduce)');
+    const coarse = mq('(pointer: coarse)');
+    const THREE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+
+    /* ---------------------------------------------------------
+       1. Backdrop
+       --------------------------------------------------------- */
+    function buildBackdrop() {
+        if (!doc.body || doc.querySelector('.vg-bg')) return;
+        const bg = doc.createElement('div');
+        bg.className = 'vg-bg';
+        if (root.hasAttribute('data-vg-calm')) bg.classList.add('vg-calm');
+        bg.setAttribute('aria-hidden', 'true');
+        bg.innerHTML =
+            '<div class="vg-bl vg-b1"></div><div class="vg-bl vg-b2"></div>' +
+            '<div class="vg-bl vg-b3"></div><div class="vg-bl vg-b4"></div>' +
+            '<div class="vg-beam"></div><div class="vg-floor"></div><div class="vg-col"></div>' +
+            '<div class="vg-tiles"></div><div class="vg-rails"></div>' +
+            '<div class="vg-up"></div><div class="vg-up2"></div><div class="vg-noise"></div>';
+        doc.body.insertBefore(bg, doc.body.firstChild);
+    }
+
+    /* ---------------------------------------------------------
+       2. Pointer spotlight on solid buttons
+       --------------------------------------------------------- */
+    const SOLID = '.vg-solid, .btn-primary, .btn-accent, .lu-btn-default';
+    function initSpotlight() {
+        doc.addEventListener('pointermove', (e) => {
+            const el = e.target && e.target.closest ? e.target.closest(SOLID) : null;
+            if (!el) return;
+            const r = el.getBoundingClientRect();
+            el.style.setProperty('--mx', `${Math.round(e.clientX - r.left)}px`);
+            el.style.setProperty('--my', `${Math.round(e.clientY - r.top)}px`);
+        }, { passive: true });
+    }
+
+    /* ---------------------------------------------------------
+       Intro staging
+       The intro is pure CSS, timed from --vg-go (seconds after its
+       animations start; .35s by default). This reads that same
+       clock — the doors' animation start time — so the stage
+       classes land exactly when the doors move, moves them along,
+       and lets a tap or a key skip straight to the doors parting.
+       --------------------------------------------------------- */
+    const DOORS = 1.05;      // doors start to part, after go
+    const POP = 1.45;        // corner cubes pop in
+    const DONE = 1.5;        // canvas drops back behind the page
+    const GONE = 2.15;       // doors fully off screen
+    const SETTLED = 2.9;     // hero has finished rising
+
+    const now = () => performance.now() / 1000;
+    function introActive() { return root.classList.contains('vg-intro'); }
+    function goTime() {
+        const v = parseFloat(getComputedStyle(root).getPropertyValue('--vg-go'));
+        return isFinite(v) ? v : 0.35;
+    }
+
+    // Seconds on the intro's CSS clock, or null with no intro.
+    let introStart = null;   // ms, document timeline
+    function introClock() {
+        if (introStart === null) {
+            const door = doc.querySelector('#vg-intro .vg-l');
+            const a = door && door.getAnimations ? door.getAnimations()[0] : null;
+            if (a && a.startTime != null) introStart = a.startTime;
+            // Not started (or no Web Animations API): navigation start
+            // is the nearest stand-in.
+            else return performance.now() / 1000;
+        }
+        return (performance.now() - introStart) / 1000;
+    }
+    /** Seconds since "go" on the intro clock; Infinity once it is over. */
+    function sinceGo() {
+        if (!introActive()) return Infinity;
+        return introClock() - goTime();
+    }
+
+    function initIntroStaging() {
+        const intro = doc.getElementById('vg-intro');
+        if (!intro || !introActive()) return;
+
+        const skip = () => {
+            if (sinceGo() >= DOORS) return;
+            // Move "go" back so that the doors part right now; every
+            // timed part of the intro follows the same property.
+            root.style.setProperty('--vg-go', `${(introClock() - DOORS).toFixed(3)}s`);
+        };
+        const onKey = (e) => { if (e.key !== 'Tab') skip(); };
+        intro.addEventListener('pointerdown', skip);
+        doc.addEventListener('keydown', onKey);
+
+        const timer = setInterval(() => {
+            const e = sinceGo();
+            if (e >= DOORS) root.classList.add('vg-intro-open');
+            if (e >= DONE) root.classList.add('vg-intro-done');
+            if (e >= GONE && intro.isConnected) {
+                intro.remove();
+                doc.removeEventListener('keydown', onKey);
+            }
+            if (e >= SETTLED) {
+                clearInterval(timer);
+                root.classList.remove('vg-intro', 'vg-intro-open', 'vg-intro-done');
+            }
+        }, 60);
+    }
+
+    /* ---------------------------------------------------------
+       3. WebGL cubes
+       --------------------------------------------------------- */
+    function webglOk() {
+        try {
+            const c = doc.createElement('canvas');
+            return !!(window.WebGLRenderingContext &&
+                (c.getContext('webgl') || c.getContext('experimental-webgl')));
+        } catch (e) { return false; }
+    }
+
+    function loadThree() {
+        if (window.THREE) return Promise.resolve(window.THREE);
+        return new Promise((resolve, reject) => {
+            let s = doc.getElementById('vg-three');
+            if (!s) {
+                s = doc.createElement('script');
+                s.id = 'vg-three';
+                s.src = THREE_URL;
+                s.async = true;
+                doc.head.appendChild(s);
+            }
+            s.addEventListener('load', () => (window.THREE ? resolve(window.THREE) : reject(new Error('no THREE'))));
+            s.addEventListener('error', () => reject(new Error('three.js failed to load')));
+        });
+    }
+
+    // WCA colour scheme (sRGB; converted to linear where it is used,
+    // since the renderer outputs sRGB).
+    const STICKER = {
+        U: 0xf3f3ee, D: 0xffd200, F: 0x00a24a,
+        B: 0x0047b3, R: 0xc4122f, L: 0xff6a00,
+    };
+
+    function cssColour(name, fallback) {
+        const v = getComputedStyle(root).getPropertyValue(name).trim();
+        return v || fallback;
+    }
+
+    function startCubes(THREE, homeView) {
+        const canvas = doc.createElement('canvas');
+        canvas.id = 'vg-gl';
+        canvas.setAttribute('aria-hidden', 'true');
+        const bg = doc.querySelector('.vg-bg');
+        if (bg && bg.nextSibling) doc.body.insertBefore(canvas, bg.nextSibling);
+        else doc.body.insertBefore(canvas, doc.body.firstChild);
+
+        let rn;
+        try {
+            rn = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
+        } catch (e) {
+            canvas.remove();
+            return;
+        }
+        rn.setPixelRatio(Math.min(window.devicePixelRatio || 1, coarse ? 1.5 : 2));
+        rn.toneMapping = THREE.ACESFilmicToneMapping;
+        rn.toneMappingExposure = 0.86;
+        rn.outputEncoding = THREE.sRGBEncoding;
+
+        let dead = false;
+        canvas.addEventListener('webglcontextlost', (e) => {
+            e.preventDefault();
+            dead = true;
+            canvas.remove();
+            root.classList.remove('vg-gl');
+        }, false);
+
+        const scene = new THREE.Scene();
+        const cam = new THREE.PerspectiveCamera(34, 1, 0.1, 200);
+        cam.position.set(0, 0, 24);
+
+        /* ---- environment for real reflections on the plastic ---- */
+        const accent = new THREE.Color(cssColour('--vg-a', '#28e39a'));
+        const accent2 = new THREE.Color(cssColour('--vg-a2', '#9bffd9'));
+        function envTexture() {
+            const es = new THREE.Scene();
+            es.add(new THREE.Mesh(new THREE.BoxGeometry(60, 60, 60),
+                new THREE.MeshBasicMaterial({ side: THREE.BackSide, color: 0x05100c })));
+            [
+                [accent2, 2.4, [-14, 10, 10], [16, 10]],
+                [new THREE.Color(0x58d6ff), 1.3, [16, 4, -10], [14, 14]],
+                [new THREE.Color(0xffffff), 2.2, [0, 18, 4], [22, 8]],
+                [accent, 1.4, [10, -12, 12], [12, 10]],
+            ].forEach(([c, k, p, sz]) => {
+                const m = new THREE.Mesh(new THREE.PlaneGeometry(sz[0], sz[1]),
+                    new THREE.MeshBasicMaterial({ color: c.clone().multiplyScalar(k) }));
+                m.position.set(p[0], p[1], p[2]);
+                m.lookAt(0, 0, 0);
+                es.add(m);
+            });
+            const pm = new THREE.PMREMGenerator(rn);
+            const t = pm.fromScene(es, 0.03).texture;
+            pm.dispose();
+            return t;
+        }
+        scene.environment = envTexture();
+
+        /* ---- light: warm key from top left, cool fill, accent rims ---- */
+        scene.add(new THREE.AmbientLight(0x1a2d26, 0.35));
+        const key = new THREE.DirectionalLight(0xfff3e2, 2.2);
+        key.position.set(-9, 13, 11);
+        scene.add(key);
+        const fill = new THREE.DirectionalLight(0xcfe3ff, 0.55);
+        fill.position.set(10, 2, 8);
+        scene.add(fill);
+        const rim = new THREE.DirectionalLight(accent, 1.6);
+        rim.position.set(8, -1, -7);
+        scene.add(rim);
+        const rim2 = new THREE.DirectionalLight(0x4bb6ff, 0.8);
+        rim2.position.set(-9, -4, -6);
+        scene.add(rim2);
+
+        doc.addEventListener('app-theme-changed', () => {
+            rim.color.set(cssColour('--vg-a', '#28e39a'));
+        });
+
+        /* ---- geometry ---- */
+        // A box with every edge rounded: push each vertex out from the
+        // nearest point of a smaller inner box. Normals are set from the
+        // same offset so the rounding shades smoothly across face seams.
+        function roundedBox(size, radius, seg) {
+            const g = new THREE.BoxGeometry(size, size, size, seg, seg, seg);
+            const pos = g.attributes.position;
+            const nor = g.attributes.normal;
+            const inner = size / 2 - radius;
+            const v = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();
+            const clamp = (x) => Math.max(-inner, Math.min(inner, x));
+            for (let i = 0; i < pos.count; i++) {
+                v.fromBufferAttribute(pos, i);
+                c.set(clamp(v.x), clamp(v.y), clamp(v.z));
+                n.subVectors(v, c);
+                if (n.lengthSq() < 1e-10) n.fromBufferAttribute(nor, i);
+                n.normalize();
+                v.copy(c).addScaledVector(n, radius);
+                pos.setXYZ(i, v.x, v.y, v.z);
+                nor.setXYZ(i, n.x, n.y, n.z);
+            }
+            return g;
+        }
+        function roundedSquare(w, r) {
+            const s = new THREE.Shape();
+            const h = w / 2;
+            s.moveTo(-h + r, -h);
+            s.lineTo(h - r, -h); s.quadraticCurveTo(h, -h, h, -h + r);
+            s.lineTo(h, h - r); s.quadraticCurveTo(h, h, h - r, h);
+            s.lineTo(-h + r, h); s.quadraticCurveTo(-h, h, -h, h - r);
+            s.lineTo(-h, -h + r); s.quadraticCurveTo(-h, -h, -h + r, -h);
+            return new THREE.ShapeGeometry(s, 6);
+        }
+
+        const CUBIE = 0.94;
+        const bodyGeo = roundedBox(CUBIE, 0.11, 5);
+        const stickerGeo = roundedSquare(0.8, 0.13).toNonIndexed();
+        const bodyMat = new THREE.MeshPhysicalMaterial({
+            color: 0x0b0d0c, roughness: 0.45, metalness: 0,
+            clearcoat: 0.45, clearcoatRoughness: 0.4, envMapIntensity: 0.55,
+        });
+        bodyMat.color.convertSRGBToLinear();
+        // Matte-ish stickers: a glossy coat mirrors the white light
+        // panel and washes the colours out to pastel.
+        const stickerMat = new THREE.MeshPhysicalMaterial({
+            vertexColors: true, roughness: 0.42, metalness: 0,
+            clearcoat: 0.35, clearcoatRoughness: 0.32, envMapIntensity: 0.28,
+        });
+
+        // Outward faces of a cubie at grid position (x, y, z), each with
+        // the rotation that turns a +Z-facing sticker onto that face.
+        const FACE_DIRS = [
+            ['R', 'x', 1, [0, Math.PI / 2, 0]], ['L', 'x', -1, [0, -Math.PI / 2, 0]],
+            ['U', 'y', 1, [-Math.PI / 2, 0, 0]], ['D', 'y', -1, [Math.PI / 2, 0, 0]],
+            ['F', 'z', 1, [0, 0, 0]], ['B', 'z', -1, [0, Math.PI, 0]],
+        ];
+
+        // All of a cubie's stickers in one geometry (vertex colours), so
+        // a cube is 52 draw calls rather than 80.
+        function stickersFor(p) {
+            const parts = [];
+            const m = new THREE.Matrix4(), e = new THREE.Euler(), off = new THREE.Vector3();
+            for (const [face, axis, sign, rot] of FACE_DIRS) {
+                if (p[axis] !== sign) continue;
+                const g = stickerGeo.clone();
+                e.set(rot[0], rot[1], rot[2]);
+                off.set(0, 0, 0);
+                off[axis] = sign * (CUBIE / 2 + 0.004);
+                m.makeRotationFromEuler(e).setPosition(off);
+                g.applyMatrix4(m);
+                const col = new THREE.Color(STICKER[face]).convertSRGBToLinear();
+                const n = g.attributes.position.count;
+                const colours = new Float32Array(n * 3);
+                for (let i = 0; i < n; i++) col.toArray(colours, i * 3);
+                g.setAttribute('color', new THREE.BufferAttribute(colours, 3));
+                parts.push(g);
+            }
+            const total = parts.reduce((a, g) => a + g.attributes.position.count, 0);
+            const P = new Float32Array(total * 3), N = new Float32Array(total * 3), C = new Float32Array(total * 3);
+            let o = 0;
+            for (const g of parts) {
+                P.set(g.attributes.position.array, o * 3);
+                N.set(g.attributes.normal.array, o * 3);
+                C.set(g.attributes.color.array, o * 3);
+                o += g.attributes.position.count;
+                g.dispose();
+            }
+            const merged = new THREE.BufferGeometry();
+            merged.setAttribute('position', new THREE.BufferAttribute(P, 3));
+            merged.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+            merged.setAttribute('color', new THREE.BufferAttribute(C, 3));
+            return merged;
+        }
+
+        // 26 sticker sets, one per cubie position, shared by every cube.
+        const stickerSets = new Map();
+        for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) {
+            if (!x && !y && !z) continue;
+            stickerSets.set(`${x},${y},${z}`, stickersFor({ x, y, z }));
+        }
+
+        /* ---- cubes and quarter turns ---- */
+        const AXES = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
+        const AXIS_NAMES = ['x', 'y', 'z'];
+        const snapM = new THREE.Matrix4();
+
+        function snap(c) {
+            c.position.set(Math.round(c.position.x), Math.round(c.position.y), Math.round(c.position.z));
+            snapM.makeRotationFromQuaternion(c.quaternion);
+            const el = snapM.elements;
+            for (const i of [0, 1, 2, 4, 5, 6, 8, 9, 10]) el[i] = Math.round(el[i]);
+            c.quaternion.setFromRotationMatrix(snapM);
+        }
+
+        function layer(cube, axis, index) {
+            return cube.userData.cubies.filter((c) => Math.round(c.position[axis]) === index);
+        }
+
+        function turnNow(cube, axis, index, dir) {
+            const q = new THREE.Quaternion().setFromAxisAngle(AXES[axis], dir * Math.PI / 2);
+            for (const c of layer(cube, axis, index)) {
+                c.position.applyQuaternion(q);
+                c.quaternion.premultiply(q);
+                snap(c);
+            }
+        }
+
+        function randomMove() {
+            return [AXIS_NAMES[(Math.random() * 3) | 0], ((Math.random() * 3) | 0) - 1, Math.random() < 0.5 ? 1 : -1];
+        }
+
+        function makeCube() {
+            const cube = new THREE.Group();
+            const cubies = [];
+            for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) {
+                if (!x && !y && !z) continue;
+                const c = new THREE.Group();
+                c.add(new THREE.Mesh(bodyGeo, bodyMat));
+                c.add(new THREE.Mesh(stickerSets.get(`${x},${y},${z}`), stickerMat));
+                c.position.set(x, y, z);
+                cube.add(c);
+                cubies.push(c);
+            }
+            cube.userData = { cubies, turn: null, next: 0 };
+            // A real scramble, so what you see is a legal cube state.
+            for (let i = 0; i < 22; i++) turnNow(cube, ...randomMove());
+            return cube;
+        }
+
+        // Animated quarter turn: each cubie keeps where it started and
+        // is placed by the eased rotation every frame, then snapped.
+        const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+        const qTmp = new THREE.Quaternion();
+        function startTurn(cube, move, dur) {
+            const [axis, index, dir] = move;
+            cube.userData.turn = {
+                axis, dir, t0: now(), dur,
+                members: layer(cube, axis, index).map((c) => ({ c, p: c.position.clone(), q: c.quaternion.clone() })),
+            };
+        }
+        function stepTurn(cube, t) {
+            const tr = cube.userData.turn;
+            if (!tr) return false;
+            const k = Math.min(1, (t - tr.t0) / tr.dur);
+            qTmp.setFromAxisAngle(AXES[tr.axis], tr.dir * (Math.PI / 2) * ease(k));
+            for (const m of tr.members) {
+                m.c.position.copy(m.p).applyQuaternion(qTmp);
+                m.c.quaternion.copy(m.q).premultiply(qTmp);
+            }
+            if (k >= 1) {
+                tr.members.forEach((m) => snap(m.c));
+                cube.userData.turn = null;
+            }
+            return true;
+        }
+
+        /* ---- placement: fractions of the visible half-extent at each depth ---- */
+        const BASE = 0.8;
+        const defs = [
+            { d: [-0.84, -0.40, -1, 1.00], m: [-0.96, -0.60, -1.5, 0.62], rx: 0.52, ry: -0.62, rz: -0.08 },
+            { d: [0.86, 0.44, -4, 0.84], m: [0.98, 0.62, -3.5, 0.50], rx: 0.46, ry: 0.68, rz: 0.10 },
+            { d: [0.80, -0.72, -8, 0.62], m: [0.92, -0.86, -7, 0.40], rx: 0.58, ry: 0.42, rz: 0.06 },
+            { d: [-0.82, 0.70, -9, 0.54], m: [-0.92, 0.84, -8, 0.34], rx: 0.40, ry: -0.70, rz: -0.07 },
+        ];
+        const cubes = defs.map((d, i) => {
+            const c = makeCube();
+            c.rotation.set(d.rx, d.ry, d.rz);
+            c.userData.ph = i * 2.3;
+            c.userData.s = 1;
+            c.userData.next = 0;
+            c.scale.setScalar(0.001);
+            scene.add(c);
+            return c;
+        });
+
+        function fit() {
+            const w = window.innerWidth, h = window.innerHeight;
+            rn.setSize(w, h, false);
+            cam.aspect = w / h;
+            cam.updateProjectionMatrix();
+            const mob = w < 760;
+            cubes.forEach((g, i) => {
+                const a = mob ? defs[i].m : defs[i].d;
+                const dist = cam.position.z - a[2];
+                const hh = dist * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
+                const hw = hh * cam.aspect;
+                g.position.set(a[0] * hw, a[1] * hh, a[2]);
+                g.userData.y0 = a[1] * hh;
+                g.userData.s = a[3] * BASE;
+                if (introDone) g.scale.setScalar(g.userData.s);
+            });
+        }
+
+        let introDone = false;
+        fit();
+        window.addEventListener('resize', fit, { passive: true });
+        rn.compile(scene, cam);
+        rn.render(scene, cam);
+        root.classList.add('vg-gl');
+
+        // No intro this visit, or three.js arrived after the doors had
+        // parted: the corner cubes pop in from now rather than on cue.
+        const lateStart = sinceGo() > POP ? now() : 0;
+
+        /* ---- pointer / tilt parallax ---- */
+        let tx = 0, ty = 0, px = 0, py = 0;
+        window.addEventListener('pointermove', (e) => {
+            tx = e.clientX / window.innerWidth - 0.5;
+            ty = e.clientY / window.innerHeight - 0.5;
+        }, { passive: true });
+        window.addEventListener('deviceorientation', (e) => {
+            if (e.gamma == null) return;
+            tx = Math.max(-0.5, Math.min(0.5, e.gamma / 50));
+            ty = Math.max(-0.5, Math.min(0.5, (e.beta - 45) / 50));
+        }, { passive: true });
+
+        /* ---- fade with scroll; hide off the home view ---- */
+        const onScroll = () => {
+            const k = Math.min(1, (window.scrollY || 0) / (window.innerHeight * 1.1));
+            canvas.style.setProperty('--vg-gl-o', String(1 - k * 0.7));
+        };
+        window.addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
+
+        const homeActive = () => homeView.classList.contains('active') &&
+            getComputedStyle(homeView).display !== 'none';
+        let running = false;
+        function setActive(on) {
+            canvas.classList.toggle('vg-off', !on);
+            if (on && !running && !dead) { running = true; requestAnimationFrame(loop); }
+            if (!on) running = false;
+        }
+        new MutationObserver(() => setActive(homeActive()))
+            .observe(homeView, { attributes: true, attributeFilter: ['class', 'style'] });
+
+        /* ---- the loop ---- */
+        const back = (x) => { const c = 1.70158, k = c + 1; return 1 + k * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+        const STEP = coarse ? 33 : 0;
+        let last = 0;
+
+        function loop(ms) {
+            if (!running || dead) return;
+            requestAnimationFrame(loop);
+            if (doc.hidden) return;
+            if (STEP && ms - last < STEP) return;
+            last = ms;
+            const t = now();
+            px += (tx - px) * 0.045;
+            py += (ty - py) * 0.045;
+
+            cubes.forEach((g, i) => {
+                const d = defs[i];
+                g.rotation.y = d.ry + Math.sin(t * 0.18 + g.userData.ph) * 0.08;
+                g.rotation.x = d.rx + Math.sin(t * 0.14 + g.userData.ph) * 0.05;
+                g.position.y = g.userData.y0 + Math.sin(t * 0.26 + g.userData.ph) * 0.13;
+                if (introDone && !stepTurn(g, t) && t > g.userData.next) {
+                    startTurn(g, randomMove(), 0.42);
+                    g.userData.next = t + 1.8 + Math.random() * 3.2;
+                }
+            });
+            cam.position.x = px * 1.6;
+            cam.position.y = -py * 1.1;
+            cam.lookAt(0, 0, 0);
+
+            if (!introDone) {
+                // On cue as the doors part, or straight away if late.
+                const p = lateStart ? (t - lateStart) + POP : sinceGo();
+                cubes.forEach((g, i) => {
+                    const q = Math.min(1, Math.max(0, (p - POP - i * 0.08) / 0.55));
+                    g.scale.setScalar(Math.max(0.001, g.userData.s * back(q)));
+                });
+                if (p > POP + 1) {
+                    introDone = true;
+                    cubes.forEach((g) => { g.scale.setScalar(g.userData.s); g.userData.next = t + Math.random() * 1.5; });
+                }
+            }
+            rn.render(scene, cam);
+        }
+
+        setActive(homeActive());
+    }
+
+    function initCubes() {
+        const homeView = doc.getElementById('home-view');
+        if (!homeView || reduced || !webglOk()) return;
+        let started = false;
+        const begin = () => {
+            if (started) return;
+            started = true;
+            loadThree()
+                .then((THREE) => startCubes(THREE, homeView))
+                .catch(() => { /* the CSS cubes in the hero stay */ });
+        };
+        // Arriving on another view (a deep link), wait until home shows.
+        if (homeView.classList.contains('active') && !doc.getElementById('boot-view-style')) begin();
+        else {
+            const mo = new MutationObserver(() => {
+                if (homeView.classList.contains('active') && !doc.getElementById('boot-view-style')) {
+                    mo.disconnect();
+                    begin();
+                }
+            });
+            mo.observe(homeView, { attributes: true, attributeFilter: ['class'] });
+            mo.observe(doc.head, { childList: true });
+        }
+    }
+
+    /* --------------------------------------------------------- */
+    function init() {
+        buildBackdrop();
+        initSpotlight();
+        try { initIntroStaging(); } catch (e) { /* the inline failsafe still clears it */ }
+        try { initCubes(); } catch (e) { /* decoration only */ }
+    }
+
+    if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init);
+    else init();
+})();
