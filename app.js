@@ -1919,6 +1919,17 @@
             else el.removeAttribute('experimental-setup-alg');
         }
 
+        // The rotation a case is drawn from: the event's display orientation,
+        // then the case's own `view`. An algorithm that turns the whole cube
+        // (a leading y, or a three-layer turn that acts as a rotation) would
+        // otherwise be drawn with the centres somewhere else — green on top
+        // for 5x5 L2E 12. With `view` the case shows the usual way up and
+        // the algorithm is done as written.
+        function caseViewRotation(caseRot, item) {
+            const view = item && typeof item.view === 'string' && /^[xyz](2|')?( [xyz](2|')?)*$/.test(item.view) ? item.view : '';
+            return [caseRot, view].filter(Boolean).join(' ');
+        }
+
         // Draw a case on a live twisty-player, preferring the case's SETUP
         // (reproduces the exact scrambled case with corners/centres solved).
         // Falls back to the solving alg with anchor="end" when no setup exists.
@@ -1935,7 +1946,8 @@
                 let a = event === 'Skewb' ? expandSkewbMacros(item.alg) : item.alg;
                 if (window.ScrambleEngine) a = window.ScrambleEngine.normalizeAlgFor(puzzle, a);
                 el.setAttribute('experimental-setup-anchor', 'end');
-                if (caseRot) el.setAttribute('experimental-setup-alg', caseRot);
+                const rot = caseViewRotation(caseRot, item);
+                if (rot) el.setAttribute('experimental-setup-alg', rot);
                 else el.removeAttribute('experimental-setup-alg');
                 el.setAttribute('alg', a);
             }
@@ -2070,7 +2082,8 @@
                         holder.dataset.previewSetup = (caseRot ? caseRot + ' ' : '') + setupAlg;
                     } else {
                         holder.dataset.alg = previewAlg;
-                        if (caseRot) holder.dataset.setupRot = caseRot;
+                        const rot = caseViewRotation(caseRot, item);
+                        if (rot) holder.dataset.setupRot = rot;
                     }
                     holder.innerHTML = '<span style="color:var(--clr-text-muted);font-size:0.75rem;">…</span>';
                     obs.observe(holder);
