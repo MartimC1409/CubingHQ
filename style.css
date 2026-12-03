@@ -2425,16 +2425,6 @@ body {
     cursor: help;
 }
 
-/* An event with no average at all. Set apart from the time styles so it
-   never reads as a value that failed to load. */
-.rec-na {
-    font-family: var(--font-body);
-    font-weight: 400;
-    font-size: 0.78rem;
-    color: var(--clr-text-muted);
-    cursor: help;
-}
-
 /* Expand icon */
 .rec-expand-icon {
     color: var(--clr-text-muted);

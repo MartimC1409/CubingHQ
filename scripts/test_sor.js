@@ -267,6 +267,14 @@ function ranks(best, world, continent, country) {
         /@media \(max-width: 850px\) \{\s*\.sor-board,\s*\.sor-board tbody \{ display: block; \}/.test(css));
 }
 
+/* ---- a WCA ID typed in the search box is shown in capitals ---------- */
+{
+    const i = SRC.indexOf("const input = $('#sor-wca-id');");
+    const block = SRC.slice(i, i + 1600);
+    check('the search box capitalises what starts like a WCA ID (a year)',
+        /addEventListener\('input'/.test(block) && /\\d/.test(block) && /toUpperCase\(\)/.test(block));
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
     process.exit(fail ? 1 : 0);
 })();

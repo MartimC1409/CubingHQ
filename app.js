@@ -3330,18 +3330,15 @@
         document.dispatchEvent(new CustomEvent('cs-algorithms-relabel'));
     });
 
-    // Events that have no average under WCA rules. A blank cell for these is
-    // not a gap in the data — there is nothing to hold — and rendering it in
-    // the same style as a time invites the reader to treat it as one.
+    // Events that have no average under WCA rules: there is nothing to
+    // show, so the cells stay empty (and phones, which lay a row out as a
+    // card, drop them — see .rec-none).
     const NO_AVERAGE_EVENTS = new Set(['333mbf']);
 
     // Format one side of a record for the table. FMC counts moves: a single is
     // a whole number, a mean always carries two decimals (WCA convention).
     function formatRecordValue(rec, isAverage, eventId) {
-        if (isAverage && NO_AVERAGE_EVENTS.has(eventId)) {
-            return `<span class="rec-na" title="${esc(i18nT('records.noAverageHint',
-                'This event is ranked by single only.'))}">${esc(i18nT('records.noAverage', 'n/a'))}</span>`;
-        }
+        if (isAverage && NO_AVERAGE_EVENTS.has(eventId)) return '';
         if (!rec) return '—';
         if (rec.isMulti) return rec.time;
         if (rec.isMoves) {
@@ -3422,14 +3419,15 @@
             const tr = document.createElement('tr');
             tr.className = 'records-row';
             tr.dataset.event = eventId;
+            const noAvg = NO_AVERAGE_EVENTS.has(eventId) ? ' rec-none' : '';
             tr.innerHTML = `
                 <td class="rec-event">
                     <span class="rec-event-name">${EVENT_NAMES[eventId]}</span>
                 </td>
                 <td class="rec-time rec-single" data-label="${level} ${esc(i18nT('records.col.single', 'Single'))}">${formatRecordValue(rec.single, false, eventId)}</td>
                 <td class="rec-holder rec-holder-single">${formatRecordHolder(rec.single, eventId, false)}</td>
-                <td class="rec-time rec-average" data-label="${level} ${esc(i18nT('records.col.average', 'Average'))}">${formatRecordValue(rec.average, true, eventId)}</td>
-                <td class="rec-holder rec-holder-average">${formatRecordHolder(rec.average, eventId, true)}</td>
+                <td class="rec-time rec-average${noAvg}"${noAvg ? '' : ` data-label="${level} ${esc(i18nT('records.col.average', 'Average'))}"`}>${formatRecordValue(rec.average, true, eventId)}</td>
+                <td class="rec-holder rec-holder-average${noAvg}">${formatRecordHolder(rec.average, eventId, true)}</td>
                 <td class="rec-expand-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></td>
             `;
             tr.addEventListener('click', () => toggleRecordDetail(eventId, tr, rec));
@@ -7826,6 +7824,15 @@
                 search.addEventListener('click', () => findSorCompetitor(input.value));
                 input.addEventListener('keydown', (e) => {
                     if (e.key === 'Enter') findSorCompetitor(input.value);
+                });
+                // A WCA ID is written in capitals, as on the competitions
+                // tab; a name is left as typed. An ID starts with its year.
+                input.addEventListener('input', () => {
+                    const v = input.value;
+                    if (!/^\s*\d/.test(v) || v === v.toUpperCase()) return;
+                    const a = input.selectionStart, b = input.selectionEnd;
+                    input.value = v.toUpperCase();
+                    try { input.setSelectionRange(a, b); } catch (e) { /* not focused */ }
                 });
             }
 

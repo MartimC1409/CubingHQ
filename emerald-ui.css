@@ -1202,6 +1202,8 @@ a.vg-solid { position: relative; isolation: isolate; overflow: hidden; }
         min-width: 0;
     }
     .records-table-enhanced .rec-holder-sep { display: none; }
+    /* An event with no average (Multi-BLD): no empty half on its card. */
+    .records-table-enhanced td.rec-none { display: none; }
     .records-table-enhanced .rec-holder-person { white-space: normal; min-width: 0; }
 }
 /* Narrow desktops and tablets in landscape: a long name may wrap too,

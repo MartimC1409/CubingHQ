@@ -111,10 +111,11 @@ eq('no record at all is still a dash', A.formatRecordHolder(null, '333', false),
 /* ---------- Multi-BLD has no average ---------------------------- */
 
 // Not a value that failed to load — there is no such record to hold.
-const mbldAvg = A.formatRecordValue(null, true, '333mbf');
-check('MBLD average reads as not applicable', /n\/a/.test(mbldAvg), mbldAvg);
-check('and explains why', /single only/.test(mbldAvg), mbldAvg);
+// There is no such record: nothing is shown, not even "n/a".
+eq('MBLD average shows nothing', A.formatRecordValue(null, true, '333mbf'), '');
 eq('its holder cell is left empty', A.formatRecordHolder(null, '333mbf', true), '');
+check('phones drop the empty half of its card',
+    /td\.rec-none \{ display: none; \}/.test(fs.readFileSync(path.join(ROOT, 'emerald-ui.css'), 'utf8')));
 // The single is a real record and must be untouched.
 check('but the MBLD single still renders',
     A.formatRecordValue({ time: 'mbld:x', isMulti: true }, false, '333mbf') === 'mbld:x');
@@ -263,8 +264,7 @@ check('the unrelated .hero-badge survives', /\.hero-badge/.test(css));
 
 /* ---------- both languages have the new strings ------------------ */
 
-for (const key of ['records.pending', 'records.pendingHint',
-                   'records.noAverage', 'records.noAverageHint']) {
+for (const key of ['records.pending', 'records.pendingHint']) {
     eq(`${key} is defined twice — EN and PT`,
         (i18n.match(new RegExp(`'${key.replace('.', '\\.')}':`, 'g')) || []).length, 2);
 }

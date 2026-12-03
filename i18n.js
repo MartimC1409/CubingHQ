@@ -436,8 +436,6 @@
                says that outright instead of leaving a bare dash. */
             'records.pending': 'new record \u2014 holder not confirmed',
             'records.pendingHint': 'The time is live from the WCA. The holder is confirmed by hand and has not caught up yet.',
-            'records.noAverage': 'n/a',
-            'records.noAverageHint': 'This event is ranked by single only.',
             'records.col.average': 'Average',
             'records.loading': 'Loading records...',
             'records.hint': 'Click any event row to view detailed record information',
@@ -1406,8 +1404,6 @@
             'records.col.single': 'Single',
             'records.pending': 'recorde novo \u2014 detentor por confirmar',
             'records.pendingHint': 'O tempo vem em direto da WCA. O detentor \u00e9 confirmado \u00e0 m\u00e3o e ainda n\u00e3o foi atualizado.',
-            'records.noAverage': 'n/d',
-            'records.noAverageHint': 'Este evento \u00e9 classificado apenas por single.',
             'records.col.average': 'Média',
             'records.loading': 'A carregar recordes...',
             'records.hint': 'Clica numa linha para veres os detalhes do recorde',
