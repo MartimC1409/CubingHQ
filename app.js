@@ -1306,10 +1306,10 @@
         }
 
         dropBootViewStyle();
-        // Past simulations are listed at the foot of the setup view.
-        if (viewName === 'setup') { try { renderHistory(); } catch (e) { /* history not loaded yet */ } }
         $$('.view').forEach(v => v.classList.remove('active'));
         $(`#${viewName}-view`).classList.add('active');
+        // Past simulations are listed at the foot of the setup view.
+        if (viewName === 'setup') { try { renderHistory(); } catch (e) { /* history not loaded yet */ } }
         state.currentView = viewName;
         
         if (viewName === 'dashboard' && state.soundEnabled) {
