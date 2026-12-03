@@ -589,6 +589,9 @@
         if (view.phase !== local.lastPhase || round.n !== local.lastRound) {
             announceLocal(view, round);
             if (view.phase === 'review' || view.phase === 'ended') haptic([60, 40, 60]);
+            // Inspection starting straight from Ready: the cue the
+            // countdown used to give.
+            if (view.phase === 'inspection' && local.lastPhase === 'prepare') haptic(60);
             // Penalty and next-round buttons appear the instant the last
             // solve stops, under the finger that stopped it; that tap must
             // not land on them.
@@ -625,7 +628,7 @@
                 a: Math.max(view.score.p1, view.score.p2),
                 b: Math.min(view.score.p1, view.score.p2),
             });
-        } else if (view.phase === 'countdown') {
+        } else if (view.phase === 'countdown' || (view.phase === 'inspection' && local.lastPhase === 'prepare')) {
             msg = fill(t('fight.sayStart', 'Round {n} starting.'), { n: round.n });
         }
         if (msg) live.textContent = msg;

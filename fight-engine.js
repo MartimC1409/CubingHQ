@@ -21,7 +21,9 @@
      lobby       online only: waiting for the opponent to join
      prepare     the round's scramble is shown; each player scrambles
                  their cube and marks themselves ready
-     countdown   both ready: 3-2-1 to a scheduled instant (startAt)
+     countdown   both ready: 3-2-1 to a scheduled instant (startAt); online
+                 always, locally only without inspection (with it, both
+                 ready goes straight to inspection)
      inspection  15s WCA inspection, from startAt, for both at once
      solving     timers running (straight here when inspection is off)
      review      both finished: times, winner, penalties, continue
@@ -388,9 +390,19 @@
                 if (!s.players[other(seat)]) return fail('no_opponent');
                 me.ready = action.ready !== false;
                 if (SEATS.every(x => s.players[x] && s.players[x].ready)) {
-                    s.phase = 'countdown';
                     round.phaseAt = now;
-                    round.startAt = now + T.COUNTDOWN_MS + (T.LEAD_MS[s.mode] || 0);
+                    if (s.mode === 'local' && s.settings.inspection) {
+                        // Same device, inspection on: inspection is the
+                        // lead-in, so it starts at once. A 3-2-1 before it
+                        // read as "solve now".
+                        s.phase = 'inspection';
+                        round.startAt = now;
+                    } else {
+                        // Online the countdown lines both devices up; with
+                        // no inspection it is the start signal itself.
+                        s.phase = 'countdown';
+                        round.startAt = now + T.COUNTDOWN_MS + (T.LEAD_MS[s.mode] || 0);
+                    }
                 }
                 return null;
             }
