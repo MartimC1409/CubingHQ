@@ -229,7 +229,7 @@ for (const accent of ACCENTS) {
 {
     const darkNews = ruleBody(EMERALD, '#news-view {');
     const lightNews = ruleBody(EMERALD, ':root[data-theme="light"] #news-view {');
-    const TYPES = ['news-rec', 'news-comp', 'news-wca', 'news-community'];
+    const TYPES = ['news-rec', 'news-wr', 'news-cr', 'news-nr', 'news-comp', 'news-wca', 'news-community'];
     check('emerald-ui.css defines the news badge colours', TYPES.every(n => tokenIn(darkNews, n) && tokenIn(lightNews, n)));
     for (const accent of ACCENTS) {
         const body = ruleBody(EMERALD, `:root[data-accent="${accent}"]`);
