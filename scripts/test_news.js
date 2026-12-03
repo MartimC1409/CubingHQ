@@ -268,6 +268,17 @@ const fetchers = {
     eq('...and delete nothing', feed3.items.map(i => i.id), feed.items.map(i => i.id));
     check('...the country files neither', JSON.parse(fs.readFileSync(path.join(site.out, 'nr', 'pt.json'), 'utf8')).items.length === pt.items.length);
 
+    // A holder found for an old record (set under a former nationality and
+    // only now credited) is a correction, not news.
+    {
+        const H = (name, value, date) => ({ id: name, name, iso2: 'UA', value, competition: 'X', competitionId: 'X', date });
+        const prevR = new Map([['europe', { clock: { single: [H('A', 174, '2026-05-23')] } }]]);
+        const nextR = new Map([['europe', { clock: { single: [H('A', 174, '2026-05-23')], average: [H('Volo', 239, '2024-09-14')] } }]]);
+        eq('a record from 2024 credited today makes no news', N.diffRecords(prevR, nextR, '2026-12-03T00:00:00.000Z').length, 0);
+        const fresh = new Map([['europe', { clock: { single: [H('A', 174, '2026-05-23')], average: [H('B', 230, '2026-11-28')] } }]]);
+        eq('...while one from last week does', N.diffRecords(prevR, fresh, '2026-12-03T00:00:00.000Z').length, 1);
+    }
+
     // Yesterday's feed under today's sources: a channel taken off the list
     // takes its videos with it; WCA posts are pointed at the list.
     const tidied = N.tidyPrevious([

@@ -9,6 +9,7 @@
     "summaryChars": 280,
     "rssItems": 50,
     "seedDays": 30,
+    "recordNewsDays": 120,
     "announcedDays": 21,
     "championshipSoonDays": 10
   },

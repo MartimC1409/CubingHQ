@@ -211,6 +211,14 @@ function readRecordsAtRev(rev, keys, relDir = 'data/records') {
  * @param next       Map(key -> records) after
  * @param published  when the change appeared (the export's date)
  */
+/** A record dated more than limits.recordNewsDays before the export. */
+function isStale(date, published) {
+    const d = Date.parse(date ? `${String(date).slice(0, 10)}T12:00:00Z` : '');
+    const p = Date.parse(published || '');
+    if (!Number.isFinite(d) || !Number.isFinite(p)) return false;
+    return p - d > (SOURCES.limits.recordNewsDays || 120) * DAY;
+}
+
 function diffRecords(prev, next, published) {
     const found = [];
     for (const [key, records] of next) {
@@ -238,6 +246,10 @@ function diffRecords(prev, next, published) {
                     continue;   // worse than before: a result was struck off, not news
                 }
                 for (const { h, tie } of holders) {
+                    // A holder that appears with a result from long ago is the
+                    // data being corrected (a record set under a former
+                    // nationality, found later), not a record being set.
+                    if (isStale(h.date, published)) continue;
                     found.push(recordItem({
                         region, key, event, kind, holder: h, tie,
                         value, previous, published,
