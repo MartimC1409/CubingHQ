@@ -483,6 +483,7 @@
             // ----- Timer view -----
             'timer.newScramble': ' New Scramble',
             'timer.timeList': 'Time List',
+            'timer.editPrompt': 'Edit time for solve (centiseconds):',
             'timer.settings': 'Settings',
             'timer.group.timer': 'Timer',
             'timer.group.display': 'Display',
@@ -1451,6 +1452,7 @@
             // ----- Cronómetro -----
             'timer.newScramble': ' Nova Scramble',
             'timer.timeList': 'Lista de Tempos',
+            'timer.editPrompt': 'Editar o tempo da resolução (centésimos de segundo):',
             'timer.settings': 'Definições',
             'timer.group.timer': 'Cronómetro',
             'timer.group.display': 'Visualização',

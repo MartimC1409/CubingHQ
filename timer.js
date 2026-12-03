@@ -30,6 +30,15 @@
         return window.AppI18N ? window.AppI18N.t(key, fallback) : fallback;
     }
 
+    // A session keeps the name it was created with, so one made while the
+    // site was in Portuguese is stored as "Sessão 1". The default names are
+    // shown in the current language; a name the user typed is shown as is.
+    function sessionLabel(sess) {
+        const name = sess && sess.name != null ? String(sess.name) : '';
+        const m = /^(?:Session|Sessão)\s+(\d+)$/.exec(name.trim());
+        return m ? T('timer.sessionN', 'Session {n}').replace('{n}', m[1]) : name;
+    }
+
     // ========== SCRAMBLE GENERATION ==========
     // All scrambles come from the shared ScrambleEngine (scramble-engine.js):
     // official cubing.js random-state scrambles with local offline fallbacks.
@@ -511,7 +520,7 @@
         const sess = getSession();
         if (!sess || sess.solves.length === 0) return;
         if (confirm(T('confirm.clearSolves', 'Clear all {n} solves in "{name}"?')
-            .replace('{n}', sess.solves.length).replace('{name}', sess.name))) {
+            .replace('{n}', sess.solves.length).replace('{name}', sessionLabel(sess)))) {
             sess.solves = [];
             saveState();
             renderSolveList();
@@ -790,13 +799,13 @@
             const btn = document.createElement('button');
             btn.className = 'cs-session-tab' + (sid === TSTATE.activeSession ? ' active' : '');
             btn.dataset.sessionId = sid;
-            btn.title = `${sess.name} — ${EVENT_INFO[sess.event]?.name || sess.event}`;
+            btn.title = `${sessionLabel(sess)} — ${EVENT_INFO[sess.event]?.name || sess.event}`;
             btn.innerHTML = `
                 <span class="cs-session-tab-num">${idx + 1}</span>
                 <span class="cs-session-tab-name"></span>
             `;
             // Use textContent for user-controlled session name (avoid XSS from imported JSON)
-            btn.querySelector('.cs-session-tab-name').textContent = sess.name;
+            btn.querySelector('.cs-session-tab-name').textContent = sessionLabel(sess);
             btn.addEventListener('click', (e) => {
                 if (e.target.classList.contains('cs-session-tab-close')) return;
                 switchSession(sid);
@@ -808,7 +817,7 @@
                     alert(T('alert.lastSession', 'Cannot delete the only session.'));
                     return;
                 }
-                if (confirm(T('confirm.deleteSession', 'Delete session "{name}"? This will remove all its solves.').replace('{name}', sess.name)) && (e.target.classList.contains('cs-session-tab-close') || true)) {
+                if (confirm(T('confirm.deleteSession', 'Delete session "{name}"? This will remove all its solves.').replace('{name}', sessionLabel(sess))) && (e.target.classList.contains('cs-session-tab-close') || true)) {
                     deleteSession(sid);
                 }
             });
@@ -823,7 +832,7 @@
                     alert(T('alert.lastSession', 'Cannot delete the only session.'));
                     return;
                 }
-                if (confirm(T('confirm.deleteSession', 'Delete session "{name}"? This will remove all its solves.').replace('{name}', sess.name))) {
+                if (confirm(T('confirm.deleteSession', 'Delete session "{name}"? This will remove all its solves.').replace('{name}', sessionLabel(sess)))) {
                     deleteSession(sid);
                 }
             });
@@ -851,7 +860,7 @@
         const sess = getSession();
         const titleEl = $('#cs-session-title');
         if (titleEl) {
-            titleEl.textContent = sess ? sess.name : '—';
+            titleEl.textContent = sess ? sessionLabel(sess) : '—';
         }
         const eventEl = $('#cs-event-label');
         if (eventEl) {
@@ -1003,7 +1012,7 @@
                     const sid = timeEl.dataset.solveId;
                     const cur = getSession()?.solves.find(x => x.id === sid);
                     if (!cur) return;
-                    const ans = prompt(`Edit time for solve (centiseconds):`, Math.round(cur.time / 10));
+                    const ans = prompt(T('timer.editPrompt', 'Edit time for solve (centiseconds):'), Math.round(cur.time / 10));
                     if (ans !== null) {
                         const v = parseInt(ans, 10);
                         if (!isNaN(v) && v > 0) setSolveTime(sid, v * 10);
@@ -1056,7 +1065,7 @@
         const success = getSuccessRate(solves);
 
         const avgLabel = info?.format === 'mo3' ? 'Mean-3' : 'Ao5';
-        const sessionName = sess.name;
+        const sessionName = sessionLabel(sess);
 
         publishHeadlineStats({
             ao5: curAo5 === null ? null : fmtMean(curAo5),
@@ -1191,7 +1200,7 @@
         on('cs-btn-rename-session', 'click', () => {
             const sess = getSession();
             if (!sess) return;
-            const n = prompt(T('prompt.renameSession', 'Rename session:'), sess.name);
+            const n = prompt(T('prompt.renameSession', 'Rename session:'), sessionLabel(sess));
             if (n && n.trim()) renameSession(TSTATE.activeSession, n.trim());
         });
         on('cs-btn-fullscreen', 'click', () => {
@@ -1265,7 +1274,7 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `cstimer-${sess.name}-${new Date().toISOString().slice(0,10)}.csv`;
+        a.download = `cstimer-${sessionLabel(sess)}-${new Date().toISOString().slice(0,10)}.csv`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);

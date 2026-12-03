@@ -3325,7 +3325,9 @@
             const submit = $('#auth-submit-btn');
             if (submit) setAuthMode(submit.dataset.mode || 'login');
         });
-        if (battleState.lastLobbyData) redraw(() => renderBattleLobby(battleState.lastLobbyData));
+        // Drawn at all, even if only to say the database is unreachable
+        // (lastLobbyData is null then): that message needs redrawing too.
+        if (battleState.lobbyDrawn) redraw(() => renderBattleLobby(battleState.lastLobbyData));
         if (battleState.currentRoomData) redraw(() => renderBattleRoomView(battleState.currentRoomData));
         document.dispatchEvent(new CustomEvent('cs-algorithms-relabel'));
     });
@@ -3629,7 +3631,7 @@
         if (rec.single) {
             let timeDisplay;
             if (rec.single.isMulti) timeDisplay = rec.single.time;
-            else if (rec.single.isMoves) timeDisplay = `${rec.single.time} moves`;
+            else if (rec.single.isMoves) timeDisplay = `${rec.single.time} ${i18nT('analysis.moves', 'moves')}`;
             else timeDisplay = formatTime(rec.single.time);
 
             singleCard = `
@@ -3645,7 +3647,7 @@
         let avgCard = '';
         if (rec.average) {
             let timeDisplay;
-            if (rec.average.isMoves) timeDisplay = `${rec.average.time.toFixed(2)} moves`;
+            if (rec.average.isMoves) timeDisplay = `${rec.average.time.toFixed(2)} ${i18nT('analysis.moves', 'moves')}`;
             else timeDisplay = formatTime(rec.average.time);
 
             avgCard = `
@@ -6437,6 +6439,7 @@
         lastSeenScrambleIndex: -1,
         autoAdvancedIndex: -1,
         lastLobbyData: null,
+        lobbyDrawn: false,
     };
 
     // ----- Scramble generator -----
@@ -6557,6 +6560,7 @@
         // Kept so the lobby can be redrawn on a language change without
         // waiting for the next poll.
         battleState.lastLobbyData = data;
+        battleState.lobbyDrawn = true;
 
         // Prune stale rooms (inactive >30 min)
         const rooms = [];
