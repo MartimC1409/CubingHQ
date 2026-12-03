@@ -172,6 +172,11 @@ const RSS = `<?xml version="1.0"?><rss><channel>
 <item><title>Plain http</title><link>http://www.worldcubeassociation.org/posts/two</link><pubDate>Sun, 01 Nov 2026 18:17:54 +0000</pubDate></item>
 <item><title>Too old</title><link>https://www.worldcubeassociation.org/posts/old</link><pubDate>Sun, 01 Feb 2026 18:17:54 +0000</pubDate></item>
 </channel></rss>`;
+// The WCA's /posts page as its server sends it: a card per post. "New
+// Delegates & more" is also in the RSS above, with another date.
+const POSTS = `<div><h3 class="chakra-card__title css-1">WRC Leader Announcement (November 2026)</h3><p class="chakra-card__description css-2">December 1, 2026 at 12:00 PM UTC</p></div>
+<div><h3 class="chakra-card__title css-1">New &lt;script&gt;alert(1)&lt;/script&gt;Delegates &amp; more </h3><p class="chakra-card__description css-2">November 2, 2026 at 12:00 PM UTC</p></div>
+<div><h3 class="chakra-card__title css-1">Undated</h3><p class="chakra-card__description css-2">soon</p></div>`;
 const ATOM = `<feed><entry><yt:videoId>abc123</yt:videoId><title>Sub-4 &lt;i&gt;official&lt;/i&gt;</title>
 <link rel="alternate" href="https://www.youtube.com/watch?v=abc123"/><published>2026-11-28T10:00:00+00:00</published></entry></feed>`;
 
@@ -186,6 +191,7 @@ const fetchers = {
         ['OC2026', { region: 'oceania', name: 'Oceanic Championship 2026', country: 'NZ', city: 'Auckland', from: '2026-12-10', till: '2026-12-13', cancelled: false }],
         ['SpanishChampionship2026', { region: 'es', name: 'Spanish Championship 2026', country: 'ES', city: 'Madrid', from: '2026-12-05', till: '2026-12-07', cancelled: false }],
     ]),
+    wcaPosts: async () => N.parseWcaPosts(POSTS),
     wcaRss: async () => N.parseRss(RSS),
     youtube: async (id) => (id === N.SOURCES.youtube[0].channelId ? N.parseAtom(ATOM) : []),
 };
@@ -217,9 +223,19 @@ const fetchers = {
 
     // Outside headlines, sanitised.
     const wca = feed.items.filter(i => i.type === 'wca');
-    eq('only the safe, recent WCA post survives', wca.map(i => i.link), ['https://www.worldcubeassociation.org/posts/one']);
-    check('its <script> is gone and nothing can be read as markup', wca[0] && !/[<>]/.test(wca[0].title) && !/alert/.test(wca[0].title), wca[0] && wca[0].title);
-    eq('entities are decoded once', wca[0] && wca[0].title, 'New Delegates & more');
+    eq('the WCA posts: one from the posts page, one in both (once), unsafe RSS links refused',
+        wca.map(i => i.title), ['WRC Leader Announcement (November 2026)', 'New Delegates & more']);
+    check('every WCA headline links to the announcements list (a post\'s own page no longer renders)',
+        wca.every(i => i.link === N.SOURCES.wca.postsPage), wca.map(i => i.link).join());
+    const both = wca.find(i => i.title === 'New Delegates & more');
+    check('its <script> is gone and nothing can be read as markup', both && !/[<>]/.test(both.title) && !/alert/.test(both.title), both && both.title);
+    eq('a post in both sources takes the posts page\'s date', both && both.published, '2026-11-02T12:00:00.000Z');
+    eq('...and keeps the id the RSS gave it, so the old item is not doubled', both && both.id,
+        N.stableId('wca', 'https://www.worldcubeassociation.org/posts/new-delegates-more'));
+    eq('the posts page is read card by card, dates included', N.parseWcaPosts(POSTS).map(p => p.date),
+        ['2026-12-01T12:00:00.000Z', '2026-11-02T12:00:00.000Z']);
+    eq('a title becomes the old address\'s slug', N.wcaPostKey('Expression of Interest for 2028 WCA Continental Championships & 2029 WCA World Championship'),
+        'https://www.worldcubeassociation.org/posts/expression-of-interest-for-2028-wca-continental-championships-2029-wca-world-championship');
     const vid = feed.items.find(i => i.type === 'community');
     check('a video keeps its title as plain text', vid && vid.title === 'Sub-4 official' && vid.source === N.SOURCES.youtube[0].name, vid && vid.title);
     check('only the title, link, date and source are kept', vid && Object.keys(vid).sort().join() === 'id,link,published,source,title,type');
@@ -242,14 +258,39 @@ const fetchers = {
     const broken = {
         announced: async () => { throw new Error('down'); },
         championships: async () => { throw new Error('down'); },
+        wcaPosts: async () => { throw new Error('no posts found on the page'); },
         wcaRss: async () => { throw new Error('HTTP 503'); },
         youtube: async () => { throw new Error('timeout'); },
     };
     const r3 = await N.build(Object.assign({}, opts, { fetchers: broken, prevRecords: AFTER }));
     const feed3 = JSON.parse(fs.readFileSync(path.join(site.out, 'feed.json'), 'utf8'));
-    check('broken feeds are reported, not thrown', r3.errors.length === 3 + N.SOURCES.youtube.length, r3.errors.join('; '));
+    check('broken feeds are reported, not thrown', r3.errors.length === 4 + N.SOURCES.youtube.length, r3.errors.join('; '));
     eq('...and delete nothing', feed3.items.map(i => i.id), feed.items.map(i => i.id));
     check('...the country files neither', JSON.parse(fs.readFileSync(path.join(site.out, 'nr', 'pt.json'), 'utf8')).items.length === pt.items.length);
+
+    // A holder found for an old record (set under a former nationality and
+    // only now credited) is a correction, not news.
+    {
+        const H = (name, value, date) => ({ id: name, name, iso2: 'UA', value, competition: 'X', competitionId: 'X', date });
+        const prevR = new Map([['europe', { clock: { single: [H('A', 174, '2026-05-23')] } }]]);
+        const nextR = new Map([['europe', { clock: { single: [H('A', 174, '2026-05-23')], average: [H('Volo', 239, '2024-09-14')] } }]]);
+        eq('a record from 2024 credited today makes no news', N.diffRecords(prevR, nextR, '2026-12-03T00:00:00.000Z').length, 0);
+        const fresh = new Map([['europe', { clock: { single: [H('A', 174, '2026-05-23')], average: [H('B', 230, '2026-11-28')] } }]]);
+        eq('...while one from last week does', N.diffRecords(prevR, fresh, '2026-12-03T00:00:00.000Z').length, 1);
+    }
+
+    // Yesterday's feed under today's sources: a channel taken off the list
+    // takes its videos with it; WCA posts are pointed at the list.
+    const tidied = N.tidyPrevious([
+        { id: 'a', type: 'community', source: 'Gone Channel', link: 'https://www.youtube.com/watch?v=a' },
+        { id: 'b', type: 'community', source: N.SOURCES.youtube[0].name, link: 'https://www.youtube.com/watch?v=b' },
+        { id: 'c', type: 'wca', source: 'WCA', link: 'https://www.worldcubeassociation.org/posts/old-style' },
+        { id: 'd', type: 'record', source: 'WCA' },
+    ]);
+    eq('old items follow today\'s sources', tidied.map(i => i.id + (i.link ? ' ' + i.link : '')),
+        ['b https://www.youtube.com/watch?v=b', `c ${N.SOURCES.wca.postsPage}`, 'd']);
+    check('SpeedCubeReview and CubeHead are no longer sources',
+        !N.SOURCES.youtube.some(ch => /SpeedCubeReview|CubeHead/i.test(ch.name)));
 
     // The limits.
     const many = Array.from({ length: 400 }, (_, i) => ({
@@ -288,6 +329,10 @@ const fetchers = {
     check('data/news/feed.json is a feed', Array.isArray(live.items) && live.items.length > 0);
     check('...with unique ids', new Set(live.items.map(i => i.id)).size === live.items.length);
     check('...within its limit', live.items.length <= N.SOURCES.limits.feedItems);
+    check('...with no videos from channels off the list',
+        live.items.every(i => i.type !== 'community' || N.SOURCES.youtube.some(ch => ch.name === i.source)));
+    check('...and WCA posts that link to the announcements list',
+        live.items.every(i => i.type !== 'wca' || i.link === N.SOURCES.wca.postsPage));
     check('...whose links are all https on allowed domains or site views',
         live.items.every(i => !i.link || /^#[a-z/]+$/.test(i.link) || N.safeLink(i.link) === i.link));
 

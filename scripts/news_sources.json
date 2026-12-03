@@ -9,6 +9,7 @@
     "summaryChars": 280,
     "rssItems": 50,
     "seedDays": 30,
+    "recordNewsDays": 120,
     "announcedDays": 21,
     "championshipSoonDays": 10
   },
@@ -23,13 +24,12 @@
     "name": "WCA",
     "api": "https://www.worldcubeassociation.org/api/v0",
     "rss": "https://www.worldcubeassociation.org/rss.xml",
+    "postsPage": "https://www.worldcubeassociation.org/posts",
     "mirror": "https://raw.githubusercontent.com/robiningelbrecht/wca-rest-api/v1"
   },
   "youtube": [
     { "name": "World Cube Association", "channelId": "UC5OUMUnS8PvY1RvtB1pQZ0g" },
     { "name": "J Perm", "channelId": "UCqTVfT9JQqhA6_Hi_h_h97Q" },
-    { "name": "CubeHead", "channelId": "UC9wvQsn9VGQsX9uFWEuQW4A" },
-    { "name": "SpeedCubeReview", "channelId": "UC8TCeJ6Es8hU9oOzRZhxzfQ" },
     { "name": "CUBASTIC", "channelId": "UCe3PuUCjh1fNxRFFmjbMSCw" },
     { "name": "Cubeorithms", "channelId": "UCvfwnt0El9Rd-aFdQWGzvug" }
   ]

@@ -14,6 +14,15 @@
 
    <region> is WcaCountries.fileKey: "world", a continent slug or an ISO2.
 
+   Record holders are the people ranked 1 in a region — except where the
+   record was set by someone who has since changed nationality: Volodymyr
+   Kapustianskyi set the European clock record as a Ukrainian and now
+   competes for the USA, so no current European holds it. The WCA's live
+   record values show where that happened; the competitor who set it is
+   then found among those with a result of that value, and confirmed by
+   the WCA API's own result (the country they represented then, and the
+   record mark). Without the WCA API the holders are what the mirror says.
+
    Sum of Ranks follows the WCA / cubing.com definition: a competitor's
    rank in every event, added up, where an event they are not ranked in
    counts as (number of people ranked in that event, in that region) + 1.
@@ -21,6 +30,8 @@
 
    Run:  node scripts/build_wca_data.js
    Env:  WCA_DATA_SOURCE  base URL of the mirror (default below)
+         WCA_API          the WCA API, for live records (default below;
+                          "off" skips the former-nationality check)
          WCA_DATA_OUT     output directory       (default ./data)
    Scheduled daily by .github/workflows/wca-data.yml. */
 
@@ -34,6 +45,7 @@ const ROOT = path.join(__dirname, '..');
 const SOURCE = (process.env.WCA_DATA_SOURCE
     || 'https://raw.githubusercontent.com/robiningelbrecht/wca-rest-api/v1').replace(/\/$/, '');
 const OUT = path.resolve(process.env.WCA_DATA_OUT || path.join(ROOT, 'data'));
+const WCA_API = (process.env.WCA_API || 'https://www.worldcubeassociation.org/api/v0').replace(/\/$/, '');
 
 // The seventeen current WCA events, in the WCA's display order. Discontinued
 // events (feet, magic, old multi) are not part of Sum of Ranks.
@@ -91,6 +103,55 @@ function cleanName(name) {
     return String(name || '').trim();
 }
 
+
+/* ---- Records set under a former nationality ------------------------- */
+
+/**
+ * The WCA's live records -> Map(regionId -> { event: { single, average } })
+ * for continents ("_Europe") and countries ("Ukraine"), current events only.
+ */
+function recordTargets(live) {
+    const out = new Map();
+    const add = (regionId, events) => {
+        for (const [ev, v] of Object.entries(events || {})) {
+            if (!EVENTS.includes(ev) || !v) continue;
+            for (const type of TYPES) {
+                if (!(v[type] > 0) || !EVENTS_BY_TYPE[type].includes(ev)) continue;
+                if (!out.has(regionId)) out.set(regionId, {});
+                const r = out.get(regionId);
+                (r[ev] || (r[ev] = {}))[type] = v[type];
+            }
+        }
+    };
+    if (!live) return out;
+    for (const [id, events] of Object.entries(live.continental_records || {})) add(id, events);
+    for (const [id, events] of Object.entries(live.national_records || {})) add(id, events);
+    return out;
+}
+
+/**
+ * Does one of a competitor's WCA API results prove they set this record?
+ * The value, a record mark for that type (any mark: a world record is also
+ * the continental and national one), and the country they represented on
+ * the day inside the region.
+ */
+function provesRecord(result, { event, type, value, regionId }, W) {
+    if (!result || result.event_id !== event) return false;
+    if ((type === 'single' ? result.best : result.average) !== value) return false;
+    if (!(type === 'single' ? result.regional_single_record : result.regional_average_record)) return false;
+    const then = W.byIso2(String(result.country_iso2 || '').toUpperCase());
+    if (!then) return false;
+    return regionId.startsWith('_') ? then.continent === regionId : then.id === regionId;
+}
+
+/** Runs `fn` over `items`, `n` at a time. */
+async function pool(items, n, fn) {
+    let next = 0;
+    await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => {
+        while (next < items.length) { const i = next++; await fn(items[i], i); }
+    }));
+}
+
 /* ---------------------------------------------------------------- */
 
 async function main() {
@@ -109,6 +170,30 @@ async function main() {
     // and the CR / WR are a subset of those. The competition is resolved
     // from the person's own results while they are in hand.
     const holders = [];            // [{ p, type, event, value, world, continent, country, comps }]
+
+    // The WCA's live record values, to find records whose holder no longer
+    // belongs to the region (see the top of the file).
+    let live = null;
+    if (WCA_API !== 'off') {
+        live = await getJson(`${WCA_API}/records`, 3).catch(err => {
+            console.warn(`Live records unavailable, holders as the mirror ranks them: ${err.message}`);
+            return null;
+        });
+    }
+    const targets = recordTargets(live);
+    // "event|type|value" -> regions whose record that is.
+    const targetKeys = new Map();
+    for (const [regionId, evs] of targets) {
+        for (const [ev, v] of Object.entries(evs)) {
+            for (const [type, value] of Object.entries(v)) {
+                const k = `${ev}|${type}|${value}`;
+                if (!targetKeys.has(k)) targetKeys.set(k, []);
+                targetKeys.get(k).push(regionId);
+            }
+        }
+    }
+    // Who has a result equal to a region's record: "regionId|event|type" -> [{ p, comps }].
+    const outsiders = new Map();
 
     let seen = 0;
     const pageInfo = await eachPage('persons', (items, page, total) => {
@@ -148,6 +233,39 @@ async function main() {
                     }
                 }
             }
+            // Anyone who holds a record somewhere and has a result equal to
+            // a region's record.
+            // The mirror counts each competitor's records by type and level
+            // (a world record counts as WR only), so a continental record
+            // needs a CR or WR of that type, a national one any of the three.
+            const rc = item.records || {};
+            const holds = (type, cont) => !!rc[type]
+                && ((rc[type].WR || 0) + (rc[type].CR || 0) + (cont ? 0 : (rc[type].NR || 0))) > 0;
+            if (targetKeys.size && TYPES.some(t => holds(t, false))) {
+                const person = persons[p];
+                for (const [compId, byEvent] of Object.entries(item.results || {})) {
+                    for (const ev of Object.keys(byEvent)) {
+                        if (!EVENTS.includes(ev)) continue;
+                        for (const res of byEvent[ev] || []) {
+                            for (const type of TYPES) {
+                                const v = type === 'single' ? res.best : res.average;
+                                if (!(v > 0)) continue;
+                                for (const regionId of targetKeys.get(`${ev}|${type}|${v}`) || []) {
+                                    // Members count too: the region's best today may
+                                    // have set that best under another flag, so the
+                                    // record holder is someone ranked below them.
+                                    if (!holds(type, regionId.startsWith('_'))) continue;
+                                    const k = `${regionId}|${ev}|${type}`;
+                                    if (!outsiders.has(k)) outsiders.set(k, []);
+                                    const list = outsiders.get(k);
+                                    const o = list.find(x => x.p === p) || (list.push({ p, comps: [] }), list[list.length - 1]);
+                                    if (!o.comps.includes(compId)) o.comps.push(compId);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
         seen += items.length;
         if (page % 25 === 0) console.log(`  persons: ${seen.toLocaleString()} / ${total.toLocaleString()}`);
@@ -155,8 +273,74 @@ async function main() {
     console.log(`Read ${persons.length.toLocaleString()} competitors from ${pageInfo.pages} pages`
         + ` in ${((Date.now() - t0) / 1000).toFixed(0)}s`);
 
+    // ---- 1b. Records held by someone who changed nationality -------
+    // regionId -> event -> type -> [{ p, iso2, comps }]
+    const former = new Map();
+    if (targets.size) {
+        const missing = [];
+        for (const [regionId, evs] of targets) {
+            const isCont = regionId.startsWith('_');
+            for (const [ev, v] of Object.entries(evs)) {
+                for (const [type, value] of Object.entries(v)) {
+                    const found = holders.some(h => h.event === ev && h.type === type && h.value === value
+                        && (isCont ? h.continent === 1 && persons[h.p].continent === regionId
+                            : h.country === 1 && persons[h.p].country === regionId));
+                    if (!found) missing.push({ regionId, event: ev, type, value });
+                }
+            }
+        }
+        // One WCA API call per candidate, however many records they may hold.
+        const byPerson = new Map();
+        for (const m of missing) {
+            for (const o of outsiders.get(`${m.regionId}|${m.event}|${m.type}`) || []) {
+                if (!byPerson.has(o.p)) byPerson.set(o.p, []);
+                byPerson.get(o.p).push(m);
+            }
+        }
+        // A record is settled by the first competitor proven to hold it, so
+        // people whose records are all settled are not looked up; those
+        // with the fewest rivals for their record go first. (A record tied
+        // by two people under the same rule shows the first one found.)
+        const keyOf = (m) => `${m.regionId}|${m.event}|${m.type}`;
+        const rivals = (m) => (outsiders.get(keyOf(m)) || []).length;
+        const MAX_LOOKUPS = 3000;
+        const people = [...byPerson.keys()]
+            .sort((a, b) => Math.min(...byPerson.get(a).map(rivals)) - Math.min(...byPerson.get(b).map(rivals)))
+            .slice(0, MAX_LOOKUPS);
+        if (byPerson.size > MAX_LOOKUPS) console.warn(`Former-nationality check: ${byPerson.size} candidates, checking ${MAX_LOOKUPS}`);
+        const settled = new Set();
+        let failed = 0, looked = 0;
+        await pool(people, 3, async (p) => {
+            const todo = byPerson.get(p).filter(m => !settled.has(keyOf(m)));
+            if (!todo.length) return;
+            let results;
+            looked++;
+            try { results = await getJson(`${WCA_API}/persons/${encodeURIComponent(persons[p].id)}/results`, 5); } catch (e) { failed++; return; }
+            if (!Array.isArray(results)) return;
+            for (const m of todo) {
+                if (settled.has(keyOf(m))) continue;
+                const proof = results.filter(r => provesRecord(r, m, W));
+                if (!proof.length) continue;
+                settled.add(keyOf(m));
+                if (!former.has(m.regionId)) former.set(m.regionId, {});
+                const r = former.get(m.regionId);
+                const ev = r[m.event] || (r[m.event] = {});
+                (ev[m.type] || (ev[m.type] = [])).push({
+                    p, value: m.value,
+                    iso2: String(proof[0].country_iso2 || '').toUpperCase(),
+                    comps: [...new Set(proof.map(x => x.competition_id))],
+                });
+            }
+        });
+        let count = 0;
+        former.forEach(evs => Object.values(evs).forEach(t => Object.values(t).forEach(l => { count += l.length; })));
+        console.log(`Records live: ${missing.length} without a holder in the mirror's ranks; `
+            + `${looked} competitor(s) looked up, ${count} confirmed${failed ? `, ${failed} lookup(s) failed` : ''}`);
+    }
+
     // ---- 2. Competition names and dates for the record holders ----
     const wantComps = new Set(holders.flatMap(h => h.comps));
+    former.forEach(evs => Object.values(evs).forEach(t => Object.values(t).forEach(l => l.forEach(f => f.comps.forEach(c => wantComps.add(c))))));
     const comps = new Map();
     await eachPage('competitions', (items) => {
         for (const c of items) {
@@ -268,6 +452,30 @@ async function main() {
                 date: comp ? comp.date : '',
             });
         }
+        // Where the live record is known: drop a "holder" whose best is not
+        // the record (the region's best current member, not who set it)
+        // once the one who did is found under their former nationality.
+        if (region.level !== 'world' && former.has(region.id)) {
+            for (const [ev, byType] of Object.entries(former.get(region.id))) {
+                for (const [type, list] of Object.entries(byType)) {
+                    const target = list[0].value;
+                    const e = records[ev] || (records[ev] = {});
+                    e[type] = (e[type] || []).filter(h => h.value === target);
+                    for (const f of list) {
+                        const person = persons[f.p];
+                        if (e[type].some(h => h.id === person.id)) continue;
+                        const comp = f.comps
+                            .map(id => ({ id, ...(comps.get(id) || { name: id, date: '' }) }))
+                            .sort((a, b) => a.date.localeCompare(b.date))[0] || null;
+                        e[type].push({
+                            id: person.id, name: person.name, iso2: f.iso2 || person.iso2, value: f.value,
+                            competition: comp ? comp.name : '', competitionId: comp ? comp.id : '',
+                            date: comp ? comp.date : '',
+                        });
+                    }
+                }
+            }
+        }
         for (const ev of Object.values(records)) {
             for (const list of Object.values(ev)) list.sort((a, b) => a.date.localeCompare(b.date));
         }
@@ -301,3 +509,5 @@ function write(file, data) {
 if (require.main === module) {
     main().catch(err => { console.error(err); process.exit(1); });
 }
+
+module.exports = { recordTargets, provesRecord, EVENTS };

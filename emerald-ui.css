@@ -1202,6 +1202,8 @@ a.vg-solid { position: relative; isolation: isolate; overflow: hidden; }
         min-width: 0;
     }
     .records-table-enhanced .rec-holder-sep { display: none; }
+    /* An event with no average (Multi-BLD): no empty half on its card. */
+    .records-table-enhanced td.rec-none { display: none; }
     .records-table-enhanced .rec-holder-person { white-space: normal; min-width: 0; }
 }
 /* Narrow desktops and tablets in landscape: a long name may wrap too,
@@ -2153,6 +2155,9 @@ html.vg-intro #home-view .vg-hero .lu-appear {
    ============================================================ */
 #news-view {
     --news-rec: #f2c94c;
+    --news-wr: #ff8a7a;
+    --news-cr: #f2c94c;
+    --news-nr: #6fdc95;
     --news-comp: #8ccbff;
     --news-wca: #cdb2ff;
     --news-community: #ffa7b8;
@@ -2160,6 +2165,9 @@ html.vg-intro #home-view .vg-hero .lu-appear {
 }
 :root[data-theme="light"] #news-view {
     --news-rec: #7a5400;
+    --news-wr: #a8231a;
+    --news-cr: #7a5400;
+    --news-nr: #17663a;
     --news-comp: #0b5a94;
     --news-wca: #6236ad;
     --news-community: #a3203f;
@@ -2247,6 +2255,11 @@ html.vg-intro #home-view .vg-hero .lu-appear {
     outline: none;
 }
 .news-item--record { --news-hue: var(--news-rec); }
+/* Records by reach, as the WCA colours them: world red, continental gold,
+   national green. */
+.news-item--record[data-scope="WR"] { --news-hue: var(--news-wr); }
+.news-item--record[data-scope="CR"] { --news-hue: var(--news-cr); }
+.news-item--record[data-scope="NR"] { --news-hue: var(--news-nr); }
 .news-item--competition { --news-hue: var(--news-comp); }
 .news-item--wca { --news-hue: var(--news-wca); }
 .news-item--community { --news-hue: var(--news-community); }

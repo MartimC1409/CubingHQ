@@ -23,11 +23,27 @@
       <source url="https://cubinghq.online/data/news/feed.xml">CubingHQ</source>
     </item>
     <item>
+      <title>WRC Leader Announcement (November 2026)</title>
+      <link>https://www.worldcubeassociation.org/posts</link>
+      <guid isPermaLink="false">cubinghq-news-7c78dcb196ab0ba1</guid>
+      <pubDate>Tue, 01 Dec 2026 12:00:00 GMT</pubDate>
+      <category>wca</category>
+      <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
+    </item>
+    <item>
       <title>Gustavo Mendes Vidal sets the Skewb average South American record: 1.68</title>
       <link>https://www.worldcubeassociation.org/competitions/UnidaviaoCubo2026</link>
       <guid isPermaLink="false">cubinghq-news-28bb30790be9c6c7</guid>
       <pubDate>Mon, 30 Nov 2026 19:15:45 GMT</pubDate>
       <category>record</category>
+      <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
+    </item>
+    <item>
+      <title>Welcome to the New WCA Website!</title>
+      <link>https://www.worldcubeassociation.org/posts</link>
+      <guid isPermaLink="false">cubinghq-news-8d181c6b095b7aac</guid>
+      <pubDate>Mon, 30 Nov 2026 12:00:00 GMT</pubDate>
+      <category>wca</category>
       <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
     </item>
     <item>
@@ -95,14 +111,6 @@
       <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
     </item>
     <item>
-      <title>2026 Holiday Buyers Guide - What To Get A Speed Cuber This Christmas</title>
-      <link>https://www.youtube.com/watch?v=LB96-Hzp9rU</link>
-      <guid isPermaLink="false">cubinghq-news-a5ee17abb82018b9</guid>
-      <pubDate>Tue, 24 Nov 2026 10:30:55 GMT</pubDate>
-      <category>community</category>
-      <source url="https://cubinghq.online/data/news/feed.xml">SpeedCubeReview</source>
-    </item>
-    <item>
       <title>Rubik's WCA European Championship 2026 - Clock Finals</title>
       <link>https://www.youtube.com/watch?v=bsoZjN5_9Ig</link>
       <guid isPermaLink="false">cubinghq-news-ef4f04d36e93b075</guid>
@@ -159,14 +167,6 @@
       <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
     </item>
     <item>
-      <title>SpeedCubeShop Christmas Holiday Blind Box - Let's See What Cube We Get in the Mystery Box</title>
-      <link>https://www.youtube.com/watch?v=awoqxQE7brU</link>
-      <guid isPermaLink="false">cubinghq-news-d27855c33af8f8ac</guid>
-      <pubDate>Wed, 18 Nov 2026 22:48:31 GMT</pubDate>
-      <category>community</category>
-      <source url="https://cubinghq.online/data/news/feed.xml">SpeedCubeReview</source>
-    </item>
-    <item>
       <title>Rubik's WCA European Championship 2026 - 3x3 One-Handed Finals</title>
       <link>https://www.youtube.com/watch?v=hU81SHtueQI</link>
       <guid isPermaLink="false">cubinghq-news-cb47d03b765fcd76</guid>
@@ -191,28 +191,12 @@
       <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
     </item>
     <item>
-      <title>MoYu HuaMeng TG v2 3rd Anniversary Edition - Clear Internals and a Crispy Feel</title>
-      <link>https://www.youtube.com/watch?v=3ZwTKdtydcs</link>
-      <guid isPermaLink="false">cubinghq-news-b3030866113cb2c6</guid>
-      <pubDate>Sun, 15 Nov 2026 18:00:42 GMT</pubDate>
-      <category>community</category>
-      <source url="https://cubinghq.online/data/news/feed.xml">SpeedCubeReview</source>
-    </item>
-    <item>
       <title>Championship announced: QY Toys Nacionales El Salvador 2026</title>
       <link>https://www.worldcubeassociation.org/competitions/NacionalesElSalvador2026</link>
       <guid isPermaLink="false">cubinghq-news-efc301fbada3b31a</guid>
       <pubDate>Sun, 15 Nov 2026 12:03:14 GMT</pubDate>
       <category>competition</category>
       <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
-    </item>
-    <item>
-      <title>Can I solve these weird Rubik's cubes?</title>
-      <link>https://www.youtube.com/watch?v=cw_nmM6BB3U</link>
-      <guid isPermaLink="false">cubinghq-news-a7f9617fd75ea5c4</guid>
-      <pubDate>Sat, 14 Nov 2026 14:00:35 GMT</pubDate>
-      <category>community</category>
-      <source url="https://cubinghq.online/data/news/feed.xml">CubeHead</source>
     </item>
     <item>
       <title>Championship announced: Irish Quiet Championship 2027</title>
@@ -271,14 +255,6 @@
       <source url="https://cubinghq.online/data/news/feed.xml">World Cube Association</source>
     </item>
     <item>
-      <title>Let's talk about 2026 speedcubes....</title>
-      <link>https://www.youtube.com/watch?v=f9VemyLCDD4</link>
-      <guid isPermaLink="false">cubinghq-news-9ccb20b2f28123a9</guid>
-      <pubDate>Sat, 07 Nov 2026 14:00:28 GMT</pubDate>
-      <category>community</category>
-      <source url="https://cubinghq.online/data/news/feed.xml">CubeHead</source>
-    </item>
-    <item>
       <title>Zhen Chen (陈震) sets the 3x3 OH single Asian record: 5.74</title>
       <link>https://www.worldcubeassociation.org/competitions/NingboOpen2026</link>
       <guid isPermaLink="false">cubinghq-news-d2c1aa33fdcdb43d</guid>
@@ -288,7 +264,7 @@
     </item>
     <item>
       <title>WCA Lead Organizer Overview &amp; Pilot (November 2026)</title>
-      <link>https://www.worldcubeassociation.org/posts/wca-lead-organizer-overview-pilot-november-2026</link>
+      <link>https://www.worldcubeassociation.org/posts</link>
       <guid isPermaLink="false">cubinghq-news-1026b74f98797536</guid>
       <pubDate>Wed, 04 Nov 2026 01:18:33 GMT</pubDate>
       <category>wca</category>
@@ -320,7 +296,7 @@
     </item>
     <item>
       <title>WST Leader Announcement (November 2026)</title>
-      <link>https://www.worldcubeassociation.org/posts/wst-leader-announcement-november-2026</link>
+      <link>https://www.worldcubeassociation.org/posts</link>
       <guid isPermaLink="false">cubinghq-news-21e33a2121ebc4b1</guid>
       <pubDate>Sun, 01 Nov 2026 18:17:54 GMT</pubDate>
       <category>wca</category>
@@ -328,7 +304,7 @@
     </item>
     <item>
       <title>Expression of Interest for 2028 WCA Continental Championships &amp; 2029 WCA World Championship</title>
-      <link>https://www.worldcubeassociation.org/posts/expression-of-interest-for-2028-wca-continental-championships-2029-wca-world-championship</link>
+      <link>https://www.worldcubeassociation.org/posts</link>
       <guid isPermaLink="false">cubinghq-news-2c4778a61b2539e2</guid>
       <pubDate>Wed, 28 Oct 2026 22:19:44 GMT</pubDate>
       <category>wca</category>
@@ -336,7 +312,7 @@
     </item>
     <item>
       <title>WCA Asian Championship 2026 Cancellation (October 2026)</title>
-      <link>https://www.worldcubeassociation.org/posts/wca-asian-championship-2026-cancellation-october-2026</link>
+      <link>https://www.worldcubeassociation.org/posts</link>
       <guid isPermaLink="false">cubinghq-news-29b0387a7c85972c</guid>
       <pubDate>Wed, 28 Oct 2026 22:11:14 GMT</pubDate>
       <category>wca</category>
@@ -344,19 +320,11 @@
     </item>
     <item>
       <title>Asia West &amp; South Senior Delegate Announcement (October 2026)</title>
-      <link>https://www.worldcubeassociation.org/posts/asia-west-south-senior-delegate-announcement-october-2026</link>
+      <link>https://www.worldcubeassociation.org/posts</link>
       <guid isPermaLink="false">cubinghq-news-68cbe9896c628198</guid>
       <pubDate>Sun, 25 Oct 2026 18:26:22 GMT</pubDate>
       <category>wca</category>
       <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
-    </item>
-    <item>
-      <title>My fastest Official Solve of 8.55 Seconds - Speed Cube 3x3</title>
-      <link>https://www.youtube.com/shorts/xCJoJrtH2d8</link>
-      <guid isPermaLink="false">cubinghq-news-d471809c149b3c2e</guid>
-      <pubDate>Fri, 23 Oct 2026 21:11:39 GMT</pubDate>
-      <category>community</category>
-      <source url="https://cubinghq.online/data/news/feed.xml">SpeedCubeReview</source>
     </item>
     <item>
       <title>Nicholas Archer 3x3 OH European Record</title>
@@ -367,16 +335,8 @@
       <source url="https://cubinghq.online/data/news/feed.xml">World Cube Association</source>
     </item>
     <item>
-      <title>DaYan 4x4 JingHong Could Be the Next Big 4x4 | SpeedCubeShop</title>
-      <link>https://www.youtube.com/watch?v=BD_guqhPKow</link>
-      <guid isPermaLink="false">cubinghq-news-64b5354466cd689a</guid>
-      <pubDate>Wed, 21 Oct 2026 10:27:49 GMT</pubDate>
-      <category>community</category>
-      <source url="https://cubinghq.online/data/news/feed.xml">SpeedCubeReview</source>
-    </item>
-    <item>
       <title>Senior Delegate Announcement - Africa (October 2026)</title>
-      <link>https://www.worldcubeassociation.org/posts/senior-delegate-announcement-africa-october-2026</link>
+      <link>https://www.worldcubeassociation.org/posts</link>
       <guid isPermaLink="false">cubinghq-news-ec7cc4ddbd69ac69</guid>
       <pubDate>Mon, 19 Oct 2026 21:33:47 GMT</pubDate>
       <category>wca</category>
@@ -384,7 +344,7 @@
     </item>
     <item>
       <title>Announcing the MoYu WCA World Championship 2027</title>
-      <link>https://www.worldcubeassociation.org/posts/announcing-the-moyu-wca-world-championship-2027</link>
+      <link>https://www.worldcubeassociation.org/posts</link>
       <guid isPermaLink="false">cubinghq-news-c18e678d0c30ba2f</guid>
       <pubDate>Sun, 18 Oct 2026 13:00:00 GMT</pubDate>
       <category>wca</category>
@@ -392,7 +352,7 @@
     </item>
     <item>
       <title>WCAT Leader Announcement (October 2026)</title>
-      <link>https://www.worldcubeassociation.org/posts/wcat-leader-announcement-october-2026</link>
+      <link>https://www.worldcubeassociation.org/posts</link>
       <guid isPermaLink="false">cubinghq-news-022e7fad1475e9fe</guid>
       <pubDate>Mon, 12 Oct 2026 23:05:56 GMT</pubDate>
       <category>wca</category>
@@ -400,11 +360,51 @@
     </item>
     <item>
       <title>WMT Leader Announcement (September 2026)</title>
-      <link>https://www.worldcubeassociation.org/posts/wmt-leader-announcement-september-2026</link>
+      <link>https://www.worldcubeassociation.org/posts</link>
       <guid isPermaLink="false">cubinghq-news-0ba5d0d3f4527268</guid>
       <pubDate>Fri, 09 Oct 2026 18:21:39 GMT</pubDate>
       <category>wca</category>
       <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
+    </item>
+    <item>
+      <title>Integrity Committee Digest - 2026 Q3</title>
+      <link>https://www.worldcubeassociation.org/posts</link>
+      <guid isPermaLink="false">cubinghq-news-544ad2c9e0a73720</guid>
+      <pubDate>Thu, 08 Oct 2026 14:17:34 GMT</pubDate>
+      <category>wca</category>
+      <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
+    </item>
+    <item>
+      <title>Tymon 7x7 European Record</title>
+      <link>https://www.youtube.com/shorts/cspBx7CGJIY</link>
+      <guid isPermaLink="false">cubinghq-news-148262266602a6f2</guid>
+      <pubDate>Thu, 01 Oct 2026 00:15:36 GMT</pubDate>
+      <category>community</category>
+      <source url="https://cubinghq.online/data/news/feed.xml">World Cube Association</source>
+    </item>
+    <item>
+      <title>WCT Leader Announcement (September 2026)</title>
+      <link>https://www.worldcubeassociation.org/posts</link>
+      <guid isPermaLink="false">cubinghq-news-3ea10a7dd635a81d</guid>
+      <pubDate>Tue, 29 Sep 2026 01:18:48 GMT</pubDate>
+      <category>wca</category>
+      <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
+    </item>
+    <item>
+      <title>WMCT Leader Announcement (September 2026)</title>
+      <link>https://www.worldcubeassociation.org/posts</link>
+      <guid isPermaLink="false">cubinghq-news-4239b4465cc205be</guid>
+      <pubDate>Sun, 27 Sep 2026 18:05:51 GMT</pubDate>
+      <category>wca</category>
+      <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
+    </item>
+    <item>
+      <title>GAN WCA African Championships - Day 4</title>
+      <link>https://www.youtube.com/watch?v=geuOqxvVuSA</link>
+      <guid isPermaLink="false">cubinghq-news-00a1c811bdd36785</guid>
+      <pubDate>Sun, 27 Sep 2026 17:18:13 GMT</pubDate>
+      <category>community</category>
+      <source url="https://cubinghq.online/data/news/feed.xml">World Cube Association</source>
     </item>
   </channel>
 </rss>

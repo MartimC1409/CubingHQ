@@ -85,6 +85,13 @@
     // notation, which twisty's parser does not accept as-is).
     function normalizeAlgFor(twistyPuzzleId, alg) {
         if (!alg) return '';
+        if (twistyPuzzleId === '4x4x4') {
+            // Algorithm sheets write a 3x3 slice move on a 4x4 as M: both
+            // inner slices together. cubing.js has no M on an even cube
+            // (the picture came out solved); its name for those slices is
+            // 2-3Lw.
+            return alg.replace(/(^|\s)M(2'?|'2?|')?(?=\s|$)/g, (m, sp, mod) => `${sp}2-3Lw${mod || ''}`);
+        }
         if (twistyPuzzleId === 'square1') {
             return alg
                 .replace(/\(\s*(-?\d+)\s*,\s*(-?\d+)\s*\)/g, '($1, $2)')

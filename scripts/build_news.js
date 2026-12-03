@@ -25,8 +25,9 @@
    - Championships and new competitions: the WCA API (announced_at) and the
      mirror's championship list (the API does not say which competitions are
      championships).
-   - WCA posts: the WCA's own RSS feed. Videos: YouTube's public channel
-     feeds. Only title, link, date and source name are kept — never the body.
+   - WCA posts: the announcements page of the WCA site (its RSS stopped when
+     the site was rebuilt in Nov 2026; still read in case it comes back).
+     Videos: YouTube's public channel feeds. Only title, link, date and source name are kept — never the body.
    - CubingHQ posts: content/news/*.md, written by hand.
 
    Every source is optional at run time. One that fails is logged and the
@@ -210,6 +211,14 @@ function readRecordsAtRev(rev, keys, relDir = 'data/records') {
  * @param next       Map(key -> records) after
  * @param published  when the change appeared (the export's date)
  */
+/** A record dated more than limits.recordNewsDays before the export. */
+function isStale(date, published) {
+    const d = Date.parse(date ? `${String(date).slice(0, 10)}T12:00:00Z` : '');
+    const p = Date.parse(published || '');
+    if (!Number.isFinite(d) || !Number.isFinite(p)) return false;
+    return p - d > (SOURCES.limits.recordNewsDays || 120) * DAY;
+}
+
 function diffRecords(prev, next, published) {
     const found = [];
     for (const [key, records] of next) {
@@ -237,6 +246,10 @@ function diffRecords(prev, next, published) {
                     continue;   // worse than before: a result was struck off, not news
                 }
                 for (const { h, tie } of holders) {
+                    // A holder that appears with a result from long ago is the
+                    // data being corrected (a record set under a former
+                    // nationality, found later), not a record being set.
+                    if (isStale(h.date, published)) continue;
                     found.push(recordItem({
                         region, key, event, kind, holder: h, tie,
                         value, previous, published,
@@ -520,6 +533,56 @@ function parseRss(xml) {
     return out;
 }
 
+/**
+ * The WCA's announcements page -> [{ title, link, date }]. The WCA moved to
+ * a new site at the end of November 2026: its RSS stopped there, and a
+ * post's own page now renders nothing outside a browser that runs the
+ * site's scripts — the list at /posts is the page that works, and it comes
+ * from the server already rendered, one card per post (title, then date).
+ * `link` is the old-style address made from the title, which is what the
+ * RSS used: it is only an identity (so a post seen by both sources is one
+ * item); the visitor is sent to the list (see wcaPostLink).
+ */
+function parseWcaPosts(html) {
+    const out = [];
+    const re = /<h3 class="chakra-card__title[^"]*">([\s\S]{1,400}?)<\/h3>\s*<p class="chakra-card__description[^"]*">([^<]{1,80})<\/p>/g;
+    for (const m of String(html).matchAll(re)) {
+        const title = cleanText(m[1], SOURCES.limits.titleChars);
+        const date = toIso(decodeEntities(m[2]).replace(/\s+at\s+/i, ' ').trim());
+        if (!title || !date) continue;
+        out.push({ title, date, link: wcaPostKey(title) });
+    }
+    return out;
+}
+
+/** The address the WCA's old site gave a post: /posts/<slug of the title>. */
+function wcaPostKey(title) {
+    const slug = String(title).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    return `https://www.worldcubeassociation.org/posts/${slug}`;
+}
+
+/**
+ * Where a WCA headline sends the visitor: the announcements list, the one
+ * page of the new site that shows the posts. Old items in the feed, saved
+ * with a post's own address, are pointed there too.
+ */
+function wcaPostLink() {
+    return safeLink(SOURCES.wca.postsPage);
+}
+
+/**
+ * Items from an earlier run, brought in line with today's sources: a
+ * YouTube channel taken off the list takes its videos with it, and WCA
+ * headlines link to the announcements list.
+ */
+function tidyPrevious(items) {
+    const channels = new Set(SOURCES.youtube.map(ch => ch.name));
+    const posts = wcaPostLink();
+    return (items || []).filter(it => !(it && it.type === 'community' && it.source && !channels.has(it.source)))
+        .map(it => (it && it.type === 'wca' && posts && it.link !== posts ? { ...it, link: posts } : it));
+}
+
 /** Atom (YouTube's channel feed) -> [{ title, link, date, videoId }]. */
 function parseAtom(xml) {
     const out = [];
@@ -542,12 +605,15 @@ function headlineItems(entries, { type, source, since, kind }) {
     const items = [];
     for (const e of entries) {
         const title = cleanText(e.title, SOURCES.limits.titleChars);
-        const link = safeLink(e.link);
+        // A WCA headline must still come with a link to the WCA (the RSS
+        // gives one; the posts page gives the key made from the title).
+        const key = type === 'wca' ? (safeLink(e.link) && wcaPostKey(title)) : safeLink(e.link);
+        const link = type === 'wca' ? wcaPostLink() : key;
         const published = toIso(e.date);
-        if (!title || !link || !published) continue;
+        if (!title || !key || !link || !published) continue;
         if (since && published < since) continue;
         items.push({
-            id: stableId(kind || type, e.videoId || link),
+            id: stableId(kind || type, e.videoId || key),
             type, title, link, published, source: cleanText(source, 60),
         });
     }
@@ -736,7 +802,7 @@ function buildRss(items, max) {
  *                       it, or null to read it from git HEAD
  * @param o.contentDir   content/news
  * @param o.now          Date
- * @param o.fetchers     { announced, championships, wcaRss, youtube(channelId) }
+ * @param o.fetchers     { announced, championships, wcaPosts, wcaRss, youtube(channelId) }
  *                       each async; any can throw and the run goes on
  * @param o.seed         function for the first run (defaults to seedRecords)
  */
@@ -803,9 +869,15 @@ async function build(o) {
         }
     }
     const since = new Date(now.getTime() - L.feedDays * DAY).toISOString();
-    if (F.wcaRss) {
-        const entries = await attempt('WCA RSS', () => F.wcaRss());
-        if (entries) main = main.concat(headlineItems(entries, { type: 'wca', source: SOURCES.wca.name, since }));
+    // The posts page first: where both list a post, its date wins.
+    const wcaIds = new Set();
+    for (const [label, fetcher] of [['WCA posts', F.wcaPosts], ['WCA RSS', F.wcaRss]]) {
+        if (!fetcher) continue;
+        const entries = await attempt(label, () => fetcher());
+        if (!entries) continue;
+        const fresh = headlineItems(entries, { type: 'wca', source: SOURCES.wca.name, since }).filter(it => !wcaIds.has(it.id));
+        fresh.forEach(it => wcaIds.add(it.id));
+        main = main.concat(fresh);
     }
     if (F.youtube) {
         for (const ch of SOURCES.youtube) {
@@ -816,7 +888,7 @@ async function build(o) {
     const posts = await attempt('CubingHQ posts', () => readPosts(o.contentDir));
 
     // ---- merge and write
-    const items = mergeItems(prevFeed && prevFeed.items, main, {
+    const items = mergeItems(tidyPrevious(prevFeed && prevFeed.items), main, {
         now, days: L.feedDays, max: L.feedItems, ownPosts: posts,
     });
     const feed = {
@@ -846,10 +918,17 @@ async function build(o) {
 }
 
 function liveFetchers() {
-    const { api, rss, mirror } = SOURCES.wca;
+    const { api, rss, mirror, postsPage } = SOURCES.wca;
     return {
         announced: (since) => fetchAnnounced(api, since),
         championships: () => fetchChampionships(mirror),
+        wcaPosts: async () => {
+            const posts = parseWcaPosts(await fetchText(postsPage));
+            // A redesign that drops the cards must read as a failure, not as
+            // a quiet day.
+            if (!posts.length) throw new Error('no posts found on the page');
+            return posts;
+        },
         wcaRss: async () => parseRss(await fetchText(rss)),
         youtube: async (id) => parseAtom(await fetchText(`https://www.youtube.com/feeds/videos.xml?channel_id=${encodeURIComponent(id)}`)),
     };
@@ -877,5 +956,6 @@ module.exports = {
     SOURCES, stableId, cleanText, safeLink, decodeEntities,
     regionOf, diffRecords, replayRecords, seedRecords, latestWorldRecord,
     competitionItems, championshipLevel, parseRss, parseAtom, headlineItems,
+    parseWcaPosts, wcaPostKey, tidyPrevious,
     parseFrontMatter, readPosts, mergeItems, buildRss, titleEn, build,
 };

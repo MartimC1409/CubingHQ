@@ -111,10 +111,11 @@ eq('no record at all is still a dash', A.formatRecordHolder(null, '333', false),
 /* ---------- Multi-BLD has no average ---------------------------- */
 
 // Not a value that failed to load — there is no such record to hold.
-const mbldAvg = A.formatRecordValue(null, true, '333mbf');
-check('MBLD average reads as not applicable', /n\/a/.test(mbldAvg), mbldAvg);
-check('and explains why', /single only/.test(mbldAvg), mbldAvg);
+// There is no such record: nothing is shown, not even "n/a".
+eq('MBLD average shows nothing', A.formatRecordValue(null, true, '333mbf'), '');
 eq('its holder cell is left empty', A.formatRecordHolder(null, '333mbf', true), '');
+check('phones drop the empty half of its card',
+    /td\.rec-none \{ display: none; \}/.test(fs.readFileSync(path.join(ROOT, 'emerald-ui.css'), 'utf8')));
 // The single is a real record and must be untouched.
 check('but the MBLD single still renders',
     A.formatRecordValue({ time: 'mbld:x', isMulti: true }, false, '333mbf') === 'mbld:x');
@@ -263,8 +264,7 @@ check('the unrelated .hero-badge survives', /\.hero-badge/.test(css));
 
 /* ---------- both languages have the new strings ------------------ */
 
-for (const key of ['records.pending', 'records.pendingHint',
-                   'records.noAverage', 'records.noAverageHint']) {
+for (const key of ['records.pending', 'records.pendingHint']) {
     eq(`${key} is defined twice — EN and PT`,
         (i18n.match(new RegExp(`'${key.replace('.', '\\.')}':`, 'g')) || []).length, 2);
 }
@@ -289,6 +289,45 @@ for (const key of ['records.pending', 'records.pendingHint',
     // Tied holders are separate elements, which is what lets them wrap.
     const tie = A.formatRecordHolder({ holder: 'A', holders: [{ name: 'A', country: 'PT' }, { name: 'B', country: 'ES' }] }, '333fm', false);
     check('a tie renders one element per holder', (tie.match(/class="rec-holder-person"/g) || []).length === 2, tie);
+}
+
+/* ---- records set under a former nationality (build_wca_data.js) ---- */
+// Volodymyr Kapustianskyi set the European clock average record (2.39)
+// as a Ukrainian and now competes for the USA, so nobody European is
+// ranked 1 with it and the holder went missing. The builder finds such
+// holders among those with a result of that value and confirms them with
+// the WCA API's own result: the record mark and the flag on the day.
+{
+    const B = require('./build_wca_data.js');
+    const sb = { window: {} };
+    vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'wca-countries.js'), 'utf8'), sb);
+    const W = sb.window.WcaCountries;
+
+    const targets = B.recordTargets({
+        continental_records: { _Europe: { clock: { single: 174, average: 239 }, '333ft': { single: 1855 } } },
+        national_records: { Ukraine: { clock: { single: 200, average: 250 } }, Portugal: { '333mbf': { single: 750815700, average: 0 } } },
+    });
+    check('live records are read per region', targets.get('_Europe').clock.average === 239 && targets.get('Ukraine').clock.single === 200);
+    check('discontinued events are left out', !targets.get('_Europe')['333ft']);
+    check('an empty multi-blind average is not a record', targets.get('Portugal')['333mbf'].average === undefined);
+    check('no live data, no targets', B.recordTargets(null).size === 0);
+
+    const volo = { event_id: 'clock', best: 224, average: 239, country_iso2: 'UA', regional_single_record: null, regional_average_record: 'WR', competition_id: 'GrandForks2024' };
+    const want = { event: 'clock', type: 'average', value: 239, regionId: '_Europe' };
+    check('a result with the record mark, under a European flag, proves the European record', B.provesRecord(volo, want, W));
+    check('...and the Ukrainian one', B.provesRecord(volo, Object.assign({}, want, { regionId: 'Ukraine' }), W));
+    check('...but not a North American one', !B.provesRecord(volo, Object.assign({}, want, { regionId: '_North America' }), W));
+    check('the same time without a record mark proves nothing',
+        !B.provesRecord(Object.assign({}, volo, { regional_average_record: null }), want, W));
+    check('a mark on the single does not prove the average',
+        !B.provesRecord(Object.assign({}, volo, { regional_single_record: 'NAR', regional_average_record: null }), want, W));
+    check('a different value proves nothing', !B.provesRecord(Object.assign({}, volo, { average: 240 }), want, W));
+    check('the same value under the US flag is not a European record',
+        !B.provesRecord(Object.assign({}, volo, { country_iso2: 'US' }), want, W));
+
+    const eu = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'records', 'europe.json'), 'utf8'));
+    const clockAvg = (eu.records.clock && eu.records.clock.average) || [];
+    check('data: the European clock average record has a holder', clockAvg.length > 0, JSON.stringify(clockAvg));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

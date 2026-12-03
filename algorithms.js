@@ -2724,7 +2724,7 @@ const ALGORITHMS = {
             },
             {
                 "name": "CwO",
-                "alg": "M2 U' M2 U' M' U2 M2 U2 M' Parity Alg (2R2)M2 U' M2 U' M' U2 M2 U2 M' 2R2 U2 2R2 Uw2 2R2 Uw2"
+                "alg": "M2 U' M2 U' M' U2 M2 U2 M' 2R2 U2 2R2 Uw2 2R2 Uw2"
             },
             {
                 "name": "CcwO",
@@ -2744,15 +2744,18 @@ const ALGORITHMS = {
             },
             {
                 "name": "Bb",
-                "alg": "y x Rw2 U2 Rw2 Uw2 2R2 Uw2 B 3Rw' U R' U2 L U' R"
+                "alg": "y x Rw2 U2 Rw2 Uw2 2R2 Uw2 B 3Rw' U R' U2 L U' R",
+                "view": "y"
             },
             {
                 "name": "Ca",
-                "alg": "y2 Uw2 2R2 Uw2 2R2 U2 Rw2 F R U R U' R' F' R U2 R' U2 R"
+                "alg": "y2 Uw2 2R2 Uw2 2R2 U2 Rw2 F R U R U' R' F' R U2 R' U2 R",
+                "view": "y2"
             },
             {
                 "name": "Cb",
-                "alg": "y R' U2 R U2 R' F R U R' U' R' F' Rw2 U2 2R2 Uw2 2R2 Uw2"
+                "alg": "y R' U2 R U2 R' F R U R' U' R' F' Rw2 U2 2R2 Uw2 2R2 Uw2",
+                "view": "y"
             },
             {
                 "name": "Da",
@@ -2764,7 +2767,8 @@ const ALGORITHMS = {
             },
             {
                 "name": "Ka",
-                "alg": "y 3Lw' U R' D2 R U' R' D2 x' Rw2 U2 2R2 Uw2 2R2 Uw2"
+                "alg": "y 3Lw' U R' D2 R U' R' D2 x' Rw2 U2 2R2 Uw2 2R2 Uw2",
+                "view": "y"
             },
             {
                 "name": "Kb",
@@ -2772,7 +2776,8 @@ const ALGORITHMS = {
             },
             {
                 "name": "M",
-                "alg": "y2 Rw2 F2 U2 2R2 U R' U' R U R' D R D' R F2 U Rw2"
+                "alg": "y2 Rw2 F2 U2 2R2 U R' U' R U R' D R D' R F2 U Rw2",
+                "view": "y2"
             },
             {
                 "name": "Pa",
@@ -2832,7 +2837,8 @@ const ALGORITHMS = {
             },
             {
                 "name": "L2E 7",
-                "alg": "y2 Rw U2 Rw U2' x U2 Rw U2' 3Rw' U2 Lw U2' Rw2"
+                "alg": "y2 Rw U2 Rw U2' x U2 Rw U2' 3Rw' U2 Lw U2' Rw2",
+                "view": "y2"
             },
             {
                 "name": "L2E 8",
@@ -2852,7 +2858,8 @@ const ALGORITHMS = {
             },
             {
                 "name": "L2E 12",
-                "alg": "Rw' U2 Rw U2 3Lw' U2 Rw U2 Rw U2' Rw' U2 Rw U2' Rw2 D2 F2 U2 D2"
+                "alg": "Rw' U2 Rw U2 3Lw' U2 Rw U2 Rw U2' Rw' U2 Rw U2' Rw2 D2 F2 U2 D2",
+                "view": "x"
             },
             {
                 "name": "L2E 13",

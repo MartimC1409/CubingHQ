@@ -1283,10 +1283,10 @@
     // ========== NAVIGATION (Hash-based Routing) ==========
     const VIEW_TO_HASH = {
         'home': '#home', 'setup': '#simulation', 'dashboard': '#simulation',
-        'statistics': '#stats', 'records': '#records', 'history': '#history', 'competitions': '#competitions', 'algorithms': '#algorithms', 'practice': '#practice', 'battle': '#battle', 'friends': '#friends', 'sor': '#sor', 'fights': '#fights', 'news': '#news'
+        'statistics': '#stats', 'records': '#records', 'competitions': '#competitions', 'algorithms': '#algorithms', 'practice': '#practice', 'battle': '#battle', 'friends': '#friends', 'sor': '#sor', 'fights': '#fights', 'news': '#news'
     };
     const HASH_TO_VIEW = {
-        '#home': 'home', '#simulation': 'setup', '#stats': 'statistics', '#records': 'records', '#history': 'history', '#competitions': 'competitions', '#algorithms': 'algorithms', '#practice': 'practice', '#battle': 'battle', '#friends': 'friends', '#sor': 'sor', '#fights': 'fights', '#news': 'news', '': 'home'
+        '#home': 'home', '#simulation': 'setup', '#stats': 'statistics', '#records': 'records', '#history': 'setup', '#competitions': 'competitions', '#algorithms': 'algorithms', '#practice': 'practice', '#battle': 'battle', '#friends': 'friends', '#sor': 'sor', '#fights': 'fights', '#news': 'news', '': 'home'
     };
 
     function switchView(viewName, updateHash = true) {
@@ -1308,6 +1308,8 @@
         dropBootViewStyle();
         $$('.view').forEach(v => v.classList.remove('active'));
         $(`#${viewName}-view`).classList.add('active');
+        // Past simulations are listed at the foot of the setup view.
+        if (viewName === 'setup') { try { renderHistory(); } catch (e) { /* history not loaded yet */ } }
         state.currentView = viewName;
         
         if (viewName === 'dashboard' && state.soundEnabled) {
@@ -1330,8 +1332,6 @@
             $('#nav-records-btn').classList.add('active');
         } else if (viewName === 'sor') {
             if ($('#nav-sor-btn')) $('#nav-sor-btn').classList.add('active');
-        } else if (viewName === 'history') {
-            $('#nav-history-btn').classList.add('active');
         } else if (viewName === 'competitions') {
             $('#nav-competitions-btn').classList.add('active');
         } else if (viewName === 'algorithms' || viewName === 'practice') {
@@ -1377,13 +1377,21 @@
             return;
         }
         const targetView = HASH_TO_VIEW[hash] || 'setup';
+        // The old History page: past simulations now sit at the foot of the
+        // simulation's own view.
+        if (hash === '#history' && !isSimulationActive()) {
+            switchView('setup', false);
+            renderHistory();
+            const card = $('#sim-history');
+            if (card && card.scrollIntoView) requestAnimationFrame(() => card.scrollIntoView({ block: 'start' }));
+            return;
+        }
 
         // If navigating to #home and simulation is active, show dashboard
         if (targetView === 'setup' && isSimulationActive()) {
             switchView('dashboard', false);
         } else {
             switchView(targetView, false);
-            if (targetView === 'history') renderHistory();
             if (targetView === 'records') loadWorldRecords();
             if (targetView === 'sor') initSorView();
             if (targetView === 'competitions' && !state.upcomingCompsFetched) fetchUpcomingCompetitions();
@@ -1663,10 +1671,6 @@
                 switchView('setup');
             }
         });
-        $('#nav-history-btn').addEventListener('click', () => {
-            renderHistory();
-            switchView('history');
-        });
         const timerNav = $('#nav-timer-btn');
         if (timerNav && !timerNav._scBound) {
             timerNav.addEventListener('click', (e) => {
@@ -1915,6 +1919,17 @@
             else el.removeAttribute('experimental-setup-alg');
         }
 
+        // The rotation a case is drawn from: the event's display orientation,
+        // then the case's own `view`. An algorithm that turns the whole cube
+        // (a leading y, or a three-layer turn that acts as a rotation) would
+        // otherwise be drawn with the centres somewhere else — green on top
+        // for 5x5 L2E 12. With `view` the case shows the usual way up and
+        // the algorithm is done as written.
+        function caseViewRotation(caseRot, item) {
+            const view = item && typeof item.view === 'string' && /^[xyz](2|')?( [xyz](2|')?)*$/.test(item.view) ? item.view : '';
+            return [caseRot, view].filter(Boolean).join(' ');
+        }
+
         // Draw a case on a live twisty-player, preferring the case's SETUP
         // (reproduces the exact scrambled case with corners/centres solved).
         // Falls back to the solving alg with anchor="end" when no setup exists.
@@ -1931,7 +1946,8 @@
                 let a = event === 'Skewb' ? expandSkewbMacros(item.alg) : item.alg;
                 if (window.ScrambleEngine) a = window.ScrambleEngine.normalizeAlgFor(puzzle, a);
                 el.setAttribute('experimental-setup-anchor', 'end');
-                if (caseRot) el.setAttribute('experimental-setup-alg', caseRot);
+                const rot = caseViewRotation(caseRot, item);
+                if (rot) el.setAttribute('experimental-setup-alg', rot);
                 else el.removeAttribute('experimental-setup-alg');
                 el.setAttribute('alg', a);
             }
@@ -2066,7 +2082,8 @@
                         holder.dataset.previewSetup = (caseRot ? caseRot + ' ' : '') + setupAlg;
                     } else {
                         holder.dataset.alg = previewAlg;
-                        if (caseRot) holder.dataset.setupRot = caseRot;
+                        const rot = caseViewRotation(caseRot, item);
+                        if (rot) holder.dataset.setupRot = rot;
                     }
                     holder.innerHTML = '<span style="color:var(--clr-text-muted);font-size:0.75rem;">…</span>';
                     obs.observe(holder);
@@ -3325,23 +3342,22 @@
             const submit = $('#auth-submit-btn');
             if (submit) setAuthMode(submit.dataset.mode || 'login');
         });
-        if (battleState.lastLobbyData) redraw(() => renderBattleLobby(battleState.lastLobbyData));
+        // Drawn at all, even if only to say the database is unreachable
+        // (lastLobbyData is null then): that message needs redrawing too.
+        if (battleState.lobbyDrawn) redraw(() => renderBattleLobby(battleState.lastLobbyData));
         if (battleState.currentRoomData) redraw(() => renderBattleRoomView(battleState.currentRoomData));
         document.dispatchEvent(new CustomEvent('cs-algorithms-relabel'));
     });
 
-    // Events that have no average under WCA rules. A blank cell for these is
-    // not a gap in the data — there is nothing to hold — and rendering it in
-    // the same style as a time invites the reader to treat it as one.
+    // Events that have no average under WCA rules: there is nothing to
+    // show, so the cells stay empty (and phones, which lay a row out as a
+    // card, drop them — see .rec-none).
     const NO_AVERAGE_EVENTS = new Set(['333mbf']);
 
     // Format one side of a record for the table. FMC counts moves: a single is
     // a whole number, a mean always carries two decimals (WCA convention).
     function formatRecordValue(rec, isAverage, eventId) {
-        if (isAverage && NO_AVERAGE_EVENTS.has(eventId)) {
-            return `<span class="rec-na" title="${esc(i18nT('records.noAverageHint',
-                'This event is ranked by single only.'))}">${esc(i18nT('records.noAverage', 'n/a'))}</span>`;
-        }
+        if (isAverage && NO_AVERAGE_EVENTS.has(eventId)) return '';
         if (!rec) return '—';
         if (rec.isMulti) return rec.time;
         if (rec.isMoves) {
@@ -3422,14 +3438,15 @@
             const tr = document.createElement('tr');
             tr.className = 'records-row';
             tr.dataset.event = eventId;
+            const noAvg = NO_AVERAGE_EVENTS.has(eventId) ? ' rec-none' : '';
             tr.innerHTML = `
                 <td class="rec-event">
                     <span class="rec-event-name">${EVENT_NAMES[eventId]}</span>
                 </td>
                 <td class="rec-time rec-single" data-label="${level} ${esc(i18nT('records.col.single', 'Single'))}">${formatRecordValue(rec.single, false, eventId)}</td>
                 <td class="rec-holder rec-holder-single">${formatRecordHolder(rec.single, eventId, false)}</td>
-                <td class="rec-time rec-average" data-label="${level} ${esc(i18nT('records.col.average', 'Average'))}">${formatRecordValue(rec.average, true, eventId)}</td>
-                <td class="rec-holder rec-holder-average">${formatRecordHolder(rec.average, eventId, true)}</td>
+                <td class="rec-time rec-average${noAvg}"${noAvg ? '' : ` data-label="${level} ${esc(i18nT('records.col.average', 'Average'))}"`}>${formatRecordValue(rec.average, true, eventId)}</td>
+                <td class="rec-holder rec-holder-average${noAvg}">${formatRecordHolder(rec.average, eventId, true)}</td>
                 <td class="rec-expand-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></td>
             `;
             tr.addEventListener('click', () => toggleRecordDetail(eventId, tr, rec));
@@ -3631,7 +3648,7 @@
         if (rec.single) {
             let timeDisplay;
             if (rec.single.isMulti) timeDisplay = rec.single.time;
-            else if (rec.single.isMoves) timeDisplay = `${rec.single.time} moves`;
+            else if (rec.single.isMoves) timeDisplay = `${rec.single.time} ${i18nT('analysis.moves', 'moves')}`;
             else timeDisplay = formatTime(rec.single.time);
 
             singleCard = `
@@ -3647,7 +3664,7 @@
         let avgCard = '';
         if (rec.average) {
             let timeDisplay;
-            if (rec.average.isMoves) timeDisplay = `${rec.average.time.toFixed(2)} moves`;
+            if (rec.average.isMoves) timeDisplay = `${rec.average.time.toFixed(2)} ${i18nT('analysis.moves', 'moves')}`;
             else timeDisplay = formatTime(rec.average.time);
 
             avgCard = `
@@ -5190,6 +5207,7 @@
             eventName: EVENT_NAMES[state.event],
             round: state.round,
             roundName: getRoundName(state.round),
+            numRounds: state.numRounds,
             average: avg,
             best: best,
             placement, total,
@@ -5223,25 +5241,31 @@
         empty.style.display = 'none';
         list.querySelectorAll('.history-item').forEach(el => el.remove());
 
+        const locale = (window.AppI18N && window.AppI18N.getLang() === 'pt') ? 'pt-PT' : 'en-GB';
         state.history.forEach(entry => {
             const item = document.createElement('div');
             item.className = 'history-item';
-            const dateStr = new Date(entry.date).toLocaleDateString('en-US', {
+            const dateStr = new Date(entry.date).toLocaleDateString(locale, {
                 year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
             });
-            const avgStr = entry.average === Infinity ? 'DNF' : formatTime(entry.average);
-            const bestStr = entry.best === Infinity ? 'DNF' : formatTime(entry.best);
+            // JSON has no Infinity: a DNF comes back from storage as null.
+            const timeStr = (v) => (v === Infinity || v === null || v === undefined) ? 'DNF' : formatTime(v);
+            // The round's name in today's language where the entry says
+            // how many rounds there were; older entries kept only the name
+            // in the language of the day they were saved.
+            const roundStr = entry.round && entry.numRounds ? getRoundName(entry.round, entry.numRounds) : entry.roundName;
+            const eventStr = EVENT_NAMES[entry.event] || entry.eventName;
 
             item.innerHTML = `
                 <div class="history-item-header">
-                    <span class="history-item-title">${entry.compName} — ${entry.eventName}</span>
-                    <span class="history-item-date">${dateStr}</span>
+                    <span class="history-item-title">${esc(entry.compName)} — ${esc(eventStr)}</span>
+                    <span class="history-item-date">${esc(dateStr)}</span>
                 </div>
                 <div class="history-item-stats">
-                    <div class="history-stat"><span class="history-stat-label">Round</span><span class="history-stat-value">${entry.roundName}</span></div>
-                    <div class="history-stat"><span class="history-stat-label">Average</span><span class="history-stat-value">${avgStr}</span></div>
-                    <div class="history-stat"><span class="history-stat-label">Best</span><span class="history-stat-value">${bestStr}</span></div>
-                    <div class="history-stat"><span class="history-stat-label">Placement</span><span class="history-stat-value">${entry.placement}/${entry.total}</span></div>
+                    <div class="history-stat"><span class="history-stat-label">${esc(i18nT('history.round', 'Round'))}</span><span class="history-stat-value">${esc(roundStr)}</span></div>
+                    <div class="history-stat"><span class="history-stat-label">${esc(i18nT('history.average', 'Average'))}</span><span class="history-stat-value">${esc(timeStr(entry.average))}</span></div>
+                    <div class="history-stat"><span class="history-stat-label">${esc(i18nT('history.best', 'Best'))}</span><span class="history-stat-value">${esc(timeStr(entry.best))}</span></div>
+                    <div class="history-stat"><span class="history-stat-label">${esc(i18nT('history.placement', 'Placement'))}</span><span class="history-stat-value">${esc(`${entry.placement}/${entry.total}`)}</span></div>
                 </div>
             `;
             list.appendChild(item);
@@ -6439,6 +6463,7 @@
         lastSeenScrambleIndex: -1,
         autoAdvancedIndex: -1,
         lastLobbyData: null,
+        lobbyDrawn: false,
     };
 
     // ----- Scramble generator -----
@@ -6559,6 +6584,7 @@
         // Kept so the lobby can be redrawn on a language change without
         // waiting for the next poll.
         battleState.lastLobbyData = data;
+        battleState.lobbyDrawn = true;
 
         // Prune stale rooms (inactive >30 min)
         const rooms = [];
@@ -7826,6 +7852,15 @@
                 search.addEventListener('click', () => findSorCompetitor(input.value));
                 input.addEventListener('keydown', (e) => {
                     if (e.key === 'Enter') findSorCompetitor(input.value);
+                });
+                // A WCA ID is written in capitals, as on the competitions
+                // tab; a name is left as typed. An ID starts with its year.
+                input.addEventListener('input', () => {
+                    const v = input.value;
+                    if (!/^\s*\d/.test(v) || v === v.toUpperCase()) return;
+                    const a = input.selectionStart, b = input.selectionEnd;
+                    input.value = v.toUpperCase();
+                    try { input.setSelectionRange(a, b); } catch (e) { /* not focused */ }
                 });
             }
 

@@ -71,5 +71,45 @@ for (const [event, sets] of Object.entries(ALGORITHMS)) {
     }
 }
 
+/* ---- big cubes: every algorithm is notation, every picture upright ---- */
+// Checked against cubing.js when the data was fixed (Dec 2026): with each
+// case's `view` rotation every 4x4 and 5x5 picture has its centres home,
+// and every 4x4 parity case leaves the first three layers solved. These
+// checks keep the cheap half of that: no stray words in an algorithm (one
+// carried "Parity Alg (2R2)" and drew nothing), M on a 4x4 drawn as the
+// inner slices, and the rotations that turn the pictures upright.
+{
+    const MOVE = /^(\d+(-\d+)?)?([RLUDFBMESrludfb]w?|[xyz])(\d+)?('|2'|'2)?$/;
+    for (const ev of ['4x4', '5x5']) {
+        for (const [set, cases] of Object.entries(ALGORITHMS[ev])) {
+            for (const c of cases) {
+                const bad = c.alg.trim().split(/\s+/).filter(t => !MOVE.test(t));
+                check(`${ev} ${set} ${c.name}: the algorithm is only moves`, !bad.length, bad.join(' '));
+                if (c.view !== undefined) {
+                    check(`${ev} ${set} ${c.name}: view is a rotation`, /^[xyz](2|')?( [xyz](2|')?)*$/.test(c.view), c.view);
+                }
+            }
+        }
+    }
+    const find = (ev, set, name) => ALGORITHMS[ev][set].find(c => c.name === name) || {};
+    check('5x5 L2E 12 is drawn turned upright (its 3Lw\' turns the whole cube)', find('5x5', 'L2E', 'L2E 12').view === 'x');
+    check('...and its algorithm is the one as published', /^Rw' U2 Rw U2 3Lw'/.test(find('5x5', 'L2E', 'L2E 12').alg));
+    check('4x4 CwO lost the stray "Parity Alg" text',
+        find('4x4', 'PLL Parity', 'CwO').alg === "M2 U' M2 U' M' U2 M2 U2 M' 2R2 U2 2R2 Uw2 2R2 Uw2");
+
+    const vm = require('vm');
+    const sb = { window: {}, console, setTimeout: () => 0 };
+    sb.self = sb.window;
+    vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'scramble-engine.js'), 'utf8'), sb);
+    const norm = sb.window.ScrambleEngine.normalizeAlgFor;
+    check('on a 4x4, M is drawn as the two inner slices',
+        norm('4x4x4', "M2 U' M' U2 M") === "2-3Lw2 U' 2-3Lw' U2 2-3Lw", norm('4x4x4', "M2 U' M' U2 M"));
+    check('...and nowhere else', norm('5x5x5', "x' M' U'") === "x' M' U'" && norm('3x3x3', 'M2 U') === 'M2 U');
+
+    const APP = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
+    check('the card pictures use the case\'s view rotation', /holder\.dataset\.setupRot = rot/.test(APP) && /function caseViewRotation/.test(APP));
+    check('so do the trainer and hint pictures', /const rot = caseViewRotation\(caseRot, item\);\s*if \(rot\) el\.setAttribute\('experimental-setup-alg', rot\)/.test(APP));
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

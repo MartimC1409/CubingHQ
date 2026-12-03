@@ -139,6 +139,19 @@ f.continueBoth();
 eq('best of 1 decided', f.s.result.winner, 'p2');
 
 /* ---- inspection penalties ----------------------------------------- */
+/* ---- same device with inspection: no 3-2-1 before it -------------- */
+{
+    const g = fight({ settings: { bestOf: 3, inspection: true } });
+    g.scramble('F');
+    g.readyBoth();
+    eq('local + inspection: both ready goes straight to inspection', g.s.phase, 'inspection');
+    eq('...with no countdown left', E.countdownLeft(g.s, g.now), null);
+    eq('...and inspection timed from that moment', E.current(g.s).startAt, g.now);
+    const n = fight({ settings: { bestOf: 3, inspection: false } });
+    n.scramble('F'); n.readyBoth();
+    eq('local without inspection keeps the 3-2-1 (it is the start signal)', n.s.phase, 'countdown');
+}
+
 f = fight({ settings: { bestOf: 3, inspection: true } });
 f.startRound();
 eq('inspection on: inspection phase', f.s.phase, 'inspection');
