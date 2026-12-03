@@ -1659,35 +1659,35 @@ body {
 }
 
 /* ============================================================
-   HISTORY VIEW
+   PAST SIMULATIONS — a card at the foot of the setup view, as
+   Cube Fights keeps "Your fights" (#history lands on it)
    ============================================================ */
-.history-container {
+.sim-history {
     max-width: 900px;
-    margin: 0 auto;
-    padding: var(--space-2xl) var(--space-xl);
+    margin: var(--space-2xl) auto 0;
+    padding: 1.25rem 1.4rem;
+    scroll-margin-top: 90px;
 }
 
-.history-header {
+.sim-history-head {
     display: flex;
-    justify-content: space-between;
+    flex-wrap: wrap;
     align-items: center;
-    margin-bottom: var(--space-xl);
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-bottom: 0.8rem;
 }
 
-.history-header h2 {
-    font-size: 1.5rem;
-    font-weight: 800;
-}
+.sim-history-head .card-title { margin: 0; }
 
 .history-empty {
-    text-align: center;
-    padding: var(--space-3xl) var(--space-xl);
     color: var(--clr-text-muted);
+    font-size: 0.9rem;
 }
 
 .history-empty p {
-    margin-top: var(--space-md);
-    line-height: 1.8;
+    margin: 0;
+    line-height: 1.7;
 }
 
 .history-item {

@@ -1283,10 +1283,10 @@
     // ========== NAVIGATION (Hash-based Routing) ==========
     const VIEW_TO_HASH = {
         'home': '#home', 'setup': '#simulation', 'dashboard': '#simulation',
-        'statistics': '#stats', 'records': '#records', 'history': '#history', 'competitions': '#competitions', 'algorithms': '#algorithms', 'practice': '#practice', 'battle': '#battle', 'friends': '#friends', 'sor': '#sor', 'fights': '#fights', 'news': '#news'
+        'statistics': '#stats', 'records': '#records', 'competitions': '#competitions', 'algorithms': '#algorithms', 'practice': '#practice', 'battle': '#battle', 'friends': '#friends', 'sor': '#sor', 'fights': '#fights', 'news': '#news'
     };
     const HASH_TO_VIEW = {
-        '#home': 'home', '#simulation': 'setup', '#stats': 'statistics', '#records': 'records', '#history': 'history', '#competitions': 'competitions', '#algorithms': 'algorithms', '#practice': 'practice', '#battle': 'battle', '#friends': 'friends', '#sor': 'sor', '#fights': 'fights', '#news': 'news', '': 'home'
+        '#home': 'home', '#simulation': 'setup', '#stats': 'statistics', '#records': 'records', '#history': 'setup', '#competitions': 'competitions', '#algorithms': 'algorithms', '#practice': 'practice', '#battle': 'battle', '#friends': 'friends', '#sor': 'sor', '#fights': 'fights', '#news': 'news', '': 'home'
     };
 
     function switchView(viewName, updateHash = true) {
@@ -1306,6 +1306,8 @@
         }
 
         dropBootViewStyle();
+        // Past simulations are listed at the foot of the setup view.
+        if (viewName === 'setup') { try { renderHistory(); } catch (e) { /* history not loaded yet */ } }
         $$('.view').forEach(v => v.classList.remove('active'));
         $(`#${viewName}-view`).classList.add('active');
         state.currentView = viewName;
@@ -1330,8 +1332,6 @@
             $('#nav-records-btn').classList.add('active');
         } else if (viewName === 'sor') {
             if ($('#nav-sor-btn')) $('#nav-sor-btn').classList.add('active');
-        } else if (viewName === 'history') {
-            $('#nav-history-btn').classList.add('active');
         } else if (viewName === 'competitions') {
             $('#nav-competitions-btn').classList.add('active');
         } else if (viewName === 'algorithms' || viewName === 'practice') {
@@ -1377,13 +1377,21 @@
             return;
         }
         const targetView = HASH_TO_VIEW[hash] || 'setup';
+        // The old History page: past simulations now sit at the foot of the
+        // simulation's own view.
+        if (hash === '#history' && !isSimulationActive()) {
+            switchView('setup', false);
+            renderHistory();
+            const card = $('#sim-history');
+            if (card && card.scrollIntoView) requestAnimationFrame(() => card.scrollIntoView({ block: 'start' }));
+            return;
+        }
 
         // If navigating to #home and simulation is active, show dashboard
         if (targetView === 'setup' && isSimulationActive()) {
             switchView('dashboard', false);
         } else {
             switchView(targetView, false);
-            if (targetView === 'history') renderHistory();
             if (targetView === 'records') loadWorldRecords();
             if (targetView === 'sor') initSorView();
             if (targetView === 'competitions' && !state.upcomingCompsFetched) fetchUpcomingCompetitions();
@@ -1662,10 +1670,6 @@
             } else {
                 switchView('setup');
             }
-        });
-        $('#nav-history-btn').addEventListener('click', () => {
-            renderHistory();
-            switchView('history');
         });
         const timerNav = $('#nav-timer-btn');
         if (timerNav && !timerNav._scBound) {
@@ -5190,6 +5194,7 @@
             eventName: EVENT_NAMES[state.event],
             round: state.round,
             roundName: getRoundName(state.round),
+            numRounds: state.numRounds,
             average: avg,
             best: best,
             placement, total,
@@ -5223,25 +5228,31 @@
         empty.style.display = 'none';
         list.querySelectorAll('.history-item').forEach(el => el.remove());
 
+        const locale = (window.AppI18N && window.AppI18N.getLang() === 'pt') ? 'pt-PT' : 'en-GB';
         state.history.forEach(entry => {
             const item = document.createElement('div');
             item.className = 'history-item';
-            const dateStr = new Date(entry.date).toLocaleDateString('en-US', {
+            const dateStr = new Date(entry.date).toLocaleDateString(locale, {
                 year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
             });
-            const avgStr = entry.average === Infinity ? 'DNF' : formatTime(entry.average);
-            const bestStr = entry.best === Infinity ? 'DNF' : formatTime(entry.best);
+            // JSON has no Infinity: a DNF comes back from storage as null.
+            const timeStr = (v) => (v === Infinity || v === null || v === undefined) ? 'DNF' : formatTime(v);
+            // The round's name in today's language where the entry says
+            // how many rounds there were; older entries kept only the name
+            // in the language of the day they were saved.
+            const roundStr = entry.round && entry.numRounds ? getRoundName(entry.round, entry.numRounds) : entry.roundName;
+            const eventStr = EVENT_NAMES[entry.event] || entry.eventName;
 
             item.innerHTML = `
                 <div class="history-item-header">
-                    <span class="history-item-title">${entry.compName} — ${entry.eventName}</span>
-                    <span class="history-item-date">${dateStr}</span>
+                    <span class="history-item-title">${esc(entry.compName)} — ${esc(eventStr)}</span>
+                    <span class="history-item-date">${esc(dateStr)}</span>
                 </div>
                 <div class="history-item-stats">
-                    <div class="history-stat"><span class="history-stat-label">Round</span><span class="history-stat-value">${entry.roundName}</span></div>
-                    <div class="history-stat"><span class="history-stat-label">Average</span><span class="history-stat-value">${avgStr}</span></div>
-                    <div class="history-stat"><span class="history-stat-label">Best</span><span class="history-stat-value">${bestStr}</span></div>
-                    <div class="history-stat"><span class="history-stat-label">Placement</span><span class="history-stat-value">${entry.placement}/${entry.total}</span></div>
+                    <div class="history-stat"><span class="history-stat-label">${esc(i18nT('history.round', 'Round'))}</span><span class="history-stat-value">${esc(roundStr)}</span></div>
+                    <div class="history-stat"><span class="history-stat-label">${esc(i18nT('history.average', 'Average'))}</span><span class="history-stat-value">${esc(timeStr(entry.average))}</span></div>
+                    <div class="history-stat"><span class="history-stat-label">${esc(i18nT('history.best', 'Best'))}</span><span class="history-stat-value">${esc(timeStr(entry.best))}</span></div>
+                    <div class="history-stat"><span class="history-stat-label">${esc(i18nT('history.placement', 'Placement'))}</span><span class="history-stat-value">${esc(`${entry.placement}/${entry.total}`)}</span></div>
                 </div>
             `;
             list.appendChild(item);
