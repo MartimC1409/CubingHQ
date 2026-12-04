@@ -2577,27 +2577,60 @@ html.vg-intro #home-view .vg-hero .lu-appear {
    10d. VIRTUAL CUBE (#vcube-view, vcube.js)
    The cube is 26 pieces of six squares each, placed with CSS 3D
    transforms; vcube.js sets --vc-s (a piece's size) and every
-   transform. The stage takes touches for itself (touch-action:
-   none) so dragging turns the cube instead of scrolling the page;
-   the page still scrolls from anywhere else.
+   transform. While the view is open the page does not scroll at
+   all (html.vcube-lock): vcube.js pins the view between the
+   header and the bottom of the screen (above the tab bar on
+   phones), and the cube takes whatever is left.
    ============================================================ */
+html.vcube-lock,
+html.vcube-lock body {
+    overflow: hidden;
+    overscroll-behavior: none;
+}
+html.vcube-lock .site-footer { display: none; }
+html.vcube-lock #vcube-view { touch-action: none; }
+html.vcube-lock #vcube-view .vcube-container {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: 0;
+}
 .vcube-container {
+    display: flex;
+    flex-direction: column;
     max-width: 760px;
     margin: 0 auto;
-    padding: 0 clamp(4px, 2vw, 16px) 48px;
+    padding: var(--space-sm) clamp(8px, 2vw, 16px) var(--space-sm);
+    box-sizing: border-box;
+    overflow: hidden;
 }
-.vcube-head { margin-bottom: var(--space-md); text-align: center; }
+.vcube-head { flex-shrink: 0; text-align: center; }
+.vcube-title {
+    margin: 0;
+    font-size: clamp(1.5rem, 3.2vw, 2.2rem);
+    line-height: 1.15;
+}
+.vcube-hint {
+    margin: 0.25rem 0 0;
+    color: var(--clr-text-muted);
+    font-size: 0.85rem;
+    line-height: 1.35;
+}
 .vcube-stage {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
     display: flex;
     justify-content: center;
-    margin: 0 auto;
+    align-items: stretch;
+    margin-top: var(--space-sm);
 }
 .vcube-scene {
     --vc-s: 60px;
     position: relative;
-    width: min(100%, 440px);
-    aspect-ratio: 1;
-    max-height: 62vh;
+    width: 100%;
+    height: 100%;
     perspective: 1100px;
     touch-action: none;
     user-select: none;
@@ -2605,7 +2638,7 @@ html.vg-intro #home-view .vg-hero .lu-appear {
     -webkit-touch-callout: none;
     cursor: grab;
     border-radius: var(--radius-lg);
-    background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--clr-primary) 12%, transparent), transparent 70%);
+    background: radial-gradient(circle at 50% 48%, color-mix(in srgb, var(--clr-primary) 12%, transparent), transparent 65%);
 }
 .vcube-scene:active { cursor: grabbing; }
 .vc-cube {
@@ -2623,8 +2656,12 @@ html.vg-intro #home-view .vg-hero .lu-appear {
     width: var(--vc-s);
     height: var(--vc-s);
     transform-style: preserve-3d;
+    /* The piece's own box is invisible: a touch on it must reach the
+       sticker in front, not count as a drag beside the cube. */
+    pointer-events: none;
 }
 .vc-face {
+    pointer-events: auto;
     position: absolute;
     inset: 0;
     background: #101214;
@@ -2648,44 +2685,67 @@ html.vg-intro #home-view .vg-hero .lu-appear {
 .vc-orange { background: #ff7a00; }
 
 .vcube-status {
-    margin: var(--space-md) 0 0;
+    flex-shrink: 0;
+    margin: var(--space-sm) 0 0;
     text-align: center;
     color: var(--clr-text-secondary);
     font-variant-numeric: tabular-nums;
     font-weight: 600;
 }
-.vcube-status[data-state="solved"] { color: var(--clr-primary); font-size: 1.15rem; }
+.vcube-status[data-state="solved"] { color: var(--clr-primary); }
 .vcube-scramble {
-    margin: 0.35rem auto 0;
-    max-width: 520px;
+    flex-shrink: 0;
+    margin: 0.2rem auto 0;
+    max-width: 560px;
     text-align: center;
     color: var(--clr-text-muted);
     font-family: var(--font-mono);
-    font-size: 0.85rem;
-    line-height: 1.5;
+    font-size: 0.8rem;
+    line-height: 1.45;
     overflow-wrap: anywhere;
 }
 .vcube-scramble[hidden] { display: none; }
 .vcube-actions {
+    flex-shrink: 0;
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
     gap: var(--space-sm);
-    margin-top: var(--space-md);
+    margin-top: var(--space-sm);
 }
-.vcube-help {
-    margin: var(--space-lg) auto 0;
-    max-width: 560px;
-    color: var(--clr-text-secondary);
-    font-size: 0.9rem;
-    line-height: 1.55;
+
+/* The keyboard keys: a panel over the cube, not more page to scroll. */
+.vcube-keys-panel {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-md);
+    border: 1px solid var(--clr-border);
+    border-radius: var(--radius-lg);
+    background: color-mix(in srgb, var(--clr-bg-elevated, var(--clr-surface)) 96%, transparent);
+    box-shadow: 0 18px 50px -18px rgba(0, 0, 0, 0.6);
 }
-.vcube-keys { margin-top: var(--space-sm); }
-.vcube-keys summary { cursor: pointer; font-weight: 600; color: var(--clr-text); }
+.vcube-keys-panel[hidden] { display: none; }
+.vcube-keys-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }
+.vcube-keys-head h2 { margin: 0; font-size: 1rem; }
+.vcube-keys-close {
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--clr-border);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--clr-text);
+    font-size: 1.3rem;
+    line-height: 1;
+    cursor: pointer;
+}
 .vcube-keylist {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-    gap: 0.35rem 0.75rem;
+    align-content: start;
+    gap: 0.4rem 0.75rem;
     margin-top: var(--space-sm);
 }
 .vc-key { display: flex; align-items: center; gap: 0.45rem; font-family: var(--font-mono); font-size: 0.82rem; }
@@ -2700,16 +2760,17 @@ html.vg-intro #home-view .vg-hero .lu-appear {
     font: inherit;
     text-align: center;
 }
-@media (hover: none) { .vcube-keys { display: none; } }
-/* Phones: the cube as big as the screen allows while the status and the
-   buttons stay in view above the tab bar. */
+/* No keyboard on a touch screen: no keys button. */
+@media (hover: none) { .vcube-keys-btn { display: none; } }
 @media (max-width: 850px) {
-    .vcube-head { margin-bottom: var(--space-sm); }
-    .vcube-head .hero-badge,
-    .vcube-head .hero-subtitle { display: none; }
-    .vcube-head .hero-title { font-size: 1.9rem; margin: 0; }
-    .vcube-scene { width: min(100%, 50vh); max-height: none; }
-    .vcube-status { margin-top: var(--space-sm); }
+    .vcube-title { font-size: 1.35rem; }
+    .vcube-hint { font-size: 0.78rem; }
+    .vcube-actions .btn { padding: 0.55rem 0.9rem; font-size: 0.85rem; }
+}
+/* Narrow phones: the buttons share one row, so the cube keeps the space. */
+@media (max-width: 420px) {
+    .vcube-actions { flex-wrap: nowrap; gap: 6px; }
+    .vcube-actions .btn { flex: 1 1 0; min-width: 0; padding: 0.55rem 0.4rem; font-size: 0.8rem; white-space: normal; line-height: 1.2; }
 }
 
 /* ============================================================

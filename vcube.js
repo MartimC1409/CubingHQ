@@ -389,10 +389,11 @@
 
     function onKey(e) {
         if (!st.built || !isOpen()) return;
+        if (e.key === 'Escape') { showKeys(false); return; }
         if (e.ctrlKey || e.metaKey || e.altKey) return;
         const t = e.target;
         if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
-        if (t && t.closest && t.closest('[role="dialog"]')) return;
+        if (t && t.closest && t.closest('[role="dialog"]:not(#vcube-keys-panel)')) return;
         const name = KEY_CODES[e.code] || KEY_LETTERS[(e.key || '').toLowerCase()];
         if (!name) return;
         e.preventDefault();
@@ -416,10 +417,68 @@
         }
     }
 
+    // ---- no page scroll while the cube is open -----------------------
+    // The view is sized to the space between the header and the bottom of
+    // the screen (above the tab bar on phones), and the page is locked, so
+    // no drag, wheel or swipe scrolls it: every gesture is for the cube.
+    // The fixed bars the view must stay clear of: the header at the top
+    // and, on phones, the tab bar at the bottom.
+    function insets() {
+        let top = 0, bottom = window.innerHeight;
+        document.querySelectorAll('.navbar, #nav-links').forEach(el => {
+            const cs = getComputedStyle(el);
+            if (cs.position !== 'fixed' || cs.display === 'none' || cs.visibility === 'hidden') return;
+            const r = el.getBoundingClientRect();
+            if (!r.height) return;
+            if (r.top > window.innerHeight / 2) bottom = Math.min(bottom, r.top);
+            else top = Math.max(top, r.bottom);
+        });
+        return { top, bottom };
+    }
+
+    // While locked the view is pinned between the bars (position: fixed in
+    // the CSS), so nothing above it, and no late layout shift, can push it
+    // down or make the page longer than the screen.
+    function fit() {
+        const view = $('vcube-view');
+        if (!view || !view.classList.contains('active')) return;
+        const box = view.querySelector('.vcube-container');
+        if (window.scrollY) window.scrollTo(0, 0);
+        const ins = insets();
+        box.style.top = Math.round(ins.top) + 'px';
+        box.style.bottom = Math.round(window.innerHeight - ins.bottom) + 'px';
+        resize();
+    }
+
+    function setLock(on) {
+        document.documentElement.classList.toggle('vcube-lock', on);
+        if (on) {
+            fit();
+            // Once more after the bars have settled (fonts, the phone tab bar).
+            requestAnimationFrame(fit);
+            setTimeout(fit, 400);
+        }
+        else {
+            const box = document.querySelector('#vcube-view .vcube-container');
+            if (box) { box.style.top = ''; box.style.bottom = ''; }
+            showKeys(false);
+        }
+    }
+
+    function showKeys(on) {
+        const panel = $('vcube-keys-panel');
+        const btn = $('vcube-keys-btn');
+        if (!panel) return;
+        panel.hidden = !on;
+        if (btn) btn.setAttribute('aria-expanded', on ? 'true' : 'false');
+        if (on) { const c = $('vcube-keys-close'); if (c) c.focus(); }
+        else if (btn && document.activeElement && panel.contains(document.activeElement)) btn.focus();
+    }
+
     // ---- wiring -----------------------------------------------------
     function open() {
         if (!st.built && !build()) return;
-        resize();
+        setLock(true);
         renderStatus();
     }
 
@@ -432,7 +491,22 @@
         if (rb) rb.addEventListener('click', () => { if (!st.built) build(); reset(); });
         const vb = $('vcube-view-btn');
         if (vb) vb.addEventListener('click', () => { st.view = DEFAULT_VIEW(); renderAll(); });
+        const kb = $('vcube-keys-btn');
+        if (kb) kb.addEventListener('click', () => showKeys($('vcube-keys-panel').hidden));
+        const kc = $('vcube-keys-close');
+        if (kc) kc.addEventListener('click', () => showKeys(false));
+        // Locked while the view is shown, released when another view opens.
+        const view = $('vcube-view');
+        if (view && window.MutationObserver) {
+            new MutationObserver(() => {
+                const on = view.classList.contains('active');
+                if (on !== document.documentElement.classList.contains('vcube-lock')) {
+                    if (on && !st.built) open(); else setLock(on);
+                }
+            }).observe(view, { attributes: true, attributeFilter: ['class'] });
+        }
     });
+    window.addEventListener('resize', () => { if (document.documentElement.classList.contains('vcube-lock')) fit(); });
 
     window.VCube = {
         open,
