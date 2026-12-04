@@ -179,9 +179,11 @@
     // ---- turning ----------------------------------------------------
     let BASE_MS = 150;
 
-    function turn(name) {
+    /** Queue a move. `source` (user, show, undo) goes out with the move's event. */
+    function turn(name, source) {
         const mv = Model.parseMove(name);
         if (!mv) return false;
+        mv.source = source || 'user';
         st.queue.push(mv);
         // Typing ahead: the more is waiting, the quicker each one goes.
         if (st.anim && st.queue.length > 2) finishAnim();
@@ -194,6 +196,7 @@
         if (!mv) return;
         const pieces = st.cube.pieces.filter(p => mv.layers.indexOf(p.pos[mv.axis]) !== -1);
         const dur = (Math.abs(mv.q) === 2 ? 1.5 : 1) * BASE_MS / (1 + st.queue.length);
+        if (pv) renderAll();                 // a wiggling layer goes back first
         st.anim = { mv, pieces, start: performance.now(), dur };
         requestAnimationFrame(step);
     }
@@ -218,6 +221,8 @@
         // Rotations of the whole cube are not moves.
         if (!(a.mv.layers.length === 3)) st.moves++;
         afterMove();
+        // For the tutor (vcube-tutor.js): every move, once it is on the model.
+        document.dispatchEvent(new CustomEvent('vcube-move', { detail: { name: a.mv.name, source: a.mv.source || 'user' } }));
         if (st.queue.length) nextAnim();
     }
 
@@ -328,7 +333,7 @@
                 cubeEl.style.transform = cssMatrix(st.view);
                 return;
             }
-            if (drag.done) return;
+            if (drag.done || st.locked) return;
             const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
             if (Math.hypot(dx, dy) < Math.max(10, st.size * 0.3)) return;
             drag.done = true;
@@ -381,6 +386,59 @@
         return Model.moveFor(best.axis, piece.pos[best.axis], best.cos > 0 ? 1 : -1);
     }
 
+    // ---- for the tutor: a cube to start from, hints, focus ------------
+    /** Put this cube on screen as it is, with nothing queued. */
+    function setCube(cube) {
+        if (!st.built && !build()) return;
+        st.queue = [];
+        st.anim = null;
+        st.cube = cube;
+        st.moves = 0;
+        st.scrambled = false;
+        st.solvedShown = false;
+        st.scramble = '';
+        renderAll();
+        renderStatus();
+    }
+
+    // The next move of a hint: its layer is outlined and wiggles a little
+    // the way it should turn, over and over, until it is turned.
+    let pv = null;
+    const calm = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function preview(name) {
+        pv = null;
+        st.els.forEach(el => el.classList.remove('vc-hint'));
+        if (st.built) renderAll();
+        const mv = name ? Model.parseMove(name) : null;
+        if (!mv || !st.built) return;
+        pv = { mv, t0: performance.now(), ids: '' };
+        requestAnimationFrame(previewStep);
+    }
+    function previewStep(now) {
+        const p = pv;
+        if (!p) return;
+        if (!st.anim && !st.queue.length) {
+            const pieces = st.cube.pieces.filter(q => p.mv.layers.indexOf(q.pos[p.mv.axis]) !== -1);
+            const ids = pieces.map(q => q.id).join(',');
+            if (ids !== p.ids) {
+                p.ids = ids;
+                st.els.forEach((el, i) => el.classList.toggle('vc-hint', pieces.some(q => q.id === i)));
+            }
+            if (!calm()) {
+                const t = ((now - p.t0) % 1500) / 1500;
+                const bump = t < 0.45 ? Math.sin(t / 0.45 * Math.PI) : 0;
+                const R = rotFloat(p.mv.axis, Math.sign(p.mv.q) * bump * 20 * Math.PI / 180);
+                for (const q of pieces) st.els[q.id].style.transform = pieceTransform(q, R);
+            }
+        }
+        requestAnimationFrame(previewStep);
+    }
+
+    /** Dim every piece but these (ids), or none (null). */
+    function focus(ids) {
+        st.els.forEach((el, i) => el.classList.toggle('vc-dim', !!ids && ids.indexOf(i) === -1));
+    }
+
     // ---- keyboard ---------------------------------------------------
     function isOpen() {
         const v = $('vcube-view');
@@ -397,7 +455,7 @@
         const name = KEY_CODES[e.code] || KEY_LETTERS[(e.key || '').toLowerCase()];
         if (!name) return;
         e.preventDefault();
-        if (e.repeat) return;
+        if (e.repeat || st.locked) return;
         turn(name);
     }
 
@@ -518,7 +576,15 @@
             while (st.anim) finishAnim();
             return { solved: Model.isSolved(st.cube), moves: st.moves, scrambled: st.scrambled, solvedShown: st.solvedShown, cube: st.cube };
         },
-        // For tests: slow the turns down to watch them.
+        setCube,
+        preview,
+        focus,
+        /** While locked, drags and keys do not turn (the view still turns). */
+        lock(on) { st.locked = !!on; },
+        /** The cube as it stands once every queued move is done. */
+        cube() { while (st.anim) finishAnim(); return st.cube; },
+        isOpen,
+        // For tests, and for showing a hint slowly.
         _setTurnMs(ms) { BASE_MS = ms; },
     };
 })();

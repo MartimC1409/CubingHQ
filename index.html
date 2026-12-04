@@ -113,7 +113,7 @@
     <link rel="stylesheet" href="style.css?v=a707cb3e">
     <link rel="stylesheet" href="launch-ui.css?v=ef07f5b5">
     <link rel="stylesheet" href="fight.css?v=e77b8e7b">
-    <link rel="stylesheet" href="emerald-ui.css?v=d60e4242">
+    <link rel="stylesheet" href="emerald-ui.css?v=225798c2">
     <script src="emerald-ui.js?v=ec9176c7" defer></script>
     <!-- TwistyPlayer for native algorithm rendering -->
     <script src="https://cdn.cubing.net/v0/js/cubing/twisty" type="module"></script>
@@ -1610,7 +1610,26 @@
             <div class="vcube-container">
                 <div class="vcube-head">
                     <h1 class="vcube-title" id="vcube-title"><span data-i18n="vcube.headA">Virtual</span> <span class="gradient-text" data-i18n="vcube.headB">cube</span></h1>
+                    <div class="vcube-modes" role="group" aria-label="Mode" data-i18n-aria="learn.modesAria">
+                        <button type="button" class="vcube-mode" data-mode="free" aria-pressed="true" data-i18n="learn.mode.free">Free play</button>
+                        <button type="button" class="vcube-mode" data-mode="learn" aria-pressed="false" data-i18n="learn.mode.learn">Learn to solve</button>
+                    </div>
                     <p class="vcube-hint" data-i18n="vcube.hint">Drag a sticker to turn its layer. Drag outside the cube to turn the cube.</p>
+                </div>
+                <!-- Learn to solve (vcube-tutor.js): the step, what to do, the hint. -->
+                <div class="vt-panel" id="vt-panel" hidden>
+                    <div class="vt-nav">
+                        <button type="button" class="vt-arrow" id="vt-prev" aria-label="Previous step" data-i18n-aria="learn.prev">&lsaquo;</button>
+                        <div class="vt-heading">
+                            <span class="vt-count" id="vt-count"></span>
+                            <h2 class="vt-title" id="vt-title"></h2>
+                        </div>
+                        <button type="button" class="vt-arrow" id="vt-next" aria-label="Next step" data-i18n-aria="learn.next">&rsaquo;</button>
+                    </div>
+                    <ol class="vt-dots" id="vt-dots" aria-hidden="true"></ol>
+                    <p class="vt-do"><span id="vt-do"></span> <button type="button" class="vt-more-link" id="vt-more" aria-controls="vt-more-panel" aria-expanded="false" data-i18n="learn.more">Read more</button></p>
+                    <div class="vt-alg" id="vt-alg"></div>
+                    <p class="vt-msg" id="vt-msg" aria-live="polite"></p>
                 </div>
                 <div class="vcube-stage">
                     <div class="vcube-scene" id="vcube-scene" role="application" aria-roledescription="virtual cube" aria-label="Virtual cube: drag a sticker to turn its layer, drag outside the cube to turn the view" data-i18n-aria="vcube.sceneAria"></div>
@@ -1621,6 +1640,13 @@
                         </div>
                         <div class="vcube-keylist" id="vcube-keylist"></div>
                     </div>
+                    <div class="vcube-keys-panel vt-more-panel" id="vt-more-panel" role="dialog" aria-labelledby="vt-more-title" hidden>
+                        <div class="vcube-keys-head">
+                            <h2 id="vt-more-title"></h2>
+                            <button type="button" class="vcube-keys-close" id="vt-more-close" aria-label="Close" data-i18n-aria="aria.close">&times;</button>
+                        </div>
+                        <div class="vt-more-body" id="vt-more-body"></div>
+                    </div>
                 </div>
                 <p class="vcube-status" id="vcube-status" aria-live="polite"></p>
                 <p class="vcube-scramble" id="vcube-scramble" hidden></p>
@@ -1629,6 +1655,12 @@
                     <button type="button" id="vcube-reset-btn" class="btn btn-secondary" data-i18n="vcube.reset">Reset cube</button>
                     <button type="button" id="vcube-view-btn" class="btn btn-secondary" data-i18n="vcube.resetView">Reset view</button>
                     <button type="button" id="vcube-keys-btn" class="btn btn-secondary vcube-keys-btn" aria-controls="vcube-keys-panel" aria-expanded="false" data-i18n="vcube.keys">Keys</button>
+                </div>
+                <div class="vt-actions" id="vt-actions" hidden>
+                    <button type="button" id="vt-hint" class="btn btn-primary" data-i18n="learn.hint">Hint</button>
+                    <button type="button" id="vt-show" class="btn btn-secondary" aria-pressed="false">Show me</button>
+                    <button type="button" id="vt-undo" class="btn btn-secondary" data-i18n="learn.undo">Undo</button>
+                    <button type="button" id="vt-new" class="btn btn-secondary" data-i18n="learn.newCube">New cube</button>
                 </div>
             </div>
         </section>
@@ -2519,7 +2551,7 @@
     <div class="toast-container" id="toast-container">    </div>
     
     
-    <script src="i18n.js?v=98f8b45d"></script>
+    <script src="i18n.js?v=3665d725"></script>
     <!-- Before app.js: it checks for window.AppTheme to avoid double-binding
          the theme button. -->
     <script src="theme.js?v=4e3864f5"></script>
@@ -2563,7 +2595,9 @@
     <script src="alg-progress.js?v=54455540"></script>
     <!-- The virtual cube: its model, then its view. Nothing runs until #vcube opens. -->
     <script src="vcube-model.js?v=2a476c02"></script>
-    <script src="vcube.js?v=23d361c8"></script>
+    <script src="vcube-learn.js?v=73192950"></script>
+    <script src="vcube.js?v=6b7dc47a"></script>
+    <script src="vcube-tutor.js?v=703cccd7"></script>
     <script src="app.js?v=13642f84"></script>
     <!-- Opens and closes the Train / Compete / Data menus on desktop. -->
     <script src="nav-menus.js?v=3878df8e"></script>
