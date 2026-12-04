@@ -368,7 +368,7 @@
     function setMode(modeIn) {
         const view = $('vcube-view');
         if (!view || !V()) return;
-        const mode = ['learn', 'duel'].includes(modeIn) ? modeIn : 'free';
+        const mode = ['learn', 'duel', 'cases'].includes(modeIn) ? modeIn : 'free';
         const prev = view.dataset.mode || 'free';
         const D = window.VCubeDuel;
         if (prev === 'duel' && mode !== 'duel' && D && D.busy()) {
@@ -386,7 +386,7 @@
         if (prev !== mode) document.dispatchEvent(new CustomEvent('vcube-mode', { detail: { mode, prev } }));
         if (learn === tut.on) {
             if (learn) render();
-            else if (mode === 'free' && prev === 'duel') { V().lock(false); V().reset(); }
+            else if (mode === 'free' && prev !== 'free') { V().lock(false); V().reset(); }
             return;
         }
         tut.on = learn;
@@ -425,7 +425,7 @@
             if (!view.classList.contains('active')) return false;
             // Not over a duel or a solve link that opened the view.
             const routed = (view.dataset.mode || 'free') !== 'free' || /^#v(duel|solve)\//.test(location.hash);
-            if (saved.mode === 'learn' && !tut.on && !routed) setMode('learn');
+            if ((saved.mode === 'learn' || saved.mode === 'cases') && !tut.on && !routed && view.dataset.mode !== saved.mode) setMode(saved.mode);
             return true;
         };
         if (!apply() && window.MutationObserver) {

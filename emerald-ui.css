@@ -2792,13 +2792,13 @@ html.vcube-lock #vcube-view .vcube-container {
 }
 .vcube-mode[aria-pressed="true"] { background: var(--vg-btn-2); color: #fff; }
 #vcube-view[data-mode="learn"] .vcube-hint,
-#vcube-view[data-mode="duel"] .vcube-hint,
+#vcube-view[data-mode="duel"] .vcube-hint, #vcube-view[data-mode="cases"] .vcube-hint,
 #vcube-view[data-mode="learn"] .vcube-status,
-#vcube-view[data-mode="duel"] .vcube-status,
+#vcube-view[data-mode="duel"] .vcube-status, #vcube-view[data-mode="cases"] .vcube-status,
 #vcube-view[data-mode="learn"] .vcube-scramble,
-#vcube-view[data-mode="duel"] .vcube-scramble,
-#vcube-view[data-mode="learn"] .vcube-actions, #vcube-view[data-mode="duel"] .vcube-actions,
-#vcube-view[data-mode="learn"] .va-bar, #vcube-view[data-mode="duel"] .va-bar { display: none; }
+#vcube-view[data-mode="duel"] .vcube-scramble, #vcube-view[data-mode="cases"] .vcube-scramble,
+#vcube-view[data-mode="learn"] .vcube-actions, #vcube-view[data-mode="duel"] .vcube-actions, #vcube-view[data-mode="cases"] .vcube-actions,
+#vcube-view[data-mode="learn"] .va-bar, #vcube-view[data-mode="duel"] .va-bar, #vcube-view[data-mode="cases"] .va-bar { display: none; }
 /* A solve analysed: its panel and buttons take the place of the mode's. */
 #vcube-view[data-panel="analysis"] .vcube-hint,
 #vcube-view[data-panel="analysis"] .vcube-status,
@@ -3032,6 +3032,32 @@ html.vcube-lock #vcube-view .vcube-container {
 .va-tips li + li { margin-top: 4px; }
 .va-note { margin: 8px 0 0; font-size: .84rem; font-weight: 600; color: var(--clr-primary); }
 .va-actions { flex-wrap: nowrap; align-items: center; }
+
+/* Case training (vcube-trainer.js). */
+.vc-panel[hidden], .vc-actions[hidden] { display: none; }
+.vc-row { display: flex; flex-wrap: wrap; gap: 8px; }
+#vcube-view .vc-chips { width: auto; margin: 0; }
+#vcube-view .vc-chips .records-filter-chip { padding: 0.3rem 0.7rem; font-size: .8rem; white-space: nowrap; }
+.vc-now { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-top: 10px; }
+.vc-ask { margin: 0; font-weight: 700; color: var(--clr-text); }
+.vc-clock { flex-shrink: 0; font: 700 1.6rem var(--font-mono); font-variant-numeric: tabular-nums; color: var(--clr-text); }
+.vc-result { margin: 10px 0 0; font-size: 1.1rem; font-weight: 700; color: var(--clr-text); }
+.vc-ok { color: var(--clr-primary); }
+.vc-times { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 8px 0 0; }
+.vc-times div { padding: 6px 4px; border: 1px solid var(--clr-border); border-radius: 8px; text-align: center; }
+.vc-times dt { font: 600 9.5px var(--vg-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--clr-text-muted); }
+.vc-times dd { margin: 2px 0 0; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: .95rem; color: var(--clr-text); }
+.vc-times dd b { color: var(--clr-primary); }
+.vc-auf { border-style: dashed; }
+.vc-status .vt-msg-btn { color: var(--clr-primary); font-weight: 600; }
+.vc-session { margin-top: 10px; }
+.vc-actions { flex-wrap: wrap; }
+@media (max-width: 600px) {
+    .vc-clock { font-size: 1.3rem; }
+    .vc-row { gap: 6px; }
+    #vcube-view .vc-chips .records-filter-chip { padding: 0.3rem 0.5rem; font-size: .74rem; }
+    .vc-times dd { font-size: .85rem; }
+}
 #vcube-view .va-speed { flex: 0 0 auto; width: auto; margin: 0; }
 @media (max-width: 600px) {
     .va-clock { font-size: 1.3rem; }
@@ -3047,17 +3073,17 @@ html.vcube-lock #vcube-view .vcube-container {
 
 /* Wide screens: the panel on the left, the cube on the right. */
 @media (min-width: 900px) {
-    #vcube-view[data-mode="learn"] .vcube-container, #vcube-view[data-mode="duel"] .vcube-container, #vcube-view[data-panel="analysis"] .vcube-container {
+    #vcube-view[data-mode="learn"] .vcube-container, #vcube-view[data-mode="duel"] .vcube-container, #vcube-view[data-mode="cases"] .vcube-container, #vcube-view[data-panel="analysis"] .vcube-container {
         display: grid;
         grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
         grid-template-rows: auto auto auto minmax(0, 1fr);
         column-gap: 24px;
         max-width: 1120px;
     }
-    #vcube-view[data-mode="learn"] .vcube-head, #vcube-view[data-mode="duel"] .vcube-head, #vcube-view[data-panel="analysis"] .vcube-head { grid-column: 1 / -1; }
-    #vcube-view[data-mode="learn"] .vt-panel, #vcube-view[data-mode="duel"] .vt-panel, #vcube-view[data-panel="analysis"] .vt-panel { grid-column: 1; grid-row: 2; align-self: start; max-height: 100%; margin-top: var(--space-md); }
-    #vcube-view[data-mode="learn"] .vcube-stage, #vcube-view[data-mode="duel"] .vcube-stage, #vcube-view[data-panel="analysis"] .vcube-stage { grid-column: 2; grid-row: 2 / 5; }
-    #vcube-view[data-mode="learn"] .vt-actions, #vcube-view[data-mode="duel"] .vt-actions, #vcube-view[data-panel="analysis"] .vt-actions { grid-column: 1; grid-row: 3; align-self: start; flex-wrap: wrap; justify-content: flex-start; }
+    #vcube-view[data-mode="learn"] .vcube-head, #vcube-view[data-mode="duel"] .vcube-head, #vcube-view[data-mode="cases"] .vcube-head, #vcube-view[data-panel="analysis"] .vcube-head { grid-column: 1 / -1; }
+    #vcube-view[data-mode="learn"] .vt-panel, #vcube-view[data-mode="duel"] .vt-panel, #vcube-view[data-mode="cases"] .vt-panel, #vcube-view[data-panel="analysis"] .vt-panel { grid-column: 1; grid-row: 2; align-self: start; max-height: 100%; margin-top: var(--space-md); }
+    #vcube-view[data-mode="learn"] .vcube-stage, #vcube-view[data-mode="duel"] .vcube-stage, #vcube-view[data-mode="cases"] .vcube-stage, #vcube-view[data-panel="analysis"] .vcube-stage { grid-column: 2; grid-row: 2 / 5; }
+    #vcube-view[data-mode="learn"] .vt-actions, #vcube-view[data-mode="duel"] .vt-actions, #vcube-view[data-mode="cases"] .vt-actions, #vcube-view[data-panel="analysis"] .vt-actions { grid-column: 1; grid-row: 3; align-self: start; flex-wrap: wrap; justify-content: flex-start; }
 }
 /* Phones: a tighter panel, so the cube keeps its room. */
 @media (max-width: 600px) {
@@ -3082,8 +3108,8 @@ html.vcube-lock #vcube-view .vcube-container {
 }
 /* Short screens: the page title gives its room to the cube. */
 @media (max-height: 760px) and (max-width: 899px) {
-    #vcube-view[data-mode="learn"] .vcube-title, #vcube-view[data-mode="duel"] .vcube-title { display: none; }
-    #vcube-view[data-mode="learn"] .vcube-modes, #vcube-view[data-mode="duel"] .vcube-modes { margin-top: 0; }
+    #vcube-view[data-mode="learn"] .vcube-title, #vcube-view[data-mode="duel"] .vcube-title, #vcube-view[data-mode="cases"] .vcube-title { display: none; }
+    #vcube-view[data-mode="learn"] .vcube-modes, #vcube-view[data-mode="duel"] .vcube-modes, #vcube-view[data-mode="cases"] .vcube-modes { margin-top: 0; }
 }
 
 /* No keyboard on a touch screen: no keys button. */

@@ -115,7 +115,7 @@
     <link rel="stylesheet" href="style.css?v=a707cb3e">
     <link rel="stylesheet" href="launch-ui.css?v=ef07f5b5">
     <link rel="stylesheet" href="fight.css?v=e77b8e7b">
-    <link rel="stylesheet" href="emerald-ui.css?v=73bc049c">
+    <link rel="stylesheet" href="emerald-ui.css?v=e48ed4db">
     <script src="emerald-ui.js?v=ec9176c7" defer></script>
     <!-- TwistyPlayer for native algorithm rendering -->
     <script src="https://cdn.cubing.net/v0/js/cubing/twisty" type="module"></script>
@@ -1615,6 +1615,7 @@
                     <div class="vcube-modes" role="group" aria-label="Mode" data-i18n-aria="learn.modesAria">
                         <button type="button" class="vcube-mode" data-mode="free" aria-pressed="true" data-i18n="learn.mode.free">Free play</button>
                         <button type="button" class="vcube-mode" data-mode="learn" aria-pressed="false" data-i18n="learn.mode.learn">Learn to solve</button>
+                        <button type="button" class="vcube-mode" data-mode="cases" aria-pressed="false" data-i18n="learn.mode.cases">Cases</button>
                         <button type="button" class="vcube-mode" data-mode="duel" aria-pressed="false" data-i18n="learn.mode.duel">Duel</button>
                     </div>
                     <p class="vcube-hint" data-i18n="vcube.hint">Drag a sticker to turn its layer. Drag outside the cube to turn the cube.</p>
@@ -1636,6 +1637,8 @@
                 </div>
                 <!-- Duel (vcube-duel.js): one against one online, the same scramble. -->
                 <div class="vt-panel vd-panel" id="vd-panel" aria-live="polite" hidden></div>
+                <!-- Case training (vcube-trainer.js): OLL and PLL cases on the cube. -->
+                <div class="vt-panel vc-panel" id="vc-panel" aria-live="polite" hidden></div>
                 <!-- A solve analysed and replayed (vcube-replay.js). -->
                 <section class="vt-panel va-panel" id="va-panel" aria-label="Solve analysis" data-i18n-aria="va.title" hidden></section>
                 <div class="vcube-stage">
@@ -1673,6 +1676,7 @@
                 </div>
                 <div class="vt-actions vd-actions" id="vd-actions" hidden></div>
                 <div class="vt-actions va-actions" id="va-actions" hidden></div>
+                <div class="vt-actions vc-actions" id="vc-actions" hidden></div>
             </div>
         </section>
 
@@ -2562,7 +2566,7 @@
     <div class="toast-container" id="toast-container">    </div>
     
     
-    <script src="i18n.js?v=63d87126"></script>
+    <script src="i18n.js?v=724395bc"></script>
     <!-- Before app.js: it checks for window.AppTheme to avoid double-binding
          the theme button. -->
     <script src="theme.js?v=4e3864f5"></script>
@@ -2608,10 +2612,12 @@
     <script src="vcube-model.js?v=2a476c02"></script>
     <script src="vcube-analysis.js?v=ed315b5e"></script>
     <script src="vcube-learn.js?v=73192950"></script>
+    <script src="vcube-cases.js?v=c5d2a87d"></script>
     <script src="vcube.js?v=0c75e65e"></script>
-    <script src="vcube-tutor.js?v=dea18b3d"></script>
+    <script src="vcube-tutor.js?v=b7a3f46c"></script>
     <script src="vcube-duel.js?v=0033a240"></script>
     <script src="vcube-replay.js?v=e6f1b599"></script>
+    <script src="vcube-trainer.js?v=141e5746"></script>
     <script src="app.js?v=94a3d753"></script>
     <!-- Opens and closes the Train / Compete / Data menus on desktop. -->
     <script src="nav-menus.js?v=3878df8e"></script>
