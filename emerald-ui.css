@@ -2378,6 +2378,341 @@ html.vg-intro #home-view .vg-hero .lu-appear {
 }
 
 /* ============================================================
+   10c. PROGRESS ON ALGORITHM CASES (alg-progress.js)
+   A case is not learnt, learning or known. "Known" is green and
+   "learning" gold, the same pair the news page uses for national and
+   continental records, so they read on every accent in both
+   appearances (scripts/test_contrast.js measures them).
+   ============================================================ */
+#algorithms-view,
+#practice-view,
+#alg-case-select-modal {
+    --prog-known: #6fdc95;
+    --prog-learning: #f2c94c;
+    --prog-new: var(--clr-text-muted);
+}
+:root[data-theme="light"] #algorithms-view,
+:root[data-theme="light"] #practice-view,
+:root[data-theme="light"] #alg-case-select-modal {
+    --prog-known: #17663a;
+    --prog-learning: #7a5400;
+    --prog-new: var(--clr-text-muted);
+}
+
+.alg-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+.alg-status-dot {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    border: 1.5px solid var(--prog-new);
+    background: transparent;
+}
+[data-status="learning"] > .alg-status-dot,
+.alg-status-dot[data-status="learning"] { border-color: var(--prog-learning); background: var(--prog-learning); }
+[data-status="known"] > .alg-status-dot,
+.alg-status-dot[data-status="known"] { border-color: var(--prog-known); background: var(--prog-known); }
+
+/* ---- the panel above the grid ---- */
+.alg-progress {
+    flex-shrink: 0;
+    display: grid;
+    gap: 0.55rem;
+    padding: var(--space-sm) var(--space-xl) var(--space-md);
+    border-bottom: 1px solid var(--clr-border);
+}
+.alg-progress[hidden] { display: none; }
+.alg-progress-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.35rem 0.9rem;
+}
+.alg-progress-title { font-weight: 700; color: var(--clr-text); }
+.alg-progress-count { color: var(--clr-text-secondary); font-size: 0.9rem; }
+.alg-progress-set { color: var(--clr-text-muted); font-size: 0.82rem; }
+.alg-progress-set[hidden] { display: none; }
+.alg-progress-reset {
+    margin-left: auto;
+    padding: 0.2rem 0.5rem;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--clr-text-muted);
+    font: inherit;
+    font-size: 0.78rem;
+    cursor: pointer;
+}
+.alg-progress-reset:hover:not(:disabled) { color: var(--clr-text); text-decoration: underline; }
+.alg-progress-reset:disabled { opacity: 0.45; cursor: default; }
+.alg-progress-reset:focus-visible { outline: 2px solid var(--brand, var(--clr-primary)); outline-offset: 2px; }
+.alg-progress-bar {
+    display: flex;
+    height: 0.45rem;
+    overflow: hidden;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--clr-text-muted) 22%, transparent);
+}
+.alg-progress-fill { height: 100%; width: 0; transition: width 0.25s ease; }
+.alg-progress-fill[data-status="known"] { background: var(--prog-known); }
+.alg-progress-fill[data-status="learning"] { background: var(--prog-learning); }
+.alg-progress-filter { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.alg-filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.75rem;
+    font-size: 0.78rem;
+}
+.alg-filter-chip.active .alg-status-dot { border-color: currentColor; }
+.alg-filter-n { opacity: 0.75; font-variant-numeric: tabular-nums; }
+.alg-progress-note { margin: 0; color: var(--clr-text-muted); font-size: 0.75rem; }
+
+/* ---- a case card ---- */
+.alg-card[data-status="learning"] { border-color: color-mix(in srgb, var(--prog-learning) 55%, transparent); }
+.alg-card[data-status="known"] { border-color: color-mix(in srgb, var(--prog-known) 55%, transparent); }
+.alg-card-stat {
+    margin-top: 0.35rem;
+    color: var(--clr-text-muted);
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+}
+.alg-card-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    margin-top: 0.45rem;
+}
+.alg-card-foot .alg-copy-btn { margin-top: 0; }
+.alg-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 28px;
+    padding: 0.2rem 0.6rem;
+    border: 1px solid var(--clr-border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--clr-text-secondary);
+    font: inherit;
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+}
+.alg-status:hover { color: var(--clr-text); border-color: var(--clr-border-active, var(--clr-border)); }
+.alg-status:focus-visible { outline: 2px solid var(--brand, var(--clr-primary)); outline-offset: 2px; }
+.alg-status[data-status="learning"] { color: var(--prog-learning); border-color: color-mix(in srgb, var(--prog-learning) 50%, transparent); }
+.alg-status[data-status="known"] { color: var(--prog-known); border-color: color-mix(in srgb, var(--prog-known) 50%, transparent); }
+
+/* ---- choosing cases to practise ---- */
+.case-select-toolbar { flex-wrap: wrap; }
+.case-select-status { margin-left: auto; }
+.alg-case-select-footer { align-items: center; flex-wrap: wrap; }
+.case-select-weak {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin-right: auto;
+    color: var(--clr-text-secondary);
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+.case-select-weak input { width: 1rem; height: 1rem; accent-color: var(--clr-primary); }
+
+/* ---- the trainer: mark the case just timed ---- */
+.trainer-last-case {
+    display: grid;
+    justify-items: center;
+    gap: 0.4rem;
+    margin-top: 0.9rem;
+}
+.trainer-last-case[hidden] { display: none; }
+.trainer-last-head { display: flex; align-items: baseline; gap: 0.5rem; }
+.trainer-last-name { color: var(--clr-text); font-weight: 650; font-size: 0.9rem; }
+.alg-status-seg {
+    display: inline-flex;
+    overflow: hidden;
+    border: 1px solid var(--clr-border);
+    border-radius: 999px;
+}
+.alg-status-seg button {
+    min-height: 34px;
+    padding: 0.3rem 0.85rem;
+    border: 0;
+    border-left: 1px solid var(--clr-border);
+    background: transparent;
+    color: var(--clr-text-secondary);
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.alg-status-seg button:first-child { border-left: 0; }
+.alg-status-seg button:hover { color: var(--clr-text); }
+.alg-status-seg button:focus-visible { outline: 2px solid var(--brand, var(--clr-primary)); outline-offset: -2px; }
+.alg-status-seg button.active[data-status="new"] { color: var(--clr-text); background: color-mix(in srgb, var(--clr-text-muted) 18%, transparent); }
+.alg-status-seg button.active[data-status="learning"] { color: var(--prog-learning); background: color-mix(in srgb, var(--prog-learning) 14%, transparent); }
+.alg-status-seg button.active[data-status="known"] { color: var(--prog-known); background: color-mix(in srgb, var(--prog-known) 14%, transparent); }
+.trainer-last-keys { color: var(--clr-text-muted); font-size: 0.72rem; }
+@media (hover: none) { .trainer-last-keys { display: none; } }
+
+@media (max-width: 850px) {
+    .alg-progress { padding: var(--space-sm) var(--space-md) var(--space-md); }
+    .alg-status { font-size: 0.68rem; padding: 0.2rem 0.5rem; }
+}
+
+/* ============================================================
+   10d. VIRTUAL CUBE (#vcube-view, vcube.js)
+   The cube is 26 pieces of six squares each, placed with CSS 3D
+   transforms; vcube.js sets --vc-s (a piece's size) and every
+   transform. The stage takes touches for itself (touch-action:
+   none) so dragging turns the cube instead of scrolling the page;
+   the page still scrolls from anywhere else.
+   ============================================================ */
+.vcube-container {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 0 clamp(4px, 2vw, 16px) 48px;
+}
+.vcube-head { margin-bottom: var(--space-md); text-align: center; }
+.vcube-stage {
+    display: flex;
+    justify-content: center;
+    margin: 0 auto;
+}
+.vcube-scene {
+    --vc-s: 60px;
+    position: relative;
+    width: min(100%, 440px);
+    aspect-ratio: 1;
+    max-height: 62vh;
+    perspective: 1100px;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    cursor: grab;
+    border-radius: var(--radius-lg);
+    background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--clr-primary) 12%, transparent), transparent 70%);
+}
+.vcube-scene:active { cursor: grabbing; }
+.vc-cube {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 0;
+    height: 0;
+    transform-style: preserve-3d;
+}
+.vc-piece {
+    position: absolute;
+    left: calc(var(--vc-s) / -2);
+    top: calc(var(--vc-s) / -2);
+    width: var(--vc-s);
+    height: var(--vc-s);
+    transform-style: preserve-3d;
+}
+.vc-face {
+    position: absolute;
+    inset: 0;
+    background: #101214;
+    border-radius: 12%;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+.vc-face.vc-outer { cursor: pointer; }
+.vc-sticker {
+    position: absolute;
+    inset: 7%;
+    border-radius: 14%;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+    pointer-events: none;
+}
+.vc-white { background: #f4f6f5; }
+.vc-yellow { background: #ffd600; }
+.vc-green { background: #12b04c; }
+.vc-blue { background: #1f5ce0; }
+.vc-red { background: #d7261e; }
+.vc-orange { background: #ff7a00; }
+
+.vcube-status {
+    margin: var(--space-md) 0 0;
+    text-align: center;
+    color: var(--clr-text-secondary);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+}
+.vcube-status[data-state="solved"] { color: var(--clr-primary); font-size: 1.15rem; }
+.vcube-scramble {
+    margin: 0.35rem auto 0;
+    max-width: 520px;
+    text-align: center;
+    color: var(--clr-text-muted);
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+.vcube-scramble[hidden] { display: none; }
+.vcube-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-sm);
+    margin-top: var(--space-md);
+}
+.vcube-help {
+    margin: var(--space-lg) auto 0;
+    max-width: 560px;
+    color: var(--clr-text-secondary);
+    font-size: 0.9rem;
+    line-height: 1.55;
+}
+.vcube-keys { margin-top: var(--space-sm); }
+.vcube-keys summary { cursor: pointer; font-weight: 600; color: var(--clr-text); }
+.vcube-keylist {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+    gap: 0.35rem 0.75rem;
+    margin-top: var(--space-sm);
+}
+.vc-key { display: flex; align-items: center; gap: 0.45rem; font-family: var(--font-mono); font-size: 0.82rem; }
+.vc-key kbd {
+    min-width: 2.2em;
+    padding: 0.1rem 0.35rem;
+    border: 1px solid var(--clr-border);
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    background: var(--clr-surface);
+    color: var(--clr-text);
+    font: inherit;
+    text-align: center;
+}
+@media (hover: none) { .vcube-keys { display: none; } }
+/* Phones: the cube as big as the screen allows while the status and the
+   buttons stay in view above the tab bar. */
+@media (max-width: 850px) {
+    .vcube-head { margin-bottom: var(--space-sm); }
+    .vcube-head .hero-badge,
+    .vcube-head .hero-subtitle { display: none; }
+    .vcube-head .hero-title { font-size: 1.9rem; margin: 0; }
+    .vcube-scene { width: min(100%, 50vh); max-height: none; }
+    .vcube-status { margin-top: var(--space-sm); }
+}
+
+/* ============================================================
    11. REDUCED MOTION
    Everything decorative stops; the content still appears.
    ============================================================ */

@@ -71,7 +71,7 @@
                 '#competitions': 'competitions', '#algorithms': 'algorithms',
                 '#practice': 'practice', '#battle': 'battle',
                 '#friends': 'friends', '#sor': 'sor', '#fights': 'fights',
-                '#news': 'news', '': 'home'
+                '#news': 'news', '#vcube': 'vcube', '': 'home'
             };
             try {
                 // A WCA OAuth redirect comes back with the token in the hash.
@@ -113,7 +113,7 @@
     <link rel="stylesheet" href="style.css?v=a707cb3e">
     <link rel="stylesheet" href="launch-ui.css?v=ef07f5b5">
     <link rel="stylesheet" href="fight.css?v=e77b8e7b">
-    <link rel="stylesheet" href="emerald-ui.css?v=ba0ee915">
+    <link rel="stylesheet" href="emerald-ui.css?v=fd150336">
     <script src="emerald-ui.js?v=ec9176c7" defer></script>
     <!-- TwistyPlayer for native algorithm rendering -->
     <script src="https://cdn.cubing.net/v0/js/cubing/twisty" type="module"></script>
@@ -233,6 +233,10 @@
                 <button class="nav-btn" id="nav-algorithms-btn" title="Algorithms & Drills" data-i18n="nav.algorithms" data-i18n-title="title.algs">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
                     Algorithms
+                </button>
+                <button class="nav-btn" id="nav-vcube-btn" title="Virtual cube" data-i18n="nav.vcube" data-i18n-title="vcube.navTitle">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>
+                    Virtual cube
                 </button>
             </div>
         </div>
@@ -1599,6 +1603,34 @@
             </div>
         </section>
 
+        <!-- ====== VIRTUAL CUBE (vcube-model.js + vcube.js) ====== -->
+        <section id="vcube-view" class="view" aria-labelledby="vcube-title">
+            <div class="container vcube-container">
+                <div class="setup-hero vcube-head">
+                    <div class="hero-badge" data-i18n="vcube.badge">NEW</div>
+                    <h1 class="hero-title" id="vcube-title"><span data-i18n="vcube.headA">Virtual</span> <span class="gradient-text" data-i18n="vcube.headB">cube</span></h1>
+                    <p class="hero-subtitle" data-i18n="vcube.subtitle">Turn a 3x3 with your finger, the mouse or the keyboard.</p>
+                </div>
+                <div class="vcube-stage">
+                    <div class="vcube-scene" id="vcube-scene" role="application" aria-roledescription="virtual cube" aria-label="Virtual cube: drag a sticker to turn its layer, drag outside the cube to turn the view" data-i18n-aria="vcube.sceneAria"></div>
+                </div>
+                <p class="vcube-status" id="vcube-status" aria-live="polite"></p>
+                <p class="vcube-scramble" id="vcube-scramble" hidden></p>
+                <div class="vcube-actions">
+                    <button type="button" id="vcube-scramble-btn" class="btn btn-primary" data-i18n="vcube.scramble">Scramble</button>
+                    <button type="button" id="vcube-reset-btn" class="btn btn-secondary" data-i18n="vcube.reset">Reset cube</button>
+                    <button type="button" id="vcube-view-btn" class="btn btn-secondary" data-i18n="vcube.resetView">Reset view</button>
+                </div>
+                <div class="vcube-help">
+                    <p><strong data-i18n="vcube.help.touchTitle">Touch and mouse:</strong> <span data-i18n="vcube.help.touch">drag a sticker the way you want its layer to turn. Drag outside the cube to turn the cube and see other sides.</span></p>
+                    <details class="vcube-keys">
+                        <summary data-i18n="vcube.help.keysTitle">Keyboard (the same keys as csTimer)</summary>
+                        <div class="vcube-keylist" id="vcube-keylist"></div>
+                    </details>
+                </div>
+            </div>
+        </section>
+
         <div id="records-view" class="view">
             <div class="records-container" style="display: flex; flex-direction: column;">
                 <div class="dash-header" style="flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; padding: var(--space-md) var(--space-xl); margin-bottom: 0; background: var(--clr-surface); border-bottom: 1px solid var(--clr-border); flex-wrap: wrap; gap: var(--space-md);">
@@ -2290,6 +2322,20 @@
                         </button>
                     </div>
                 </div>
+                <!-- Progress on the cases shown (alg-progress.js). Filled by app.js. -->
+                <div id="alg-progress" class="alg-progress" hidden>
+                    <div class="alg-progress-head">
+                        <span class="alg-progress-title" id="alg-progress-title"></span>
+                        <span class="alg-progress-count" id="alg-progress-count"></span>
+                        <span class="alg-progress-set" id="alg-progress-set"></span>
+                        <button type="button" id="alg-progress-reset" class="alg-progress-reset" data-i18n="algs.prog.reset">Reset progress</button>
+                    </div>
+                    <div class="alg-progress-bar" id="alg-progress-bar" role="img">
+                        <span class="alg-progress-fill" data-status="known"></span><span class="alg-progress-fill" data-status="learning"></span>
+                    </div>
+                    <div class="alg-progress-filter" id="alg-progress-filter" role="group" aria-label="Show" data-i18n-aria="algs.prog.show"></div>
+                    <p class="alg-progress-note" data-i18n="algs.prog.local">Saved on this device only.</p>
+                </div>
                 <div class="view-body">
                     <div id="algorithms-grid" class="alg-grid">
                         <!-- Rendered via JS -->
@@ -2305,7 +2351,7 @@
                 <div class="alg-trainer-topbar">
                     <button id="trainer-back-btn" class="trainer-back-btn" title="Back to algorithm browser" data-i18n-title="title.backToAlgs">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
-                        Exit Practice
+                        <span data-i18n="algs.exit">Exit Practice</span>
                     </button>
                     <div class="trainer-topbar-center">
                         <span class="trainer-set-name" id="trainer-set-name">PLL Practice</span>
@@ -2345,16 +2391,28 @@
                         <div class="trainer-action-bar">
                             <button id="trainer-hint-btn" class="trainer-action-btn" title="Show hint (H)" data-i18n-title="title.showHint">
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-                                Hint
+                                <span data-i18n="algs.hint">Hint</span>
                             </button>
                             <button id="trainer-skip-btn" class="trainer-action-btn" title="Skip (S)" data-i18n-title="title.skip">
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5,4 15,12 5,20"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
-                                Skip
+                                <span data-i18n="algs.skip">Skip</span>
                             </button>
                             <button id="trainer-redo-btn" class="trainer-action-btn" title="Redo last (R)" data-i18n-title="title.redoLast">
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.5"/></svg>
-                                Redo
+                                <span data-i18n="algs.redo">Redo</span>
                             </button>
+                        </div>
+                        <div class="trainer-last-case" id="trainer-last-case" hidden>
+                            <div class="trainer-last-head">
+                                <span class="trainer-stat-label" data-i18n="algs.prog.lastCase">Last case</span>
+                                <span class="trainer-last-name" id="trainer-last-name"></span>
+                            </div>
+                            <div class="alg-status-seg" id="trainer-last-status" role="group" aria-label="Last case" data-i18n-aria="algs.prog.lastCase">
+                                <button type="button" data-status="new" data-i18n="algs.prog.new">Not learnt</button>
+                                <button type="button" data-status="learning" data-i18n="algs.prog.learning">Learning</button>
+                                <button type="button" data-status="known" data-i18n="algs.prog.known">Known</button>
+                            </div>
+                            <span class="trainer-last-keys" data-i18n="algs.prog.keysHint">Keys 1 · 2 · 3 mark it</span>
                         </div>
                         <div class="trainer-keyboard-hint" data-i18n="algs.spaceHint">Space = start/stop timer</div>
                     </div>
@@ -2415,12 +2473,18 @@
                     <div class="case-select-toolbar">
                         <button id="case-select-all-btn" class="btn btn-secondary" style="font-size:0.8rem;padding:0.4rem 0.8rem;" data-i18n="algs.selectAll">Select All</button>
                         <button id="case-select-none-btn" class="btn btn-secondary" style="font-size:0.8rem;padding:0.4rem 0.8rem;" data-i18n="algs.deselectAll">Deselect All</button>
+                        <button id="case-select-unknown-btn" class="btn btn-secondary" style="font-size:0.8rem;padding:0.4rem 0.8rem;" data-i18n="algs.prog.selectUnknown">Not known yet</button>
+                        <button id="case-select-learning-btn" class="btn btn-secondary" style="font-size:0.8rem;padding:0.4rem 0.8rem;" data-i18n="algs.prog.selectLearning">Learning only</button>
                         <span id="case-select-count-label" style="color:var(--clr-text-muted);font-size:0.85rem;margin-left:auto;">0 selected</span>
                     </div>
                     <div class="alg-case-select-grid" id="alg-case-select-grid">
                         <!-- Populated by JS -->
                     </div>
                     <div class="alg-case-select-footer">
+                        <label class="case-select-weak" title="Cases you are learning, and the ones you solve slowest, come up more; known cases still come up now and then." data-i18n-title="algs.prog.weakFirstHint">
+                            <input type="checkbox" id="case-select-weak" checked>
+                            <span data-i18n="algs.prog.weakFirst">Deal weak cases more often</span>
+                        </label>
                         <button id="case-select-cancel-btn" class="btn btn-secondary" data-i18n="common.cancel">Cancel</button>
                         <button id="case-select-start-btn" class="btn btn-primary" data-i18n="algs.startPractice">Start Practice</button>
                     </div>
@@ -2453,7 +2517,7 @@
     <div class="toast-container" id="toast-container">    </div>
     
     
-    <script src="i18n.js?v=f348378a"></script>
+    <script src="i18n.js?v=b19b5a00"></script>
     <!-- Before app.js: it checks for window.AppTheme to avoid double-binding
          the theme button. -->
     <script src="theme.js?v=4e3864f5"></script>
@@ -2493,7 +2557,12 @@
     <!-- The news page. Defines window.CubingNews and does nothing else
          until the view is opened. -->
     <script src="news.js?v=265a3ea7"></script>
-    <script src="app.js?v=83730035"></script>
+    <!-- Progress on algorithm cases, kept in this browser. Must precede app.js. -->
+    <script src="alg-progress.js?v=54455540"></script>
+    <!-- The virtual cube: its model, then its view. Nothing runs until #vcube opens. -->
+    <script src="vcube-model.js?v=2a476c02"></script>
+    <script src="vcube.js?v=b6937087"></script>
+    <script src="app.js?v=13642f84"></script>
     <!-- Opens and closes the Train / Compete / Data menus on desktop. -->
     <script src="nav-menus.js?v=3878df8e"></script>
     <script src="mobile-nav.js?v=75b54be0"></script>

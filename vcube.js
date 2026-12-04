@@ -1,0 +1,450 @@
+/* ============================================================
+   CubingHQ — the virtual cube (view and controls)
+   ------------------------------------------------------------
+   Draws vcube-model.js as a 3D cube made of plain elements with
+   CSS 3D transforms: no library and no canvas. Every sticker is an
+   element, so the browser itself says which one a finger or the
+   mouse went down on, which is what makes turning by touch reliable.
+
+   Controls
+     - Drag a sticker: its layer turns the way you dragged (one quarter
+       turn per drag). The two layers through a sticker are the two
+       axes along the face; the one whose motion on screen best matches
+       the drag wins.
+     - Drag anywhere else on the stage: turn the whole view.
+     - Keyboard: csTimer's virtual cube keys (I = R, K = R', J = U,
+       F = U', ...), from generateCubeKeyMapping in csTimer's
+       src/js/twisty/twistynnn.js.
+
+   Built the first time the view opens (window.VCube.open()).
+   ============================================================ */
+(function () {
+    'use strict';
+
+    const Model = window.VCubeModel;
+    if (!Model) return;
+    const T = (k, f) => (window.AppI18N ? window.AppI18N.t(k, f) : f);
+
+    // ---- keys -------------------------------------------------------
+    // Letters by the character typed (as csTimer, which reads keyCode);
+    // punctuation and digits by position (e.code), since their characters
+    // move around between keyboard layouts.
+    const KEY_LETTERS = {
+        i: 'R', k: "R'", w: 'B', o: "B'", s: 'D', l: "D'", d: 'L', e: "L'",
+        j: 'U', f: "U'", h: 'F', g: "F'",
+        u: 'r', m: "r'", v: 'l', r: "l'",
+        t: 'x', y: 'x', n: "x'", b: "x'", ';': 'y', a: "y'", p: 'z', q: "z'",
+        z: 'd', c: "u'", x: "M'",
+    };
+    const KEY_CODES = {
+        Semicolon: 'y', Comma: 'u', Period: "M'", Slash: "d'",
+        Digit5: 'M', Digit6: 'M', Digit1: "S'", Digit0: 'S', Digit2: 'E', Digit9: "E'",
+    };
+    // For the key list on the page: [key label, move].
+    const KEY_LIST = [
+        ['I', 'R'], ['K', "R'"], ['D', 'L'], ['E', "L'"], ['J', 'U'], ['F', "U'"],
+        ['S', 'D'], ['L', "D'"], ['H', 'F'], ['G', "F'"], ['W', 'B'], ['O', "B'"],
+        ['U', 'r'], ['M', "r'"], ['V', 'l'], ['R', "l'"], [',', 'u'], ['C', "u'"], ['Z', 'd'], ['/', "d'"],
+        ['5 / 6', 'M'], ['X / .', "M'"], ['2', 'E'], ['9', "E'"], ['0', 'S'], ['1', "S'"],
+        ['T / Y', 'x'], ['B / N', "x'"], [';', 'y'], ['A', "y'"], ['P', 'z'], ['Q', "z'"],
+    ];
+
+    // ---- 3D maths (floats, cube coordinates: x right, y up, z front) ----
+    function rotFloat(axis, rad) {
+        const c = Math.cos(rad), s = Math.sin(rad);
+        if (axis === 0) return [[1, 0, 0], [0, c, -s], [0, s, c]];
+        if (axis === 1) return [[c, 0, s], [0, 1, 0], [-s, 0, c]];
+        return [[c, -s, 0], [s, c, 0], [0, 0, 1]];
+    }
+    const mul = Model.mulMat;
+    const mulV = Model.mulVec;
+    function cross(a, b) {
+        return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    }
+    // Keep the view a clean rotation after many small drags.
+    function orthonormalise(m) {
+        const r0 = m[0], r1 = m[1];
+        const n0 = Math.hypot(...r0);
+        const a = r0.map(v => v / n0);
+        const d = a[0] * r1[0] + a[1] * r1[1] + a[2] * r1[2];
+        const b0 = r1.map((v, i) => v - d * a[i]);
+        const nb = Math.hypot(...b0);
+        const b = b0.map(v => v / nb);
+        return [a, b, cross(a, b)];
+    }
+
+    /** CSS matrix3d for rotation R (cube coords) and translation t, CSS y down. */
+    function cssMatrix(R, t) {
+        // F R F with F = diag(1, -1, 1): flip y in and out.
+        const f = [1, -1, 1];
+        const m = (i, j) => f[i] * R[i][j] * f[j];
+        const tx = t ? t[0] : 0, ty = t ? -t[1] : 0, tz = t ? t[2] : 0;
+        const n = v => (Math.abs(v) < 1e-9 ? 0 : +v.toFixed(6));
+        return `matrix3d(${n(m(0, 0))},${n(m(1, 0))},${n(m(2, 0))},0,${n(m(0, 1))},${n(m(1, 1))},${n(m(2, 1))},0,${n(m(0, 2))},${n(m(1, 2))},${n(m(2, 2))},0,${n(tx)},${n(ty)},${n(tz)},1)`;
+    }
+
+    // A piece's six faces: their direction in the piece and the CSS that puts
+    // a square there.
+    const FACES = [
+        { n: [1, 0, 0], css: 'rotateY(90deg)' },
+        { n: [-1, 0, 0], css: 'rotateY(-90deg)' },
+        { n: [0, 1, 0], css: 'rotateX(90deg)' },
+        { n: [0, -1, 0], css: 'rotateX(-90deg)' },
+        { n: [0, 0, 1], css: '' },
+        { n: [0, 0, -1], css: 'rotateY(180deg)' },
+    ];
+
+    const DEFAULT_VIEW = () => mul(rotFloat(0, 28 * Math.PI / 180), rotFloat(1, -35 * Math.PI / 180));
+
+    const st = {
+        built: false,
+        cube: null,
+        view: DEFAULT_VIEW(),
+        size: 60,
+        els: [],            // piece id -> element
+        queue: [],
+        anim: null,
+        moves: 0,
+        scrambled: false,
+        scramble: '',
+        solvedShown: false,
+        busyScramble: false,
+    };
+
+    let scene, cubeEl, statusEl, scrambleEl;
+
+    function $(id) { return document.getElementById(id); }
+
+    // ---- drawing ----------------------------------------------------
+    function build() {
+        scene = $('vcube-scene');
+        statusEl = $('vcube-status');
+        scrambleEl = $('vcube-scramble');
+        if (!scene) return false;
+        st.cube = Model.solved();
+        cubeEl = document.createElement('div');
+        cubeEl.className = 'vc-cube';
+        st.els = st.cube.pieces.map(p => {
+            const el = document.createElement('div');
+            el.className = 'vc-piece';
+            el.dataset.piece = p.id;
+            for (const face of FACES) {
+                const f = document.createElement('div');
+                f.className = 'vc-face';
+                f.dataset.n = face.n.join(',');
+                f.style.transform = `${face.css} translateZ(calc(var(--vc-s) / 2))`;
+                const sticker = p.stickers.find(s => s.normal.join(',') === f.dataset.n);
+                if (sticker) {
+                    const s = document.createElement('div');
+                    s.className = `vc-sticker vc-${sticker.colour}`;
+                    f.appendChild(s);
+                    f.classList.add('vc-outer');
+                }
+                el.appendChild(f);
+            }
+            cubeEl.appendChild(el);
+            return el;
+        });
+        scene.appendChild(cubeEl);
+        bindPointer();
+        renderKeyList();
+        resize();
+        if (window.ResizeObserver) new ResizeObserver(resize).observe(scene);
+        st.built = true;
+        return true;
+    }
+
+    function resize() {
+        if (!scene) return;
+        const w = scene.clientWidth || 300;
+        const h = scene.clientHeight || 300;
+        // The cube's corner-to-corner reach is about 3 * 1.73 pieces.
+        st.size = Math.max(28, Math.floor(Math.min(w, h) / 5.4));
+        scene.style.setProperty('--vc-s', st.size + 'px');
+        renderAll();
+    }
+
+    function pieceTransform(p, extra) {
+        const R = extra ? mul(extra, p.orient) : p.orient;
+        const pos = p.pos.map(v => v * st.size);
+        return cssMatrix(R, extra ? mulV(extra, pos) : pos);
+    }
+
+    function renderAll() {
+        if (!cubeEl) return;
+        cubeEl.style.transform = cssMatrix(st.view);
+        for (const p of st.cube.pieces) st.els[p.id].style.transform = pieceTransform(p);
+    }
+
+    // ---- turning ----------------------------------------------------
+    let BASE_MS = 150;
+
+    function turn(name) {
+        const mv = Model.parseMove(name);
+        if (!mv) return false;
+        st.queue.push(mv);
+        // Typing ahead: the more is waiting, the quicker each one goes.
+        if (st.anim && st.queue.length > 2) finishAnim();
+        if (!st.anim) nextAnim();
+        return true;
+    }
+
+    function nextAnim() {
+        const mv = st.queue.shift();
+        if (!mv) return;
+        const pieces = st.cube.pieces.filter(p => mv.layers.indexOf(p.pos[mv.axis]) !== -1);
+        const dur = (Math.abs(mv.q) === 2 ? 1.5 : 1) * BASE_MS / (1 + st.queue.length);
+        st.anim = { mv, pieces, start: performance.now(), dur };
+        requestAnimationFrame(step);
+    }
+
+    function step(now) {
+        const a = st.anim;
+        if (!a) return;
+        const p = Math.min(1, (now - a.start) / a.dur);
+        if (p >= 1) { finishAnim(); return; }
+        const e = 1 - Math.pow(1 - p, 3);
+        const R = rotFloat(a.mv.axis, a.mv.q * e * Math.PI / 2);
+        for (const piece of a.pieces) st.els[piece.id].style.transform = pieceTransform(piece, R);
+        requestAnimationFrame(step);
+    }
+
+    function finishAnim() {
+        const a = st.anim;
+        if (!a) return;
+        st.anim = null;
+        Model.applyMove(st.cube, a.mv);
+        for (const piece of a.pieces) st.els[piece.id].style.transform = pieceTransform(piece);
+        // Rotations of the whole cube are not moves.
+        if (!(a.mv.layers.length === 3)) st.moves++;
+        afterMove();
+        if (st.queue.length) nextAnim();
+    }
+
+    function afterMove() {
+        if (st.scrambled && !st.solvedShown && Model.isSolved(st.cube)) {
+            st.solvedShown = true;
+            st.scrambled = false;
+        }
+        renderStatus();
+    }
+
+    function renderStatus() {
+        if (!statusEl) return;
+        let text;
+        if (st.solvedShown) {
+            text = T('vcube.solved', 'Solved in {n} moves!').replace('{n}', st.moves);
+            statusEl.dataset.state = 'solved';
+        } else {
+            text = T('vcube.moves', 'Moves: {n}').replace('{n}', st.moves);
+            statusEl.dataset.state = st.scrambled ? 'solving' : 'idle';
+        }
+        statusEl.textContent = text;
+        if (scrambleEl) {
+            scrambleEl.textContent = st.scramble;
+            scrambleEl.hidden = !st.scramble;
+        }
+    }
+
+    function reset() {
+        st.queue = [];
+        st.anim = null;
+        st.cube = Model.solved();
+        st.moves = 0;
+        st.scrambled = false;
+        st.solvedShown = false;
+        st.scramble = '';
+        renderAll();
+        renderStatus();
+    }
+
+    async function scramble() {
+        if (st.busyScramble) return;
+        st.busyScramble = true;
+        const btn = $('vcube-scramble-btn');
+        if (btn) btn.disabled = true;
+        if (statusEl) statusEl.textContent = T('vcube.generating', 'Generating a scramble…');
+        let alg = '';
+        try {
+            alg = window.ScrambleEngine ? await window.ScrambleEngine.get('333') : '';
+        } catch (e) { alg = ''; }
+        let cube = Model.solved();
+        try { Model.applyAlg(cube, alg); } catch (e) { alg = ''; }
+        if (!alg) {
+            // No scramble program: 25 random face turns, no axis twice running.
+            const faces = 'RLUDFB';
+            const out = [];
+            let last = -1;
+            while (out.length < 25) {
+                const i = Math.floor(Math.random() * 6);
+                if (i >> 1 === last >> 1 && last >= 0) continue;
+                last = i;
+                out.push(faces[i] + ['', "'", '2'][Math.floor(Math.random() * 3)]);
+            }
+            alg = out.join(' ');
+            cube = Model.applyAlg(Model.solved(), alg);
+        }
+        st.queue = [];
+        st.anim = null;
+        st.cube = cube;
+        st.moves = 0;
+        st.scrambled = true;
+        st.solvedShown = false;
+        st.scramble = alg;
+        st.busyScramble = false;
+        if (btn) btn.disabled = false;
+        renderAll();
+        renderStatus();
+    }
+
+    // ---- pointer ----------------------------------------------------
+    function bindPointer() {
+        let drag = null;
+
+        scene.addEventListener('pointerdown', (e) => {
+            if (e.button !== undefined && e.button !== 0) return;
+            const face = e.target.closest('.vc-face.vc-outer');
+            const pieceEl = face && face.closest('.vc-piece');
+            drag = {
+                id: e.pointerId,
+                x: e.clientX, y: e.clientY,
+                lastX: e.clientX, lastY: e.clientY,
+                mode: pieceEl ? 'turn' : 'view',
+                piece: pieceEl ? Number(pieceEl.dataset.piece) : -1,
+                normal: face ? face.dataset.n.split(',').map(Number) : null,
+                done: false,
+            };
+            try { scene.setPointerCapture(e.pointerId); } catch (err) { /* old browser */ }
+            e.preventDefault();
+        });
+
+        scene.addEventListener('pointermove', (e) => {
+            if (!drag || e.pointerId !== drag.id) return;
+            if (drag.mode === 'view') {
+                const dx = e.clientX - drag.lastX, dy = e.clientY - drag.lastY;
+                drag.lastX = e.clientX; drag.lastY = e.clientY;
+                const k = 0.6 * Math.PI / 180;
+                st.view = orthonormalise(mul(mul(rotFloat(1, dx * k), rotFloat(0, dy * k)), st.view));
+                cubeEl.style.transform = cssMatrix(st.view);
+                return;
+            }
+            if (drag.done) return;
+            const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+            if (Math.hypot(dx, dy) < Math.max(10, st.size * 0.3)) return;
+            drag.done = true;
+            const name = moveForDrag(drag.piece, drag.normal, dx, dy);
+            if (name) {
+                if (window.VCube && typeof window.VCube._onDrag === 'function') window.VCube._onDrag(name);
+                turn(name);
+            }
+        });
+
+        const end = (e) => {
+            if (!drag || e.pointerId !== drag.id) return;
+            drag = null;
+        };
+        scene.addEventListener('pointerup', end);
+        scene.addEventListener('pointercancel', end);
+    }
+
+    /**
+     * The layer turn a drag on a sticker asks for. The sticker lies on two
+     * layers (one per axis along its face); turning either moves it along
+     * the face in a known direction, which the view puts somewhere on
+     * screen. The axis whose direction lines up best with the drag wins,
+     * and the drag's sense gives the turn's.
+     */
+    function moveForDrag(pieceId, localNormal, dx, dy) {
+        // During an animation the model is a move behind; use it as it will be.
+        while (st.anim) finishAnim();
+        const piece = st.cube.pieces[pieceId];
+        if (!piece) return null;
+        const n = mulV(piece.orient, localNormal);
+        const normalAxis = n.findIndex(v => v !== 0);
+        const len = Math.hypot(dx, dy);
+        let best = null;
+        for (let axis = 0; axis < 3; axis++) {
+            if (axis === normalAxis) continue;
+            const a = [0, 0, 0];
+            a[axis] = 1;
+            // On the face, a turn about `a` moves the sticker along a x n
+            // (the piece's own position would add a component out of the
+            // face, which on screen points anywhere).
+            const v = mulV(st.view, cross(a, n));
+            const sx = v[0], sy = -v[1];
+            const sl = Math.hypot(sx, sy);
+            if (sl < 1e-6) continue;
+            const cos = (sx * dx + sy * dy) / (sl * len);
+            if (!best || Math.abs(cos) > Math.abs(best.cos)) best = { axis, cos };
+        }
+        if (!best || Math.abs(best.cos) < 0.35) return null;
+        return Model.moveFor(best.axis, piece.pos[best.axis], best.cos > 0 ? 1 : -1);
+    }
+
+    // ---- keyboard ---------------------------------------------------
+    function isOpen() {
+        const v = $('vcube-view');
+        return !!(v && v.classList.contains('active'));
+    }
+
+    function onKey(e) {
+        if (!st.built || !isOpen()) return;
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        const t = e.target;
+        if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+        if (t && t.closest && t.closest('[role="dialog"]')) return;
+        const name = KEY_CODES[e.code] || KEY_LETTERS[(e.key || '').toLowerCase()];
+        if (!name) return;
+        e.preventDefault();
+        if (e.repeat) return;
+        turn(name);
+    }
+
+    function renderKeyList() {
+        const box = $('vcube-keylist');
+        if (!box) return;
+        box.textContent = '';
+        for (const [key, move] of KEY_LIST) {
+            const row = document.createElement('div');
+            row.className = 'vc-key';
+            const k = document.createElement('kbd');
+            k.textContent = key;
+            const m = document.createElement('span');
+            m.textContent = move;
+            row.append(k, m);
+            box.appendChild(row);
+        }
+    }
+
+    // ---- wiring -----------------------------------------------------
+    function open() {
+        if (!st.built && !build()) return;
+        resize();
+        renderStatus();
+    }
+
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('app-language-changed', () => { if (st.built) renderStatus(); });
+    document.addEventListener('DOMContentLoaded', () => {
+        const sb = $('vcube-scramble-btn');
+        if (sb) sb.addEventListener('click', () => { if (!st.built) build(); scramble(); });
+        const rb = $('vcube-reset-btn');
+        if (rb) rb.addEventListener('click', () => { if (!st.built) build(); reset(); });
+        const vb = $('vcube-view-btn');
+        if (vb) vb.addEventListener('click', () => { st.view = DEFAULT_VIEW(); renderAll(); });
+    });
+
+    window.VCube = {
+        open,
+        turn,
+        reset,
+        scramble,
+        // For tests: the model as it stands once the queue has run.
+        state() {
+            while (st.anim) finishAnim();
+            return { solved: Model.isSolved(st.cube), moves: st.moves, scrambled: st.scrambled, solvedShown: st.solvedShown, cube: st.cube };
+        },
+        // For tests: slow the turns down to watch them.
+        _setTurnMs(ms) { BASE_MS = ms; },
+    };
+})();
