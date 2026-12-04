@@ -1283,10 +1283,10 @@
     // ========== NAVIGATION (Hash-based Routing) ==========
     const VIEW_TO_HASH = {
         'home': '#home', 'setup': '#simulation', 'dashboard': '#simulation',
-        'statistics': '#stats', 'records': '#records', 'competitions': '#competitions', 'algorithms': '#algorithms', 'practice': '#practice', 'battle': '#battle', 'friends': '#friends', 'sor': '#sor', 'fights': '#fights', 'news': '#news'
+        'statistics': '#stats', 'records': '#records', 'competitions': '#competitions', 'algorithms': '#algorithms', 'practice': '#practice', 'battle': '#battle', 'friends': '#friends', 'sor': '#sor', 'fights': '#fights', 'news': '#news', 'vcube': '#vcube'
     };
     const HASH_TO_VIEW = {
-        '#home': 'home', '#simulation': 'setup', '#stats': 'statistics', '#records': 'records', '#history': 'setup', '#competitions': 'competitions', '#algorithms': 'algorithms', '#practice': 'practice', '#battle': 'battle', '#friends': 'friends', '#sor': 'sor', '#fights': 'fights', '#news': 'news', '': 'home'
+        '#home': 'home', '#simulation': 'setup', '#stats': 'statistics', '#records': 'records', '#history': 'setup', '#competitions': 'competitions', '#algorithms': 'algorithms', '#practice': 'practice', '#battle': 'battle', '#friends': 'friends', '#sor': 'sor', '#fights': 'fights', '#news': 'news', '#vcube': 'vcube', '': 'home'
     };
 
     function switchView(viewName, updateHash = true) {
@@ -1310,6 +1310,8 @@
         $(`#${viewName}-view`).classList.add('active');
         // Past simulations are listed at the foot of the setup view.
         if (viewName === 'setup') { try { renderHistory(); } catch (e) { /* history not loaded yet */ } }
+        // The virtual cube is built the first time it is shown, at its size.
+        if (viewName === 'vcube' && window.VCube) window.VCube.open();
         state.currentView = viewName;
         
         if (viewName === 'dashboard' && state.soundEnabled) {
@@ -1336,6 +1338,8 @@
             $('#nav-competitions-btn').classList.add('active');
         } else if (viewName === 'algorithms' || viewName === 'practice') {
             $('#nav-algorithms-btn').classList.add('active');
+        } else if (viewName === 'vcube') {
+            if ($('#nav-vcube-btn')) $('#nav-vcube-btn').classList.add('active');
         } else if (viewName === 'fights') {
             if ($('#nav-fights-btn')) $('#nav-fights-btn').classList.add('active');
         } else if (viewName === 'battle') {
@@ -1707,6 +1711,7 @@
             switchView('algorithms');
             initializeAlgorithmsUI();
         });
+        if ($('#nav-vcube-btn')) $('#nav-vcube-btn').addEventListener('click', () => switchView('vcube'));
         if ($('#nav-fights-btn')) {
             $('#nav-fights-btn').addEventListener('click', () => {
                 switchView('fights');

@@ -2574,6 +2574,145 @@ html.vg-intro #home-view .vg-hero .lu-appear {
 }
 
 /* ============================================================
+   10d. VIRTUAL CUBE (#vcube-view, vcube.js)
+   The cube is 26 pieces of six squares each, placed with CSS 3D
+   transforms; vcube.js sets --vc-s (a piece's size) and every
+   transform. The stage takes touches for itself (touch-action:
+   none) so dragging turns the cube instead of scrolling the page;
+   the page still scrolls from anywhere else.
+   ============================================================ */
+.vcube-container {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 0 clamp(4px, 2vw, 16px) 48px;
+}
+.vcube-head { margin-bottom: var(--space-md); text-align: center; }
+.vcube-stage {
+    display: flex;
+    justify-content: center;
+    margin: 0 auto;
+}
+.vcube-scene {
+    --vc-s: 60px;
+    position: relative;
+    width: min(100%, 440px);
+    aspect-ratio: 1;
+    max-height: 62vh;
+    perspective: 1100px;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    cursor: grab;
+    border-radius: var(--radius-lg);
+    background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--clr-primary) 12%, transparent), transparent 70%);
+}
+.vcube-scene:active { cursor: grabbing; }
+.vc-cube {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 0;
+    height: 0;
+    transform-style: preserve-3d;
+}
+.vc-piece {
+    position: absolute;
+    left: calc(var(--vc-s) / -2);
+    top: calc(var(--vc-s) / -2);
+    width: var(--vc-s);
+    height: var(--vc-s);
+    transform-style: preserve-3d;
+}
+.vc-face {
+    position: absolute;
+    inset: 0;
+    background: #101214;
+    border-radius: 12%;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+.vc-face.vc-outer { cursor: pointer; }
+.vc-sticker {
+    position: absolute;
+    inset: 7%;
+    border-radius: 14%;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+    pointer-events: none;
+}
+.vc-white { background: #f4f6f5; }
+.vc-yellow { background: #ffd600; }
+.vc-green { background: #12b04c; }
+.vc-blue { background: #1f5ce0; }
+.vc-red { background: #d7261e; }
+.vc-orange { background: #ff7a00; }
+
+.vcube-status {
+    margin: var(--space-md) 0 0;
+    text-align: center;
+    color: var(--clr-text-secondary);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+}
+.vcube-status[data-state="solved"] { color: var(--clr-primary); font-size: 1.15rem; }
+.vcube-scramble {
+    margin: 0.35rem auto 0;
+    max-width: 520px;
+    text-align: center;
+    color: var(--clr-text-muted);
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+.vcube-scramble[hidden] { display: none; }
+.vcube-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-sm);
+    margin-top: var(--space-md);
+}
+.vcube-help {
+    margin: var(--space-lg) auto 0;
+    max-width: 560px;
+    color: var(--clr-text-secondary);
+    font-size: 0.9rem;
+    line-height: 1.55;
+}
+.vcube-keys { margin-top: var(--space-sm); }
+.vcube-keys summary { cursor: pointer; font-weight: 600; color: var(--clr-text); }
+.vcube-keylist {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+    gap: 0.35rem 0.75rem;
+    margin-top: var(--space-sm);
+}
+.vc-key { display: flex; align-items: center; gap: 0.45rem; font-family: var(--font-mono); font-size: 0.82rem; }
+.vc-key kbd {
+    min-width: 2.2em;
+    padding: 0.1rem 0.35rem;
+    border: 1px solid var(--clr-border);
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    background: var(--clr-surface);
+    color: var(--clr-text);
+    font: inherit;
+    text-align: center;
+}
+@media (hover: none) { .vcube-keys { display: none; } }
+/* Phones: the cube as big as the screen allows while the status and the
+   buttons stay in view above the tab bar. */
+@media (max-width: 850px) {
+    .vcube-head { margin-bottom: var(--space-sm); }
+    .vcube-head .hero-badge,
+    .vcube-head .hero-subtitle { display: none; }
+    .vcube-head .hero-title { font-size: 1.9rem; margin: 0; }
+    .vcube-scene { width: min(100%, 50vh); max-height: none; }
+    .vcube-status { margin-top: var(--space-sm); }
+}
+
+/* ============================================================
    11. REDUCED MOTION
    Everything decorative stops; the content still appears.
    ============================================================ */

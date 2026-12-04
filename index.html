@@ -71,7 +71,7 @@
                 '#competitions': 'competitions', '#algorithms': 'algorithms',
                 '#practice': 'practice', '#battle': 'battle',
                 '#friends': 'friends', '#sor': 'sor', '#fights': 'fights',
-                '#news': 'news', '': 'home'
+                '#news': 'news', '#vcube': 'vcube', '': 'home'
             };
             try {
                 // A WCA OAuth redirect comes back with the token in the hash.
@@ -113,7 +113,7 @@
     <link rel="stylesheet" href="style.css?v=a707cb3e">
     <link rel="stylesheet" href="launch-ui.css?v=ef07f5b5">
     <link rel="stylesheet" href="fight.css?v=e77b8e7b">
-    <link rel="stylesheet" href="emerald-ui.css?v=05eb8cbf">
+    <link rel="stylesheet" href="emerald-ui.css?v=fd150336">
     <script src="emerald-ui.js?v=ec9176c7" defer></script>
     <!-- TwistyPlayer for native algorithm rendering -->
     <script src="https://cdn.cubing.net/v0/js/cubing/twisty" type="module"></script>
@@ -233,6 +233,10 @@
                 <button class="nav-btn" id="nav-algorithms-btn" title="Algorithms & Drills" data-i18n="nav.algorithms" data-i18n-title="title.algs">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
                     Algorithms
+                </button>
+                <button class="nav-btn" id="nav-vcube-btn" title="Virtual cube" data-i18n="nav.vcube" data-i18n-title="vcube.navTitle">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>
+                    Virtual cube
                 </button>
             </div>
         </div>
@@ -1599,6 +1603,34 @@
             </div>
         </section>
 
+        <!-- ====== VIRTUAL CUBE (vcube-model.js + vcube.js) ====== -->
+        <section id="vcube-view" class="view" aria-labelledby="vcube-title">
+            <div class="container vcube-container">
+                <div class="setup-hero vcube-head">
+                    <div class="hero-badge" data-i18n="vcube.badge">NEW</div>
+                    <h1 class="hero-title" id="vcube-title"><span data-i18n="vcube.headA">Virtual</span> <span class="gradient-text" data-i18n="vcube.headB">cube</span></h1>
+                    <p class="hero-subtitle" data-i18n="vcube.subtitle">Turn a 3x3 with your finger, the mouse or the keyboard.</p>
+                </div>
+                <div class="vcube-stage">
+                    <div class="vcube-scene" id="vcube-scene" role="application" aria-roledescription="virtual cube" aria-label="Virtual cube: drag a sticker to turn its layer, drag outside the cube to turn the view" data-i18n-aria="vcube.sceneAria"></div>
+                </div>
+                <p class="vcube-status" id="vcube-status" aria-live="polite"></p>
+                <p class="vcube-scramble" id="vcube-scramble" hidden></p>
+                <div class="vcube-actions">
+                    <button type="button" id="vcube-scramble-btn" class="btn btn-primary" data-i18n="vcube.scramble">Scramble</button>
+                    <button type="button" id="vcube-reset-btn" class="btn btn-secondary" data-i18n="vcube.reset">Reset cube</button>
+                    <button type="button" id="vcube-view-btn" class="btn btn-secondary" data-i18n="vcube.resetView">Reset view</button>
+                </div>
+                <div class="vcube-help">
+                    <p><strong data-i18n="vcube.help.touchTitle">Touch and mouse:</strong> <span data-i18n="vcube.help.touch">drag a sticker the way you want its layer to turn. Drag outside the cube to turn the cube and see other sides.</span></p>
+                    <details class="vcube-keys">
+                        <summary data-i18n="vcube.help.keysTitle">Keyboard (the same keys as csTimer)</summary>
+                        <div class="vcube-keylist" id="vcube-keylist"></div>
+                    </details>
+                </div>
+            </div>
+        </section>
+
         <div id="records-view" class="view">
             <div class="records-container" style="display: flex; flex-direction: column;">
                 <div class="dash-header" style="flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; padding: var(--space-md) var(--space-xl); margin-bottom: 0; background: var(--clr-surface); border-bottom: 1px solid var(--clr-border); flex-wrap: wrap; gap: var(--space-md);">
@@ -2485,7 +2517,7 @@
     <div class="toast-container" id="toast-container">    </div>
     
     
-    <script src="i18n.js?v=a518d08b"></script>
+    <script src="i18n.js?v=b19b5a00"></script>
     <!-- Before app.js: it checks for window.AppTheme to avoid double-binding
          the theme button. -->
     <script src="theme.js?v=4e3864f5"></script>
@@ -2527,7 +2559,10 @@
     <script src="news.js?v=265a3ea7"></script>
     <!-- Progress on algorithm cases, kept in this browser. Must precede app.js. -->
     <script src="alg-progress.js?v=54455540"></script>
-    <script src="app.js?v=996137e3"></script>
+    <!-- The virtual cube: its model, then its view. Nothing runs until #vcube opens. -->
+    <script src="vcube-model.js?v=2a476c02"></script>
+    <script src="vcube.js?v=b6937087"></script>
+    <script src="app.js?v=13642f84"></script>
     <!-- Opens and closes the Train / Compete / Data menus on desktop. -->
     <script src="nav-menus.js?v=3878df8e"></script>
     <script src="mobile-nav.js?v=75b54be0"></script>

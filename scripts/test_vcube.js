@@ -121,5 +121,17 @@ for (const r of ['x', 'y', 'z', "x'", 'y2']) check(`a rotation (${r}) leaves the
     check('every dragged turn names the layer and direction it was', ok);
 }
 
+/* ---- the page ---- */
+{
+    const INDEX = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    const APP = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
+    const iModel = INDEX.indexOf('src="vcube-model.js');
+    const iView = INDEX.indexOf('src="vcube.js');
+    check('index.html loads the model, then the view', iModel > 0 && iView > iModel);
+    check('the view exists', INDEX.includes('id="vcube-view"'));
+    check('#vcube is routed by app.js', /'#vcube': 'vcube'/.test(APP) && /'vcube': '#vcube'/.test(APP));
+    check('...and by the boot router', /'#vcube': 'vcube'/.test(INDEX));
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
