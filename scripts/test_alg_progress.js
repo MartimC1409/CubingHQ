@@ -206,5 +206,31 @@ function fakeStorage(initial) {
     check('...and is remembered', P.create(st).pref('weakFirst', true) === false);
 }
 
+/* ---- the page ---- */
+{
+    const INDEX = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    const APP = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
+    const iProg = INDEX.indexOf('src="alg-progress.js');
+    const iApp = INDEX.indexOf('src="app.js');
+    check('index.html loads alg-progress.js before app.js', iProg > 0 && iProg < iApp);
+    check('the trainer deals through AlgProgress.pick', /AlgProg(?:ress)?\.pick\(/.test(APP));
+    check('the trainer records each time', /AlgProg(?:ress)?\.record\(/.test(APP));
+    // The panel and the grid are drawn by renderAlgorithms, which the
+    // language handler reaches through cs-algorithms-relabel; the trainer's
+    // last-case box is redrawn there too.
+    const relabel = APP.slice(APP.indexOf("document.addEventListener('cs-algorithms-relabel'"));
+    check('a language change redraws the trainer\'s last case', /renderLastCase\(\)/.test(relabel.slice(0, 1500)));
+    check('renderAlgorithms draws the progress panel', /_algProgCtx = \{[^}]*\};\s*renderAlgProgress\(\);/.test(APP));
+    check('the trainer labels are translatable', ['algs.exit', 'algs.hint', 'algs.skip', 'algs.redo'].every(k => INDEX.includes(`data-i18n="${k}"`)));
+    check('"Solving..." is translated', !/textContent = 'Solving\.\.\.'/.test(APP));
+
+    const I18N = fs.readFileSync(path.join(ROOT, 'i18n.js'), 'utf8');
+    const keys = new Set((INDEX.match(/data-i18n(?:-aria|-title)?="(algs\.prog\.[a-zA-Z]+)"/g) || []).map(m => m.split('"')[1]));
+    (APP.match(/'algs\.prog\.[a-zA-Z]+'/g) || []).forEach(m => keys.add(m.slice(1, -1)));
+    for (const st of ['new', 'learning', 'known']) keys.add(`algs.prog.${st}`);
+    const missing = [...keys].filter(k => (I18N.match(new RegExp(`'${k.replace(/\./g, '\\.')}':`, 'g')) || []).length !== 2);
+    check('every progress string is in English and Portuguese', keys.size > 15 && !missing.length, missing.join(', '));
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

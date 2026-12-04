@@ -2002,7 +2002,118 @@
         // Sentinel subgroup value meaning "show every case across all subgroups".
         const ALL_SUBGROUP = '__ALL__';
 
-        // Small i18n helper for the algorithms view.
+        // The cases of a set as shown: one subgroup, every subgroup, or a
+        // set stored as a flat list.
+        function casesFor(event, subset, subgroup) {
+            const subsetData = ALGORITHMS[event] && ALGORITHMS[event][subset];
+            if (!subsetData) return [];
+            if (Array.isArray(subsetData)) return subsetData;
+            if (subgroup === ALL_SUBGROUP || !subgroup) return Object.values(subsetData).flat();
+            return subsetData[subgroup] || [];
+        }
+
+        // ---- Progress on cases (alg-progress.js) ------------------------
+        // Each case is "not learnt", "learning" or "known", set by the
+        // visitor; the trainer adds their recent times. All of it stays in
+        // this browser. The panel above the grid sums up the cases on show
+        // and filters them by status.
+        const AlgProg = window.AlgProgress || null;
+        const PROG_FALLBACK = { new: 'Not learnt', learning: 'Learning', known: 'Known' };
+        let algStatusFilter = 'all';
+        let _algProgCtx = null;
+
+        function progLabel(status) {
+            return i18nT('algs.prog.' + status, PROG_FALLBACK[status] || status);
+        }
+        function caseKey(event, set, item) {
+            return AlgProg ? AlgProg.key(event, set, item.name) : '';
+        }
+        function progStatLine(key) {
+            const st = AlgProg ? AlgProg.stats(key) : null;
+            if (!st || !st.count || st.average === null) return '';
+            return i18nT('algs.prog.stat', '{avg} s avg · {n}×')
+                .replace('{avg}', formatTimeSec(st.average))
+                .replace('{n}', st.count);
+        }
+
+        function paintStatusButton(btn, status, name) {
+            btn.dataset.status = status;
+            btn.querySelector('.alg-status-text').textContent = progLabel(status);
+            btn.setAttribute('aria-label', i18nT('algs.prog.statusAria', '{name}: {status}. Change status')
+                .replace('{name}', name).replace('{status}', progLabel(status)));
+            btn.title = i18nT('algs.prog.statusTitle', 'Click to change: Not learnt → Learning → Known');
+        }
+
+        function renderAlgProgress() {
+            const panel = $('#alg-progress');
+            if (!panel) return;
+            const ctx = _algProgCtx;
+            if (!AlgProg || !ctx || !ctx.algs.length) { panel.hidden = true; return; }
+            panel.hidden = false;
+            const { event, subset, subgroup, algs } = ctx;
+            const keys = algs.map(item => caseKey(event, subset, item));
+            const sum = AlgProg.summary(keys);
+            const isGroup = subgroup && subgroup !== ALL_SUBGROUP && !Array.isArray(ALGORITHMS[event][subset]);
+            const title = isGroup ? `${subset} ${subgroup}` : subset;
+
+            $('#alg-progress-title').textContent = title;
+            $('#alg-progress-count').textContent = i18nT('algs.prog.summary', '{known} of {total} known · {learning} learning')
+                .replace('{known}', sum.known).replace('{total}', sum.total).replace('{learning}', sum.learning);
+            const setEl = $('#alg-progress-set');
+            if (isGroup) {
+                const all = AlgProg.summary(casesFor(event, subset, ALL_SUBGROUP).map(item => caseKey(event, subset, item)));
+                setEl.textContent = i18nT('algs.prog.setSummary', 'All of {set}: {known}/{total}')
+                    .replace('{set}', subset).replace('{known}', all.known).replace('{total}', all.total);
+                setEl.hidden = false;
+            } else {
+                setEl.textContent = '';
+                setEl.hidden = true;
+            }
+
+            const bar = $('#alg-progress-bar');
+            const pct = n => (sum.total ? (100 * n / sum.total) : 0).toFixed(2) + '%';
+            bar.querySelector('[data-status="known"]').style.width = pct(sum.known);
+            bar.querySelector('[data-status="learning"]').style.width = pct(sum.learning);
+            bar.setAttribute('aria-label', i18nT('algs.prog.barAria', '{known} known, {learning} learning and {new} not learnt, out of {total}')
+                .replace('{known}', sum.known).replace('{learning}', sum.learning)
+                .replace('{new}', sum.new).replace('{total}', sum.total));
+
+            const filter = $('#alg-progress-filter');
+            filter.textContent = '';
+            [['all', i18nT('algs.prog.all', 'All'), sum.total]]
+                .concat(['new', 'learning', 'known'].map(st => [st, progLabel(st), sum[st]]))
+                .forEach(([value, label, n]) => {
+                    const chip = document.createElement('button');
+                    chip.type = 'button';
+                    chip.className = 'alg-group-chip alg-filter-chip' + (algStatusFilter === value ? ' active' : '');
+                    chip.dataset.status = value;
+                    chip.setAttribute('aria-pressed', algStatusFilter === value ? 'true' : 'false');
+                    const dot = document.createElement('span');
+                    dot.className = 'alg-status-dot';
+                    dot.setAttribute('aria-hidden', 'true');
+                    if (value !== 'all') chip.appendChild(dot);
+                    chip.appendChild(document.createTextNode(`${label} `));
+                    const count = document.createElement('span');
+                    count.className = 'alg-filter-n';
+                    count.textContent = n;
+                    chip.appendChild(count);
+                    chip.addEventListener('click', () => {
+                        algStatusFilter = value;
+                        if (_algCurrent.event) renderAlgorithms(_algCurrent.event, _algCurrent.subset, _algCurrent.subgroup);
+                    });
+                    filter.appendChild(chip);
+                });
+
+            $('#alg-progress-reset').disabled = !(sum.known || sum.learning || keys.some(k => AlgProg.stats(k).count));
+            $('#alg-progress-reset').onclick = () => {
+                const msg = i18nT('algs.prog.resetConfirm', 'Forget what you marked and your practice times for the {n} cases of {set}?')
+                    .replace('{n}', keys.length).replace('{set}', title);
+                if (!window.confirm(msg)) return;
+                AlgProg.reset(keys);
+                showToast(i18nT('algs.prog.resetDone', 'Progress reset'), 'success');
+                if (_algCurrent.event) renderAlgorithms(_algCurrent.event, _algCurrent.subset, _algCurrent.subgroup);
+            };
+        }
 
         // Render logic
         function renderAlgorithms(event, subset, subgroup) {
@@ -2011,28 +2122,27 @@
             _algCurrent = { event, subset, subgroup };
 
             grid.innerHTML = '';
-            let algs = [];
-            const subsetData = ALGORITHMS[event][subset];
-            if (subgroup === ALL_SUBGROUP && subsetData && !Array.isArray(subsetData)) {
-                // Flatten every subgroup into one combined list.
-                algs = Object.values(subsetData).flat();
-            } else if (subgroup) {
-                algs = subsetData[subgroup] || [];
-            } else {
-                algs = subsetData || [];
-            }
+            const algs = casesFor(event, subset, subgroup);
+            _algProgCtx = { event, subset, subgroup, algs };
+            renderAlgProgress();
 
             const searchEl = $('#alg-search');
             const q = searchEl ? searchEl.value.trim().toLowerCase() : '';
-            const filtered = q
+            let filtered = q
                 ? algs.filter(a => (a.name || '').toLowerCase().includes(q) || (a.alg || '').toLowerCase().includes(q))
                 : algs;
+            if (AlgProg && algStatusFilter !== 'all') {
+                filtered = filtered.filter(a => AlgProg.status(caseKey(event, subset, a)) === algStatusFilter);
+            }
 
             const countEl = $('#alg-count');
             if (countEl) countEl.textContent = (filtered.length === 1 ? i18nT('algs.caseN', '{n} case') : i18nT('algs.casesN', '{n} cases')).replace('{n}', filtered.length);
 
             if (filtered.length === 0) {
-                grid.innerHTML = `<p style="color: var(--clr-text-muted);">${esc(i18nT('algs.noMatches', 'No cases match your search.'))}</p>`;
+                const msg = (AlgProg && algStatusFilter !== 'all' && !q)
+                    ? i18nT('algs.prog.noneFilter', 'No cases with this status here.')
+                    : i18nT('algs.noMatches', 'No cases match your search.');
+                grid.innerHTML = `<p style="color: var(--clr-text-muted);">${esc(msg)}</p>`;
                 return;
             }
 
@@ -2112,7 +2222,40 @@
                         .then(() => showToast(i18nT('toast.algCopied', 'Algorithm copied'), 'success'))
                         .catch(() => {});
                 });
-                card.appendChild(copyBtn);
+
+                if (AlgProg) {
+                    const key = caseKey(event, subset, item);
+                    const status = AlgProg.status(key);
+                    card.dataset.status = status;
+
+                    const statLine = progStatLine(key);
+                    if (statLine) {
+                        const stat = document.createElement('span');
+                        stat.className = 'alg-card-stat';
+                        stat.textContent = statLine;
+                        stat.title = i18nT('algs.prog.statTitle', 'Average of your last 5 practice times · times practised');
+                        card.appendChild(stat);
+                    }
+
+                    const foot = document.createElement('div');
+                    foot.className = 'alg-card-foot';
+                    const statusBtn = document.createElement('button');
+                    statusBtn.type = 'button';
+                    statusBtn.className = 'alg-status';
+                    statusBtn.innerHTML = '<span class="alg-status-dot" aria-hidden="true"></span><span class="alg-status-text"></span>';
+                    paintStatusButton(statusBtn, status, item.name);
+                    statusBtn.addEventListener('click', () => {
+                        const next = AlgProg.cycle(key);
+                        card.dataset.status = next;
+                        paintStatusButton(statusBtn, next, item.name);
+                        renderAlgProgress();
+                    });
+                    foot.appendChild(statusBtn);
+                    foot.appendChild(copyBtn);
+                    card.appendChild(foot);
+                } else {
+                    card.appendChild(copyBtn);
+                }
 
                 frag.appendChild(card);
             });
@@ -2237,6 +2380,11 @@
 
             // Select all by default
             trainerState.selectedIdxs = new Set(validAlgs.map((_, i) => i));
+            const weak = $('#case-select-weak');
+            if (weak) {
+                weak.checked = AlgProg ? AlgProg.pref('weakFirst', true) !== false : false;
+                weak.disabled = !AlgProg;
+            }
 
             renderCaseSelectGrid();
             $('#case-select-title').textContent = `${i18nT('algs.selectCases', 'Select Cases to Practice')} — ${trainerState.currentSetName}`;
@@ -2251,9 +2399,11 @@
                 const card = document.createElement('div');
                 card.className = 'case-select-card' + (trainerState.selectedIdxs.has(i) ? ' selected' : '');
                 card.dataset.idx = i;
+                const status = AlgProg ? AlgProg.status(trainerKey(alg)) : '';
                 card.innerHTML = `
                     <div class="case-select-checkbox"></div>
-                    <div class="case-select-name">${alg.name}</div>
+                    <div class="case-select-name">${esc(alg.name)}</div>
+                    ${status ? `<span class="case-select-status alg-status-dot" data-status="${status}" title="${esc(progLabel(status))}"><span class="alg-sr">${esc(progLabel(status))}</span></span>` : ''}
                 `;
                 card.addEventListener('click', () => {
                     if (trainerState.selectedIdxs.has(i)) {
@@ -2267,6 +2417,23 @@
                 });
                 grid.appendChild(card);
             });
+        }
+
+        // The key of a case in the trainer's list (its set is the one open).
+        function trainerKey(item) {
+            return AlgProg && item ? AlgProg.key(trainerState.currentEvent, trainerState.currentSubset, item.name) : '';
+        }
+
+        // Select only the cases whose status passes `keep`.
+        function selectCasesWhere(keep) {
+            trainerState.selectedIdxs.clear();
+            trainerState.algList.forEach((item, i) => {
+                if (keep(AlgProg ? AlgProg.status(trainerKey(item)) : 'new')) trainerState.selectedIdxs.add(i);
+            });
+            document.querySelectorAll('.case-select-card').forEach(c => {
+                c.classList.toggle('selected', trainerState.selectedIdxs.has(Number(c.dataset.idx)));
+            });
+            updateCaseSelectCount();
         }
 
         function updateCaseSelectCount() {
@@ -2283,6 +2450,9 @@
             trainerState.times = [];
             trainerState.timerRunning = false;
             trainerState.active = true;
+            trainerState.lastCase = null;
+            trainerState.lastSolved = null;
+            renderLastCase();
             clearInterval(trainerState.timerInterval);
 
             // Show view
@@ -2307,11 +2477,41 @@
             loadNextCase();
         }
 
+        // The next case. With progress available it is dealt by
+        // AlgProgress.pick: weak cases more often when the visitor asked for
+        // that, and never the case just shown twice running.
         function getRandomCase() {
-            const keys = Array.from(trainerState.selectedIdxs);
-            if (keys.length === 0) return null;
-            const idx = keys[Math.floor(Math.random() * keys.length)];
-            return trainerState.algList[idx];
+            const idxs = Array.from(trainerState.selectedIdxs);
+            if (idxs.length === 0) return null;
+            if (!AlgProg) return trainerState.algList[idxs[Math.floor(Math.random() * idxs.length)]];
+            const keys = idxs.map(i => trainerKey(trainerState.algList[i]));
+            const j = AlgProg.pick(keys, {
+                weighted: AlgProg.pref('weakFirst', true) !== false,
+                avoid: trainerState.lastCase ? trainerKey(trainerState.lastCase) : null,
+            });
+            return trainerState.algList[idxs[j < 0 ? 0 : j]];
+        }
+
+        // The case just timed, with buttons (and keys 1-3) to mark it.
+        function renderLastCase() {
+            const box = $('#trainer-last-case');
+            if (!box) return;
+            const c = trainerState.lastSolved;
+            if (!AlgProg || !c) { box.hidden = true; return; }
+            box.hidden = false;
+            $('#trainer-last-name').textContent = c.name;
+            const status = AlgProg.status(trainerKey(c));
+            box.querySelectorAll('.alg-status-seg button').forEach(b => {
+                const on = b.dataset.status === status;
+                b.classList.toggle('active', on);
+                b.setAttribute('aria-pressed', on ? 'true' : 'false');
+            });
+        }
+
+        function markLastCase(status) {
+            if (!AlgProg || !trainerState.lastSolved) return;
+            AlgProg.setStatus(trainerKey(trainerState.lastSolved), status);
+            renderLastCase();
         }
 
         function loadNextCase(forceCase = null) {
@@ -2357,7 +2557,7 @@
             const timeEl = $('#trainer-timer-time');
             const statusEl = $('#trainer-timer-status');
             timeEl.className = 'trainer-timer-time running';
-            statusEl.textContent = 'Solving...';
+            statusEl.textContent = i18nT('algs.solving', 'Solving...');
             statusEl.style.color = '';
             cancelAnimationFrame(trainerState.timerRaf || 0);
             function tick() {
@@ -2385,6 +2585,11 @@
                 statusEl.style.color = '';
             }
             addTime(elapsed, trainerState.currentCase ? trainerState.currentCase.name : '?');
+            if (AlgProg && trainerState.currentCase) {
+                AlgProg.record(trainerKey(trainerState.currentCase), elapsed);
+                trainerState.lastSolved = trainerState.currentCase;
+                renderLastCase();
+            }
         }
 
         function addTime(ms, caseName) {
@@ -2450,6 +2655,8 @@
         function exitTrainer() {
             resetTrainerState();
             switchView('algorithms');
+            // The practice just done changed times and maybe statuses.
+            if (_algCurrent.event) renderAlgorithms(_algCurrent.event, _algCurrent.subset, _algCurrent.subgroup);
         }
 
         // Trainer button events
@@ -2466,6 +2673,15 @@
             trainerState.selectedIdxs.clear();
             document.querySelectorAll('.case-select-card').forEach(c => c.classList.remove('selected'));
             updateCaseSelectCount();
+        });
+        $('#case-select-unknown-btn').addEventListener('click', () => selectCasesWhere(st => st !== 'known'));
+        $('#case-select-learning-btn').addEventListener('click', () => selectCasesWhere(st => st === 'learning'));
+        $('#case-select-weak').addEventListener('change', (e) => {
+            if (AlgProg) AlgProg.setPref('weakFirst', !!e.target.checked);
+        });
+        $('#trainer-last-status').addEventListener('click', (e) => {
+            const b = e.target.closest('button[data-status]');
+            if (b) markLastCase(b.dataset.status);
         });
 
         $('#trainer-back-btn').addEventListener('click', exitTrainer);
@@ -2513,6 +2729,8 @@
                         $('#trainer-timer-status').style.color = 'var(--clr-success)';
                     }
                 }
+            } else if ((e.key === '1' || e.key === '2' || e.key === '3') && !trainerState.timerRunning && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                markLastCase(['new', 'learning', 'known'][Number(e.key) - 1]);
             } else if (e.key === 'h' || e.key === 'H') {
                 showHintModal();
             } else if (e.key === 's' || e.key === 'S') {
@@ -2549,7 +2767,7 @@
         function handlePointerDown(e) {
             if (!trainerState.active) return;
             const target = e.target;
-            if (target.closest('button') || target.closest('.alg-trainer-sidebar') || target.closest('.alg-trainer-topbar') || target.closest('.alg-trainer-scramble-bar')) return;
+            if (target.closest('button') || target.closest('.alg-trainer-sidebar') || target.closest('.alg-trainer-topbar') || target.closest('.alg-trainer-scramble-bar') || target.closest('.trainer-last-case')) return;
             
             if (trainerState.timerRunning) {
                 stopTimer();
@@ -2595,8 +2813,16 @@
         document.addEventListener('cs-algorithms-relabel', () => {
             try {
                 const active = document.querySelector('.alg-cat-btn.active');
+                const prevGroup = algCurrentSubgroup;
                 if (active) handleSubsetSelection(algEventSelect.value, active.dataset.category);
+                // handleSubsetSelection opens a set on its first chip; put the
+                // visitor back on the one they were looking at.
+                if (prevGroup && prevGroup !== algCurrentSubgroup && _subgroupChips) {
+                    const chip = Array.from(_subgroupChips.querySelectorAll('.alg-group-chip')).find(c => c.dataset.subgroup === prevGroup);
+                    if (chip) chip.click();
+                }
                 if (trainerState.active) renderTimeList();
+                renderLastCase();
             } catch (e) { /* algorithms view never opened */ }
         });
 

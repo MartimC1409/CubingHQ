@@ -251,5 +251,33 @@ for (const accent of ACCENTS) {
     }
 }
 
+/* ---- progress on algorithm cases (alg-progress.js) ---------------- */
+
+// "Learning" and "known" are written as text on the case cards and the
+// trainer, plain and on a 14% tint of themselves, on every accent.
+{
+    const darkProg = ruleBody(EMERALD, '#alg-case-select-modal {');
+    const lightProg = ruleBody(EMERALD, ':root[data-theme="light"] #alg-case-select-modal {');
+    const NAMES = ['prog-known', 'prog-learning'];
+    check('emerald-ui.css defines the progress colours', NAMES.every(n => tokenIn(darkProg, n) && tokenIn(lightProg, n)));
+    for (const accent of ACCENTS) {
+        const body = ruleBody(EMERALD, `:root[data-accent="${accent}"]`);
+        const T = (n) => tokenIn(body, n);
+        for (const name of NAMES) {
+            const fg = tokenIn(darkProg, name);
+            for (const [label, ground] of [['card', T('clr-bg-card')], ['surface', T('clr-surface')], ['page', T('vg-bg')]]) {
+                assertContrast(`progress ${accent}: ${name} on the ${label}`, fg, ground);
+                assertContrast(`progress ${accent}: ${name} on its tint over the ${label}`, fg, mix(fg, ground, 0.14));
+            }
+            const lfg = tokenIn(lightProg, name);
+            const paper = mix(T('vg-a'), fromHex('#f6f8f7'), 0.07);
+            for (const [label, ground] of [['white card', WHITE], ['paper', paper], ['surface', fromHex('#e9efec')]]) {
+                assertContrast(`progress ${accent} light: ${name} on the ${label}`, lfg, ground);
+                assertContrast(`progress ${accent} light: ${name} on its tint over the ${label}`, lfg, mix(lfg, ground, 0.14));
+            }
+        }
+    }
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

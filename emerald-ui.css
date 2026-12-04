@@ -2378,6 +2378,202 @@ html.vg-intro #home-view .vg-hero .lu-appear {
 }
 
 /* ============================================================
+   10c. PROGRESS ON ALGORITHM CASES (alg-progress.js)
+   A case is not learnt, learning or known. "Known" is green and
+   "learning" gold, the same pair the news page uses for national and
+   continental records, so they read on every accent in both
+   appearances (scripts/test_contrast.js measures them).
+   ============================================================ */
+#algorithms-view,
+#practice-view,
+#alg-case-select-modal {
+    --prog-known: #6fdc95;
+    --prog-learning: #f2c94c;
+    --prog-new: var(--clr-text-muted);
+}
+:root[data-theme="light"] #algorithms-view,
+:root[data-theme="light"] #practice-view,
+:root[data-theme="light"] #alg-case-select-modal {
+    --prog-known: #17663a;
+    --prog-learning: #7a5400;
+    --prog-new: var(--clr-text-muted);
+}
+
+.alg-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+.alg-status-dot {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    border: 1.5px solid var(--prog-new);
+    background: transparent;
+}
+[data-status="learning"] > .alg-status-dot,
+.alg-status-dot[data-status="learning"] { border-color: var(--prog-learning); background: var(--prog-learning); }
+[data-status="known"] > .alg-status-dot,
+.alg-status-dot[data-status="known"] { border-color: var(--prog-known); background: var(--prog-known); }
+
+/* ---- the panel above the grid ---- */
+.alg-progress {
+    flex-shrink: 0;
+    display: grid;
+    gap: 0.55rem;
+    padding: var(--space-sm) var(--space-xl) var(--space-md);
+    border-bottom: 1px solid var(--clr-border);
+}
+.alg-progress[hidden] { display: none; }
+.alg-progress-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.35rem 0.9rem;
+}
+.alg-progress-title { font-weight: 700; color: var(--clr-text); }
+.alg-progress-count { color: var(--clr-text-secondary); font-size: 0.9rem; }
+.alg-progress-set { color: var(--clr-text-muted); font-size: 0.82rem; }
+.alg-progress-set[hidden] { display: none; }
+.alg-progress-reset {
+    margin-left: auto;
+    padding: 0.2rem 0.5rem;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--clr-text-muted);
+    font: inherit;
+    font-size: 0.78rem;
+    cursor: pointer;
+}
+.alg-progress-reset:hover:not(:disabled) { color: var(--clr-text); text-decoration: underline; }
+.alg-progress-reset:disabled { opacity: 0.45; cursor: default; }
+.alg-progress-reset:focus-visible { outline: 2px solid var(--brand, var(--clr-primary)); outline-offset: 2px; }
+.alg-progress-bar {
+    display: flex;
+    height: 0.45rem;
+    overflow: hidden;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--clr-text-muted) 22%, transparent);
+}
+.alg-progress-fill { height: 100%; width: 0; transition: width 0.25s ease; }
+.alg-progress-fill[data-status="known"] { background: var(--prog-known); }
+.alg-progress-fill[data-status="learning"] { background: var(--prog-learning); }
+.alg-progress-filter { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.alg-filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.75rem;
+    font-size: 0.78rem;
+}
+.alg-filter-chip.active .alg-status-dot { border-color: currentColor; }
+.alg-filter-n { opacity: 0.75; font-variant-numeric: tabular-nums; }
+.alg-progress-note { margin: 0; color: var(--clr-text-muted); font-size: 0.75rem; }
+
+/* ---- a case card ---- */
+.alg-card[data-status="learning"] { border-color: color-mix(in srgb, var(--prog-learning) 55%, transparent); }
+.alg-card[data-status="known"] { border-color: color-mix(in srgb, var(--prog-known) 55%, transparent); }
+.alg-card-stat {
+    margin-top: 0.35rem;
+    color: var(--clr-text-muted);
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+}
+.alg-card-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    margin-top: 0.45rem;
+}
+.alg-card-foot .alg-copy-btn { margin-top: 0; }
+.alg-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 28px;
+    padding: 0.2rem 0.6rem;
+    border: 1px solid var(--clr-border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--clr-text-secondary);
+    font: inherit;
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+}
+.alg-status:hover { color: var(--clr-text); border-color: var(--clr-border-active, var(--clr-border)); }
+.alg-status:focus-visible { outline: 2px solid var(--brand, var(--clr-primary)); outline-offset: 2px; }
+.alg-status[data-status="learning"] { color: var(--prog-learning); border-color: color-mix(in srgb, var(--prog-learning) 50%, transparent); }
+.alg-status[data-status="known"] { color: var(--prog-known); border-color: color-mix(in srgb, var(--prog-known) 50%, transparent); }
+
+/* ---- choosing cases to practise ---- */
+.case-select-toolbar { flex-wrap: wrap; }
+.case-select-status { margin-left: auto; }
+.alg-case-select-footer { align-items: center; flex-wrap: wrap; }
+.case-select-weak {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin-right: auto;
+    color: var(--clr-text-secondary);
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+.case-select-weak input { width: 1rem; height: 1rem; accent-color: var(--clr-primary); }
+
+/* ---- the trainer: mark the case just timed ---- */
+.trainer-last-case {
+    display: grid;
+    justify-items: center;
+    gap: 0.4rem;
+    margin-top: 0.9rem;
+}
+.trainer-last-case[hidden] { display: none; }
+.trainer-last-head { display: flex; align-items: baseline; gap: 0.5rem; }
+.trainer-last-name { color: var(--clr-text); font-weight: 650; font-size: 0.9rem; }
+.alg-status-seg {
+    display: inline-flex;
+    overflow: hidden;
+    border: 1px solid var(--clr-border);
+    border-radius: 999px;
+}
+.alg-status-seg button {
+    min-height: 34px;
+    padding: 0.3rem 0.85rem;
+    border: 0;
+    border-left: 1px solid var(--clr-border);
+    background: transparent;
+    color: var(--clr-text-secondary);
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.alg-status-seg button:first-child { border-left: 0; }
+.alg-status-seg button:hover { color: var(--clr-text); }
+.alg-status-seg button:focus-visible { outline: 2px solid var(--brand, var(--clr-primary)); outline-offset: -2px; }
+.alg-status-seg button.active[data-status="new"] { color: var(--clr-text); background: color-mix(in srgb, var(--clr-text-muted) 18%, transparent); }
+.alg-status-seg button.active[data-status="learning"] { color: var(--prog-learning); background: color-mix(in srgb, var(--prog-learning) 14%, transparent); }
+.alg-status-seg button.active[data-status="known"] { color: var(--prog-known); background: color-mix(in srgb, var(--prog-known) 14%, transparent); }
+.trainer-last-keys { color: var(--clr-text-muted); font-size: 0.72rem; }
+@media (hover: none) { .trainer-last-keys { display: none; } }
+
+@media (max-width: 850px) {
+    .alg-progress { padding: var(--space-sm) var(--space-md) var(--space-md); }
+    .alg-status { font-size: 0.68rem; padding: 0.2rem 0.5rem; }
+}
+
+/* ============================================================
    11. REDUCED MOTION
    Everything decorative stops; the content still appears.
    ============================================================ */
