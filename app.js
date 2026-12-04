@@ -1304,6 +1304,10 @@
         if (viewName !== 'fights' && state.currentView === 'fights' && window.CubeFights) {
             window.CubeFights.leave();
         }
+        // So does a duel on the virtual cube.
+        if (viewName !== 'vcube' && state.currentView === 'vcube' && window.VCubeDuel && window.VCubeDuel.busy()) {
+            window.VCubeDuel.leave();
+        }
 
         dropBootViewStyle();
         $$('.view').forEach(v => v.classList.remove('active'));
@@ -1364,6 +1368,20 @@
         if (invite) {
             switchView('fights', false);
             if (window.CubeFights) window.CubeFights.enter({ join: invite[1].toUpperCase() });
+            return;
+        }
+        // A duel on the virtual cube: #vduel/K7P4QX joins that room.
+        const vduel = /^#vduel\/([A-Za-z0-9]{4,8})$/.exec(hash);
+        if (vduel) {
+            switchView('vcube', false);
+            if (window.VCubeDuel) window.VCubeDuel.enter({ join: vduel[1].toUpperCase() });
+            return;
+        }
+        // A solve on the virtual cube sent as a link: its analysis.
+        const vsolve = /^#vsolve\/([A-Za-z0-9_-]{8,})$/.exec(hash);
+        if (vsolve) {
+            switchView('vcube', false);
+            if (window.VCubeReplay) window.VCubeReplay.openCode(vsolve[1]);
             return;
         }
         // The news, opened on one filter (#news/records) or on one record's

@@ -287,6 +287,40 @@ async function round(w, fightId, msA, msB) {
     res = await call({ url: '/api/fight/local-result', headers: tok(ana), body: { record: { players: { p1: 'A', p2: 'B' } } } });
     eq('local results through the handler', res.body.record.mode, 'local');
 
+    /* ---- on the virtual cube ------------------------------------- */
+    {
+        const M = require('../vcube-model.js');
+        let vnow = 1_900_000_000_000;
+        const SCRS = ["R U R' U' F2", "L2 D B' R", "U F' L2 B D'"];
+        let k = 0;
+        const vstore = fights.createMemoryStore();
+        const vsvc = fights.createFightService({ store: vstore, now: () => vnow, scrambleGenerator: () => SCRS[k++ % SCRS.length] });
+        const timed = (alg) => alg.split(' ').map((m, i) => `${m}@${(i + 1) * 250}`).join(' ');
+        const v = await vsvc.create(ana, { event: '333', bestOf: 1, inspection: true, virtual: true });
+        eq('a virtual fight is created', v.state.settings.virtual, true);
+        eq('with no inspection', v.state.settings.inspection, false);
+        let r = await vsvc.join(bea, v.code);
+        const scr = r.state.rounds.r1.scramble;
+        await vsvc.act(ana, v.fightId, { type: 'READY' });
+        r = await vsvc.act(bea, v.fightId, { type: 'READY' });
+        vnow += E.countdownLeft(r.state, vnow) + 3000;
+        const good = timed(M.invert(scr));
+        const goodMs = M.parseAlg(scr).length * 250;
+        r = await vsvc.act(ana, v.fightId, { type: 'SUBMIT', ms: 500, moves: timed('R U') });
+        eq('moves that do not solve the scramble are refused by the server', r.error, 'not_solved');
+        r = await vsvc.act(ana, v.fightId, { type: 'SUBMIT', ms: goodMs, moves: good });
+        eq('a real solve is taken', r.error, null);
+        eq('...and kept with its moves', r.state.rounds.r1.solves.p1.moves, good);
+        r = await vsvc.act(bea, v.fightId, { type: 'SUBMIT', ms: null });
+        await vsvc.act(ana, v.fightId, { type: 'CONTINUE' });
+        r = await vsvc.act(bea, v.fightId, { type: 'CONTINUE' });
+        eq('best of 1: the solver wins the match', r.state.result && r.state.result.winner, 'p1');
+        const vrec = Object.values(vstore.data.fight_history.acc_ana)[0];
+        eq('the history says it was on the virtual cube', vrec.virtual, true);
+        eq('it counts as a win', vstore.data.fight_stats.acc_ana.wins, 1);
+        ok('but a virtual time is not a best on a real cube', !vstore.data.fight_stats.acc_ana.best || !vstore.data.fight_stats.acc_ana.best['333']);
+    }
+
     console.log(`\n${pass} passed, ${fail} failed`);
     process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

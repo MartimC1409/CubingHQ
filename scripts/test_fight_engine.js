@@ -400,5 +400,40 @@ f.continueBoth();
 eq('the fight carries on', f.s.round, 2);
 ok('no numeric keys anywhere', !/"\d+":/.test(JSON.stringify(f.s)));
 
+/* ---- on the virtual cube ---------------------------------------- */
+{
+    const M = require('../vcube-model.js');
+    const v = E.normalizeSettings({ event: '333', bestOf: 3, inspection: true, virtual: true });
+    eq('a virtual fight has no inspection', v.inspection, false);
+    eq('...and says it is virtual', v.virtual, true);
+    eq('virtual is 3x3 only', E.normalizeSettings({ event: '444', virtual: true }).virtual, undefined);
+    ok('a real-cube fight carries no virtual flag', !('virtual' in E.normalizeSettings({ event: '333' })));
+
+    const SCR = "R U R' U' F2";
+    const timed = (alg, step = 300) => alg.split(' ').map((m, i) => `${m}@${(i + 1) * step}`).join(' ');
+    const solve = timed(M.invert(SCR));                 // F2 U R U' R', 300ms apart
+    eq('moves parse', E.parseVirtualMoves(solve).length, 5);
+    eq('out of time order is not a move list', E.parseVirtualMoves("R@500 U@400"), null);
+    eq('the inverse of the scramble solves it', E.checkVirtualSolve(SCR, solve, 1500), null);
+    eq('a time that is not the last move\'s is refused', E.checkVirtualSolve(SCR, solve, 4000), 'bad_time');
+    eq('moves that do not solve it are refused', E.checkVirtualSolve(SCR, timed("F2 U R U'"), 1200), 'not_solved');
+    eq('junk is refused', E.checkVirtualSolve(SCR, 'hello', 100), 'bad_moves');
+    eq('solved held another way up still counts', E.checkVirtualSolve(SCR, timed(`${M.invert(SCR)} x y`), 2100), null);
+
+    let w = online({ settings: { bestOf: 1, inspection: true, virtual: true } });
+    w.act({ type: 'JOIN', player: { name: 'Bea' } });
+    w.scramble(SCR);
+    w.readyBoth();
+    w.wait(E.countdownLeft(w.s, w.now));
+    eq('after the countdown the race is on, no inspection', w.s.phase, 'solving');
+    w.wait(2000);
+    eq('a time with no moves is refused', w.act({ type: 'SUBMIT', seat: 'p1', ms: 1500 }), 'bad_moves');
+    eq('a solve that does not solve is refused', w.act({ type: 'SUBMIT', seat: 'p1', ms: 900, moves: timed('F2 U R') }), 'not_solved');
+    eq('a real solve is taken', w.act({ type: 'SUBMIT', seat: 'p1', ms: 1500, moves: solve }), null);
+    eq('...with its moves, for the replay', w.round().solves.p1.moves, solve);
+    eq('giving up is a DNF, no moves needed', w.act({ type: 'SUBMIT', seat: 'p2', ms: null }), null);
+    eq('the solver wins the round', w.round().winner, 'p1');
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
