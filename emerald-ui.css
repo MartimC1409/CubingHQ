@@ -2792,9 +2792,12 @@ html.vcube-lock #vcube-view .vcube-container {
 }
 .vcube-mode[aria-pressed="true"] { background: var(--vg-btn-2); color: #fff; }
 #vcube-view[data-mode="learn"] .vcube-hint,
+#vcube-view[data-mode="duel"] .vcube-hint,
 #vcube-view[data-mode="learn"] .vcube-status,
+#vcube-view[data-mode="duel"] .vcube-status,
 #vcube-view[data-mode="learn"] .vcube-scramble,
-#vcube-view[data-mode="learn"] .vcube-actions { display: none; }
+#vcube-view[data-mode="duel"] .vcube-scramble,
+#vcube-view[data-mode="learn"] .vcube-actions, #vcube-view[data-mode="duel"] .vcube-actions { display: none; }
 
 .vt-panel {
     flex-shrink: 0;
@@ -2897,19 +2900,78 @@ html.vcube-lock #vcube-view .vcube-container {
 }
 .vc-piece.vc-hint .vc-sticker { box-shadow: 0 0 0 3px var(--vt-hint); }
 
+/* Duel (vcube-duel.js): the same panel and buttons as Learn to solve. */
+.vd-text { margin: 6px 0 0; font-size: .88rem; line-height: 1.45; color: var(--clr-text-secondary); }
+.vd-text:first-child { margin-top: 0; }
+.vd-strong { color: var(--clr-text); font-weight: 600; }
+.vd-warn { color: var(--vt-warn); font-weight: 600; }
+.vd-warn a { color: inherit; }
+.vd-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.vd-bestof { margin: 0; }
+.vd-code-input {
+    width: 7.5em;
+    padding: 7px 10px;
+    border: 1px solid var(--clr-border);
+    border-radius: var(--radius-md, 8px);
+    background: var(--clr-bg);
+    color: var(--clr-text);
+    font: 600 .95rem var(--font-mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+}
+.vd-join-btn { padding: 7px 14px; }
+.vd-players { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.vd-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.vd-opp { text-align: right; }
+.vd-score { flex-shrink: 0; font: 700 1.25rem var(--font-mono); }
+.vd-sub {
+    margin: 2px 0 0;
+    font: 600 10.5px var(--vg-mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    text-align: center;
+    color: var(--clr-text-muted);
+}
+.vd-code-line { margin: 8px 0 0; }
+.vd-code { font: 700 1.5rem var(--font-mono); letter-spacing: .16em; color: var(--clr-text); }
+.vd-result { margin: 8px 0 0; font-size: 1.05rem; font-weight: 700; color: var(--clr-primary); }
+.vd-times { display: flex; justify-content: space-between; gap: 12px; margin: 6px 0 0; font-size: .88rem; color: var(--clr-text-secondary); }
+.vd-times b { color: var(--clr-text); font-family: var(--font-mono); }
+/* The 3-2-1 in the middle of the cube; then the clock above it. */
+.vd-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    pointer-events: none;
+    z-index: 2;
+}
+.vd-overlay[hidden] { display: none; }
+.vd-big {
+    font: 800 clamp(3.5rem, 14vmin, 7rem) var(--font-mono);
+    color: var(--clr-text);
+    text-shadow: 0 2px 18px var(--clr-bg);
+}
+.vd-overlay[data-state="clock"],
+.vd-overlay[data-state="time"] { align-items: flex-start; }
+.vd-overlay[data-state="clock"] .vd-big,
+.vd-overlay[data-state="time"] .vd-big { font-size: clamp(1.6rem, 6vmin, 2.6rem); font-variant-numeric: tabular-nums; }
+.vd-overlay[data-state="time"] .vd-big { color: var(--clr-primary); }
+
 /* Wide screens: the panel on the left, the cube on the right. */
 @media (min-width: 900px) {
-    #vcube-view[data-mode="learn"] .vcube-container {
+    #vcube-view[data-mode="learn"] .vcube-container, #vcube-view[data-mode="duel"] .vcube-container {
         display: grid;
         grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
         grid-template-rows: auto auto auto minmax(0, 1fr);
         column-gap: 24px;
         max-width: 1120px;
     }
-    #vcube-view[data-mode="learn"] .vcube-head { grid-column: 1 / -1; }
-    #vcube-view[data-mode="learn"] .vt-panel { grid-column: 1; grid-row: 2; align-self: start; max-height: 100%; margin-top: var(--space-md); }
-    #vcube-view[data-mode="learn"] .vcube-stage { grid-column: 2; grid-row: 2 / 5; }
-    #vcube-view[data-mode="learn"] .vt-actions { grid-column: 1; grid-row: 3; align-self: start; flex-wrap: wrap; justify-content: flex-start; }
+    #vcube-view[data-mode="learn"] .vcube-head, #vcube-view[data-mode="duel"] .vcube-head { grid-column: 1 / -1; }
+    #vcube-view[data-mode="learn"] .vt-panel, #vcube-view[data-mode="duel"] .vt-panel { grid-column: 1; grid-row: 2; align-self: start; max-height: 100%; margin-top: var(--space-md); }
+    #vcube-view[data-mode="learn"] .vcube-stage, #vcube-view[data-mode="duel"] .vcube-stage { grid-column: 2; grid-row: 2 / 5; }
+    #vcube-view[data-mode="learn"] .vt-actions, #vcube-view[data-mode="duel"] .vt-actions { grid-column: 1; grid-row: 3; align-self: start; flex-wrap: wrap; justify-content: flex-start; }
 }
 /* Phones: a tighter panel, so the cube keeps its room. */
 @media (max-width: 600px) {
@@ -2934,8 +2996,8 @@ html.vcube-lock #vcube-view .vcube-container {
 }
 /* Short screens: the page title gives its room to the cube. */
 @media (max-height: 760px) and (max-width: 899px) {
-    #vcube-view[data-mode="learn"] .vcube-title { display: none; }
-    #vcube-view[data-mode="learn"] .vcube-modes { margin-top: 0; }
+    #vcube-view[data-mode="learn"] .vcube-title, #vcube-view[data-mode="duel"] .vcube-title { display: none; }
+    #vcube-view[data-mode="learn"] .vcube-modes, #vcube-view[data-mode="duel"] .vcube-modes { margin-top: 0; }
 }
 
 /* No keyboard on a touch screen: no keys button. */
