@@ -523,7 +523,12 @@ function createFightService({ store, now = () => Date.now(), scrambleGenerator =
             const clean = { type, seat };
             if (type === 'READY') clean.ready = action.ready !== false;
             if (type === 'START') clean.penalty = action.penalty;
-            if (type === 'SUBMIT') { clean.ms = action.ms; clean.penalty = action.penalty; }
+            if (type === 'SUBMIT') {
+                clean.ms = action.ms;
+                clean.penalty = action.penalty;
+                // Virtual cube: the moves, which the engine checks against the scramble.
+                if (typeof action.moves === 'string') clean.moves = action.moves.slice(0, 16000);
+            }
             if (type === 'PENALTY') { clean.target = action.target; clean.penalty = action.penalty; }
             if (type === 'PENALTY_REPLY') clean.accept = !!action.accept;
             const r = Engine.reduce(state, clean, t);
@@ -581,6 +586,7 @@ function createFightService({ store, now = () => Date.now(), scrambleGenerator =
             event: state.settings.event,
             bestOf: state.settings.bestOf,
             inspection: state.settings.inspection,
+            virtual: !!state.settings.virtual,
             players: { p1: state.players.p1 ? state.players.p1.name : '', p2: state.players.p2 ? state.players.p2.name : '' },
             seat,
             winner: res.winner || null,
@@ -618,7 +624,8 @@ function createFightService({ store, now = () => Date.now(), scrambleGenerator =
                     if (r.winner === seat) s.roundsWon += 1;
                     else if (r.winner && r.winner !== 'tie') s.roundsLost += 1;
                     const mine = r[seat];
-                    if (mine && mine.penalty !== 'DNF' && typeof mine.ms === 'number') {
+                    // A virtual-cube time is not a best on a real cube.
+                    if (!record.virtual && mine && mine.penalty !== 'DNF' && typeof mine.ms === 'number') {
                         const eff = mine.penalty === '+2' ? mine.ms + 2000 : mine.ms;
                         if (!s.best || !s.best[record.event] || eff < s.best[record.event]) {
                             s.best = Object.assign({}, s.best, { [record.event]: eff });

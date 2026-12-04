@@ -96,11 +96,68 @@
 
     function normalizeSettings(input) {
         const s = input || {};
-        return {
-            event: EVENTS.includes(s.event) ? s.event : '333',
+        const event = EVENTS.includes(s.event) ? s.event : '333';
+        // On the virtual cube (3x3 only) the cube on screen is both the
+        // scramble and the timer: no inspection, and every solve comes with
+        // its moves, which must solve the round's scramble.
+        const virtual = !!s.virtual && event === '333';
+        const out = {
+            event,
             bestOf: BEST_OF.includes(Number(s.bestOf)) ? Number(s.bestOf) : 3,
-            inspection: s.inspection === undefined ? true : !!s.inspection,
+            inspection: virtual ? false : (s.inspection === undefined ? true : !!s.inspection),
         };
+        if (virtual) out.virtual = true;
+        return out;
+    }
+
+    /* ---------------- virtual cube solves ---------------- */
+
+    const MAX_VIRTUAL_MOVES = 1000;
+
+    function cubeModel() {
+        if (typeof module === 'object' && module.exports) {
+            try { return require('./vcube-model.js'); } catch (e) { return null; }
+        }
+        return (typeof self !== 'undefined' && self.VCubeModel) || null;
+    }
+
+    /** "R@0 U'@412 ..." (move @ ms from the start) → [{ move, ms }], or null. */
+    function parseVirtualMoves(text) {
+        if (typeof text !== 'string') return null;
+        const tokens = text.trim().split(/\s+/).filter(Boolean);
+        if (!tokens.length || tokens.length > MAX_VIRTUAL_MOVES) return null;
+        const out = [];
+        let last = 0;
+        for (const tok of tokens) {
+            const m = /^([^@]{1,4})@(\d{1,7})$/.exec(tok);
+            if (!m) return null;
+            const ms = Number(m[2]);
+            if (ms < last) return null;
+            last = ms;
+            out.push({ move: m[1], ms });
+        }
+        return out;
+    }
+
+    /**
+     * A virtual-cube solve against the round's scramble: its moves, in
+     * time order, must solve it, and the time must be the last move's.
+     * Null when it holds, else an error code. Where the cube model is not
+     * loaded only the shape is checked; the server always has the model.
+     */
+    function checkVirtualSolve(scramble, text, ms) {
+        const list = parseVirtualMoves(text);
+        if (!list) return 'bad_moves';
+        if (Math.abs(list[list.length - 1].ms - ms) > 50) return 'bad_time';
+        const M = cubeModel();
+        if (!M) return null;
+        try {
+            const cube = M.applyAlg(M.solved(), scramble || '');
+            for (const x of list) M.applyMove(cube, x.move);
+            return M.isSolved(cube) ? null : 'not_solved';
+        } catch (e) {
+            return 'bad_moves';
+        }
     }
 
     function makePlayer(p, fallback, now) {
@@ -442,8 +499,14 @@
                     auto = serverStartPenalty(s, round, now - ms);
                     round.started[seat] = now - ms;
                 }
+                if (s.settings.virtual && ms !== null) {
+                    const bad = checkVirtualSolve(round.scramble, action.moves, ms);
+                    if (bad) return fail(bad);
+                }
                 penalty = TimerCore.worsePenalty(penalty, auto);
                 round.solves[seat] = { ms, penalty, auto, at: now };
+                // Kept for the replay: the other player can watch it.
+                if (s.settings.virtual && ms !== null) round.solves[seat].moves = action.moves.trim();
                 if (bothSubmitted(round)) enterReview(s, round, now);
                 else if (s.phase === 'inspection') s.phase = 'solving';
                 return null;
@@ -642,6 +705,8 @@
         roundKey,
         other,
         normalizeSettings,
+        parseVirtualMoves,
+        checkVirtualSolve,
         cleanName,
     };
 });

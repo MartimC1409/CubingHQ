@@ -12,7 +12,7 @@
     },
     "api/fight/**/*.js": {
       "maxDuration": 60,
-      "includeFiles": "{fight-engine.js,timer-core.js,scramble-engine.js,square1-drawer.js,node_modules/cubing/dist/lib/cubing/**}"
+      "includeFiles": "{fight-engine.js,timer-core.js,vcube-model.js,scramble-engine.js,square1-drawer.js,node_modules/cubing/dist/lib/cubing/**}"
     }
   },
   "headers": [
