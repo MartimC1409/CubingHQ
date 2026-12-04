@@ -1377,6 +1377,13 @@
             if (window.VCubeDuel) window.VCubeDuel.enter({ join: vduel[1].toUpperCase() });
             return;
         }
+        // A solve on the virtual cube sent as a link: its analysis.
+        const vsolve = /^#vsolve\/([A-Za-z0-9_-]{8,})$/.exec(hash);
+        if (vsolve) {
+            switchView('vcube', false);
+            if (window.VCubeReplay) window.VCubeReplay.openCode(vsolve[1]);
+            return;
+        }
         // The news, opened on one filter (#news/records) or on one record's
         // story (#news/records/333/single/world, from the records table).
         const news = /^#news(?:\/([a-z]+)(?:\/([a-z0-9]+)\/(single|average)\/([a-z0-9-]+))?)?$/.exec(hash);

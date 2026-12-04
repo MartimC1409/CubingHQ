@@ -300,6 +300,8 @@
         if (btn) btn.disabled = false;
         renderAll();
         renderStatus();
+        // For the solve's clock and analysis (vcube-replay.js).
+        document.dispatchEvent(new CustomEvent('vcube-scrambled', { detail: { scramble: alg } }));
     }
 
     // ---- pointer ----------------------------------------------------
@@ -576,6 +578,8 @@
             while (st.anim) finishAnim();
             return { solved: Model.isSolved(st.cube), moves: st.moves, scrambled: st.scrambled, solvedShown: st.solvedShown, cube: st.cube };
         },
+        /** The same without finishing a turn under way: safe to call every frame. */
+        info() { return { scrambled: st.scrambled, solvedShown: st.solvedShown, scramble: st.scramble, moves: st.moves, busy: !!st.anim || st.queue.length > 0 }; },
         setCube,
         preview,
         focus,

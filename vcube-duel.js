@@ -229,25 +229,27 @@
         await duel.tr.dispatch({ type: 'SUBMIT', ms: null });
     }
 
-    // ---- watching a solve again ----------------------------------------------
+    // ---- a solve again, analysed (vcube-replay.js) ------------------------------
     function replay(seat) {
         const v = view();
         const round = finishedRound(v);
         const sv = round && round.solves && round.solves[seat];
         const list = sv && sv.moves ? E.parseVirtualMoves(sv.moves) : null;
-        if (!list || !round.scramble) return;
-        stopReplay();
-        V().setCube(Model.applyAlg(Model.solved(), round.scramble));
-        setLock(true);
-        duel.replay = { seat, timers: [] };
-        const lead = 500;
-        list.forEach(x => duel.replay.timers.push(setTimeout(() => V().turn(x.move, 'replay'), lead + x.ms)));
-        duel.replay.timers.push(setTimeout(() => { stopReplay(); render(true); }, lead + list[list.length - 1].ms + 600));
-        render(true);
+        if (!list || !list.length || !round.scramble || !window.VCubeReplay) return;
+        duel.replay = { seat };
+        const opened = window.VCubeReplay.open({ scramble: round.scramble, log: list, totalMs: sv.ms }, {
+            who: nameOf(v, seat),
+            onClose: () => {
+                duel.replay = null;
+                duel.locked = null;     // the duel runs the cube again
+                duel.prepKey = '';
+                render(true);
+            },
+        });
+        if (!opened) duel.replay = null;
     }
     function stopReplay() {
-        if (!duel.replay) return;
-        duel.replay.timers.forEach(clearTimeout);
+        if (duel.replay && window.VCubeReplay) window.VCubeReplay.close();
         duel.replay = null;
     }
     /** The round just played: the current one in review, the last one at the end. */
@@ -380,7 +382,6 @@
                 const w = round.winner;
                 body += `<p class="vd-result">${esc(w === 'tie' ? T('duel.tie', 'A tie!') : w === me() ? T('duel.youWon', 'You won the round!') : fill(T('duel.theyWon', '{name} won the round'), { name: their }))}</p>
                     <p class="vd-times"><span>${esc(my)} <b>${esc(solveText(round.solves[me()]))}</b></span><span>${esc(their)} <b>${esc(solveText(round.solves[them()]))}</b></span></p>`;
-                if (duel.replay) body += `<p class="vd-text">${esc(fill(T('duel.replaying', 'Replaying {name}\'s solve…'), { name: nameOf(v, duel.replay.seat) }))}</p>`;
                 const waiting = round.cont && round.cont[me()];
                 const last = w !== 'tie' && sc[w] >= E.winsNeeded(v.settings.bestOf);
                 const left = autoLeft(v, round);
@@ -400,7 +401,6 @@
                 if (gaveUp && res.winner === me()) {
                     body += `<p class="vd-text">${esc(fill(T('duel.oppLeft', '{name} left the duel.'), { name: their }))}</p>`;
                 }
-                if (duel.replay) body += `<p class="vd-text">${esc(fill(T('duel.replaying', 'Replaying {name}\'s solve…'), { name: nameOf(v, duel.replay.seat) }))}</p>`;
                 const gone = !v.players.p1 || !v.players.p2 || v.players.p1.left || v.players.p2.left || ['left', 'abandoned', 'expired'].includes(res.reason);
                 if (!gone) {
                     const asked = v.rematch && v.rematch[me()];
@@ -434,8 +434,8 @@
 
     function replayButtons(round, their, btn) {
         if (!round || !round.solves) return;
-        if (round.solves[them()] && round.solves[them()].moves) btn('watch-them', fill(T('duel.watch', 'Watch {name}'), { name: their }), false, duel.replay ? ' disabled' : '');
-        if (round.solves[me()] && round.solves[me()].moves) btn('watch-me', T('duel.watchMe', 'Watch mine'), false, duel.replay ? ' disabled' : '');
+        if (round.solves[them()] && round.solves[them()].moves) btn('watch-them', fill(T('duel.analyse', 'Analyse {name}'), { name: their }));
+        if (round.solves[me()] && round.solves[me()].moves) btn('watch-me', T('duel.analyseMine', 'Analyse mine'));
     }
 
     async function share() {

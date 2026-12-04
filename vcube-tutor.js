@@ -423,7 +423,9 @@
         // Back in the mode it was left in, the first time the view opens.
         const apply = () => {
             if (!view.classList.contains('active')) return false;
-            if (saved.mode === 'learn' && !tut.on) setMode('learn');
+            // Not over a duel or a solve link that opened the view.
+            const routed = (view.dataset.mode || 'free') !== 'free' || /^#v(duel|solve)\//.test(location.hash);
+            if (saved.mode === 'learn' && !tut.on && !routed) setMode('learn');
             return true;
         };
         if (!apply() && window.MutationObserver) {

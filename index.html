@@ -81,6 +81,7 @@
                 var view = HASH_TO_VIEW[hash];
                 if (!view && /^#fight\//.test(hash)) view = 'fights';   // invite link
                 if (!view && /^#vduel\//.test(hash)) view = 'vcube';    // duel invite
+                if (!view && /^#vsolve\//.test(hash)) view = 'vcube';   // a solve sent as a link
                 if (!view && /^#news\//.test(hash)) view = 'news';      // #news/records
                 if (!view || view === 'home') return;
                 var st = document.createElement('style');
@@ -114,7 +115,7 @@
     <link rel="stylesheet" href="style.css?v=a707cb3e">
     <link rel="stylesheet" href="launch-ui.css?v=ef07f5b5">
     <link rel="stylesheet" href="fight.css?v=e77b8e7b">
-    <link rel="stylesheet" href="emerald-ui.css?v=d67bbebe">
+    <link rel="stylesheet" href="emerald-ui.css?v=73bc049c">
     <script src="emerald-ui.js?v=ec9176c7" defer></script>
     <!-- TwistyPlayer for native algorithm rendering -->
     <script src="https://cdn.cubing.net/v0/js/cubing/twisty" type="module"></script>
@@ -1635,6 +1636,8 @@
                 </div>
                 <!-- Duel (vcube-duel.js): one against one online, the same scramble. -->
                 <div class="vt-panel vd-panel" id="vd-panel" aria-live="polite" hidden></div>
+                <!-- A solve analysed and replayed (vcube-replay.js). -->
+                <section class="vt-panel va-panel" id="va-panel" aria-label="Solve analysis" data-i18n-aria="va.title" hidden></section>
                 <div class="vcube-stage">
                     <div class="vcube-scene" id="vcube-scene" role="application" aria-roledescription="virtual cube" aria-label="Virtual cube: drag a sticker to turn its layer, drag outside the cube to turn the view" data-i18n-aria="vcube.sceneAria"></div>
                     <div class="vcube-keys-panel" id="vcube-keys-panel" role="dialog" aria-labelledby="vcube-keys-title" hidden>
@@ -1654,6 +1657,7 @@
                     <div class="vd-overlay" id="vd-overlay" aria-hidden="true" hidden><span class="vd-big" id="vd-big"></span></div>
                 </div>
                 <p class="vcube-status" id="vcube-status" aria-live="polite"></p>
+                <div class="va-bar" id="va-bar" hidden></div>
                 <p class="vcube-scramble" id="vcube-scramble" hidden></p>
                 <div class="vcube-actions">
                     <button type="button" id="vcube-scramble-btn" class="btn btn-primary" data-i18n="vcube.scramble">Scramble</button>
@@ -1668,6 +1672,7 @@
                     <button type="button" id="vt-new" class="btn btn-secondary" data-i18n="learn.newCube">New cube</button>
                 </div>
                 <div class="vt-actions vd-actions" id="vd-actions" hidden></div>
+                <div class="vt-actions va-actions" id="va-actions" hidden></div>
             </div>
         </section>
 
@@ -2557,7 +2562,7 @@
     <div class="toast-container" id="toast-container">    </div>
     
     
-    <script src="i18n.js?v=f4dea270"></script>
+    <script src="i18n.js?v=63d87126"></script>
     <!-- Before app.js: it checks for window.AppTheme to avoid double-binding
          the theme button. -->
     <script src="theme.js?v=4e3864f5"></script>
@@ -2601,11 +2606,13 @@
     <script src="alg-progress.js?v=54455540"></script>
     <!-- The virtual cube: its model, then its view. Nothing runs until #vcube opens. -->
     <script src="vcube-model.js?v=2a476c02"></script>
+    <script src="vcube-analysis.js?v=ed315b5e"></script>
     <script src="vcube-learn.js?v=73192950"></script>
-    <script src="vcube.js?v=6b7dc47a"></script>
-    <script src="vcube-tutor.js?v=6fe0267e"></script>
-    <script src="vcube-duel.js?v=30dfdaec"></script>
-    <script src="app.js?v=10b23fe6"></script>
+    <script src="vcube.js?v=0c75e65e"></script>
+    <script src="vcube-tutor.js?v=dea18b3d"></script>
+    <script src="vcube-duel.js?v=0033a240"></script>
+    <script src="vcube-replay.js?v=e6f1b599"></script>
+    <script src="app.js?v=94a3d753"></script>
     <!-- Opens and closes the Train / Compete / Data menus on desktop. -->
     <script src="nav-menus.js?v=3878df8e"></script>
     <script src="mobile-nav.js?v=75b54be0"></script>
