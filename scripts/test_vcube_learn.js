@@ -163,6 +163,15 @@ for (const hold of ['y', "x'", 'z y2', "r L'", "u D' f B'"]) {
     for (const id of STEP_IDS) keys.push(`learn.${id}.title`, `learn.${id}.do`, `learn.${id}.more`);
     const missing = [...new Set(keys)].filter(k => (I18N.split(`'${k}'`).length - 1) !== 2);
     check('every learn.* string is in i18n.js twice (EN and PT)', missing.length === 0, missing.join(', '));
+
+    // Duels (vcube-duel.js): after the fight engine and the tutor; its strings in both languages.
+    const iDuel = INDEX.indexOf('src="vcube-duel.js');
+    check('index.html loads the duel after the fight engine and the tutor', iDuel > iTutor && iDuel > INDEX.indexOf('src="fight-transport.js'));
+    const DUEL = fs.readFileSync(path.join(ROOT, 'vcube-duel.js'), 'utf8') + fs.readFileSync(path.join(ROOT, 'vcube-tutor.js'), 'utf8');
+    const dkeys = [...new Set((DUEL.match(/'duel\.[A-Za-z0-9_.]+'/g) || []).map(s => s.slice(1, -1)))].concat('learn.mode.duel');
+    const dmissing = dkeys.filter(k => (I18N.split(`'${k}'`).length - 1) !== 2);
+    check('every duel.* string is in i18n.js twice (EN and PT)', dkeys.length > 40 && dmissing.length === 0, dmissing.join(', '));
+    check('the router opens #vduel/ invite links', /#vduel\\\//.test(fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8')) && /vduel/.test(INDEX));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

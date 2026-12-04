@@ -219,8 +219,13 @@
     }
 
     function openArena(r) {
-        closeArena();
         const d = r.data;
+        // A duel on the virtual cube is played on the virtual cube's page.
+        if (d.state && d.state.settings && d.state.settings.virtual) {
+            location.hash = `#vduel/${d.code}`;
+            return;
+        }
+        closeArena();
         const tr = FT.createOnlineTransport({
             fightId: d.fightId, seat: d.seat, code: d.code, state: d.state,
             serverNow: d.serverNow, t0: r.t0, t1: r.t1,

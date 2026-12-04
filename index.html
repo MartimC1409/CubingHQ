@@ -80,6 +80,7 @@
                 if (hash.indexOf('access_token=') !== -1) return;
                 var view = HASH_TO_VIEW[hash];
                 if (!view && /^#fight\//.test(hash)) view = 'fights';   // invite link
+                if (!view && /^#vduel\//.test(hash)) view = 'vcube';    // duel invite
                 if (!view && /^#news\//.test(hash)) view = 'news';      // #news/records
                 if (!view || view === 'home') return;
                 var st = document.createElement('style');
@@ -113,7 +114,7 @@
     <link rel="stylesheet" href="style.css?v=a707cb3e">
     <link rel="stylesheet" href="launch-ui.css?v=ef07f5b5">
     <link rel="stylesheet" href="fight.css?v=e77b8e7b">
-    <link rel="stylesheet" href="emerald-ui.css?v=225798c2">
+    <link rel="stylesheet" href="emerald-ui.css?v=d67bbebe">
     <script src="emerald-ui.js?v=ec9176c7" defer></script>
     <!-- TwistyPlayer for native algorithm rendering -->
     <script src="https://cdn.cubing.net/v0/js/cubing/twisty" type="module"></script>
@@ -1613,6 +1614,7 @@
                     <div class="vcube-modes" role="group" aria-label="Mode" data-i18n-aria="learn.modesAria">
                         <button type="button" class="vcube-mode" data-mode="free" aria-pressed="true" data-i18n="learn.mode.free">Free play</button>
                         <button type="button" class="vcube-mode" data-mode="learn" aria-pressed="false" data-i18n="learn.mode.learn">Learn to solve</button>
+                        <button type="button" class="vcube-mode" data-mode="duel" aria-pressed="false" data-i18n="learn.mode.duel">Duel</button>
                     </div>
                     <p class="vcube-hint" data-i18n="vcube.hint">Drag a sticker to turn its layer. Drag outside the cube to turn the cube.</p>
                 </div>
@@ -1631,6 +1633,8 @@
                     <div class="vt-alg" id="vt-alg"></div>
                     <p class="vt-msg" id="vt-msg" aria-live="polite"></p>
                 </div>
+                <!-- Duel (vcube-duel.js): one against one online, the same scramble. -->
+                <div class="vt-panel vd-panel" id="vd-panel" aria-live="polite" hidden></div>
                 <div class="vcube-stage">
                     <div class="vcube-scene" id="vcube-scene" role="application" aria-roledescription="virtual cube" aria-label="Virtual cube: drag a sticker to turn its layer, drag outside the cube to turn the view" data-i18n-aria="vcube.sceneAria"></div>
                     <div class="vcube-keys-panel" id="vcube-keys-panel" role="dialog" aria-labelledby="vcube-keys-title" hidden>
@@ -1647,6 +1651,7 @@
                         </div>
                         <div class="vt-more-body" id="vt-more-body"></div>
                     </div>
+                    <div class="vd-overlay" id="vd-overlay" aria-hidden="true" hidden><span class="vd-big" id="vd-big"></span></div>
                 </div>
                 <p class="vcube-status" id="vcube-status" aria-live="polite"></p>
                 <p class="vcube-scramble" id="vcube-scramble" hidden></p>
@@ -1662,6 +1667,7 @@
                     <button type="button" id="vt-undo" class="btn btn-secondary" data-i18n="learn.undo">Undo</button>
                     <button type="button" id="vt-new" class="btn btn-secondary" data-i18n="learn.newCube">New cube</button>
                 </div>
+                <div class="vt-actions vd-actions" id="vd-actions" hidden></div>
             </div>
         </section>
 
@@ -2551,7 +2557,7 @@
     <div class="toast-container" id="toast-container">    </div>
     
     
-    <script src="i18n.js?v=3665d725"></script>
+    <script src="i18n.js?v=f4dea270"></script>
     <!-- Before app.js: it checks for window.AppTheme to avoid double-binding
          the theme button. -->
     <script src="theme.js?v=4e3864f5"></script>
@@ -2584,10 +2590,10 @@
     <script src="record-format.js?v=5d3ef86a"></script>
     <!-- Cube Fights: the engine and the timer core are shared with the
          server; the transport and UI only run here. -->
-    <script src="fight-engine.js?v=41ad7cc0"></script>
+    <script src="fight-engine.js?v=77ae8357"></script>
     <script src="fight-transport.js?v=93f5d1f5"></script>
     <script src="fight-ui.js?v=f6c8e54c"></script>
-    <script src="fight-online.js?v=aabb1940"></script>
+    <script src="fight-online.js?v=71109a6b"></script>
     <!-- The news page. Defines window.CubingNews and does nothing else
          until the view is opened. -->
     <script src="news.js?v=265a3ea7"></script>
@@ -2597,8 +2603,9 @@
     <script src="vcube-model.js?v=2a476c02"></script>
     <script src="vcube-learn.js?v=73192950"></script>
     <script src="vcube.js?v=6b7dc47a"></script>
-    <script src="vcube-tutor.js?v=703cccd7"></script>
-    <script src="app.js?v=13642f84"></script>
+    <script src="vcube-tutor.js?v=6fe0267e"></script>
+    <script src="vcube-duel.js?v=30dfdaec"></script>
+    <script src="app.js?v=10b23fe6"></script>
     <!-- Opens and closes the Train / Compete / Data menus on desktop. -->
     <script src="nav-menus.js?v=3878df8e"></script>
     <script src="mobile-nav.js?v=75b54be0"></script>

@@ -365,17 +365,30 @@
     }
 
     // ---- modes ---------------------------------------------------------------
-    function setMode(mode) {
+    function setMode(modeIn) {
         const view = $('vcube-view');
         if (!view || !V()) return;
+        const mode = ['learn', 'duel'].includes(modeIn) ? modeIn : 'free';
+        const prev = view.dataset.mode || 'free';
+        const D = window.VCubeDuel;
+        if (prev === 'duel' && mode !== 'duel' && D && D.busy()) {
+            // In a duel that is not over: leaving it is leaving the duel.
+            const T = (k, f) => (window.AppI18N ? window.AppI18N.t(k, f) : f);
+            if (!window.confirm(T('duel.confirmLeave', 'Leave the duel? It counts as a loss.'))) return;
+            D.leave();
+        }
         const learn = mode === 'learn';
-        view.dataset.mode = learn ? 'learn' : 'free';
-        document.querySelectorAll('.vcube-mode').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === view.dataset.mode ? 'true' : 'false'));
+        view.dataset.mode = mode;
+        document.querySelectorAll('.vcube-mode').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode ? 'true' : 'false'));
         $('vt-panel').hidden = !learn;
         $('vt-actions').hidden = !learn;
-        saved.mode = view.dataset.mode;
-        save();
-        if (learn === tut.on) { if (learn) render(); return; }
+        if (mode !== 'duel') { saved.mode = mode; save(); }
+        if (prev !== mode) document.dispatchEvent(new CustomEvent('vcube-mode', { detail: { mode, prev } }));
+        if (learn === tut.on) {
+            if (learn) render();
+            else if (mode === 'free' && prev === 'duel') { V().lock(false); V().reset(); }
+            return;
+        }
         tut.on = learn;
         if (learn) {
             V().open();
@@ -386,7 +399,7 @@
             dropPlan();
             V().focus(null);
             V().lock(false);
-            V().reset();
+            if (mode === 'free') V().reset();
         }
     }
 
