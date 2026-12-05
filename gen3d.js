@@ -440,6 +440,20 @@
     }
 
     // ---- export ---------------------------------------------------------
+    /** The original video's own size, when it is upright 9:16 like the page (even, for H.264). */
+    function sourceSize() {
+        if (!st.videoUrl || !src || !src.videoWidth || !src.videoHeight) return null;
+        const w = src.videoWidth, h = src.videoHeight;
+        if (Math.abs(w / h - 9 / 16) > 0.01 || w < 320) return null;
+        return { w: w - (w % 2), h: h - (h % 2) };
+    }
+    function renderSize() {
+        const o = $('g3d-size-source');
+        if (!o) return;
+        const s = sourceSize();
+        o.disabled = !s;
+        o.textContent = s ? fill(T('g3d.size.source', 'Same as the original video ({w} × {h})'), s) : T('g3d.size.sourceNone', 'Same as the original video (an upright 9:16 one)');
+    }
     function pickType() {
         if (typeof window.MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream) return null;
         const list = ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
@@ -456,13 +470,14 @@
         pause();
         stopTap();
         note('');
-        const w = st.form.size === '1080' ? 1080 : 720;
+        const same = st.form.size === 'source' ? sourceSize() : null;
+        const w = same ? same.w : st.form.size === '1080' ? 1080 : 720;
         // Recorded from a canvas that is not in the page: a canvas in it,
         // changing every frame, makes the browser composite the whole page
         // again each time, which on a weak device costs most of the frame.
         const out = document.createElement('canvas');
         out.width = w;
-        out.height = Math.round(w * 16 / 9);
+        out.height = same ? same.h : Math.round(w * 16 / 9);
         st.parked = null;
         syncFootage(0, false, p);
         // What was asked for when Generate was pressed, for the whole video.
@@ -649,6 +664,7 @@
             if (st.tap.on && st.marks.end !== null && src.currentTime >= st.marks.end + 0.4) stopTap();
         });
         src.addEventListener('ended', stopTap);
+        src.addEventListener('loadedmetadata', renderSize);
         document.addEventListener('keydown', e => {
             if (!st.tap.on) return;
             if (e.code === 'Space' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) tapNow(); }
@@ -669,6 +685,7 @@
         document.addEventListener('app-language-changed', () => {
             if (!st.built) return;
             renderFile();
+            renderSize();
             renderCheck();
             renderMode();
             renderMarks();
@@ -686,6 +703,7 @@
         st.built = true;
         st.t = POSTER;
         renderFile();
+        renderSize();
         rebuild();
         // Draw again once the fonts the frames use are in.
         if (document.fonts && document.fonts.load) {
