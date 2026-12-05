@@ -198,6 +198,91 @@ checkIdentical(demo, G.DEMO.scramble, 'demo');
     check('a plan with errors still gives a frame', G.frame(G.build({}), 3).phase === 'idle');
 }
 
+/* ---- the 4x4 and the Pyraminx --------------------------------------------- */
+const PZ = require(path.join(ROOT, 'gen3d-puzzles.js'));
+/** Moves applied to a solved puzzle, by its own notation. */
+function run(P, seq) {
+    const s = P.solved();
+    String(seq).split(/\s+/).filter(Boolean).forEach(t => {
+        const mv = P.parseMove(t);
+        if (!mv) throw new Error(`${P.id}: not a move: ${t}`);
+        P.apply(s, mv);
+    });
+    return s;
+}
+const snapOf = (P, seq) => Array.from(P.snapshot(run(P, seq))).join(',');
+/** Every frame's state is the model's after the scramble and the moves so far. */
+function checkStates(plan, P, label) {
+    const toks = plan.scrambleTokens.map(t => t.text).concat(plan.solutionTokens.map(t => t.text));
+    const s = P.solved();
+    let ok = plan.states.length === toks.length + 1 && same(plan.states[0], P.snapshot(s)), why = ok ? '' : 'count';
+    toks.forEach((t, i) => {
+        if (!ok) return;
+        P.apply(s, P.parseMove(t));
+        if (!same(plan.states[i + 1], P.snapshot(s))) { ok = false; why = `after move ${i + 1} (${t})`; }
+    });
+    plan.main.forEach(m => {
+        if (!ok) return;
+        const f = G.frame(plan, m.start + m.dur + 1e-4);
+        if (f.state < m.g + 1) { ok = false; why = `frame after move ${m.g} shows state ${f.state}`; }
+    });
+    check(`${label}: every state is the model's after the moves so far`, ok, why);
+}
+{
+    const C4 = PZ['444'];
+    check('4x4: 56 pieces, a doubled grid', C4.solved().pieces.length === 56 && C4.parseMove('R').layers.join() === '3' && C4.parseMove('L').layers.join() === '-3');
+    check('4x4: Rw = r = R 2R, 3Rw = 3r = R 2R 3R', snapOf(C4, 'Rw') === snapOf(C4, 'R 2R') && snapOf(C4, 'r') === snapOf(C4, 'Rw') && snapOf(C4, '3r') === snapOf(C4, 'R 2R 3R') && snapOf(C4, '3Rw') === snapOf(C4, '3r'));
+    check("4x4: 2R is one inner layer, 3R = 2L', 4R = L', 2-3r = 2R 3R", snapOf(C4, '3R') === snapOf(C4, "2L'") && snapOf(C4, '4R') === snapOf(C4, "L'") && snapOf(C4, '2-3r') === snapOf(C4, '2R 3R') && snapOf(C4, '2-3Rw') === snapOf(C4, '2R 3R'));
+    check('4x4: M E S are the two inner layers; x y z all four', snapOf(C4, 'M') === snapOf(C4, '2L 3L') && snapOf(C4, "E'") === snapOf(C4, "2D' 3D'") && snapOf(C4, 'x') === snapOf(C4, 'R 2R 3R 4R') && snapOf(C4, 'y') === snapOf(C4, '4Uw'));
+    check("4x4: R2' gives R2's cube, drawn the other way", snapOf(C4, "R2'") === snapOf(C4, 'R2') && C4.parseMove("R2'").q === -C4.parseMove('R2').q);
+    check('4x4: rotations, and a turn of every layer, are rotations', C4.parseMove('x').rot && C4.parseMove('4Rw').rot && !C4.parseMove('3Rw').rot && C4.isSolved(run(C4, 'x y2 z\'')));
+    const oll = "Rw U2 x Rw U2 Rw U2 Rw' U2 Lw U2 Rw' U2 Rw U2 Rw' U2 Rw'";
+    check('4x4: OLL parity flips one edge pair; twice undoes it', !C4.isSolved(run(C4, oll)) && C4.isSolved(run(C4, oll + ' ' + oll)));
+    check('4x4: what is not a 4x4 move', ['5R', '0R', '3-2r', 'Rw3', 'rw', '2M', 'm', 'Q'].every(t => C4.parseMove(t) === null));
+    // The 4x4 record clip the owner shared: its WCA scramble, the solver's
+    // z in inspection, and the reconstruction from reco.nz (SiGN notation).
+    const SCR = "D2 F2 U B D' B L' B D' F2 R2 B L2 B' R2 F L2 R2 F2 D Uw2 F U Rw2 D' R2 Uw2 D' Fw2 L2 D Fw2 U' Rw D Fw2 R B' F' R Fw Uw' B' Rw2 B2 U2";
+    const SOL = "D' B' U2 l' U' l2 R' u U r U2' r' z' x' R U r' D' L' U2 L U r' 2L' U L 3r r' U r U' 3r r U r r2 U2' r2' U' r U' r' x' z' u' U R U' R' u D' L u D R U' R' 3d' R U' R' U d' U L' U L d R U' R' d' U L' U L U' d R U' R' u' R U R' L' U L y U' R' U R2 U R' y' U' R' U R U' F U R U' R2' F' R U' U' U' R' U' R U' R' U R U' R2' D' R U R' D R U R U'";
+    check('4x4: a real record reconstruction solves its scramble (and only with its z)', C4.isSolved(run(C4, `${SCR} z ${SOL}`)) && !C4.isSolved(run(C4, `${SCR} ${SOL}`)));
+    const rec = G.build({ puzzle: '444', scramble: SCR, solution: `z // inspection\n${SOL}`, time: '15.18' });
+    check('4x4: the plan of it: 46 + 1 + 129 moves, solved, no slow replay', rec.ok && rec.solves && rec.puzzle === '444' && rec.counts.scramble === 46 && rec.counts.inspection === 1 && rec.counts.solve === 129 && rec.factor === 0 && rec.T === 15180);
+    checkStates(rec, C4, '4x4 record');
+    const sep = G.build({ puzzle: '444', scramble: `${SCR} / z`, solution: SOL, time: '15.18' });
+    check('4x4: "/ z" after a scramble (as clips print it): the / skipped, still solved', sep.ok && sep.solves && sep.counts.scramble === 47);
+
+    const PY = PZ.pyram;
+    check('Pyraminx: 36 stickers, four colours in WCA places', PY.solved().st.length === 36 && PY.geometry.faces.map(f => `${f.name}:${f.colour}`).join(' ') === 'F:green L:red R:blue D:yellow');
+    check('Pyraminx: every move three times is no move; U2 is U\'', ['U', 'L', 'R', 'B', 'u', 'l', 'r', 'b'].every(m => PY.isSolved(run(PY, `${m} ${m} ${m}`)) && !PY.isSolved(run(PY, m))) && snapOf(PY, 'U2') === snapOf(PY, "U'"));
+    check('Pyraminx: tips are independent of each other', snapOf(PY, 'u r l b') === snapOf(PY, "b l r u") && snapOf(PY, 'U u') === snapOf(PY, 'u U'));
+    check('Pyraminx: [U], Uv and y turn the whole puzzle (still solved)', snapOf(PY, '[U]') === snapOf(PY, 'y') && snapOf(PY, 'Uv') === snapOf(PY, '[U]') && snapOf(PY, "[U']") === snapOf(PY, "[U]'") && PY.isSolved(run(PY, '[U] [L] [B]')) && PY.parseMove('[R]').rot);
+    check('Pyraminx: what is not a Pyraminx move', ['x', 'M', 'Rw', 'F', 'U3', '[u]'].every(t => PY.parseMove(t) === null));
+    // The Pyraminx record clip the owner shared: scramble, [U] in inspection, solve.
+    const PSCR = "L R L' U B' L' R' L B U' B u b'", PSOL = "u' r U' R' L' U L";
+    check('Pyraminx: a real record solve solves its WCA scramble (and only with its [U])', PY.isSolved(run(PY, `${PSCR} [U] ${PSOL}`)) && !PY.isSolved(run(PY, `${PSCR} ${PSOL}`)) && !PY.isSolved(run(PY, `${PSCR} [U'] ${PSOL}`)));
+    const pr = G.build({ puzzle: 'pyram', scramble: PSCR, solution: `[U] // inspection\n${PSOL}`, time: '0.70' });
+    check('Pyraminx: the plan of it: [U] in inspection, 16× replay, thirds of a turn', pr.ok && pr.solves && pr.counts.inspection === 1 && pr.counts.solve === 7 && pr.factor === 16 && near(pr.unit, 2 * Math.PI / 3));
+    checkStates(pr, PY, 'Pyraminx record');
+    const turn = pr.main.find(m => m.list === 'solution' && m.idx === 1);
+    const mid = G.frame(pr, turn.start + turn.dur / 2);
+    check('Pyraminx: a turn half done is a sixth of a turn', mid.turn && near(Math.abs(mid.turn.angle), Math.PI / 3, 1e-6) && mid.turn.axis === 0);
+    check('Pyraminx: tips are quicker than turns, rotations slower', G.turnMs(G.tokenize('u', PY).moves[0]) < G.turnMs(G.tokenize('U', PY).moves[0]) && G.turnMs(G.tokenize('[U]', PY).moves[0]) > G.turnMs(G.tokenize('U', PY).moves[0]));
+    check('Pyraminx: its moves are kinds the analysis can tell apart', pr.moveKinds.join(' ') === 'tip tip turn turn turn turn turn');
+    const bad = G.build({ puzzle: 'pyram', scramble: 'U R x', solution: 'R\'' });
+    check('a move of another puzzle is reported with the puzzle\'s name', !bad.ok && bad.errors.some(e => e.code === 'badMove' && e.token === 'x' && e.puzzle === 'Pyraminx'));
+
+    for (const id of ['333', '444', 'pyram']) {
+        const d = G.build(Object.assign({ puzzle: id }, G.DEMOS[id]));
+        check(`demo (${id}): builds and solves, its steps named`, d.ok && d.solves && d.puzzle === id && d.steps.every(s => s.label), JSON.stringify(d.errors || []));
+        checkStates(d, PZ.get(id), `demo (${id})`);
+    }
+    check('no puzzle named: a 3x3, as before', G.build(G.DEMO).puzzle === '333' && PZ.get('nonsense').id === '333' && PZ.get('4x4x4').id === '444' && PZ.get('Pyraminx').id === 'pyram');
+    const l4 = G.fromLink('https://alg.cubing.net/?puzzle=4x4x4&setup=R_U-_2-3r&alg=2-3r-_U_R-');
+    check('link: alg.cubing.net names the puzzle; a range keeps its dash', l4 && l4.puzzle === '444' && l4.scramble === "R U' 2-3r" && l4.solution === "2-3r' U R'", JSON.stringify(l4));
+    const lp = G.fromLink('https://alpha.twizzle.net/edit/?puzzle=pyraminx&setup-alg=U+L&alg=L%27+U%27');
+    check('link: Twizzle names the puzzle', lp && lp.puzzle === 'pyram' && lp.solution === "L' U'");
+    check('link: no puzzle named is a 3x3', G.fromLink('https://alg.cubing.net/?alg=R_U').puzzle === '333');
+}
+
 /* ---- sources ----------------------------------------------------------------- */
 {
     const A = require(path.join(ROOT, 'vcube-analysis.js'));
@@ -225,8 +310,8 @@ checkIdentical(demo, G.DEMO.scramble, 'demo');
     const SRC = fs.existsSync(path.join(ROOT, 'gen3d.js')) ? read('gen3d.js') : '';
     const at = s => INDEX.indexOf(s);
     check('index.html has the view and its preview canvas', /<section id="gen3d-view" class="view"/.test(INDEX) && /id="g3d-canvas"/.test(INDEX));
-    check('index.html loads the model and the analysis, then the timeline, the drawing and the page, all before app.js',
-        at('src="vcube-model.js') > 0 && at('src="vcube-analysis.js') < at('src="gen3d-core.js') && at('src="vcube-model.js') < at('src="gen3d-core.js')
+    check('index.html loads the model and the analysis, the puzzles, then the timeline, the drawing and the page, all before app.js',
+        at('src="vcube-model.js') > 0 && at('src="vcube-analysis.js') < at('src="gen3d-core.js') && at('src="vcube-model.js') < at('src="gen3d-puzzles.js') && at('src="gen3d-puzzles.js') < at('src="gen3d-core.js')
         && at('src="gen3d-core.js') < at('src="gen3d-render.js') && at('src="gen3d-render.js') < at('src="gen3d.js') && at('src="gen3d.js') < at('src="app.js'));
     check('#gen3d opens it: the boot router and app.js both route it, and app.js opens and leaves it',
         /'#gen3d':\s*'gen3d'/.test(INDEX) && /'gen3d':\s*'#gen3d'/.test(APP) && /'#gen3d':\s*'gen3d'/.test(APP) && /Gen3D\.open\(\)/.test(APP) && /Gen3D\.leave\(\)/.test(APP));

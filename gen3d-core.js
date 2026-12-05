@@ -18,9 +18,10 @@
    and, for any instant, everything one frame shows: the cube (a state
    and the turn under way), the clock, the move to highlight.
 
-   Nothing about the cube is guessed: every state is the model's
-   (vcube-model.js) after the scramble and the moves so far, and the
-   plan says whether the reconstruction really solves the scramble.
+   Nothing about the puzzle is guessed: every state is its model's
+   (gen3d-puzzles.js: the 3x3, the 4x4, the Pyraminx) after the
+   scramble and the moves so far, and the plan says whether the
+   reconstruction really solves the scramble.
    ============================================================ */
 (function (root) {
     'use strict';
@@ -28,6 +29,8 @@
     const isNode = typeof module !== 'undefined' && module.exports;
     const Model = isNode ? require('./vcube-model.js') : root.VCubeModel;
     const Analysis = isNode ? require('./vcube-analysis.js') : root.VCubeAnalysis;
+    const Puzzles = isNode ? require('./gen3d-puzzles.js') : root.Gen3DPuzzles;
+    const P333 = Puzzles['333'];
 
     const MAX_TOTAL = 800;          // moves, scramble and solution together
     const MAX_REPEAT = 9;           // (R U R' U')9 at most
@@ -45,15 +48,16 @@
     // In move weights: before the first move, before each later step, after the last.
     const FIRST_LEAD = 0.8, STEP_PAUSE = 1.6, TAIL = 0.5;
 
-    const isRotation = name => /^[xyz]/.test(name);
+    const isRotation = m => !!m.mv.rot;
 
     // ---- notation ---------------------------------------------------
     // Typographic apostrophes and backticks are primes too.
     const QUOTES = /[‘’ʼ′`´]/g;
-    const SKIP = /^[.|–—-]+$/;           // pause marks and separators
+    const SKIP = /^[.|/–—-]+$/;          // pause marks and separators
 
     /** One line of moves → { moves: [{ text, name, mv, ms }], bad: [token] }. */
-    function tokenize(line) {
+    function tokenize(line, puzzle) {
+        const P = puzzle || P333;
         let s = String(line || '').replace(QUOTES, "'");
         // (A B)2 → A B A B, innermost first.
         for (let guard = 0; guard < 50 && /\(([^()]*)\)/.test(s); guard++) {
@@ -67,7 +71,7 @@
             if (SKIP.test(tok)) continue;
             const at = /^(.*?)@(\d+(?:\.\d+)?)$/.exec(tok);
             const text = at ? at[1] : tok;
-            const mv = Model.parseMove(text);
+            const mv = P.parseMove(text);
             if (!mv) { bad.push(tok); continue; }
             moves.push({ text, name: mv.name, mv, ms: at ? Math.round(Number(at[2])) : null });
         }
@@ -79,11 +83,11 @@
     }
 
     /** A scramble: moves only, comments dropped. */
-    function parseScramble(text) {
+    function parseScramble(text, puzzle) {
         const out = { moves: [], bad: [] };
         stripBlockComments(text).split('\n').forEach(line => {
             const c = line.indexOf('//');
-            const r = tokenize(c === -1 ? line : line.slice(0, c));
+            const r = tokenize(c === -1 ? line : line.slice(0, c), puzzle);
             out.moves.push(...r.moves);
             out.bad.push(...r.bad);
         });
@@ -95,13 +99,13 @@
      * after its moves ("U R U' R' // pair 1"). A line holding only a
      * comment names the moves on the next line.
      */
-    function parseSolution(text) {
+    function parseSolution(text, puzzle) {
         const steps = [], bad = [];
         let pending = '';
         stripBlockComments(text).split('\n').forEach((raw, i) => {
             const c = raw.indexOf('//');
             const label = c === -1 ? '' : raw.slice(c + 2).replace(/^\/+/, '').trim();
-            const r = tokenize(c === -1 ? raw : raw.slice(0, c));
+            const r = tokenize(c === -1 ? raw : raw.slice(0, c), puzzle);
             r.bad.forEach(token => bad.push({ token, line: i + 1 }));
             if (!r.moves.length) { if (label) pending = label; return; }
             steps.push({ label: label || pending, line: i + 1, moves: r.moves });
@@ -129,20 +133,9 @@
         return min ? `${min}:${sec < 10 ? '0' : ''}${s}` : s;
     }
 
-    // ---- the cube ---------------------------------------------------
-    /** A turn's quarter turns as it is seen: R2' goes the other way to R2. */
-    function animQ(m) { return /2'$|'2$/.test(m.text) ? -m.mv.q : m.mv.q; }
-
-    /** The pieces as 12 numbers each (position, orientation), by id. */
-    function snapshot(cube) {
-        const a = new Int8Array(cube.pieces.length * 12);
-        for (const p of cube.pieces) {
-            const o = p.id * 12;
-            a[o] = p.pos[0]; a[o + 1] = p.pos[1]; a[o + 2] = p.pos[2];
-            for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) a[o + 3 + r * 3 + c] = p.orient[r][c];
-        }
-        return a;
-    }
+    // ---- the puzzle -------------------------------------------------
+    /** A turn's quarter turns (thirds, on the Pyraminx) as it is seen: R2' goes the other way to R2. */
+    function animQ(m) { return m.mv.q; }
 
     // ---- steps named from the cube itself ---------------------------
     const PHASE_LABEL = { cross: 'Cross', f2l1: 'F2L 1', f2l2: 'F2L 2', f2l3: 'F2L 3', f2l4: 'F2L 4', oll: 'OLL', pll: 'PLL', ll: 'LL' };
@@ -165,7 +158,7 @@
         for (const st of steps) {
             if (!leading) { out.push(st); continue; }
             let k = 0;
-            while (k < st.moves.length && isRotation(st.moves[k].name)) k++;
+            while (k < st.moves.length && isRotation(st.moves[k])) k++;
             inspection.push(...st.moves.slice(0, k));
             if (k === st.moves.length) continue;
             leading = false;
@@ -175,14 +168,16 @@
     }
 
     // ---- timing -----------------------------------------------------
-    /** How long a turn takes on a real cube, ms. */
+    /** How long a turn takes on a real puzzle, ms (a Pyraminx tip is a flick). */
     function turnMs(m) {
         const half = Math.abs(m.mv.q) === 2;
-        return isRotation(m.name) ? (half ? 300 : 210) : (half ? 170 : 120);
+        if (m.mv.tip) return 85;
+        return isRotation(m) ? (half ? 300 : 210) : (half ? 170 : 120);
     }
     /** Its share of the time when the moves are spread. */
     function weight(m) {
-        if (isRotation(m.name)) return 1.3;
+        if (isRotation(m)) return 1.3;
+        if (m.mv.tip) return 0.7;
         return Math.abs(m.mv.q) === 2 ? 1.45 : 1;
     }
 
@@ -285,25 +280,27 @@
      *   time               the clock's result ("6.92"), or timeMs
      *   marks              { unit: 'steps'|'moves', times: [ms from the clock's start] }
      *   replay             'auto' (default), 0, 2, 4, 8 or 16
+     *   puzzle             '333' (default), '444' or 'pyram'
      */
     function build(input) {
         const inp = input || {};
+        const P = Puzzles.get(inp.puzzle);
         const errors = [], warnings = [];
-        const scr = parseScramble(inp.scramble);
-        scr.bad.forEach(token => errors.push({ code: 'badMove', where: 'scramble', token }));
-        const sol = parseSolution(inp.solution);
-        sol.bad.forEach(b => errors.push({ code: 'badMove', where: 'solution', token: b.token, line: b.line }));
+        const scr = parseScramble(inp.scramble, P);
+        scr.bad.forEach(token => errors.push({ code: 'badMove', where: 'scramble', token, puzzle: P.label }));
+        const sol = parseSolution(inp.solution, P);
+        sol.bad.forEach(b => errors.push({ code: 'badMove', where: 'solution', token: b.token, line: b.line, puzzle: P.label }));
         const flat = [].concat(...sol.steps.map(s => s.moves));
         if (!scr.moves.length) errors.push({ code: 'noScramble' });
         if (!flat.length) errors.push({ code: 'noSolution' });
         if (scr.moves.length + flat.length > MAX_TOTAL) errors.push({ code: 'tooLong' });
-        if (errors.length) return { ok: false, errors, warnings, duration: 0, phases: [] };
+        if (errors.length) return { ok: false, errors, warnings, duration: 0, phases: [], puzzle: P.id };
 
-        // Steps: as written, or found from the cube when none is named.
+        // Steps: as written, or (a 3x3) found from the cube when none is named.
         const scrambleText = scr.moves.map(m => m.name).join(' ');
         let steps = sol.steps;
         let autoLabels = false;
-        if (!steps.some(s => s.label)) {
+        if (!steps.some(s => s.label) && P.id === '333') {
             const auto = autoSteps(scrambleText, flat);
             if (auto) { steps = auto; autoLabels = true; }
         }
@@ -311,19 +308,19 @@
         const insp = split.inspection;
         const solveSteps = split.steps;
         const solveMoves = [].concat(...solveSteps.map(s => s.moves));
-        if (!solveMoves.length) return { ok: false, errors: [{ code: 'noSolution' }], warnings, duration: 0, phases: [] };
+        if (!solveMoves.length) return { ok: false, errors: [{ code: 'noSolution' }], warnings, duration: 0, phases: [], puzzle: P.id };
 
         // Every state, and whether it ends solved.
         const all = scr.moves.concat(insp, solveMoves);
-        const cube = Model.solved();
-        const states = [snapshot(cube)];
-        for (const m of all) { Model.applyMove(cube, m.mv); states.push(snapshot(cube)); }
-        const solves = Model.isSolved(cube);
+        const cube = P.solved();
+        const states = [P.snapshot(cube)];
+        for (const m of all) { P.apply(cube, m.mv); states.push(P.snapshot(cube)); }
+        const solves = P.isSolved(cube);
         if (!solves) warnings.push({ code: 'notSolved' });
 
         // The clock's result.
         let T = typeof inp.timeMs === 'number' && inp.timeMs > 0 ? Math.round(inp.timeMs) : parseTime(inp.time);
-        const turns = solveMoves.filter(m => !isRotation(m.name)).length;
+        const turns = solveMoves.filter(m => !isRotation(m)).length;
         const exactText = solveMoves.every(m => m.ms !== null);
         const hasMarks = inp.marks && Array.isArray(inp.marks.times) && inp.marks.times.length > 0;
         let estimated = false;
@@ -377,7 +374,7 @@
         const displaySteps = [];
         const solutionTokens = [];
         if (ni) {
-            displaySteps.push({ label: autoLabels ? '' : (steps[0] && steps[0].moves.every(m => isRotation(m.name)) ? steps[0].label : ''), from: 0, to: ni, inspection: true });
+            displaySteps.push({ label: autoLabels ? '' : (steps[0] && steps[0].moves.every(m => isRotation(m)) ? steps[0].label : ''), from: 0, to: ni, inspection: true });
             insp.forEach(m => solutionTokens.push({ text: m.text, step: 0 }));
         }
         solveSteps.forEach(s => {
@@ -388,6 +385,7 @@
 
         return {
             ok: true, errors, warnings,
+            puzzle: P.id, unit: P.unit,
             solves, autoLabels, estimated,
             mode: sched.mode,
             T, factor,
@@ -399,6 +397,7 @@
             solutionTokens, displaySteps,
             steps: solveSteps.map(s => ({ label: s.label || '', moves: s.moves.length, first: s.moves[0].text })),
             moveTexts: solveMoves.map(m => m.text),
+            moveKinds: solveMoves.map(m => (isRotation(m) ? 'rot' : m.mv.tip ? 'tip' : 'turn')),
             main, replay, states,
             scrambleText,
         };
@@ -421,14 +420,14 @@
     }
     const ease = f => (f < 0.5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2);
 
-    /** Where the cube is: { state, turn } from a list of timed moves. */
-    function cubeFrom(list, t, before) {
+    /** Where the puzzle is: { state, turn } from a list of timed moves (`unit`: one q's angle). */
+    function cubeFrom(list, t, before, unit) {
         const i = lastStarted(list, t);
         if (i === -1) return { state: before, turn: null, current: -1 };
         const m = list[i];
         const f = (t - m.start) / m.dur;
         if (f >= 1) return { state: m.g + 1, turn: null, current: i };
-        return { state: m.g, turn: { axis: m.axis, layers: m.layers, angle: m.q * (Math.PI / 2) * ease(Math.max(0, f)) }, current: i };
+        return { state: m.g, turn: { axis: m.axis, layers: m.layers, angle: m.q * (unit || Math.PI / 2) * ease(Math.max(0, f)) }, current: i };
     }
 
     /**
@@ -461,7 +460,7 @@
         }
         if (ph.id === 'hold') {
             // The last turn may still be finishing as the clock stops.
-            const c = cubeFrom(plan.main, t, 0);
+            const c = cubeFrom(plan.main, t, 0, plan.unit);
             out.state = c.state; out.turn = c.turn;
             out.timerMs = plan.T;
             out.list = 'solution';
@@ -470,7 +469,7 @@
             return out;
         }
         if (ph.id === 'replay') {
-            const c = cubeFrom(plan.replay, t, ns + ni);
+            const c = cubeFrom(plan.replay, t, ns + ni, plan.unit);
             out.state = c.state; out.turn = c.turn;
             out.list = 'solution';
             out.hi = c.current === -1 ? -1 : plan.replay[c.current].idx;
@@ -481,7 +480,7 @@
             out.fade = Math.max(0, 1 - local / 0.35);
             return out;
         }
-        const c = cubeFrom(plan.main, t, 0);
+        const c = cubeFrom(plan.main, t, 0, plan.unit);
         out.state = c.state; out.turn = c.turn;
         const cur = c.current === -1 ? null : plan.main[c.current];
         if (ph.id === 'scramble') {
@@ -528,8 +527,9 @@
 
     /**
      * A reconstruction link: alg.cubing.net and cubedb.net (spaces as _,
-     * primes as -) or Twizzle (setup-alg, alg). Read from the link
-     * alone, nothing is fetched. → { scramble, solution, time } or null.
+     * primes as -) or Twizzle (setup-alg, alg), and the puzzle it names.
+     * Read from the link alone, nothing is fetched.
+     * → { scramble, solution, time, puzzle } or null.
      */
     function fromLink(text) {
         let url;
@@ -540,9 +540,11 @@
         const setup = q.get('setup') || q.get('setup-alg') || q.get('scramble');
         if (!alg && !setup) return null;
         const acn = /(^|\.)(alg\.cubing\.net|cubedb\.net)$/.test(url.hostname);
-        const dec = v => (v == null ? '' : (acn ? v.replace(/_/g, ' ').replace(/-/g, "'") : v));
+        // A range (2-3r) keeps its dash: only a dash after a move is a prime.
+        const dec = v => (v == null ? '' : (acn ? v.replace(/_/g, ' ').replace(/(\d)-(\d)/g, '$1~$2').replace(/-/g, "'").replace(/~/g, '-') : v));
         const time = parseTime(q.get('time') || '');
-        return { scramble: dec(setup).trim(), solution: dec(alg).trim(), time: time ? (time / 1000).toFixed(2) : '' };
+        const puzzle = Puzzles.idFrom(q.get('puzzle') || q.get('event') || '') || '333';
+        return { scramble: dec(setup).trim(), solution: dec(alg).trim(), time: time ? (time / 1000).toFixed(2) : '', puzzle };
     }
 
     // ---- an example -------------------------------------------------
@@ -563,8 +565,33 @@
         time: '6.92',
     };
 
+    // A 4x4 (reduction) and a Pyraminx solve made the same way: each
+    // scramble is its solve undone.
+    const DEMO_444 = {
+        scramble: "R U' R' U F U R U R' D' U R U' R' D R U' R' U R F U R U' R' F' U2 R U R2 U R U' L' U' L F U' R' U R U' F' Uw' R U R' Uw D' R U R' D 2L' U2 2L 3r U' r' U r Uw2 l U2 l' U r2 U' r",
+        solution: [
+            "r' U r2 U' l U2 l' Uw2 // centres",
+            "r' U' r U 3r' 2L' U2 2L // last centres",
+            "D' R U' R' D Uw' R U' R' Uw // edges",
+            "F U R' U' R U F' // cross",
+            "L' U L U R' U' R2 U' R' U2 F R U R' U' F' // F2L",
+            "R' U' R U R' D' R U R' U' D R U' R' U' F' U' R U R' // last layer",
+        ].join('\n'),
+        time: '15.84',
+    };
+    const DEMO_PYRAM = {
+        scramble: "R U R' U' R U R' U L R' L' R b' r' u",
+        solution: [
+            "u' r b // tips",
+            "R' L R L' U' // V",
+            "R U' R' U R U' R' // last layer",
+        ].join('\n'),
+        time: '1.84',
+    };
+    const DEMOS = { '333': DEMO, '444': DEMO_444, pyram: DEMO_PYRAM };
+
     const api = {
-        PACE, MAX_TOTAL, DEMO,
+        PACE, MAX_TOTAL, DEMO, DEMOS,
         tokenize, parseScramble, parseSolution, parseTime, formatClock,
         splitInspection, schedule, autoReplay, turnMs, build, frame, fromLog, fromLink, animQ,
     };
