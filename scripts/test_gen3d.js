@@ -320,6 +320,7 @@ function checkStates(plan, P, label) {
     const ids = [...new Set((SRC.match(/\$\('([A-Za-z0-9-]+)'\)/g) || []).map(x => x.slice(3, -2)))];
     const noId = ids.filter(id => !INDEX.includes(`id="${id}"`));
     check('every element gen3d.js looks up is in the view', ids.length > 30 && noId.length === 0, noId.join(', '));
+    check('the puzzle picker offers the three puzzles the timeline plans', ['333', '444', 'pyram'].every(id => INDEX.includes(`data-g3d-puzzle="${id}"`)) && /\[data-g3d-puzzle\]/.test(SRC));
     const keys = new Set();
     (SRC.match(/'g3d\.[A-Za-z0-9_.]+'/g) || []).forEach(x => keys.add(x.slice(1, -1)));
     (INDEX.match(/data-i18n(?:-[a-z]+)?="(?:g3d|gen3d|nav\.gen3d)[^"]*"/g) || []).forEach(x => keys.add(x.split('"')[1]));
@@ -327,6 +328,7 @@ function checkStates(plan, P, label) {
     ['noScramble', 'noSolution'].forEach(c => keys.add('g3d.err.' + c));
     ['exact', 'steps', 'even'].forEach(m => keys.add('g3d.mode.' + m));
     ['steps', 'moves'].forEach(u => keys.add('g3d.tapDone.' + u));
+    ['333', '444', 'pyram'].forEach(id => keys.add('g3d.notation.' + id));
     const missing = [...keys].filter(k => (I18N.split(`'${k}'`).length - 1) !== 2);
     check('every Gerar 3D string is in i18n.js twice (EN and PT)', keys.size > 90 && missing.length === 0, missing.join(', '));
     const all = SRC + read('gen3d-render.js') + read('gen3d-core.js');

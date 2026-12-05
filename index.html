@@ -1693,7 +1693,7 @@
             <div class="g3d-container">
                 <header class="g3d-head">
                     <h1 class="g3d-title" id="g3d-title"><span data-i18n="g3d.headA">Generate</span> <span class="gradient-text" data-i18n="g3d.headB">3D</span></h1>
-                    <p class="g3d-lede" data-i18n="g3d.lede">Turn a real 3x3 solve into a vertical video: a 3D cube does the moves of the reconstruction, at their times.</p>
+                    <p class="g3d-lede" data-i18n="g3d.lede">Turn a real solve (3x3, 4x4 or Pyraminx) into a vertical video: the puzzle in 3D does the moves of the reconstruction, at their times.</p>
                 </header>
                 <div class="g3d-layout">
                     <aside class="g3d-preview" aria-label="Preview" data-i18n-aria="g3d.preview">
@@ -1729,6 +1729,15 @@
                                     <button type="button" class="g3d-chip" id="g3d-vcube" data-i18n="g3d.fromVcube">My last virtual cube solve</button>
                                     <button type="button" class="g3d-chip" id="g3d-clear" data-i18n="g3d.clear">Clear</button>
                                 </div>
+                            </div>
+                            <div class="g3d-event">
+                                <span class="g3d-label" id="g3d-event-label" data-i18n="g3d.event">Puzzle</span>
+                                <div class="g3d-seg" role="group" aria-labelledby="g3d-event-label">
+                                    <button type="button" class="g3d-chip" data-g3d-puzzle="333" aria-pressed="true">3x3</button>
+                                    <button type="button" class="g3d-chip" data-g3d-puzzle="444" aria-pressed="false">4x4</button>
+                                    <button type="button" class="g3d-chip" data-g3d-puzzle="pyram" aria-pressed="false">Pyraminx</button>
+                                </div>
+                                <p class="g3d-help" id="g3d-notation"></p>
                             </div>
                             <label class="g3d-label" for="g3d-link" data-i18n="g3d.link">Reconstruction link</label>
                             <input type="url" id="g3d-link" class="form-input" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://alg.cubing.net/?setup=…&amp;alg=…">
@@ -1795,7 +1804,7 @@
                                 <label class="g3d-field"><span data-i18n="g3d.f.headline">Title</span><input type="text" class="form-input" data-field="headline" maxlength="40" placeholder="World record" data-i18n-placeholder="g3d.f.headlinePh"></label>
                                 <label class="g3d-field"><span data-i18n="g3d.f.result">Result shown</span><input type="text" class="form-input" data-field="result" maxlength="12" placeholder="the time on the clock" data-i18n-placeholder="g3d.f.resultPh"></label>
                                 <label class="g3d-field"><span data-i18n="g3d.f.name">Name</span><input type="text" class="form-input" data-field="name" maxlength="48"></label>
-                                <label class="g3d-field"><span data-i18n="g3d.f.puzzle">Puzzle</span><input type="text" class="form-input" data-field="puzzle" maxlength="10" placeholder="3x3"></label>
+                                <label class="g3d-field"><span data-i18n="g3d.f.puzzle">Puzzle</span><input type="text" class="form-input" data-field="puzzle" maxlength="12" placeholder="3x3"></label>
                                 <label class="g3d-field"><span data-i18n="g3d.f.comp">Competition</span><input type="text" class="form-input" data-field="comp" maxlength="60"></label>
                                 <label class="g3d-field"><span data-i18n="g3d.f.date">Date</span><input type="text" class="form-input" data-field="date" maxlength="24" placeholder="2026.12.05"></label>
                                 <label class="g3d-field g3d-wide"><span data-i18n="g3d.f.detail">Detail</span><input type="text" class="form-input" data-field="detail" maxlength="80" placeholder="WCA official · world record single" data-i18n-placeholder="g3d.f.detailPh"></label>
@@ -2725,7 +2734,7 @@
     <div class="toast-container" id="toast-container">    </div>
     
     
-    <script src="i18n.js?v=b6518d58"></script>
+    <script src="i18n.js?v=8ec033f0"></script>
     <!-- Before app.js: it checks for window.AppTheme to avoid double-binding
          the theme button. -->
     <script src="theme.js?v=4e3864f5"></script>
@@ -2781,7 +2790,7 @@
     <script src="gen3d-puzzles.js?v=f9256f0d"></script>
     <script src="gen3d-core.js?v=56d53b55"></script>
     <script src="gen3d-render.js?v=3d69a88f"></script>
-    <script src="gen3d.js?v=a8382d18"></script>
+    <script src="gen3d.js?v=db5542da"></script>
     <script src="app.js?v=6f67b14e"></script>
     <!-- Opens and closes the Train / Compete / Data menus on desktop. -->
     <script src="nav-menus.js?v=3878df8e"></script>

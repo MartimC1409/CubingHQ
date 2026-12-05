@@ -6,8 +6,9 @@
    at their times, with the scramble, inspection, the clock, the
    original footage beside the moves, and the result.
 
-   The solve comes from a reconstruction (typed, pasted, read from an
-   alg.cubing.net / Twizzle link) or from a solve on the virtual cube.
+   The solve, on a 3x3, a 4x4 or a Pyraminx, comes from a reconstruction
+   (typed, pasted, read from an alg.cubing.net / Twizzle link) or from a
+   solve on the virtual cube.
    Its timing can be made exact against the original video: mark where
    the clock starts and stops, then tap along at the start of each step
    (or each move) while it plays, slowed down.
@@ -23,7 +24,8 @@
 
     const Core = window.Gen3DCore;
     const R = window.Gen3DRender;
-    if (!Core || !R) return;
+    const Puzzles = window.Gen3DPuzzles;
+    if (!Core || !R || !Puzzles) return;
 
     const T = (k, f) => (window.AppI18N ? window.AppI18N.t(k, f) : f);
     const fill = (s, o) => String(s).replace(/\{(\w+)\}/g, (m, k) => (o && o[k] !== undefined ? o[k] : m));
@@ -39,8 +41,9 @@
 
     function defaults() {
         return {
+            event: '333',
             scramble: Core.DEMO.scramble, solution: Core.DEMO.solution, time: Core.DEMO.time, timeAuto: false,
-            headline: 'Demo', result: '', name: 'CubingHQ', puzzle: '3x3', comp: 'cubinghq.online', date: '', detail: '',
+            headline: 'Demo', result: '', name: 'CubingHQ', puzzle: '', comp: 'cubinghq.online', date: '', detail: '',
             scrambleNote: '', credit: '',
             look: 'mono', replay: 'auto', size: '720', brand: true, footage: true,
         };
@@ -75,6 +78,7 @@
             if (raw.form && typeof raw.form === 'object') {
                 const d = defaults();
                 Object.keys(d).forEach(k => { if (typeof raw.form[k] === typeof d[k]) d[k] = raw.form[k]; });
+                d.event = Puzzles.get(d.event).id;
                 st.form = d;
             }
             const m = raw.marks;
@@ -101,7 +105,7 @@
         clearTimeout(st.rebuildTimer);
         const f = st.form;
         const marks = st.marks.times.length ? { unit: st.marks.unit, times: st.marks.times } : null;
-        st.plan = Core.build({ scramble: f.scramble, solution: f.solution, time: f.time, marks, replay: f.replay });
+        st.plan = Core.build({ puzzle: f.event, scramble: f.scramble, solution: f.solution, time: f.time, marks, replay: f.replay });
         st.t = Math.min(st.t, Math.max(0, (st.plan.duration || 0) - 0.01));
         renderCheck();
         renderMode();
@@ -132,9 +136,9 @@
         const text = {};
         TEXT_FIELDS.forEach(k => { text[k] = String(f[k] || '').trim(); });
         text.result = shownResult();
-        text.puzzle = text.puzzle || '3x3';
         const useFootage = f.footage && st.footageReady && st.marks.start !== null;
-        return { look: f.look, brand: f.brand, text, strings, footage: useFootage ? footage : null };
+        // An empty title is the puzzle's own name (the renderer's default).
+        return { look: f.look, brand: f.brand, puzzle: f.event, text, strings, footage: useFootage ? footage : null };
     }
 
     function draw() {
@@ -222,7 +226,7 @@
     function errText(e) {
         if (e.code === 'badMove') {
             const where = e.where === 'scramble' ? T('g3d.err.whereScramble', 'scramble') : fill(T('g3d.err.whereLine', 'reconstruction, line {line}'), { line: e.line });
-            return fill(T('g3d.err.badMove', 'Not a 3x3 move: “{token}” ({where})'), { token: e.token, where });
+            return fill(T('g3d.err.badMove', 'Not a {puzzle} move: “{token}” ({where})'), { token: e.token, where, puzzle: e.puzzle || '3x3' });
         }
         if (e.code === 'tooLong') return fill(T('g3d.err.tooLong', 'Too many moves (at most {n}).'), { n: Core.MAX_TOTAL });
         return T(`g3d.err.${e.code}`, e.code);
@@ -261,6 +265,35 @@
         $('g3d-note').textContent = text || '';
     }
 
+    // ---- the puzzle -----------------------------------------------------
+    /**
+     * Another puzzle. The example of the one before (or nothing) gives way
+     * to the new one's example; a solve of one's own stays, to be checked
+     * against the new puzzle's notation. A title that was only the old
+     * puzzle's name follows the new one.
+     */
+    function setEvent(id, keepSolve) {
+        const next = Puzzles.get(id).id;
+        const f = st.form;
+        const prev = f.event;
+        if (next === prev) return;
+        if (!f.puzzle.trim() || f.puzzle.trim() === Puzzles.get(prev).label) f.puzzle = '';
+        const demo = Core.DEMOS[prev] || {};
+        const replaceable = (f.scramble === demo.scramble && f.solution === demo.solution) || (!f.scramble.trim() && !f.solution.trim());
+        f.event = next;
+        if (!keepSolve && replaceable) { setSolve(Core.DEMOS[next]); return; }
+        fillInputs();
+        save();
+        rebuild();
+    }
+    function renderEvent() {
+        const id = st.form.event;
+        document.querySelectorAll('#gen3d-view [data-g3d-puzzle]').forEach(b => b.setAttribute('aria-pressed', b.dataset.g3dPuzzle === id ? 'true' : 'false'));
+        $('g3d-notation').textContent = T(`g3d.notation.${id}`, '');
+        const title = document.querySelector('#gen3d-view [data-field="puzzle"]');
+        if (title) title.placeholder = Puzzles.get(id).label;
+    }
+
     // ---- sources -------------------------------------------------------
     function setSolve(s) {
         pause();
@@ -270,7 +303,7 @@
         if (s.time !== undefined) { st.form.time = s.time || ''; st.form.timeAuto = false; }
         // Taps belong to the solve they were made for.
         st.marks.times = [];
-        st.t = 0;
+        st.t = POSTER;
         fillInputs();
         save();
         rebuild();
@@ -292,6 +325,8 @@
             help.classList.add('is-bad');
             return;
         }
+        // A #vsolve/ link is a 3x3 solve; other links say which puzzle (a 3x3 if they do not).
+        setEvent(s.puzzle || '333', true);
         if (s.scramble !== st.form.scramble || s.solution !== st.form.solution || (s.time !== undefined && (s.time || '') !== st.form.time)) setSolve(s);
         help.textContent = T('g3d.linkOk', 'Read from the link.');
         help.classList.add('is-ok');
@@ -301,6 +336,7 @@
         const s = last ? Core.fromLog(last.scramble, last.log, last.totalMs) : null;
         if (!s) { note(T('g3d.fromVcubeNone', 'Solve the virtual cube in free play first.')); return; }
         note('');
+        setEvent('333', true);
         setSolve(s);
     }
 
@@ -590,6 +626,7 @@
         });
         $('g3d-footage').checked = !!f.footage;
         document.querySelectorAll('#gen3d-view [data-look]').forEach(b => b.setAttribute('aria-pressed', b.dataset.look === f.look ? 'true' : 'false'));
+        renderEvent();
     }
 
     function build() {
@@ -614,7 +651,8 @@
         $('g3d-time').addEventListener('input', e => { st.form.time = e.target.value; st.form.timeAuto = false; soon(); });
         let linkTimer = 0;
         $('g3d-link').addEventListener('input', () => { clearTimeout(linkTimer); linkTimer = setTimeout(readLink, 250); });
-        $('g3d-demo').addEventListener('click', () => { $('g3d-link').value = ''; readLink(); setSolve(Core.DEMO); });
+        $('g3d-demo').addEventListener('click', () => { $('g3d-link').value = ''; readLink(); setSolve(Core.DEMOS[st.form.event] || Core.DEMO); });
+        document.querySelectorAll('#gen3d-view [data-g3d-puzzle]').forEach(b => b.addEventListener('click', () => setEvent(b.dataset.g3dPuzzle)));
         $('g3d-vcube').addEventListener('click', fromVcube);
         $('g3d-clear').addEventListener('click', () => { $('g3d-link').value = ''; readLink(); setSolve({ scramble: '', solution: '', time: '' }); });
 
@@ -686,6 +724,7 @@
             if (!st.built) return;
             renderFile();
             renderSize();
+            renderEvent();
             renderCheck();
             renderMode();
             renderMarks();
