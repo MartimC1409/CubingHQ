@@ -10,18 +10,26 @@
    Everything is laid out on a 1080 × 1920 page and scaled to the
    canvas, so the preview and the exported video are the same picture.
 
-   The cube: every piece is a black block with a rounded tile on each
-   of its coloured faces. Pieces are painted back to front: in slabs
-   along the axis of the turn under way (the slab farthest from the
-   eye first), and inside a slab by distance from the eye. For equal
-   cubes on a grid that order is exact, so no depth buffer is needed.
+   The cubes (3x3, 4x4): every piece is a black block with a rounded
+   tile on each of its coloured faces. Pieces are painted back to
+   front: in slabs along the axis of the turn under way (the slab
+   farthest from the eye first), and inside a slab by distance from
+   the eye. For equal cubes on a grid that order is exact, so no depth
+   buffer is needed.
+
+   The Pyraminx: a black tetrahedron with a rounded triangle on each of
+   its 36 stickers. A turn splits it in two along the plane of the cut,
+   each half convex: the half beyond that plane from the eye is drawn
+   first, and in each half only the faces turned to the eye, with the
+   cut's own face in black.
    ============================================================ */
 (function () {
     'use strict';
 
     const Model = window.VCubeModel;
     const Core = window.Gen3DCore;
-    if (!Model || !Core) return;
+    const Puzzles = window.Gen3DPuzzles;
+    if (!Model || !Core || !Puzzles) return;
 
     const W = 1080, H = 1920;
     const DEG = Math.PI / 180;
@@ -67,13 +75,40 @@
     const easeOutBack = k => { const c = 1.6; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
     const rgb = (c, k, a) => `rgba(${Math.round(clamp(c[0] * k, 0, 255))},${Math.round(clamp(c[1] * k, 0, 255))},${Math.round(clamp(c[2] * k, 0, 255))},${a === undefined ? 1 : a})`;
 
-    // ---- the pieces ---------------------------------------------------
-    // Each piece's stickers by the direction they face in the solved cube.
-    const PIECES = Model.solved().pieces.map(p => {
-        const st = {};
-        p.stickers.forEach(s => { st[s.normal.join(',')] = s.colour; });
-        return st;
-    });
+    // ---- the puzzles -----------------------------------------------------
+    // What drawing each needs, made once: a cube's pieces (each one's
+    // stickers by the direction they face when solved), its grid and the
+    // size of a piece on it; the Pyraminx's stickers. `zoom` makes every
+    // puzzle about as big on the page as the 3x3.
+    const KITS = {};
+    function kit(id) {
+        const P = Puzzles.get(id);
+        if (KITS[P.id]) return KITS[P.id];
+        const K = { P, kind: P.kind, idle: P.snapshot(P.solved()) };
+        if (P.kind === 'cube') {
+            const pieces = P.solved().pieces;
+            K.count = pieces.length;
+            K.s = P.scale;
+            K.pieces = pieces.map(p => {
+                const st = {};
+                p.stickers.forEach(x => { st[x.normal.join(',')] = x.colour; });
+                return st;
+            });
+            K.coords = [];
+            for (let i = 0; i < P.N; i++) K.coords.push(2 * i - (P.N - 1));
+            if (P.N === 3) K.coords = [-1, 0, 1];
+            K.zoom = 3 / P.N;
+            K.yaw = -35 * DEG; K.pitch = 26 * DEG;
+            K.shadowY = 2.75; K.shadowR = 2.3;
+        } else {
+            K.geo = P.geometry;
+            K.zoom = 2.2;
+            K.yaw = -32 * DEG; K.pitch = 13 * DEG;
+            K.shadowY = 1.15; K.shadowR = 1.35;
+        }
+        KITS[P.id] = K;
+        return K;
+    }
     // The six faces of a piece: the direction each faces, and two axes along it.
     const DIRS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map(d => {
         const i = d.findIndex(v => v !== 0);
@@ -99,27 +134,28 @@
         return [cam.cx + p[0] * cam.unit * s, cam.cy - p[1] * cam.unit * s];
     }
 
-    /** The cube for a state (an index into plan.states) and a turn under way. */
-    function drawCube(ctx, snap, turn, cam) {
-        const V = cam.V;
+    /** A cube (3x3 or 4x4) for a state (an index into plan.states) and a turn under way. */
+    function drawCube(ctx, snap, turn, cam, K) {
+        const V = cam.V, gs = K.s;
         const Rt = turn ? rot(turn.axis, turn.angle) : null;
         const eye = [0, 0, cam.D];
         const list = [];
-        for (let id = 0; id < 26; id++) {
+        for (let id = 0; id < K.count; id++) {
             const o = id * 12;
-            const pos = [snap[o], snap[o + 1], snap[o + 2]];
+            const grid = [snap[o], snap[o + 1], snap[o + 2]];
+            const pos = [grid[0] * gs, grid[1] * gs, grid[2] * gs];
             const orient = [[snap[o + 3], snap[o + 4], snap[o + 5]], [snap[o + 6], snap[o + 7], snap[o + 8]], [snap[o + 9], snap[o + 10], snap[o + 11]]];
-            const turning = turn && turn.layers.indexOf(pos[turn.axis]) !== -1;
+            const turning = turn && turn.layers.indexOf(grid[turn.axis]) !== -1;
             const M = mul(V, turning ? mul(Rt, orient) : orient);
             const c = mulV(V, turning ? mulV(Rt, pos) : pos);
             const dx = c[0], dy = c[1], dz = cam.D - c[2];
-            list.push({ id, M, c, slab: pos[turn ? turn.axis : 0], dist: dx * dx + dy * dy + dz * dz });
+            list.push({ id, M, c, slab: grid[turn ? turn.axis : 0], dist: dx * dx + dy * dy + dz * dz });
         }
         // The slabs along the turn's axis, the farthest from the eye first.
         const axis = turn ? turn.axis : 0;
         const camModel = [V[2][0] * cam.D, V[2][1] * cam.D, V[2][2] * cam.D];   // Vᵀ·eye
         const k = camModel[axis];
-        const slabs = [-1, 0, 1].sort((a, b) => Math.abs(k - b) - Math.abs(k - a));
+        const slabs = K.coords.slice().sort((a, b) => Math.abs(k - b * gs) - Math.abs(k - a * gs));
         list.sort((a, b) => (slabs.indexOf(a.slab) - slabs.indexOf(b.slab)) || (b.dist - a.dist));
 
         ctx.lineJoin = 'round';
@@ -143,7 +179,7 @@
                 ctx.lineWidth = 1.4;
                 ctx.fill();
                 ctx.stroke();
-                const colour = PIECES[pc.id][f.key];
+                const colour = K.pieces[pc.id][f.key];
                 if (!colour) continue;
                 // Its tile: rounded, lit from above left, a soft sheen across it.
                 ctx.beginPath();
@@ -169,10 +205,140 @@
         }
     }
 
+
+    /** Rotation about a unit vector (Rodrigues), as a matrix. */
+    function rotAbout(v, a) {
+        const c = Math.cos(a), sn = Math.sin(a), k = 1 - c, [x, y, z] = v;
+        return [
+            [c + x * x * k, x * y * k - z * sn, x * z * k + y * sn],
+            [y * x * k + z * sn, c + y * y * k, y * z * k - x * sn],
+            [z * x * k - y * sn, z * y * k + x * sn, c + z * z * k],
+        ];
+    }
+    const lerp3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+
+    /** A polygon (model points) in view space: rotated by R (or not), then by the camera. */
+    function poly(ctx, pts, R, cam) {
+        ctx.beginPath();
+        for (const q of pts) {
+            const p = project(mulV(cam.V, R ? mulV(R, q) : q), cam);
+            ctx.lineTo(p[0], p[1]);
+        }
+        ctx.closePath();
+    }
+
+    /** A sticker: its triangle shrunk towards its middle, corners rounded. */
+    function triTile(ctx, tri, R, cam) {
+        const c = [(tri[0][0] + tri[1][0] + tri[2][0]) / 3, (tri[0][1] + tri[1][1] + tri[2][1]) / 3, (tri[0][2] + tri[1][2] + tri[2][2]) / 3];
+        const pts = tri.map(q => project(mulV(cam.V, R ? mulV(R, lerp3(c, q, 0.9)) : lerp3(c, q, 0.9)), cam));
+        const area = Math.abs((pts[1][0] - pts[0][0]) * (pts[2][1] - pts[0][1]) - (pts[2][0] - pts[0][0]) * (pts[1][1] - pts[0][1])) / 2;
+        if (area < 1.5) return false;           // edge on: nothing to see
+        ctx.beginPath();
+        for (let i = 0; i < 3; i++) {
+            const a = pts[i], b = pts[(i + 1) % 3], n = pts[(i + 2) % 3];
+            if (i === 0) ctx.moveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+            // Round corner b, never further along its sides than they allow
+            // (a sharp corner seen at a slant would throw the arc far away).
+            const la = Math.hypot(a[0] - b[0], a[1] - b[1]), ln = Math.hypot(n[0] - b[0], n[1] - b[1]);
+            const cos = ((a[0] - b[0]) * (n[0] - b[0]) + (a[1] - b[1]) * (n[1] - b[1])) / (la * ln || 1);
+            const tanHalf = Math.tan(Math.acos(Math.max(-1, Math.min(1, cos))) / 2);
+            const r = Math.min(Math.min(la, ln) * 0.07 * 1.8, tanHalf * Math.min(la, ln) * 0.45);
+            ctx.arcTo(b[0], b[1], (b[0] + n[0]) / 2, (b[1] + n[1]) / 2, Math.max(0, r));
+        }
+        ctx.closePath();
+        return true;
+    }
+
+    /** The Pyraminx for a state (36 colours) and a turn under way. */
+    function drawPyra(ctx, snap, turn, cam, K) {
+        const G = K.geo;
+        const eyeModel = [cam.V[2][0] * cam.D, cam.V[2][1] * cam.D, cam.V[2][2] * cam.D];   // Vᵀ·eye
+        const facing = (n, p, R) => {
+            const nn = R ? mulV(R, n) : n, pp = R ? mulV(R, p) : p;
+            return dot(nn, [eyeModel[0] - pp[0], eyeModel[1] - pp[1], eyeModel[2] - pp[2]]) > 0;
+        };
+        ctx.lineJoin = 'round';
+        const body = (n, R) => rgb(BODY, 0.75 + 0.6 * Math.max(0, dot(mulV(cam.V, R ? mulV(R, n) : n), LIGHT)));
+        const fillBody = (pts, n, R) => {
+            poly(ctx, pts, R, cam);
+            const b = body(n, R);
+            ctx.fillStyle = b; ctx.strokeStyle = b; ctx.lineWidth = 1.4;
+            ctx.fill(); ctx.stroke();
+        };
+        const tiles = (list, n, R) => {
+            const nv = mulV(cam.V, R ? mulV(R, n) : n);
+            const light = Math.max(0, dot(nv, LIGHT));
+            const kf = 0.74 + 0.36 * light;
+            for (const i of list) {
+                if (!triTile(ctx, G.stickers[i].tri, R, cam)) continue;
+                const base = STICKER[G.colours[snap[i]]];
+                // A soft sheen across the face, lit from above.
+                const tri = G.stickers[i].tri;
+                const top = tri.reduce((a, q) => (q[1] > a[1] ? q : a));
+                const bot = tri.reduce((a, q) => (q[1] < a[1] ? q : a));
+                const g0 = project(mulV(cam.V, R ? mulV(R, top) : top), cam);
+                const g1 = project(mulV(cam.V, R ? mulV(R, bot) : bot), cam);
+                const grad = ctx.createLinearGradient(g0[0], g0[1], g1[0], g1[1]);
+                grad.addColorStop(0, rgb(base, kf + 0.14));
+                grad.addColorStop(1, rgb(base, kf - 0.1));
+                ctx.fillStyle = grad;
+                ctx.fill();
+            }
+        };
+        const byFace = [0, 1, 2, 3].map(f => G.stickers.map((x, i) => i).filter(i => G.stickers[i].face === f));
+        const corners = G.faces.map(f => f.corners.map(i => G.V[i]));
+        // No turn, or the whole puzzle turning: one convex body.
+        if (!turn || turn.layers < -1) {
+            const R = turn ? rotAbout(G.V[turn.axis], turn.angle) : null;
+            G.faces.forEach((f, fi) => {
+                if (!facing(f.normal, corners[fi][0], R)) return;
+                fillBody(corners[fi], f.normal, R);
+                tiles(byFace[fi], f.normal, R);
+            });
+            return;
+        }
+        // Two halves along the cut: the one with the vertex turns.
+        const vi = turn.axis, v = G.V[vi], h = turn.layers;
+        const R = rotAbout(v, turn.angle);
+        const t = 3 * (1 - h) / 4;                   // how far down each edge from the vertex the cut is
+        const others = [0, 1, 2, 3].filter(i => i !== vi);
+        const cutPts = others.map(i => lerp3(v, G.V[i], t));
+        const cutAt = i => cutPts[others.indexOf(i)];
+        const above = i => dot(G.stickers[i].c, v) > h;
+        const half = turning => {
+            const Rh = turning ? R : null;
+            G.faces.forEach((f, fi) => {
+                const cs = f.corners;
+                const has = cs.indexOf(vi);
+                let pts;
+                if (has === -1) { if (turning) return; pts = corners[fi]; }     // the face across from the vertex
+                else {
+                    // The face's corners from the vertex round: the part above the cut is a
+                    // triangle at the vertex, the rest a band.
+                    const a = cs[(has + 1) % 3], b = cs[(has + 2) % 3];
+                    pts = turning ? [v, cutAt(a), cutAt(b)] : [cutAt(a), G.V[a], G.V[b], cutAt(b)];
+                }
+                if (!facing(f.normal, pts[0], Rh)) return;
+                fillBody(pts, f.normal, Rh);
+                tiles(byFace[fi].filter(i => above(i) === turning), f.normal, Rh);
+            });
+            // The face the cut leaves: black.
+            const n = turning ? v.map(x => -x) : v;
+            if (facing(n, cutPts[0], Rh)) {
+                poly(ctx, cutPts, Rh, cam);
+                ctx.fillStyle = rgb(BODY, 0.55);
+                ctx.fill();
+            }
+        };
+        // The half beyond the cut's plane from the eye first.
+        const eyeAbove = dot(eyeModel, v) > h;
+        if (eyeAbove) { half(false); half(true); } else { half(true); half(false); }
+    }
+
     // ---- the camera ---------------------------------------------------
-    function camera(f, look, t) {
+    function camera(f, look, t, K) {
         const L = LOOK[look];
-        const yaw0 = -35 * DEG, pitch0 = 26 * DEG;
+        const yaw0 = K.yaw, pitch0 = K.pitch;
         let cx = 540, cy = L.cy, unit = L.unit, yaw = yaw0, pitch = pitch0;
         const sway = Math.sin(t * 0.9) * 3 * DEG;
         const bob = Math.sin(t * 1.4) * 7;
@@ -194,11 +360,12 @@
             case 'final': cx = L.finalCx; cy = L.finalCy; unit = L.finalUnit; yaw = yaw0 + f.local * 0.55; break;
             default: yaw = yaw0 + t * 0.4; break;
         }
-        return { cx, cy: cy + bob, unit, D: 9, V: mul(rot(0, pitch), rot(1, yaw)) };
+        // The camera's distance is in pieces of a 3x3: a puzzle's own zoom keeps the perspective.
+        return { cx, cy: cy + bob, unit: unit * K.zoom, D: 9 / K.zoom, V: mul(rot(0, pitch), rot(1, yaw)) };
     }
 
-    function drawShadow(ctx, cam) {
-        const x = cam.cx, y = cam.cy + cam.unit * 2.75, rx = cam.unit * 2.3, ry = cam.unit * 0.42;
+    function drawShadow(ctx, cam, K) {
+        const x = cam.cx, y = cam.cy + cam.unit * K.shadowY, rx = cam.unit * K.shadowR, ry = cam.unit * K.shadowR * 0.18;
         ctx.save();
         ctx.translate(x, y);
         ctx.scale(1, ry / rx);
@@ -596,8 +763,9 @@
         ctx.fillText(upper(text), BOX.x + 24, y, BOX.w - 48);
     }
 
-    /** The big name of the puzzle ("3x3"), white and heavy. */
-    function bigTitle(ctx, text, cx, baseline, size, alpha) {
+    /** The big name of the puzzle ("3x3", "PYRAMINX"), white and heavy. */
+    function bigTitle(ctx, name, cx, baseline, size, alpha) {
+        const text = /\dx\d/i.test(name) ? name : upper(name);
         ctx.save();
         ctx.globalAlpha = alpha;
         ctx.font = `900 ${size}px ${SANS}`;
@@ -660,7 +828,7 @@
         const out = smooth(clamp((t - 1.0) / 0.45));
         const reveal = smooth(clamp((t - 0.35) / 0.5));
         const fade = 1 - smooth(clamp((t - 1.45) / 0.35));
-        bigTitle(ctx, o.text.puzzle || '3x3', 540, 700, 300, fade * reveal);
+        bigTitle(ctx, o.text.puzzle, 540, 700, 300, fade * reveal);
         ctx.fillStyle = CREAM;
         const wA = 760, wB = 560;
         ctx.fillRect(lerp(-wA, 72, inA) + out * 1100, 190, wA, 150);
@@ -791,7 +959,7 @@
         tracked(ctx, upper(o.text.headline), 540, 300 - (1 - a) * 10, 7, 'center');
         ctx.font = `italic 230px ${ITALIC}`;
         ctx.textAlign = 'center';
-        ctx.fillText(o.text.puzzle || '3x3', 540, 560 + (1 - a) * 20);
+        ctx.fillText(o.text.puzzle, 540, 560 + (1 - a) * 20);
         ctx.textAlign = 'left';
         ctx.restore();
     }
@@ -827,6 +995,8 @@
         const opts = Object.assign({ look: 'mono', text: {}, brand: true }, o || {});
         opts.strings = Object.assign({}, DEFAULT_STRINGS, opts.strings || {});
         const look = LOOK[opts.look] ? opts.look : 'mono';
+        const K = kit(plan && plan.puzzle ? plan.puzzle : opts.puzzle);
+        opts.text = Object.assign({}, opts.text, { puzzle: (opts.text && opts.text.puzzle) || K.P.label });
         const f = Core.frame(plan, t);
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.drawImage(background(scale), 0, 0);
@@ -835,14 +1005,16 @@
         ctx.textAlign = 'left';
 
         const finalK = f.phase === 'final' ? smooth(clamp((f.local - 0.15) / 0.5)) : 0;
-        if (f.phase === 'final' && look === 'mono') bigTitle(ctx, opts.text.puzzle || '3x3', 540, 950, 330, finalK);
+        if (f.phase === 'final' && look === 'mono') bigTitle(ctx, opts.text.puzzle, 540, 950, 330, finalK);
         if (f.phase === 'intro' && look === 'mono') monoIntro(ctx, plan, f, opts);
         if (f.phase === 'intro' && look === 'serif') serifIntro(ctx, plan, f, opts);
 
-        const cam = camera(f, look, t);
-        drawShadow(ctx, cam);
-        const states = plan && plan.ok ? plan.states : [IDLE];
-        drawCube(ctx, states[Math.min(f.state, states.length - 1)], f.turn, cam);
+        const cam = camera(f, look, t, K);
+        drawShadow(ctx, cam, K);
+        const states = plan && plan.ok ? plan.states : [K.idle];
+        const snap = states[Math.min(f.state, states.length - 1)];
+        if (K.kind === 'pyra') drawPyra(ctx, snap, f.turn, cam, K);
+        else drawCube(ctx, snap, f.turn, cam, K);
 
         drawDigits(ctx, Core.formatClock(f.timerMs, look === 'serif' ? 2 : 3), f.running);
 
@@ -862,18 +1034,6 @@
         if (opts.brand) brand(ctx);
         return f;
     }
-
-    // The solved cube, for a plan that is not ready.
-    const IDLE = (() => {
-        const c = Model.solved();
-        const a = new Int8Array(26 * 12);
-        c.pieces.forEach(p => {
-            const o = p.id * 12;
-            a[o] = p.pos[0]; a[o + 1] = p.pos[1]; a[o + 2] = p.pos[2];
-            a[o + 3] = 1; a[o + 7] = 1; a[o + 11] = 1;
-        });
-        return a;
-    })();
 
     window.Gen3DRender = { W, H, draw, DEFAULT_STRINGS, LOOKS: Object.keys(LOOK) };
 })();
