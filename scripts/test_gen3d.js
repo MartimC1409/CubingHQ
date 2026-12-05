@@ -218,5 +218,36 @@ checkIdentical(demo, G.DEMO.scramble, 'demo');
     check('link: anything else is not one', G.fromLink('hello') === null && G.fromLink('javascript:alert(1)') === null && G.fromLink('https://example.com/') === null);
 }
 
+/* ---- the page ------------------------------------------------------------------ */
+{
+    const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+    const INDEX = read('index.html'), TIMER = read('timer.html'), APP = read('app.js'), I18N = read('i18n.js');
+    const SRC = fs.existsSync(path.join(ROOT, 'gen3d.js')) ? read('gen3d.js') : '';
+    const at = s => INDEX.indexOf(s);
+    check('index.html has the view and its preview canvas', /<section id="gen3d-view" class="view"/.test(INDEX) && /id="g3d-canvas"/.test(INDEX));
+    check('index.html loads the model and the analysis, then the timeline, the drawing and the page, all before app.js',
+        at('src="vcube-model.js') > 0 && at('src="vcube-analysis.js') < at('src="gen3d-core.js') && at('src="vcube-model.js') < at('src="gen3d-core.js')
+        && at('src="gen3d-core.js') < at('src="gen3d-render.js') && at('src="gen3d-render.js') < at('src="gen3d.js') && at('src="gen3d.js') < at('src="app.js'));
+    check('#gen3d opens it: the boot router and app.js both route it, and app.js opens and leaves it',
+        /'#gen3d':\s*'gen3d'/.test(INDEX) && /'gen3d':\s*'#gen3d'/.test(APP) && /'#gen3d':\s*'gen3d'/.test(APP) && /Gen3D\.open\(\)/.test(APP) && /Gen3D\.leave\(\)/.test(APP));
+    check('its nav button is on both pages, and the timer page sends it to #gen3d',
+        /id="nav-generate-btn"/.test(INDEX) && /id="nav-generate-btn"/.test(TIMER) && /'nav-generate-btn':\s*'index\.html#gen3d'/.test(TIMER));
+    const ids = [...new Set((SRC.match(/\$\('([A-Za-z0-9-]+)'\)/g) || []).map(x => x.slice(3, -2)))];
+    const noId = ids.filter(id => !INDEX.includes(`id="${id}"`));
+    check('every element gen3d.js looks up is in the view', ids.length > 30 && noId.length === 0, noId.join(', '));
+    const keys = new Set();
+    (SRC.match(/'g3d\.[A-Za-z0-9_.]+'/g) || []).forEach(x => keys.add(x.slice(1, -1)));
+    (INDEX.match(/data-i18n(?:-[a-z]+)?="(?:g3d|gen3d|nav\.gen3d)[^"]*"/g) || []).forEach(x => keys.add(x.split('"')[1]));
+    // Built at run time from a code, a mode or a unit.
+    ['noScramble', 'noSolution'].forEach(c => keys.add('g3d.err.' + c));
+    ['exact', 'steps', 'even'].forEach(m => keys.add('g3d.mode.' + m));
+    ['steps', 'moves'].forEach(u => keys.add('g3d.tapDone.' + u));
+    const missing = [...keys].filter(k => (I18N.split(`'${k}'`).length - 1) !== 2);
+    check('every Gerar 3D string is in i18n.js twice (EN and PT)', keys.size > 90 && missing.length === 0, missing.join(', '));
+    const all = SRC + read('gen3d-render.js') + read('gen3d-core.js');
+    check('it sends nothing anywhere: no fetch, no request, no upload', !/\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|FormData/.test(all));
+    check('no third-party image, font file or script is loaded by it', !/https?:\/\/(?!alg\.cubing\.net|alpha\.twizzle\.net|cubedb\.net)[a-z0-9.-]+\.[a-z]{2,}\/[^\s'"]*\.(?:png|jpe?g|gif|webp|svg|woff2?|js)\b/i.test(all));
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

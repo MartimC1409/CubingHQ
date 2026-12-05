@@ -49,7 +49,7 @@
     <link rel="stylesheet" href="style.css?v=a707cb3e">
     <link rel="stylesheet" href="timer.css?v=76fa219b">
     <link rel="stylesheet" href="launch-ui.css?v=ef07f5b5">
-    <link rel="stylesheet" href="emerald-ui.css?v=e48ed4db">
+    <link rel="stylesheet" href="emerald-ui.css?v=e9e4dccb">
     <script src="emerald-ui.js?v=ec9176c7" defer></script>
     <script src="https://cdn.cubing.net/v0/js/cubing/twisty" type="module"></script>
     <style>
@@ -187,6 +187,10 @@
                 <button class="nav-btn" id="nav-vcube-btn" title="Virtual cube" data-i18n="nav.vcube" data-i18n-title="vcube.navTitle">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>
                     Virtual cube
+                </button>
+                <button class="nav-btn" id="nav-generate-btn" title="Generate 3D" data-i18n="nav.gen3d" data-i18n-title="gen3d.navTitle">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="14" height="14" rx="2"/><path d="m16 10 6-3v10l-6-3"/><path d="M9 8.5 5.5 10.5v3L9 15.5l3.5-2v-3z"/></svg>
+                    Generate 3D
                 </button>
             </div>
         </div>
@@ -487,7 +491,7 @@
             return id;
         }
     </script>
-    <script src="i18n.js?v=724395bc"></script>
+    <script src="i18n.js?v=8d626271"></script>
     <script src="theme.js?v=4e3864f5"></script>
     <!-- Holds a screen wake lock for as long as the site is open, so a phone
          doesn't dim and lock partway through a solve. Standalone. -->
@@ -529,6 +533,7 @@
                 'nav-competitions-btn': 'index.html#competitions',
                 'nav-algorithms-btn':   'index.html#algorithms',
                 'nav-vcube-btn':        'index.html#vcube',
+                'nav-generate-btn':        'index.html#gen3d',
                 'nav-fights-btn':       'index.html#fights',
                 'nav-battle-btn':       'index.html#battle',
                 'nav-friends-btn':      'index.html#friends',
