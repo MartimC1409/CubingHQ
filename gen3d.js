@@ -11,7 +11,9 @@
    solve on the virtual cube.
    Its timing can be made exact against the original video: mark where
    the clock starts and stops, then tap along at the start of each step
-   (or each move) while it plays, slowed down.
+   (or each move) while it plays, slowed down. Or let the page read the
+   video (gen3d-analyze.js): the clock's start and stop to the frame, the
+   pauses, and a time for each move laid over the motion.
 
    gen3d-core.js plans the video, gen3d-render.js draws a frame; this
    file holds the form, the preview (any instant, drawn on demand) and
@@ -52,7 +54,7 @@
     const st = {
         built: false,
         form: defaults(),
-        marks: { start: null, end: null, unit: 'steps', times: [], file: null },
+        marks: { start: null, end: null, unit: 'steps', times: [], file: null, source: 'taps' },
         plan: null,
         t: 0,
         playing: false,
@@ -63,12 +65,14 @@
         footageReady: false,
         parked: null,
         tap: { on: false, list: [], speed: 0.5 },
+        an: { busy: false, ctl: null, rep: null, key: '', error: '', stage: '', k: 0, pct: -1, hover: -1, crops: null },
         rec: null,
         resultUrl: null,
         rebuildTimer: 0,
         saveTimer: 0,
     };
     let canvas, src, footage;
+    const An = window.Gen3DAnalyze || null;
 
     // ---- saved state -----------------------------------------------
     function load() {
@@ -89,6 +93,7 @@
                     unit: m.unit === 'moves' ? 'moves' : 'steps',
                     times: Array.isArray(m.times) ? m.times.filter(x => typeof x === 'number' && x >= 0).slice(0, 1000) : [],
                     file: m.file && typeof m.file.name === 'string' ? { name: m.file.name, size: Number(m.file.size) || 0 } : null,
+                    source: m.source === 'analysis' ? 'analysis' : 'taps',
                 };
             }
         } catch (e) { /* nothing saved, or private mode */ }
@@ -111,6 +116,7 @@
         renderMode();
         renderMarks();
         renderTap();
+        renderAn();
         renderExport();
         renderClock();
         draw();
@@ -258,7 +264,7 @@
     function renderExport() {
         const p = st.plan;
         const b = $('g3d-export');
-        b.disabled = !(p && p.ok && p.solves) || !!st.rec;
+        b.disabled = !(p && p.ok && p.solves) || !!st.rec || st.an.busy;
         renderPlay();
     }
     function note(text) {
@@ -353,7 +359,12 @@
         st.videoName = file.name;
         const sig = { name: file.name, size: file.size };
         const same = st.marks.file && st.marks.file.name === sig.name && st.marks.file.size === sig.size;
-        if (!same) st.marks = { start: null, end: null, unit: st.marks.unit, times: [], file: sig };
+        if (!same) st.marks = { start: null, end: null, unit: st.marks.unit, times: [], file: sig, source: 'taps' };
+        // What was read from another video says nothing about this one.
+        cancelAn();
+        st.an.rep = null;
+        st.an.state = null;
+        st.an.error = '';
         $('g3d-video-box').hidden = false;
         renderFile();
         save();
@@ -409,7 +420,7 @@
         return st.marks.unit === 'moves' ? p.counts.solve : p.counts.steps;
     }
     function tapGo() {
-        if (!st.videoUrl) return;
+        if (!st.videoUrl || st.an.busy) return;
         if (st.marks.start === null) { note(T('g3d.tapNeedStart', 'Mark where the clock starts first.')); return; }
         if (!tapTotal()) return;
         pause();
@@ -444,6 +455,7 @@
         src.playbackRate = 1;
         if (st.tap.list.length) {
             st.marks.times = st.tap.list.slice();
+            st.marks.source = 'taps';
             save();
             rebuild();
         } else renderTap();
@@ -470,9 +482,383 @@
         }
         const status = $('g3d-tap-status');
         const n = st.marks.times.length;
+        const done = st.marks.source === 'analysis' && st.marks.unit === 'moves'
+            ? fill(T('g3d.tapDone.analysis', 'Times from the automatic analysis, for {n} moves.'), { n })
+            : fill(T(`g3d.tapDone.${st.marks.unit}`, '{n} of {total} tapped.'), { n, total });
         status.innerHTML = n && !st.tap.on
-            ? `${esc(fill(T(`g3d.tapDone.${st.marks.unit}`, '{n} of {total} tapped.'), { n, total }))} <button type="button" class="g3d-link-btn" id="g3d-tap-clear">${esc(T('g3d.tapClear', 'Clear taps'))}</button>`
+            ? `${esc(done)} <button type="button" class="g3d-link-btn" id="g3d-tap-clear">${esc(T('g3d.tapClear', 'Clear taps'))}</button>`
             : '';
+    }
+
+    // ---- the automatic analysis ------------------------------------------
+    /** The typed time (s), or null: a time filled in from the marks is not the clock's. */
+    function typedTime() {
+        if (st.form.timeAuto) return null;
+        const ms = Core.parseTime(st.form.time);
+        return ms ? ms / 1000 : null;
+    }
+    /** What the analysis needs of the solve, from the plan. */
+    function anSolve() {
+        const p = st.plan;
+        if (!p || !p.ok) return null;
+        let first = 0;
+        return {
+            T: typedTime(),
+            weights: p.moveWeights, kinds: p.moveKinds,
+            steps: p.steps.map(s => { const o = { label: s.label, first, moves: s.moves, turns: s.turns }; first += s.moves; return o; }),
+        };
+    }
+    /** The solve and time an analysis was made for: when they change, its move times no longer fit. */
+    function anKey() {
+        const p = st.plan;
+        return p && p.ok ? JSON.stringify([st.form.event, p.moveTexts, typedTime()]) : '';
+    }
+    async function analyse(pick) {
+        if (!An || !st.videoUrl || st.an.busy || st.rec) return;
+        const solve = anSolve();
+        if (!solve) { note(T('g3d.an.needSolve', 'Write the solve first: the analysis lays its moves over the video.')); return; }
+        pause();
+        stopTap();
+        note('');
+        const a = st.an;
+        const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+        Object.assign(a, { busy: true, ctl, error: '', stage: 'scan', k: 0, pct: -1, hover: -1, hoverT: null });
+        renderAn();
+        renderExport();
+        const key = anKey();
+        const url = st.videoUrl;
+        try {
+            const rep = await An.readVideo(url, solve, {
+                signal: ctl ? ctl.signal : undefined,
+                reuse: a.state && a.state.url === url ? a.state : null,
+                pick: typeof pick === 'number' ? pick : -1,
+                onProgress: (k, stage) => { a.k = k; a.stage = stage; renderAnRun(); },
+            });
+            if (url !== st.videoUrl) return;
+            a.state = rep.state;
+            a.rep = rep;
+            a.key = key;
+            a.crops = rep.crops || null;
+            if (!rep.ok) a.error = rep.code;
+        } catch (e) {
+            if (e && e.name === 'AbortError') { if (a.stopReason) a.error = a.stopReason; }
+            else a.error = e && e.message === 'stalled' ? 'stalled' : 'read';
+        } finally {
+            a.busy = false;
+            a.ctl = null;
+            a.stopReason = '';
+            renderAn();
+            renderExport();
+        }
+    }
+    function cancelAn(reason) {
+        const a = st.an;
+        if (!a.busy || !a.ctl) return;
+        a.stopReason = reason || '';
+        a.ctl.abort();
+    }
+    function renderAnRun() {
+        const a = st.an;
+        if (!a.busy) return;
+        const pct = Math.round(a.k * 100);
+        if (pct === a.pct && a.stage === a.shownStage) return;
+        // About once a second: each change is drawn while the video plays,
+        // and drawing takes frames away from the reading on a slow device.
+        const now = Date.now();
+        if (a.stage === a.shownStage && a.pct >= 0 && now - (a.shownAt || 0) < 1000) return;
+        a.shownAt = now;
+        a.pct = pct;
+        a.shownStage = a.stage;
+        $('g3d-an-bar').value = a.k;
+        const what = a.stage === 'crops' ? T('g3d.an.stage.crops', 'Taking the pictures of the clock…')
+            : fill(T(`g3d.an.stage.${a.stage === 'solve' ? 'solve' : 'scan'}`, '{pct}%'), { pct });
+        $('g3d-an-text').textContent = `${what} ${T('g3d.an.keepOpen', 'Keep this tab open and in view while the video is read.')}`;
+    }
+    const s2 = v => `${v.toFixed(2)} s`;
+    const s3 = v => `${v.toFixed(3)} s`;
+    function anErrorText(code) {
+        if (code === 'nothing') return fill(T('g3d.an.err.nothing', ''), { time: (typedTime() || 0).toFixed(2) });
+        return T(`g3d.an.err.${code}`, code);
+    }
+    function stepName(j) {
+        const s = st.plan && st.plan.ok ? st.plan.steps[j] : null;
+        return s && s.label ? s.label : fill(T('g3d.step', 'Step {n}'), { n: j + 1 });
+    }
+    function renderAn() {
+        if (!$('g3d-auto')) return;
+        const a = st.an;
+        const go = $('g3d-an-go');
+        go.textContent = a.rep && a.rep.ok ? T('g3d.an.again', 'Analyse again') : T('g3d.an.go', 'Analyse the video');
+        go.hidden = a.busy;
+        go.disabled = !An || !st.videoUrl || !!st.rec;
+        $('g3d-an-run').hidden = !a.busy;
+        if (a.busy) { a.pct = -1; renderAnRun(); }
+        $('g3d-an-error').textContent = !a.busy && a.error ? anErrorText(a.error) : '';
+        const r = a.rep;
+        const out = $('g3d-an-out');
+        out.hidden = a.busy || !r || !r.ok;
+        if (out.hidden) return;
+        const p = st.plan;
+        const typed = typedTime();
+
+        // In words.
+        const lines = [];
+        if (r.via === 'clock') {
+            lines.push(fill(T('g3d.an.sum.clock', ''), { start: s3(r.start), end: s3(r.end), time: r.T.toFixed(2) }));
+            if (typed && r.clock.agrees) lines.push(fill(T('g3d.an.sum.match', ''), { typed: typed.toFixed(2) }));
+            else if (!typed) lines.push(fill(T('g3d.an.sum.measured', ''), { err: (r.clock.err0 + r.clock.err1).toFixed(3) }));
+        } else lines.push(fill(T('g3d.an.sum.motion', ''), { start: s3(r.start), time: r.T.toFixed(2) }));
+        const np = r.pauses.length;
+        const pauses = np === 0 ? T('g3d.an.sum.pauses0', '') : fill(T(np === 1 ? 'g3d.an.sum.pauses1' : 'g3d.an.sum.pausesN', ''), { n: np, secs: r.paused.toFixed(2) });
+        const turns = p && p.ok ? p.counts.turns : 0;
+        lines.push(`${pauses} · ${fill(T('g3d.an.sum.tps', '{tps} TPS'), { tps: (turns / Math.max(0.01, r.T)).toFixed(2) })}`);
+        $('g3d-an-sum').innerHTML = lines.map(l => `<span>${esc(l)}</span>`).join(' ');
+
+        // The clock's display, to see for oneself.
+        const crops = $('g3d-an-crops');
+        crops.textContent = '';
+        if (a.crops && r.clock && r.clock.frames) {
+            const f = r.clock.frames;
+            [['before', f.before], ['start', f.first], ['stop', f.last]].forEach(([k, t]) => {
+                const c = a.crops[k];
+                if (!c) return;
+                const fig = document.createElement('figure');
+                c.setAttribute('role', 'img');
+                c.setAttribute('aria-label', fill(T(`g3d.an.crop.${k}`, '{t}'), { t: s3(t) }));
+                fig.appendChild(c);
+                const cap = document.createElement('figcaption');
+                cap.textContent = fill(T(`g3d.an.crop.${k}`, '{t}'), { t: s3(t) });
+                fig.appendChild(cap);
+                crops.appendChild(fig);
+            });
+        }
+        crops.hidden = !crops.children.length;
+
+        // The legend: only what the chart shows.
+        const kinds = new Set(r.moves.map(m => m.kind));
+        const keys = [['line', 'motion'], ['band', 'pause'], ['clock', 'clock']];
+        ['turn', 'rot', 'tip'].forEach(k => { if (kinds.has(k)) keys.push(['tick ' + k, k]); });
+        $('g3d-an-legend').innerHTML = keys.map(([cls, k]) => `<span><i class="k-${cls.split(' ')[0]}${cls.includes(' ') ? ' is-' + cls.split(' ')[1] : ''}" aria-hidden="true"></i>${esc(T(`g3d.an.key.${k}`, k))}</span>`).join('');
+
+        // The table: the solve step by step.
+        const rows = r.steps.map((s, j) => `<tr><th scope="row">${esc(stepName(j))}</th><td>${s.start.toFixed(2)}</td><td>${s.dur.toFixed(2)}</td><td>${s.moves}</td><td>${s.tps.toFixed(2)}</td><td>${s.pause ? s.pause.toFixed(2) : '—'}</td></tr>`).join('');
+        const n = r.moves.length;
+        $('g3d-an-table').innerHTML = `<caption>${esc(T('g3d.an.tableCaption', ''))}</caption>`
+            + `<thead><tr><th scope="col">${esc(T('g3d.an.th.step', 'Step'))}</th><th scope="col">${esc(T('g3d.an.th.start', 'Start'))}</th><th scope="col">${esc(T('g3d.an.th.time', 'Time'))}</th><th scope="col">${esc(T('g3d.an.th.moves', 'Moves'))}</th><th scope="col">TPS</th><th scope="col">${esc(T('g3d.an.th.pause', 'Pause before'))}</th></tr></thead>`
+            + `<tbody>${rows}</tbody>`
+            + `<tfoot><tr><th scope="row">${esc(T('g3d.an.total', 'Total'))}</th><td>0.00</td><td>${r.T.toFixed(2)}</td><td>${n}</td><td>${(turns / Math.max(0.01, r.T)).toFixed(2)}</td><td>${r.paused ? r.paused.toFixed(2) : '—'}</td></tr></tfoot>`;
+
+        // What to look at.
+        const stale = a.key !== anKey();
+        const warn = r.warnings.map(w => {
+            const o = Object.assign({}, w);
+            if (typeof o.measured === 'number') o.measured = o.measured.toFixed(2);
+            if (typeof o.typed === 'number') o.typed = o.typed.toFixed(2);
+            if (w.code === 'lowFps') o.ms = Math.round(1000 / Math.max(1, w.fps));
+            return fill(T(`g3d.an.w.${w.code}`, w.code), o);
+        });
+        if (stale) warn.unshift(T('g3d.an.w.stale', ''));
+        $('g3d-an-warn').innerHTML = warn.map(t => `<li>${esc(t)}</li>`).join('');
+
+        // Other counts in the video, to choose another: the one in use as
+        // measured, the others as the fast reading saw them (about).
+        const chip = c => (c.i === r.picked && r.via === 'clock'
+            ? fill(T('g3d.an.clockChip', '{time} s at {at}'), { time: r.T.toFixed(2), at: s2(r.start) })
+            : fill(T('g3d.an.clockChipAbout', '≈ {time} s at {at}'), { time: c.dur.toFixed(2), at: s2(c.t0) }));
+        const cands = (r.clocks || []).map((c, i) => Object.assign({ i }, c)).filter(c => c.i === r.picked || c.match || c.like >= 0.12);
+        // Parts of one display can read the same: one chip each.
+        const byText = new Map();
+        for (const c of cands) { const k = chip(c); if (!byText.has(k) || c.i === r.picked) byText.set(k, c); }
+        const shown = cands.filter(c => byText.get(chip(c)) === c).slice(0, 5);
+        const inUse = cands.find(c => c.i === r.picked);
+        if (inUse && byText.get(chip(inUse)) === inUse && !shown.includes(inUse)) shown[shown.length - 1] = inUse;
+        $('g3d-an-clocks').innerHTML = shown.length > 1 || (r.picked < 0 && shown.length)
+            ? `<p>${esc(T('g3d.an.clocks', ''))}</p><div class="g3d-seg" role="group" aria-label="${esc(T('g3d.an.clocks', ''))}">${shown.map(c => `<button type="button" class="g3d-chip" data-clock="${c.i}" aria-pressed="${c.i === r.picked ? 'true' : 'false'}">${esc(chip(c))}</button>`).join('')}</div>`
+            : '';
+
+        $('g3d-an-use').disabled = stale || !n;
+        const canvasEl = $('g3d-an-canvas');
+        canvasEl.setAttribute('aria-label', fill(T('g3d.an.chartAria', ''), { pauses, moves: n }));
+        drawAnChart();
+    }
+
+    /** The chart's colours, from the page's theme. */
+    function anColors(el) {
+        const cs = getComputedStyle(el);
+        const v = (k, d) => (cs.getPropertyValue(k) || '').trim() || d;
+        return {
+            line: v('--g3d-an-line', '#338ced'), rot: v('--g3d-an-rot', '#e76624'), tip: v('--g3d-an-tip', '#00a888'),
+            turn: v('--clr-text-muted', '#869a91'), text: v('--clr-text-secondary', '#9db0a8'), ink: v('--clr-text', '#f2f7f4'),
+            grid: v('--clr-border', 'rgba(255,255,255,.1)'), font: v('--font-sans', 'Inter, system-ui, sans-serif'),
+        };
+    }
+    const CH = { h: 172, top: 20, plot: 108, rug0: 116, rug1: 132, axis: 152, pad: 10 };
+    /** Seconds from the clock's start → x, for the chart as it is now. */
+    function anScale(r, w) {
+        const x0 = -0.3, x1 = r.T + 0.3;
+        const k = (w - 2 * CH.pad) / (x1 - x0);
+        return { x: t => CH.pad + (t - x0) * k, t: x => x0 + (x - CH.pad) / k };
+    }
+    function drawAnChart() {
+        const r = st.an.rep;
+        const c = $('g3d-an-canvas');
+        if (!c || !r || !r.ok || $('g3d-an-out').hidden) return;
+        const w = Math.max(200, Math.round(c.parentElement.clientWidth));
+        const dpr = Math.min(3, window.devicePixelRatio || 1);
+        if (c.width !== Math.round(w * dpr) || c.height !== Math.round(CH.h * dpr)) {
+            c.width = Math.round(w * dpr);
+            c.height = Math.round(CH.h * dpr);
+        }
+        const ctx = c.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, CH.h);
+        const col = anColors(c);
+        const sc = anScale(r, w);
+        const X = sc.x;
+        const yOf = v => CH.plot - Math.max(0, Math.min(1, v)) * (CH.plot - CH.top);
+
+        // Pauses: a wash across the plot and the moves.
+        ctx.fillStyle = col.text;
+        ctx.globalAlpha = 0.14;
+        r.pauses.forEach(pz => ctx.fillRect(X(pz.a), CH.top, Math.max(1, X(pz.b) - X(pz.a)), CH.rug1 - CH.top));
+        ctx.globalAlpha = 1;
+
+        // The baseline and the borders between steps.
+        ctx.fillStyle = col.grid;
+        ctx.fillRect(CH.pad, CH.plot, w - 2 * CH.pad, 1);
+        ctx.font = `600 11px ${col.font}`;
+        ctx.textBaseline = 'alphabetic';
+        const starts = r.steps.map(s => s.start);
+        starts.forEach((t0, j) => {
+            const x = Math.round(X(t0));
+            if (j) { ctx.fillStyle = col.grid; ctx.fillRect(x, CH.top - 6, 1, CH.rug1 - CH.top + 6); }
+            // The step's name where it fits before the next one.
+            const room = (j + 1 < starts.length ? X(starts[j + 1]) : X(r.T)) - x - 6;
+            const name = stepName(j);
+            if (r.steps.length > 1 && ctx.measureText(name).width <= room) { ctx.fillStyle = col.text; ctx.fillText(name, x + 3, CH.top - 8); }
+        });
+
+        // The motion: a wash and a line.
+        const t = r.chart.t, act = r.chart.act;
+        if (t.length > 1) {
+            ctx.beginPath();
+            ctx.moveTo(X(t[0]), CH.plot);
+            for (let i = 0; i < t.length; i++) ctx.lineTo(X(t[i]), yOf(act[i]));
+            ctx.lineTo(X(t[t.length - 1]), CH.plot);
+            ctx.closePath();
+            ctx.fillStyle = col.line;
+            ctx.globalAlpha = 0.1;
+            ctx.fill();
+            ctx.globalAlpha = 1;
+            ctx.beginPath();
+            for (let i = 0; i < t.length; i++) { const x = X(t[i]), y = yOf(act[i]); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+            ctx.strokeStyle = col.line;
+            ctx.lineWidth = 2;
+            ctx.lineJoin = 'round';
+            ctx.lineCap = 'round';
+            ctx.stroke();
+        }
+
+        // The clock's start and stop.
+        ctx.fillStyle = col.ink;
+        [0, r.T].forEach(v => ctx.fillRect(Math.round(X(v)), CH.top - 6, 1, CH.rug1 - CH.top + 6));
+
+        // The moves, as ticks under the plot.
+        const hov = st.an.hover;
+        r.moves.forEach((m, i) => {
+            const x = X(m.t / 1000);
+            ctx.fillStyle = m.kind === 'rot' ? col.rot : m.kind === 'tip' ? col.tip : col.turn;
+            const lift = i === hov ? 4 : 0;
+            ctx.fillRect(Math.round(x - 1), CH.rug0 - lift, 2, CH.rug1 - CH.rug0 + lift);
+        });
+
+        // Seconds along the bottom.
+        const span = r.T + 0.6;
+        const step = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 30, 60].find(s => (w - 2 * CH.pad) / span * s >= 44) || 60;
+        ctx.fillStyle = col.text;
+        ctx.font = `500 11px ${col.font}`;
+        ctx.textAlign = 'center';
+        for (let v = 0; v <= r.T + 1e-9; v += step) {
+            const label = step < 1 ? v.toFixed(1) : String(Math.round(v));
+            ctx.fillText(label, X(v), CH.axis);
+        }
+        ctx.textAlign = 'left';
+
+        // The pointer, or the move chosen with the keys.
+        if (st.an.hoverT !== undefined && st.an.hoverT !== null) {
+            ctx.fillStyle = col.ink;
+            ctx.globalAlpha = 0.6;
+            ctx.fillRect(Math.round(X(st.an.hoverT)), CH.top - 6, 1, CH.rug1 - CH.top + 6);
+            ctx.globalAlpha = 1;
+        }
+    }
+    /** The last move started by t (s from the clock's start), or -1. */
+    function anMoveAt(r, t) {
+        let ans = -1;
+        for (let i = 0; i < r.moves.length; i++) { if (r.moves[i].t / 1000 <= t + 1e-6) ans = i; else break; }
+        return ans;
+    }
+    function anTip(t, i) {
+        const r = st.an.rep;
+        const tip = $('g3d-an-tip');
+        if (t === null || !r) { tip.hidden = true; st.an.hover = -1; st.an.hoverT = null; drawAnChart(); return; }
+        st.an.hover = i;
+        st.an.hoverT = t;
+        const p = st.plan;
+        tip.textContent = '';
+        const strong = document.createElement('strong');
+        strong.textContent = `${t.toFixed(2)} s`;
+        tip.appendChild(strong);
+        const line = text => { const d = document.createElement('span'); d.style.display = 'block'; d.textContent = text; tip.appendChild(d); };
+        if (t < 0) line(T('g3d.an.tip.before', 'Before the clock starts'));
+        else if (t > r.T) line(T('g3d.an.tip.after', 'After it stops'));
+        else if (i >= 0 && p && p.ok) {
+            line(fill(T('g3d.an.tip.move', '{move} · move {i} of {n}'), { move: p.moveTexts[i] || '', i: i + 1, n: r.moves.length }));
+            let j = 0;
+            r.steps.forEach((s, k) => { if (s.start <= t + 1e-6) j = k; });
+            if (r.steps.length > 1) line(stepName(j));
+        }
+        if (r.pauses.some(pz => t >= pz.a && t <= pz.b)) line(T('g3d.an.key.pause', 'Pause'));
+        tip.hidden = false;
+        const c = $('g3d-an-canvas');
+        const x = anScale(r, c.clientWidth).x(t);
+        const half = tip.offsetWidth / 2;
+        tip.style.left = `${Math.round(Math.max(0, Math.min(c.clientWidth - tip.offsetWidth, x - half)))}px`;
+        drawAnChart();
+    }
+    function anPoint(e) {
+        const r = st.an.rep;
+        const c = $('g3d-an-canvas');
+        if (!r || !r.ok) return null;
+        const box = c.getBoundingClientRect();
+        const t = anScale(r, box.width).t(e.clientX - box.left);
+        return Math.max(-0.3, Math.min(r.T + 0.3, t));
+    }
+    /** Shows that moment of the solve in the original video. */
+    function anShow(t) {
+        const r = st.an.rep;
+        if (!r || !src || !st.videoUrl) return;
+        src.pause();
+        src.currentTime = Math.max(0, r.start + t);
+    }
+    function anUse() {
+        const r = st.an.rep;
+        if (!r || !r.ok || st.an.key !== anKey()) return;
+        const round = v => Math.round(v * 1000) / 1000;
+        st.marks.start = round(r.start);
+        st.marks.end = round(r.end);
+        st.marks.unit = 'moves';
+        st.marks.times = r.times.slice();
+        st.marks.source = 'analysis';
+        st.parked = null;
+        if (!st.form.time.trim() || st.form.timeAuto) {
+            st.form.time = r.T.toFixed(2);
+            st.form.timeAuto = true;
+            $('g3d-time').value = st.form.time;
+        }
+        save();
+        rebuild();
+        note(T('g3d.an.used', 'The times from the video are in use: the preview follows them.'));
     }
 
     // ---- export ---------------------------------------------------------
@@ -710,6 +1096,37 @@
             else if (e.key === 'Escape') stopTap();
         });
 
+        $('g3d-an-go').addEventListener('click', () => analyse());
+        $('g3d-an-cancel').addEventListener('click', () => cancelAn(''));
+        $('g3d-an-use').addEventListener('click', anUse);
+        $('g3d-an-clocks').addEventListener('click', e => {
+            const b = e.target.closest('[data-clock]');
+            if (b && b.getAttribute('aria-pressed') !== 'true') analyse(Number(b.dataset.clock));
+        });
+        const chart = $('g3d-an-canvas');
+        chart.addEventListener('pointermove', e => { const t = anPoint(e); if (t !== null) anTip(t, anMoveAt(st.an.rep, t)); });
+        chart.addEventListener('pointerleave', () => { if (document.activeElement !== chart) anTip(null); });
+        chart.addEventListener('click', e => { const t = anPoint(e); if (t !== null) anShow(t); });
+        chart.addEventListener('focus', () => { const r = st.an.rep; if (r && r.ok && r.moves.length) { const i = Math.max(0, st.an.hover); anTip(r.moves[i].t / 1000, i); } });
+        chart.addEventListener('blur', () => anTip(null));
+        chart.addEventListener('keydown', e => {
+            const r = st.an.rep;
+            if (!r || !r.ok || !r.moves.length) return;
+            const last = r.moves.length - 1;
+            let i = st.an.hover;
+            if (e.key === 'ArrowRight') i = Math.min(last, i + 1);
+            else if (e.key === 'ArrowLeft') i = Math.max(0, i - 1);
+            else if (e.key === 'Home') i = 0;
+            else if (e.key === 'End') i = last;
+            else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (i >= 0) anShow(r.moves[i].t / 1000); return; }
+            else return;
+            e.preventDefault();
+            anTip(r.moves[i].t / 1000, i);
+        });
+        if (window.ResizeObserver) new ResizeObserver(() => drawAnChart()).observe($('g3d-an-chart'));
+        // The chart's colours follow the theme.
+        if (window.MutationObserver) new MutationObserver(() => drawAnChart()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-accent'] });
+
         $('g3d-play').addEventListener('click', () => (st.playing ? pause() : play()));
         $('g3d-seek').addEventListener('input', e => {
             const p = st.plan;
@@ -719,6 +1136,8 @@
         $('g3d-cancel').addEventListener('click', () => cancelRec(''));
         document.addEventListener('visibilitychange', () => {
             if (document.hidden && st.rec) cancelRec(T('g3d.hiddenStop', 'Recording stopped: the tab was hidden.'));
+            // A hidden tab gets no frames: what would be read then is not the video.
+            if (document.hidden && st.an.busy) cancelAn('hidden');
         });
         document.addEventListener('app-language-changed', () => {
             if (!st.built) return;
@@ -729,6 +1148,7 @@
             renderMode();
             renderMarks();
             renderTap();
+            renderAn();
             renderPlay();
             renderDownload();
             readLinkHelpOnly();
@@ -806,6 +1226,7 @@
         if (pv) pv.style.transform = '';
         pause();
         stopTap();
+        cancelAn('');
         if (src && !src.paused) src.pause();
     }
 
