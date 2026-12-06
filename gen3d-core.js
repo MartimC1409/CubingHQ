@@ -395,9 +395,10 @@
             tps: Math.round(turns / (T / 1000) * 100) / 100,
             scrambleTokens: scr.moves.map(m => ({ text: m.text })),
             solutionTokens, displaySteps,
-            steps: solveSteps.map(s => ({ label: s.label || '', moves: s.moves.length, first: s.moves[0].text })),
+            steps: solveSteps.map(s => ({ label: s.label || '', moves: s.moves.length, turns: s.moves.filter(m => !isRotation(m)).length, first: s.moves[0].text })),
             moveTexts: solveMoves.map(m => m.text),
             moveKinds: solveMoves.map(m => (isRotation(m) ? 'rot' : m.mv.tip ? 'tip' : 'turn')),
+            moveWeights: solveMoves.map(weight),
             main, replay, states,
             scrambleText,
         };
