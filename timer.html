@@ -49,7 +49,7 @@
     <link rel="stylesheet" href="style.css?v=a707cb3e">
     <link rel="stylesheet" href="timer.css?v=76fa219b">
     <link rel="stylesheet" href="launch-ui.css?v=ef07f5b5">
-    <link rel="stylesheet" href="emerald-ui.css?v=7e53d348">
+    <link rel="stylesheet" href="emerald-ui.css?v=92f0d977">
     <script src="emerald-ui.js?v=ec9176c7" defer></script>
     <script src="https://cdn.cubing.net/v0/js/cubing/twisty" type="module"></script>
     <style>
@@ -183,6 +183,10 @@
                 <button class="nav-btn" id="nav-algorithms-btn" title="Algorithms & Drills" data-i18n="nav.algorithms" data-i18n-title="title.algs">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
                     Algorithms
+                </button>
+                <button class="nav-btn" id="nav-tutorial-btn" title="Learn to solve the cube" data-i18n="nav.tutorial" data-i18n-title="tut.navTitle">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.5A1.5 1.5 0 0 1 3.5 4H9a3 3 0 0 1 3 3v13a2.5 2.5 0 0 0-2.5-2.5H3.5A1.5 1.5 0 0 1 2 16z"/><path d="M22 5.5A1.5 1.5 0 0 0 20.5 4H15a3 3 0 0 0-3 3v13a2.5 2.5 0 0 1 2.5-2.5h6a1.5 1.5 0 0 0 1.5-1.5z"/></svg>
+                    Learn
                 </button>
                 <button class="nav-btn" id="nav-vcube-btn" title="Virtual cube" data-i18n="nav.vcube" data-i18n-title="vcube.navTitle">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>
@@ -491,7 +495,7 @@
             return id;
         }
     </script>
-    <script src="i18n.js?v=52975bb0"></script>
+    <script src="i18n.js?v=89f45b92"></script>
     <script src="theme.js?v=4e3864f5"></script>
     <!-- Holds a screen wake lock for as long as the site is open, so a phone
          doesn't dim and lock partway through a solve. Standalone. -->
@@ -532,6 +536,7 @@
                 'nav-sor-btn':          'index.html#sor',
                 'nav-competitions-btn': 'index.html#competitions',
                 'nav-algorithms-btn':   'index.html#algorithms',
+                'nav-tutorial-btn':     'index.html#tutorial',
                 'nav-vcube-btn':        'index.html#vcube',
                 'nav-generate-btn':        'index.html#gen3d',
                 'nav-fights-btn':       'index.html#fights',

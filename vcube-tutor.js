@@ -86,6 +86,15 @@
         V().preview(null);
     }
 
+    // A whole-cube turn in a hint (the y of the middle layer) cannot be
+    // dragged on a phone, so the tutor does it, after a moment to see it coming.
+    function autoRotate() {
+        clearTimeout(tut.rotTimer);
+        const next = () => tut.plan && !tut.showing && !tut.half && tut.at < tut.plan.length && /^[xyz]/.test(tut.plan[tut.at]) ? tut.plan[tut.at] : null;
+        if (!next()) return;
+        tut.rotTimer = setTimeout(() => { const m = next(); if (m) V().turn(m, 'auto'); }, 600);
+    }
+
     function previewNext() {
         if (!tut.plan || tut.at >= tut.plan.length) { V().preview(null); return; }
         V().preview(tut.half || tut.plan[tut.at]);
@@ -118,6 +127,26 @@
         }
         V().focus(L.focusIds(id, V().cube()));
         render();
+        holdForStep(id);
+    }
+
+    // The guide does the cross and the last step with white on top and the
+    // rest with white at the bottom. Turning the whole cube over cannot be
+    // dragged on a phone, so the tutor does it.
+    const WHITE_UP = { cross: true, twist: true };
+    function holdForStep(id) {
+        if (id === 'intro') return;
+        const cube = V().cube();
+        const want = WHITE_UP[id] ? 'U' : 'D';
+        const at = f => Model.colourAt(cube, f, { U: [0, 1, 0], D: [0, -1, 0], F: [0, 0, 1], B: [0, 0, -1], R: [1, 0, 0], L: [-1, 0, 0] }[f]) === 'white';
+        if (at(want)) return;
+        const turn = ['z2', 'x', "x'", 'z', "z'"].find(r => Model.colourAt(Model.applyAlg(L.copy(cube), r), want,
+            want === 'U' ? [0, 1, 0] : [0, -1, 0]) === 'white');
+        if (!turn) return;
+        setMsg(want === 'U' ? T('learn.msg.flipUp', 'Cube turned over: white on top, as this step needs.')
+            : T('learn.msg.flipDown', 'Cube turned over: white at the bottom, as this step needs.'));
+        render();
+        V().turn(turn, 'flip');
     }
 
     function complete() {
@@ -129,14 +158,15 @@
         stopShow();
         const last = tut.step === IDS[IDS.length - 1];
         setMsg(last ? T('learn.msg.allDone', 'Solved!') : T('learn.msg.done', 'Step done!'), 'ok',
-            last ? { label: 'learn.msg.again', run: () => enterStep('cross', { fresh: true }) }
+            last ? { label: 'learn.msg.again', run: () => enterStep(IDS[1], { fresh: true }) }
                 : { label: 'learn.msg.goNext', run: () => enterStep(IDS[IDS.indexOf(tut.step) + 1]) });
     }
 
     function onMove(e) {
         if (!tut.on) return;
         const { name, source } = e.detail || {};
-        if (source !== 'undo') tut.history.push(name);
+        if (source !== 'undo' && source !== 'flip') tut.history.push(name);
+        else clearTimeout(tut.rotTimer);
         const cube = V().cube();
 
         if (tut.plan) {
@@ -158,6 +188,7 @@
             if (onPlan && tut.msgKind === 'warn') setMsg('');
         }
 
+        if (source === 'flip') { previewNext(); render(); return; }
         if (tut.doneShown && !tut.intro && !L.done(tut.step, cube)) {
             tut.doneShown = false;
             setMsg('');
@@ -173,6 +204,7 @@
         }
         previewNext();
         render();
+        if (source !== 'undo') autoRotate();
         if (source === 'show' && tut.showing) tut.showTimer = setTimeout(showNext, 420);
     }
 
@@ -187,6 +219,7 @@
         if (p && p.moves.length) {
             startPlan(p.moves);
             setMsg(T('learn.msg.newHint', 'Here is a new hint from where you are.'));
+            autoRotate();
         }
     }
 
@@ -201,6 +234,7 @@
         startPlan(p.moves);
         setMsg(T('learn.msg.follow', 'The layer that wiggles is the next move.'));
         render();
+        autoRotate();
     }
 
     function show() {
@@ -273,7 +307,7 @@
         if (!panel) return;
         const id = tut.step;
         const idx = IDS.indexOf(id);
-        $('vt-count').textContent = idx === 0 ? T('learn.countIntro', 'Before you start') : T('learn.count', 'Step {n} of 7').replace('{n}', idx);
+        $('vt-count').textContent = idx === 0 ? T('learn.countIntro', 'Before you start') : T('learn.count', 'Step {n} of 8').replace('{n}', idx);
         $('vt-title').textContent = T(`learn.${id}.title`, id);
         $('vt-do').textContent = T(`learn.${id}.do`, '');
         $('vt-prev').disabled = idx === 0;
@@ -289,7 +323,7 @@
             if (s === id) li.classList.add('is-current');
             dots.appendChild(li);
         });
-        dots.setAttribute('title', T('learn.dots', 'Steps done: {n} of 7').replace('{n}', doneCount));
+        dots.setAttribute('title', T('learn.dots', 'Steps done: {n} of 8').replace('{n}', doneCount));
 
         const alg = $('vt-alg');
         alg.textContent = '';

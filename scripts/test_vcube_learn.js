@@ -38,7 +38,9 @@ const rng = rngFrom(20261204);
 const run = (cube, moves) => { for (const m of moves) M.applyMove(cube, m); return cube; };
 
 const STEP_IDS = L.STEPS.map(s => s.id);
-check('eight steps, intro first, twist last', STEP_IDS.length === 8 && STEP_IDS[0] === 'intro' && STEP_IDS[7] === 'twist');
+check('nine steps, as in the guide: intro, daisy, cross ... twist', STEP_IDS.join(' ') === 'intro daisy cross corners middle ycross yedges yplace twist');
+check("the algorithms are the guide's", L.ALG.right === "U R U R' U' y L' U' L U" && L.ALG.left === "U' L' U' L U y' R U R' U'"
+    && L.ALG.sune === "R U R' U R U2 R' U" && L.ALG.twist === "R U R' U'");
 
 /* ---- the solved cube and the centres ---- */
 {
@@ -88,18 +90,46 @@ for (const id of STEP_IDS.slice(1)) {
     check(`${id}: ...and leaves the earlier steps done`, kept === made, `${kept}/${made}`);
     check(`${id}: hints are not absurdly long`, longest <= 90, `${longest}`);
 }
-check('the cross hint is short (a full search: at most 8 moves)', (() => {
+check('the daisy hint is short (a full search: at most 8 moves)', (() => {
     for (let i = 0; i < 40; i++) {
-        const p = L.plan('cross', L.practiceCube('cross', rng));
+        const p = L.plan('daisy', L.practiceCube('daisy', rng));
         if (!p || p.moves.length > 8) return false;
     }
     return true;
+})());
+// The guide's cross: white on top, only D and the four half turns.
+check('the cross hint, white on top: only D turns and F2 R2 B2 L2', (() => {
+    for (let i = 0; i < 40; i++) {
+        const c = L.practiceCube('cross', rng);
+        if (M.colourAt(c, 'U', [0, 1, 0]) !== 'white') return false;
+        const p = L.plan('cross', c);
+        if (!p || !p.moves.every(m => /^D['2]?$|^[FRBL]2$/.test(m))) return false;
+        if (p.moves.filter(m => /2$/.test(m) && m[0] !== 'D').length > 4) return false;
+    }
+    return true;
+})());
+check('the last step, white on top: only R U R\' U\' and D turns', (() => {
+    for (let i = 0; i < 20; i++) {
+        const c = L.practiceCube('twist', rng);
+        const p = L.plan('twist', c);
+        if (!p || M.colourAt(c, 'U', [0, 1, 0]) !== 'white') return false;
+        const rest = p.moves.join(' ').replace(/R U R' U'/g, '').replace(/D['2]?/g, '').trim();
+        if (rest) return false;
+    }
+    return true;
+})());
+check('the middle-layer hint uses y, as in the guide', (() => {
+    for (let i = 0; i < 20; i++) {
+        const p = L.plan('middle', L.practiceCube('middle', rng));
+        if (p && p.moves.some(m => /^y/.test(m))) return true;
+    }
+    return false;
 })());
 
 /* ---- held another way: hints still finish the step ---- */
 for (const hold of ['y', "x'", 'z y2', "r L'", "u D' f B'"]) {
     let ok = true;
-    for (const id of ['cross', 'corners', 'middle', 'ycross', 'yedges', 'yplace', 'twist']) {
+    for (const id of ['daisy', 'cross', 'corners', 'middle', 'ycross', 'yedges', 'yplace', 'twist']) {
         for (let i = 0; i < 8; i++) {
             const c = M.applyAlg(L.practiceCube(id, rng), hold);
             const p = L.plan(id, c);
@@ -136,7 +166,7 @@ for (const hold of ['y', "x'", 'z y2', "r L'", "u D' f B'"]) {
 
 /* ---- the twist step, half done ---- */
 {
-    // Halfway through R' D' R D the bottom is broken; the hint from the
+    // Halfway through R U R' U' the top is broken; the hint from the
     // start of the step still finishes it when followed from there.
     const c = L.practiceCube('twist', rng);
     const p = L.plan('twist', c);

@@ -26,7 +26,7 @@ function eq(label, got, want) {
 }
 
 const GROUPS = {
-    train: ['nav-timer-btn', 'nav-simulation-btn', 'nav-algorithms-btn', 'nav-vcube-btn', 'nav-generate-btn'],
+    train: ['nav-timer-btn', 'nav-simulation-btn', 'nav-algorithms-btn', 'nav-tutorial-btn', 'nav-vcube-btn', 'nav-generate-btn'],
     compete: ['nav-battle-btn', 'nav-fights-btn', 'nav-friends-btn'],
     data: ['nav-records-btn', 'nav-sor-btn', 'nav-competitions-btn'],
 };

@@ -71,7 +71,7 @@
                 '#competitions': 'competitions', '#algorithms': 'algorithms',
                 '#practice': 'practice', '#battle': 'battle',
                 '#friends': 'friends', '#sor': 'sor', '#fights': 'fights',
-                '#news': 'news', '#vcube': 'vcube', '#gen3d': 'gen3d', '': 'home'
+                '#news': 'news', '#vcube': 'vcube', '#gen3d': 'gen3d', '#tutorial': 'tutorial', '': 'home'
             };
             try {
                 // A WCA OAuth redirect comes back with the token in the hash.
@@ -115,7 +115,7 @@
     <link rel="stylesheet" href="style.css?v=a707cb3e">
     <link rel="stylesheet" href="launch-ui.css?v=ef07f5b5">
     <link rel="stylesheet" href="fight.css?v=e77b8e7b">
-    <link rel="stylesheet" href="emerald-ui.css?v=7e53d348">
+    <link rel="stylesheet" href="emerald-ui.css?v=92f0d977">
     <script src="emerald-ui.js?v=ec9176c7" defer></script>
     <!-- TwistyPlayer for native algorithm rendering -->
     <script src="https://cdn.cubing.net/v0/js/cubing/twisty" type="module"></script>
@@ -235,6 +235,10 @@
                 <button class="nav-btn" id="nav-algorithms-btn" title="Algorithms & Drills" data-i18n="nav.algorithms" data-i18n-title="title.algs">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
                     Algorithms
+                </button>
+                <button class="nav-btn" id="nav-tutorial-btn" title="Learn to solve the cube" data-i18n="nav.tutorial" data-i18n-title="tut.navTitle">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.5A1.5 1.5 0 0 1 3.5 4H9a3 3 0 0 1 3 3v13a2.5 2.5 0 0 0-2.5-2.5H3.5A1.5 1.5 0 0 1 2 16z"/><path d="M22 5.5A1.5 1.5 0 0 0 20.5 4H15a3 3 0 0 0-3 3v13a2.5 2.5 0 0 1 2.5-2.5h6a1.5 1.5 0 0 0 1.5-1.5z"/></svg>
+                    Learn
                 </button>
                 <button class="nav-btn" id="nav-vcube-btn" title="Virtual cube" data-i18n="nav.vcube" data-i18n-title="vcube.navTitle">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>
@@ -1684,6 +1688,28 @@
             </div>
         </section>
 
+        <!-- ====== LEARN TO SOLVE (guide-data.js + guide-cube.js + guide.js) ======
+             The 3x3 from nothing, in eight steps, each explained with 3D
+             cubes that play its moves. Built the first time it opens. -->
+        <section id="tutorial-view" class="view" aria-labelledby="tut-title">
+            <div class="tut-container">
+                <header class="tut-hero">
+                    <p class="tut-kicker" data-i18n="tut.kicker">Beginner's method · 3x3</p>
+                    <h1 class="tut-title" id="tut-title"><span data-i18n="tut.headA">Learn to solve the</span> <span class="gradient-text" data-i18n="tut.headB">Rubik's cube</span></h1>
+                    <p class="tut-lede" data-i18n="tut.lede">Eight steps, explained with 3D cubes that show every move. You do not need to know anything: just a cube and a little patience.</p>
+                    <ul class="tut-facts">
+                        <li><strong>8</strong> <span data-i18n="tut.fact.steps">steps</span></li>
+                        <li><strong>7</strong> <span data-i18n="tut.fact.algs">short sequences</span></li>
+                        <li><strong>0</strong> <span data-i18n="tut.fact.memory">positions to memorise</span></li>
+                    </ul>
+                </header>
+                <div class="tut-layout">
+                    <nav class="tut-toc" id="tut-toc" aria-label="Steps" data-i18n-aria="tut.tocAria"></nav>
+                    <div class="tut-steps" id="tut-steps"></div>
+                </div>
+            </div>
+        </section>
+
         <!-- ====== GERAR 3D (gen3d-core.js + gen3d-render.js + gen3d.js) ======
              A solve made into a vertical video: a 3D cube does the moves of
              the reconstruction at their times, drawn on a canvas and recorded
@@ -1769,34 +1795,6 @@
                                     <button type="button" class="btn btn-secondary" id="g3d-mark-end" data-i18n="g3d.markEnd">The clock stops here</button>
                                 </div>
                                 <p class="g3d-help" id="g3d-marks-text"></p>
-                                <div class="g3d-auto" id="g3d-auto">
-                                    <h3 data-i18n="g3d.an.title">Automatic analysis</h3>
-                                    <p class="g3d-help" data-i18n="g3d.an.help">Finds the clock's display in the video and where it starts and stops, to the frame; the pauses; and when each move of the reconstruction happens. Done in your browser: the video never leaves this device.</p>
-                                    <button type="button" class="btn btn-secondary" id="g3d-an-go" data-i18n="g3d.an.go">Analyse the video</button>
-                                    <div class="g3d-an-run" id="g3d-an-run" hidden>
-                                        <progress id="g3d-an-bar" max="1" value="0"></progress>
-                                        <p class="g3d-help" id="g3d-an-text" aria-live="polite"></p>
-                                        <button type="button" class="btn btn-secondary" id="g3d-an-cancel" data-i18n="g3d.cancel">Cancel</button>
-                                    </div>
-                                    <p class="g3d-help is-bad" id="g3d-an-error" role="alert"></p>
-                                    <div class="g3d-an-out" id="g3d-an-out" hidden>
-                                        <p class="g3d-an-sum" id="g3d-an-sum"></p>
-                                        <div class="g3d-an-crops" id="g3d-an-crops"></div>
-                                        <div class="g3d-an-chart" id="g3d-an-chart">
-                                            <canvas id="g3d-an-canvas" tabindex="0" role="img"></canvas>
-                                            <div class="g3d-an-tip" id="g3d-an-tip" aria-live="polite" hidden></div>
-                                        </div>
-                                        <div class="g3d-an-legend" id="g3d-an-legend"></div>
-                                        <p class="g3d-help" id="g3d-an-chart-help" data-i18n="g3d.an.chartHelp">Click the chart (or use the arrow keys on it) to see that moment in the video.</p>
-                                        <div class="g3d-an-table-wrap">
-                                            <table class="g3d-an-table" id="g3d-an-table"></table>
-                                        </div>
-                                        <ul class="g3d-an-warn" id="g3d-an-warn"></ul>
-                                        <div class="g3d-an-clocks" id="g3d-an-clocks"></div>
-                                        <button type="button" class="btn btn-primary g3d-an-use" id="g3d-an-use" data-i18n="g3d.an.use">Use these times</button>
-                                        <p class="g3d-help" data-i18n="g3d.an.note">The moves are the reconstruction's: the video shows where the hands and the puzzle move, not which layer turns, so each move's time is an estimate. The clock's start and stop are measured on the frames (to one frame).</p>
-                                    </div>
-                                </div>
                                 <div class="g3d-tap" id="g3d-tap">
                                     <h3 data-i18n="g3d.tapTitle">Tap along</h3>
                                     <p class="g3d-help" data-i18n="g3d.tapHelp">The video plays from where the clock starts: tap at the start of each step, or of each move.</p>
@@ -2762,7 +2760,7 @@
     <div class="toast-container" id="toast-container">    </div>
     
     
-    <script src="i18n.js?v=52975bb0"></script>
+    <script src="i18n.js?v=89f45b92"></script>
     <!-- Before app.js: it checks for window.AppTheme to avoid double-binding
          the theme button. -->
     <script src="theme.js?v=4e3864f5"></script>
@@ -2807,20 +2805,23 @@
     <!-- The virtual cube: its model, then its view. Nothing runs until #vcube opens. -->
     <script src="vcube-model.js?v=2a476c02"></script>
     <script src="vcube-analysis.js?v=ed315b5e"></script>
-    <script src="vcube-learn.js?v=73192950"></script>
+    <script src="vcube-learn.js?v=77ec7e5d"></script>
     <script src="vcube-cases.js?v=c5d2a87d"></script>
     <script src="vcube.js?v=0c75e65e"></script>
-    <script src="vcube-tutor.js?v=b7a3f46c"></script>
+    <script src="vcube-tutor.js?v=a41eb8b9"></script>
     <script src="vcube-duel.js?v=0033a240"></script>
     <script src="vcube-replay.js?v=e6f1b599"></script>
     <script src="vcube-trainer.js?v=141e5746"></script>
+    <!-- Learn to solve: the guide's pictures (checked states), its 3D cube, the page. -->
+    <script src="guide-data.js?v=56834194"></script>
+    <script src="guide-cube.js?v=25d5d040"></script>
+    <script src="guide.js?v=f3372e94"></script>
     <!-- Gerar 3D: a solve as a video (its timeline, its drawing, the page). -->
     <script src="gen3d-puzzles.js?v=f9256f0d"></script>
-    <script src="gen3d-core.js?v=27840779"></script>
+    <script src="gen3d-core.js?v=56d53b55"></script>
     <script src="gen3d-render.js?v=3d69a88f"></script>
-    <script src="gen3d-analyze.js?v=4e8c24fe"></script>
-    <script src="gen3d.js?v=acb59be9"></script>
-    <script src="app.js?v=6f67b14e"></script>
+    <script src="gen3d.js?v=db5542da"></script>
+    <script src="app.js?v=b392e86d"></script>
     <!-- Opens and closes the Train / Compete / Data menus on desktop. -->
     <script src="nav-menus.js?v=3878df8e"></script>
     <script src="mobile-nav.js?v=75b54be0"></script>
