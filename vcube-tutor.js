@@ -120,6 +120,7 @@
         render();
     }
 
+
     function complete() {
         if (tut.doneShown) return;
         tut.doneShown = true;
@@ -129,7 +130,7 @@
         stopShow();
         const last = tut.step === IDS[IDS.length - 1];
         setMsg(last ? T('learn.msg.allDone', 'Solved!') : T('learn.msg.done', 'Step done!'), 'ok',
-            last ? { label: 'learn.msg.again', run: () => enterStep('cross', { fresh: true }) }
+            last ? { label: 'learn.msg.again', run: () => enterStep(IDS[1], { fresh: true }) }
                 : { label: 'learn.msg.goNext', run: () => enterStep(IDS[IDS.indexOf(tut.step) + 1]) });
     }
 
@@ -273,7 +274,7 @@
         if (!panel) return;
         const id = tut.step;
         const idx = IDS.indexOf(id);
-        $('vt-count').textContent = idx === 0 ? T('learn.countIntro', 'Before you start') : T('learn.count', 'Step {n} of 7').replace('{n}', idx);
+        $('vt-count').textContent = idx === 0 ? T('learn.countIntro', 'Before you start') : T('learn.count', 'Step {n} of 8').replace('{n}', idx);
         $('vt-title').textContent = T(`learn.${id}.title`, id);
         $('vt-do').textContent = T(`learn.${id}.do`, '');
         $('vt-prev').disabled = idx === 0;
@@ -289,7 +290,7 @@
             if (s === id) li.classList.add('is-current');
             dots.appendChild(li);
         });
-        dots.setAttribute('title', T('learn.dots', 'Steps done: {n} of 7').replace('{n}', doneCount));
+        dots.setAttribute('title', T('learn.dots', 'Steps done: {n} of 8').replace('{n}', doneCount));
 
         const alg = $('vt-alg');
         alg.textContent = '';
