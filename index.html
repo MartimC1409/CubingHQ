@@ -115,7 +115,7 @@
     <link rel="stylesheet" href="style.css?v=a707cb3e">
     <link rel="stylesheet" href="launch-ui.css?v=ef07f5b5">
     <link rel="stylesheet" href="fight.css?v=e77b8e7b">
-    <link rel="stylesheet" href="emerald-ui.css?v=7e53d348">
+    <link rel="stylesheet" href="emerald-ui.css?v=e9e4dccb">
     <script src="emerald-ui.js?v=ec9176c7" defer></script>
     <!-- TwistyPlayer for native algorithm rendering -->
     <script src="https://cdn.cubing.net/v0/js/cubing/twisty" type="module"></script>
@@ -1769,34 +1769,6 @@
                                     <button type="button" class="btn btn-secondary" id="g3d-mark-end" data-i18n="g3d.markEnd">The clock stops here</button>
                                 </div>
                                 <p class="g3d-help" id="g3d-marks-text"></p>
-                                <div class="g3d-auto" id="g3d-auto">
-                                    <h3 data-i18n="g3d.an.title">Automatic analysis</h3>
-                                    <p class="g3d-help" data-i18n="g3d.an.help">Finds the clock's display in the video and where it starts and stops, to the frame; the pauses; and when each move of the reconstruction happens. Done in your browser: the video never leaves this device.</p>
-                                    <button type="button" class="btn btn-secondary" id="g3d-an-go" data-i18n="g3d.an.go">Analyse the video</button>
-                                    <div class="g3d-an-run" id="g3d-an-run" hidden>
-                                        <progress id="g3d-an-bar" max="1" value="0"></progress>
-                                        <p class="g3d-help" id="g3d-an-text" aria-live="polite"></p>
-                                        <button type="button" class="btn btn-secondary" id="g3d-an-cancel" data-i18n="g3d.cancel">Cancel</button>
-                                    </div>
-                                    <p class="g3d-help is-bad" id="g3d-an-error" role="alert"></p>
-                                    <div class="g3d-an-out" id="g3d-an-out" hidden>
-                                        <p class="g3d-an-sum" id="g3d-an-sum"></p>
-                                        <div class="g3d-an-crops" id="g3d-an-crops"></div>
-                                        <div class="g3d-an-chart" id="g3d-an-chart">
-                                            <canvas id="g3d-an-canvas" tabindex="0" role="img"></canvas>
-                                            <div class="g3d-an-tip" id="g3d-an-tip" aria-live="polite" hidden></div>
-                                        </div>
-                                        <div class="g3d-an-legend" id="g3d-an-legend"></div>
-                                        <p class="g3d-help" id="g3d-an-chart-help" data-i18n="g3d.an.chartHelp">Click the chart (or use the arrow keys on it) to see that moment in the video.</p>
-                                        <div class="g3d-an-table-wrap">
-                                            <table class="g3d-an-table" id="g3d-an-table"></table>
-                                        </div>
-                                        <ul class="g3d-an-warn" id="g3d-an-warn"></ul>
-                                        <div class="g3d-an-clocks" id="g3d-an-clocks"></div>
-                                        <button type="button" class="btn btn-primary g3d-an-use" id="g3d-an-use" data-i18n="g3d.an.use">Use these times</button>
-                                        <p class="g3d-help" data-i18n="g3d.an.note">The moves are the reconstruction's: the video shows where the hands and the puzzle move, not which layer turns, so each move's time is an estimate. The clock's start and stop are measured on the frames (to one frame).</p>
-                                    </div>
-                                </div>
                                 <div class="g3d-tap" id="g3d-tap">
                                     <h3 data-i18n="g3d.tapTitle">Tap along</h3>
                                     <p class="g3d-help" data-i18n="g3d.tapHelp">The video plays from where the clock starts: tap at the start of each step, or of each move.</p>
@@ -2762,7 +2734,7 @@
     <div class="toast-container" id="toast-container">    </div>
     
     
-    <script src="i18n.js?v=52975bb0"></script>
+    <script src="i18n.js?v=8ec033f0"></script>
     <!-- Before app.js: it checks for window.AppTheme to avoid double-binding
          the theme button. -->
     <script src="theme.js?v=4e3864f5"></script>
@@ -2818,8 +2790,7 @@
     <script src="gen3d-puzzles.js?v=f9256f0d"></script>
     <script src="gen3d-core.js?v=27840779"></script>
     <script src="gen3d-render.js?v=3d69a88f"></script>
-    <script src="gen3d-analyze.js?v=4e8c24fe"></script>
-    <script src="gen3d.js?v=acb59be9"></script>
+    <script src="gen3d.js?v=db5542da"></script>
     <script src="app.js?v=6f67b14e"></script>
     <!-- Opens and closes the Train / Compete / Data menus on desktop. -->
     <script src="nav-menus.js?v=3878df8e"></script>

@@ -421,12 +421,9 @@ function checkStates(plan, P, label) {
     const SRC = fs.existsSync(path.join(ROOT, 'gen3d.js')) ? read('gen3d.js') : '';
     const at = s => INDEX.indexOf(s);
     check('index.html has the view and its preview canvas', /<section id="gen3d-view" class="view"/.test(INDEX) && /id="g3d-canvas"/.test(INDEX));
-    check('index.html loads the model and the analysis, the puzzles, then the timeline, the drawing, the video reading and the page, all before app.js',
+    check('index.html loads the model and the analysis, the puzzles, then the timeline, the drawing and the page, all before app.js',
         at('src="vcube-model.js') > 0 && at('src="vcube-analysis.js') < at('src="gen3d-core.js') && at('src="vcube-model.js') < at('src="gen3d-puzzles.js') && at('src="gen3d-puzzles.js') < at('src="gen3d-core.js')
-        && at('src="gen3d-core.js') < at('src="gen3d-render.js') && at('src="gen3d-render.js') < at('src="gen3d-analyze.js') && at('src="gen3d-analyze.js') < at('src="gen3d.js') && at('src="gen3d.js') < at('src="app.js'));
-    check('the automatic analysis has its panel: the button, the progress, the chart with its table, the warnings and "use these times"',
-        ['g3d-auto', 'g3d-an-go', 'g3d-an-bar', 'g3d-an-cancel', 'g3d-an-error', 'g3d-an-canvas', 'g3d-an-table', 'g3d-an-warn', 'g3d-an-clocks', 'g3d-an-use'].every(id => INDEX.includes(`id="${id}"`))
-        && /id="g3d-an-canvas"[^>]*tabindex="0"/.test(INDEX) && /id="g3d-an-error"[^>]*role="alert"/.test(INDEX));
+        && at('src="gen3d-core.js') < at('src="gen3d-render.js') && at('src="gen3d-render.js') < at('src="gen3d.js') && at('src="gen3d.js') < at('src="app.js'));
     check('#gen3d opens it: the boot router and app.js both route it, and app.js opens and leaves it',
         /'#gen3d':\s*'gen3d'/.test(INDEX) && /'gen3d':\s*'#gen3d'/.test(APP) && /'#gen3d':\s*'gen3d'/.test(APP) && /Gen3D\.open\(\)/.test(APP) && /Gen3D\.leave\(\)/.test(APP));
     check('its nav button is on both pages, and the timer page sends it to #gen3d',
@@ -443,17 +440,6 @@ function checkStates(plan, P, label) {
     ['exact', 'steps', 'even'].forEach(m => keys.add('g3d.mode.' + m));
     ['steps', 'moves'].forEach(u => keys.add('g3d.tapDone.' + u));
     ['333', '444', 'pyram'].forEach(id => keys.add('g3d.notation.' + id));
-    keys.add('g3d.tapDone.analysis');
-    ['scan', 'solve', 'crops'].forEach(k => keys.add('g3d.an.stage.' + k));
-    ['read', 'stalled', 'hidden', 'noClockNoTime', 'nothing'].forEach(k => keys.add('g3d.an.err.' + k));
-    ['motion', 'pause', 'clock', 'turn', 'rot', 'tip'].forEach(k => keys.add('g3d.an.key.' + k));
-    ['before', 'start', 'stop'].forEach(k => keys.add('g3d.an.crop.' + k));
-    // Every warning the analysis can give has its words.
-    const AN = read('gen3d-analyze.js');
-    const codes = new Set((AN.match(/code: '([A-Za-z0-9]+)'/g) || []).map(x => x.split("'")[1]));
-    ['plus2', 'clockDiff'].forEach(k => codes.add(k));
-    ['nothing', 'noClockNoTime'].forEach(k => codes.delete(k));
-    codes.forEach(k => keys.add('g3d.an.w.' + k));
     const missing = [...keys].filter(k => (I18N.split(`'${k}'`).length - 1) !== 2);
     check('every Gerar 3D string is in i18n.js twice (EN and PT)', keys.size > 90 && missing.length === 0, missing.join(', '));
     const all = SRC + read('gen3d-render.js') + read('gen3d-core.js') + read('gen3d-analyze.js');
