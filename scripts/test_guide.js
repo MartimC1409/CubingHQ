@@ -275,5 +275,52 @@ function randomLL(rnd, pool) {
 for (const g of G.MOVE_GROUPS.concat(G.ROTATIONS)) for (const m of g) check(`move ${m} parses`, !!M.parseMove(m));
 for (const row of G.SUMMARY) check(`summary ${row.demo} is a picture`, !!G.DEMOS[row.demo]);
 
+// ---- every text the page uses exists in English and in Portuguese ------------
+{
+    const fs = require('fs');
+    const I18N = fs.readFileSync(path.join(ROOT, 'i18n.js'), 'utf8');
+    const split = I18N.indexOf('\n        pt: {');
+    const keysIn = block => new Set([...block.matchAll(/^\s+'([^']+)':/gm)].map(m => m[1]));
+    const EN = keysIn(I18N.slice(0, split)), PT = keysIn(I18N.slice(split));
+    const used = new Set();
+    for (const f of ['guide.js', 'guide-cube.js', 'index.html']) {
+        const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
+        for (const m of src.matchAll(/['"](tut\.[A-Za-z0-9.]+)['"]/g)) used.add(m[1]);
+    }
+    // Keys built from parts.
+    global.window = undefined;
+    const vm = require('vm');
+    const sandbox = { window: { GuideData: G, GuideCube: {}, AppI18N: null }, document: { addEventListener() {} } };
+    vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'guide.js'), 'utf8'), sandbox);
+    const CONTENT = sandbox.window.Guide.CONTENT;
+    CONTENT.forEach(s => used.add(`tut.toc.${s.id}`));
+    G.SUMMARY.forEach((r, i) => { used.add(`tut.sum.${i}`); used.add(`tut.sum.${i}.sub`); });
+    'RLUDFB'.split('').forEach(f => { used.add('tut.tbl.l' + f); used.add('tut.tbl.m' + f); used.add('tut.face.' + f); });
+    'xyz'.split('').forEach(f => used.add('tut.face.' + f));
+    ['dot', 'l', 'line', 'cross'].forEach(p => used.add('tut.pat.' + p));
+    (function walk(o) {
+        if (Array.isArray(o)) return o.forEach(walk);
+        if (o && typeof o === 'object') return Object.values(o).forEach(walk);
+        if (typeof o === 'string' && /^tut\./.test(o)) used.add(o);
+    })(CONTENT);
+    check('found the texts the guide uses', used.size > 150, String(used.size));
+    for (const k of used) {
+        if (/\.$/.test(k) || k === 'tut.tbl.l' || k === 'tut.tbl.m') continue;      // prefixes, completed in code
+        check(`${k} in English`, EN.has(k));
+        check(`${k} in Portuguese`, PT.has(k));
+    }
+    check('nav.tutorial in both', EN.has('nav.tutorial') && PT.has('nav.tutorial'));
+    // A {{...}} in a text must be moves.
+    for (const block of [I18N.slice(0, split), I18N.slice(split)]) {
+        for (const m of block.matchAll(/'(tut\.[^']+)': "((?:[^"\\]|\\.)*)"/g)) {
+            for (const a of m[2].matchAll(/\{\{([^}]+)\}\}/g)) {
+                let ok = true;
+                try { M.parseAlg(a[1]); } catch (e) { ok = false; }
+                check(`${m[1]}: {{${a[1]}}} are moves`, ok);
+            }
+        }
+    }
+}
+
 console.log(`${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

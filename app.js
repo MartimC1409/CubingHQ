@@ -1283,10 +1283,10 @@
     // ========== NAVIGATION (Hash-based Routing) ==========
     const VIEW_TO_HASH = {
         'home': '#home', 'setup': '#simulation', 'dashboard': '#simulation',
-        'statistics': '#stats', 'records': '#records', 'competitions': '#competitions', 'algorithms': '#algorithms', 'practice': '#practice', 'battle': '#battle', 'friends': '#friends', 'sor': '#sor', 'fights': '#fights', 'news': '#news', 'vcube': '#vcube', 'gen3d': '#gen3d'
+        'statistics': '#stats', 'records': '#records', 'competitions': '#competitions', 'algorithms': '#algorithms', 'practice': '#practice', 'battle': '#battle', 'friends': '#friends', 'sor': '#sor', 'fights': '#fights', 'news': '#news', 'vcube': '#vcube', 'gen3d': '#gen3d', 'tutorial': '#tutorial'
     };
     const HASH_TO_VIEW = {
-        '#home': 'home', '#simulation': 'setup', '#stats': 'statistics', '#records': 'records', '#history': 'setup', '#competitions': 'competitions', '#algorithms': 'algorithms', '#practice': 'practice', '#battle': 'battle', '#friends': 'friends', '#sor': 'sor', '#fights': 'fights', '#news': 'news', '#vcube': 'vcube', '#gen3d': 'gen3d', '': 'home'
+        '#home': 'home', '#simulation': 'setup', '#stats': 'statistics', '#records': 'records', '#history': 'setup', '#competitions': 'competitions', '#algorithms': 'algorithms', '#practice': 'practice', '#battle': 'battle', '#friends': 'friends', '#sor': 'sor', '#fights': 'fights', '#news': 'news', '#vcube': 'vcube', '#gen3d': 'gen3d', '#tutorial': 'tutorial', '': 'home'
     };
 
     function switchView(viewName, updateHash = true) {
@@ -1319,6 +1319,9 @@
         // Gerar 3D: built the first time it is shown; its preview stops when it is left.
         if (viewName === 'gen3d' && window.Gen3D) window.Gen3D.open();
         else if (state.currentView === 'gen3d' && window.Gen3D) window.Gen3D.leave();
+        // The guide: built the first time it is shown; its cubes stop when it is left.
+        if (viewName === 'tutorial' && window.Guide) window.Guide.open();
+        else if (state.currentView === 'tutorial' && window.Guide) window.Guide.leave();
         state.currentView = viewName;
         
         if (viewName === 'dashboard' && state.soundEnabled) {
@@ -1349,6 +1352,8 @@
             if ($('#nav-vcube-btn')) $('#nav-vcube-btn').classList.add('active');
         } else if (viewName === 'gen3d') {
             if ($('#nav-generate-btn')) $('#nav-generate-btn').classList.add('active');
+        } else if (viewName === 'tutorial') {
+            if ($('#nav-tutorial-btn')) $('#nav-tutorial-btn').classList.add('active');
         } else if (viewName === 'fights') {
             if ($('#nav-fights-btn')) $('#nav-fights-btn').classList.add('active');
         } else if (viewName === 'battle') {
@@ -1736,6 +1741,7 @@
         });
         if ($('#nav-vcube-btn')) $('#nav-vcube-btn').addEventListener('click', () => switchView('vcube'));
         if ($('#nav-generate-btn')) $('#nav-generate-btn').addEventListener('click', () => switchView('gen3d'));
+        if ($('#nav-tutorial-btn')) $('#nav-tutorial-btn').addEventListener('click', () => switchView('tutorial'));
         if ($('#nav-fights-btn')) {
             $('#nav-fights-btn').addEventListener('click', () => {
                 switchView('fights');

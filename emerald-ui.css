@@ -3354,6 +3354,306 @@ html.vcube-lock #vcube-view .vcube-container {
 }
 
 /* ============================================================
+   10f. LEARN TO SOLVE (#tutorial-view, guide.js + guide-cube.js)
+   A long read: the steps in a column with the table of contents
+   beside it on wide screens (sticky), above it on phones. The 3D
+   cubes are canvases drawn by guide-cube.js.
+   ============================================================ */
+#tutorial-view {
+    --tut-card: var(--clr-bg-card);
+    --tut-line: var(--clr-border);
+    --tut-goal: #6fd58f;
+    --tut-tip: #8db8ff;
+    --tut-warn: #f2c94c;
+    --tut-danger: #ff8a7a;
+    --tut-kbd-bg: #e9edf2;
+    --tut-kbd-ink: #0f1419;
+}
+:root[data-theme="light"] #tutorial-view {
+    --tut-goal: #1d7a3d;
+    --tut-tip: #1f5fbf;
+    --tut-warn: #7a5400;
+    --tut-danger: #a8231a;
+    --tut-kbd-bg: #1b2128;
+    --tut-kbd-ink: #ffffff;
+}
+#tutorial-view [hidden] { display: none !important; }
+#tutorial-view .gradient-text { animation: none; }
+.tut-container {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: var(--space-md) clamp(14px, 3vw, 32px) var(--space-2xl);
+    box-sizing: border-box;
+}
+.tut-hero { text-align: center; margin: 0 auto var(--space-lg); max-width: 760px; }
+.tut-kicker {
+    margin: 0 0 6px;
+    font: 600 .78rem var(--vg-mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--clr-text-muted);
+}
+.tut-title { margin: 0; font-size: clamp(1.7rem, 4vw, 2.6rem); line-height: 1.12; }
+.tut-lede { margin: 10px auto 0; max-width: 620px; color: var(--clr-text-secondary); font-size: 1rem; line-height: 1.5; }
+.tut-facts {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin: 16px 0 0;
+    padding: 0;
+    list-style: none;
+}
+.tut-facts li {
+    padding: 6px 12px;
+    border: 1px solid var(--tut-line);
+    border-radius: 999px;
+    background: var(--tut-card);
+    font-size: .85rem;
+    color: var(--clr-text-secondary);
+}
+.tut-facts strong { color: var(--clr-text); font-size: 1rem; margin-right: 2px; }
+
+.tut-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); }
+.tut-toc {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 10px;
+    border: 1px solid var(--tut-line);
+    border-radius: var(--radius-lg);
+    background: var(--tut-card);
+}
+.tut-toc-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    color: var(--clr-text-secondary);
+    text-decoration: none;
+    font-size: .86rem;
+    line-height: 1.25;
+}
+.tut-toc-link:hover { background: var(--clr-surface, rgba(255, 255, 255, .05)); color: var(--clr-text); }
+.tut-toc-link.is-current { background: color-mix(in srgb, var(--vg-a, var(--clr-primary)) 16%, transparent); color: var(--clr-text); }
+.tut-toc-num {
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 1px solid var(--tut-line);
+    font: 700 .75rem var(--vg-mono);
+    color: var(--clr-text);
+}
+.tut-toc-link.is-current .tut-toc-num { background: var(--vg-a, var(--clr-primary)); border-color: transparent; color: var(--vg-hero-ink, #000); }
+@media (min-width: 980px) {
+    .tut-layout { grid-template-columns: 236px minmax(0, 1fr); align-items: start; }
+    .tut-toc {
+        position: sticky;
+        top: calc(var(--vg-nav-h, 64px) + 16px);
+        flex-direction: column;
+        flex-wrap: nowrap;
+    }
+}
+
+.tut-steps { min-width: 0; max-width: 820px; }
+.tut-step {
+    margin: 0 0 var(--space-lg);
+    padding: clamp(16px, 3vw, 28px);
+    border: 1px solid var(--tut-line);
+    border-radius: var(--radius-lg);
+    background: var(--tut-card);
+    scroll-margin-top: calc(var(--vg-nav-h, 64px) + 12px);
+}
+.tut-step-head { margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--tut-line); }
+.tut-step-num {
+    display: inline-block;
+    margin-bottom: 4px;
+    font: 700 .76rem var(--vg-mono);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--clr-primary);
+}
+.tut-h2 { margin: 0; font-size: clamp(1.3rem, 2.6vw, 1.7rem); line-height: 1.2; }
+.tut-h3 { margin: 24px 0 8px; font-size: 1.12rem; }
+.tut-p, .tut-list, .tut-step p { line-height: 1.6; color: var(--clr-text-secondary); font-size: .98rem; }
+.tut-p { margin: 10px 0; }
+.tut-step strong { color: var(--clr-text); }
+.tut-list { margin: 8px 0 12px; padding-left: 1.4em; }
+.tut-list li { margin: 6px 0; }
+
+.tut-note {
+    margin: 14px 0;
+    padding: 12px 14px;
+    border: 1px solid var(--tut-line);
+    border-left: 4px solid var(--tut-tip);
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--tut-tip) 8%, transparent);
+}
+.tut-note p { margin: 4px 0 0; }
+.tut-note-title { display: block; font-size: .9rem; color: var(--tut-tip) !important; }
+.tut-goal { border-left-color: var(--tut-goal); background: color-mix(in srgb, var(--tut-goal) 9%, transparent); }
+.tut-goal .tut-note-title { color: var(--tut-goal) !important; }
+.tut-warn { border-left-color: var(--tut-warn); background: color-mix(in srgb, var(--tut-warn) 9%, transparent); }
+.tut-warn .tut-note-title { color: var(--tut-warn) !important; }
+.tut-danger { border-left-color: var(--tut-danger); background: color-mix(in srgb, var(--tut-danger) 9%, transparent); }
+.tut-danger .tut-note-title { color: var(--tut-danger) !important; }
+
+/* Moves as keys. */
+.tut-alg { display: inline-flex; flex-wrap: wrap; gap: 3px; vertical-align: baseline; }
+.tut-alg kbd {
+    display: inline-block;
+    min-width: 1.6em;
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: var(--tut-kbd-bg);
+    color: var(--tut-kbd-ink);
+    font: 700 .86em var(--vg-mono);
+    line-height: 1.5;
+    text-align: center;
+    box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .22);
+}
+.tut-bigalg { display: flex; justify-content: center; margin: 14px 0; }
+.tut-bigalg .tut-alg { gap: 6px; justify-content: center; }
+.tut-bigalg kbd { font-size: 1.15rem; padding: 4px 10px; }
+.tut-or { color: var(--clr-text-muted); }
+
+/* Pictures. */
+.tut-demos { display: grid; gap: 14px; margin: 14px 0; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.tut-demos-one { grid-template-columns: minmax(0, 340px); justify-content: center; }
+.tut-demos-2, .tut-demos-4 { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+@media (min-width: 560px) { .tut-demos-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.tut-fig {
+    margin: 0;
+    padding: 10px 10px 12px;
+    border: 1px solid var(--tut-line);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--clr-text) 3%, transparent);
+    min-width: 0;
+}
+.tut-cap { margin: 8px 2px 0; font-size: .9rem; line-height: 1.5; color: var(--clr-text-secondary); text-align: center; }
+
+.gc { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.gc-stage { width: min(100%, 240px); aspect-ratio: 1; }
+.tut-demos-one .gc-stage, .tut-explorer .gc-stage, .tut-hold .gc-stage { width: min(100%, 280px); }
+.gc-canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; }
+.gc-canvas:active { cursor: grabbing; }
+.gc-moves { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; max-width: 100%; }
+.gc-chip {
+    min-width: 2.1em;
+    padding: 3px 7px;
+    border: 1px solid var(--tut-line);
+    border-radius: 7px;
+    background: transparent;
+    color: var(--clr-text-secondary);
+    font: 700 .82rem var(--vg-mono);
+    cursor: pointer;
+}
+.gc-chip.is-done { color: var(--clr-text-muted); opacity: .7; }
+.gc-chip.is-now { background: var(--tut-kbd-bg); color: var(--tut-kbd-ink); border-color: transparent; opacity: 1; }
+.gc-controls { display: flex; align-items: center; gap: 6px; }
+.gc-btn {
+    display: inline-grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border: 1px solid var(--tut-line);
+    border-radius: 50%;
+    background: var(--tut-card);
+    color: var(--clr-text);
+    cursor: pointer;
+}
+.gc-btn:hover { border-color: var(--clr-border-active); }
+.gc-play { width: 46px; height: 46px; background: var(--vg-a, var(--clr-primary)); color: var(--vg-hero-ink, #000); border-color: transparent; }
+.gc-count { min-width: 3.4em; font: 600 .78rem var(--vg-mono); color: var(--clr-text-muted); text-align: center; font-variant-numeric: tabular-nums; }
+.gc-small .gc-stage { width: 84px; }
+.gc-small .gc-canvas { cursor: default; }
+
+/* How to hold it: the cube and the faces laid flat. */
+.tut-hold { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin: 14px 0; }
+.tut-netfig { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.tut-net {
+    display: grid;
+    grid-template-columns: repeat(4, 54px);
+    grid-template-rows: repeat(3, 54px);
+    gap: 4px;
+    grid-template-areas: ". u . ." "l f r b" ". d . .";
+}
+.tut-net-face { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 2px; border-radius: 4px; background: #16171c; }
+.tut-net-U { grid-area: u; } .tut-net-L { grid-area: l; } .tut-net-F { grid-area: f; }
+.tut-net-R { grid-area: r; } .tut-net-B { grid-area: b; } .tut-net-D { grid-area: d; }
+.tut-st { display: grid; place-items: center; border-radius: 2px; font: 800 .62rem var(--vg-mono); color: rgba(0, 0, 0, .7); aspect-ratio: 1; }
+.tut-white { background: #f6f7f9; } .tut-yellow { background: #ffd500; } .tut-green { background: #00a854; }
+.tut-blue { background: #145cd6; } .tut-red { background: #cc1e34; } .tut-orange { background: #ff7014; }
+.tut-grey { background: #969aa2; }
+.tut-blue, .tut-red, .tut-green { color: rgba(255, 255, 255, .92); }
+
+/* Reading the moves: a cube and a pad of buttons. */
+.tut-explorer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin: 14px 0; }
+@media (min-width: 700px) { .tut-explorer { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; } }
+.tut-explain { min-height: 3em; }
+.tut-pad { display: grid; gap: 8px; justify-content: center; }
+.tut-pad-row { display: grid; grid-template-columns: repeat(3, 58px); gap: 8px; }
+.tut-pad-btn {
+    height: 44px;
+    border: 1px solid var(--tut-line);
+    border-radius: 10px;
+    background: var(--tut-card);
+    color: var(--clr-text);
+    font: 700 1rem var(--vg-mono);
+    cursor: pointer;
+}
+.tut-pad-btn:hover { border-color: var(--clr-border-active); }
+.tut-pad-btn[aria-pressed="true"] { background: var(--tut-kbd-bg); color: var(--tut-kbd-ink); border-color: transparent; }
+
+.tut-tablewrap { margin: 14px 0; }
+.tut-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.tut-table th, .tut-table td { padding: 8px 10px; border-bottom: 1px solid var(--tut-line); text-align: left; color: var(--clr-text-secondary); }
+.tut-table th { color: var(--clr-text); font-weight: 700; }
+
+/* Step 5's patterns, seen from above. */
+.tut-patterns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 14px 0; }
+.tut-pattern { margin: 0; display: flex; flex-direction: column; align-items: center; }
+.tut-top { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; width: min(100%, 92px); padding: 3px; border-radius: 6px; background: #16171c; }
+.tut-pattern .tut-cap { font-size: .8rem; }
+
+/* The summary. */
+.tut-summary { margin: 0; padding: 0; list-style: none; }
+.tut-sum-row {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) 84px;
+    grid-template-areas: "n name pic" "n alg pic";
+    align-items: center;
+    gap: 4px 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--tut-line);
+}
+.tut-sum-num { grid-area: n; font: 800 1.05rem var(--vg-mono); color: var(--clr-primary); text-align: center; }
+.tut-sum-name { grid-area: name; display: flex; flex-direction: column; }
+.tut-sum-sub { font-size: .82rem; color: var(--clr-text-muted); }
+.tut-sum-pic { grid-area: pic; }
+.tut-sum-alg { grid-area: alg; }
+@media (min-width: 700px) {
+    .tut-sum-row { grid-template-columns: 32px minmax(0, 1fr) 84px minmax(0, 1.2fr); grid-template-areas: "n name pic alg"; }
+}
+.tut-end { text-align: center; padding: var(--space-md) 0; }
+.tut-end .btn { display: inline-flex; margin-top: 6px; }
+
+@media (max-width: 560px) {
+    .tut-step { padding: 14px; border-radius: 14px; }
+    .tut-p, .tut-list, .tut-step p { font-size: .95rem; }
+    .tut-demos { grid-template-columns: minmax(0, 1fr); }
+    .tut-patterns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tut-toc { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tut-toc-link { padding: 6px; font-size: .82rem; }
+    .tut-net { grid-template-columns: repeat(4, 46px); grid-template-rows: repeat(3, 46px); }
+    .tut-pad-row { grid-template-columns: repeat(3, 64px); }
+}
+
+/* ============================================================
    11. REDUCED MOTION
    Everything decorative stops; the content still appears.
    ============================================================ */
