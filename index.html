@@ -71,7 +71,7 @@
                 '#competitions': 'competitions', '#algorithms': 'algorithms',
                 '#practice': 'practice', '#battle': 'battle',
                 '#friends': 'friends', '#sor': 'sor', '#fights': 'fights',
-                '#news': 'news', '#vcube': 'vcube', '': 'home'
+                '#news': 'news', '#vcube': 'vcube', '#gen3d': 'gen3d', '': 'home'
             };
             try {
                 // A WCA OAuth redirect comes back with the token in the hash.
@@ -115,7 +115,7 @@
     <link rel="stylesheet" href="style.css?v=a707cb3e">
     <link rel="stylesheet" href="launch-ui.css?v=ef07f5b5">
     <link rel="stylesheet" href="fight.css?v=e77b8e7b">
-    <link rel="stylesheet" href="emerald-ui.css?v=e48ed4db">
+    <link rel="stylesheet" href="emerald-ui.css?v=7e53d348">
     <script src="emerald-ui.js?v=ec9176c7" defer></script>
     <!-- TwistyPlayer for native algorithm rendering -->
     <script src="https://cdn.cubing.net/v0/js/cubing/twisty" type="module"></script>
@@ -239,6 +239,10 @@
                 <button class="nav-btn" id="nav-vcube-btn" title="Virtual cube" data-i18n="nav.vcube" data-i18n-title="vcube.navTitle">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>
                     Virtual cube
+                </button>
+                <button class="nav-btn" id="nav-generate-btn" title="Generate 3D" data-i18n="nav.gen3d" data-i18n-title="gen3d.navTitle">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="14" height="14" rx="2"/><path d="m16 10 6-3v10l-6-3"/><path d="M9 8.5 5.5 10.5v3L9 15.5l3.5-2v-3z"/></svg>
+                    Generate 3D
                 </button>
             </div>
         </div>
@@ -1680,6 +1684,198 @@
             </div>
         </section>
 
+        <!-- ====== GERAR 3D (gen3d-core.js + gen3d-render.js + gen3d.js) ======
+             A solve made into a vertical video: a 3D cube does the moves of
+             the reconstruction at their times, drawn on a canvas and recorded
+             in the browser (MediaRecorder). The original video, if given, is
+             played from this device only. -->
+        <section id="gen3d-view" class="view" aria-labelledby="g3d-title">
+            <div class="g3d-container">
+                <header class="g3d-head">
+                    <h1 class="g3d-title" id="g3d-title"><span data-i18n="g3d.headA">Generate</span> <span class="gradient-text" data-i18n="g3d.headB">3D</span></h1>
+                    <p class="g3d-lede" data-i18n="g3d.lede">Turn a real solve (3x3, 4x4 or Pyraminx) into a vertical video: the puzzle in 3D does the moves of the reconstruction, at their times.</p>
+                </header>
+                <div class="g3d-layout">
+                    <aside class="g3d-preview" aria-label="Preview" data-i18n-aria="g3d.preview">
+                        <div class="g3d-screen">
+                            <canvas id="g3d-canvas" width="540" height="960" role="img" aria-label="Video preview" data-i18n-aria="g3d.canvasAria"></canvas>
+                        </div>
+                        <div class="g3d-player">
+                            <button type="button" class="btn btn-secondary g3d-play" id="g3d-play" data-i18n="g3d.play">Play</button>
+                            <input type="range" id="g3d-seek" class="g3d-seek" min="0" max="1000" step="1" value="0" aria-label="Position in the video" data-i18n-aria="g3d.seek">
+                            <span class="g3d-clock" id="g3d-clock">0:00 / 0:00</span>
+                        </div>
+                        <button type="button" class="btn btn-primary g3d-export" id="g3d-export" data-i18n="g3d.export">Generate video</button>
+                        <div class="g3d-rec" id="g3d-rec" hidden>
+                            <progress id="g3d-rec-bar" max="1" value="0"></progress>
+                            <p class="g3d-rec-text" id="g3d-rec-text" aria-live="polite"></p>
+                            <button type="button" class="btn btn-secondary" id="g3d-cancel" data-i18n="g3d.cancel">Cancel</button>
+                        </div>
+                        <div class="g3d-result" id="g3d-result" hidden>
+                            <p class="g3d-result-title" data-i18n="g3d.done">Your video is ready.</p>
+                            <video id="g3d-out" class="g3d-out" controls playsinline></video>
+                            <a class="btn btn-primary" id="g3d-download" href="#" download></a>
+                        </div>
+                        <p class="g3d-note" id="g3d-note" aria-live="polite"></p>
+                        <p class="g3d-privacy" data-i18n="g3d.privacy">Made in your browser: nothing is uploaded.</p>
+                    </aside>
+
+                    <div class="g3d-form">
+                        <section class="g3d-card" aria-labelledby="g3d-s1">
+                            <div class="g3d-card-head">
+                                <h2 id="g3d-s1" data-i18n="g3d.s1">1. The solve</h2>
+                                <div class="g3d-sources">
+                                    <button type="button" class="g3d-chip" id="g3d-demo" data-i18n="g3d.demo">Example</button>
+                                    <button type="button" class="g3d-chip" id="g3d-vcube" data-i18n="g3d.fromVcube">My last virtual cube solve</button>
+                                    <button type="button" class="g3d-chip" id="g3d-clear" data-i18n="g3d.clear">Clear</button>
+                                </div>
+                            </div>
+                            <div class="g3d-event">
+                                <span class="g3d-label" id="g3d-event-label" data-i18n="g3d.event">Puzzle</span>
+                                <div class="g3d-seg" role="group" aria-labelledby="g3d-event-label">
+                                    <button type="button" class="g3d-chip" data-g3d-puzzle="333" aria-pressed="true">3x3</button>
+                                    <button type="button" class="g3d-chip" data-g3d-puzzle="444" aria-pressed="false">4x4</button>
+                                    <button type="button" class="g3d-chip" data-g3d-puzzle="pyram" aria-pressed="false">Pyraminx</button>
+                                </div>
+                                <p class="g3d-help" id="g3d-notation"></p>
+                            </div>
+                            <label class="g3d-label" for="g3d-link" data-i18n="g3d.link">Reconstruction link</label>
+                            <input type="url" id="g3d-link" class="form-input" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://alg.cubing.net/?setup=…&amp;alg=…">
+                            <p class="g3d-help" id="g3d-link-help" data-i18n="g3d.linkHelp">alg.cubing.net, Twizzle or cubedb.net, or a #vsolve/ link from CubingHQ. Read from the link itself: nothing is fetched.</p>
+                            <label class="g3d-label" for="g3d-scramble" data-i18n="g3d.scramble">Scramble</label>
+                            <textarea id="g3d-scramble" class="form-input g3d-moves" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+                            <label class="g3d-label" for="g3d-solution" data-i18n="g3d.solution">Reconstruction</label>
+                            <textarea id="g3d-solution" class="form-input g3d-moves" rows="8" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="g3d-solution-help g3d-check"></textarea>
+                            <p class="g3d-help" id="g3d-solution-help" data-i18n="g3d.solutionHelp">One step per line, its name after // (as cubesolv.es and reco.nz write them). Rotations before the first turn are done in inspection. A move's own time can be written as R@120 (ms).</p>
+                            <div class="g3d-check" id="g3d-check" aria-live="polite"></div>
+                        </section>
+
+                        <section class="g3d-card" aria-labelledby="g3d-s2">
+                            <h2 id="g3d-s2" data-i18n="g3d.s2">2. Times</h2>
+                            <label class="g3d-label" for="g3d-time" data-i18n="g3d.time">Time on the clock (s)</label>
+                            <input type="text" id="g3d-time" class="form-input g3d-time" inputmode="decimal" autocomplete="off" placeholder="6.92">
+                            <p class="g3d-help g3d-mode" id="g3d-mode"></p>
+                            <label class="g3d-label" for="g3d-file" data-i18n="g3d.video">Original video (optional)</label>
+                            <div class="g3d-file-row">
+                                <input type="file" id="g3d-file" class="g3d-file-input" accept="video/*">
+                                <label for="g3d-file" class="btn btn-secondary g3d-file-btn" data-i18n="g3d.pickVideo">Choose a video</label>
+                                <span class="g3d-file-name" id="g3d-file-name" data-i18n="g3d.noVideo">No video chosen</span>
+                            </div>
+                            <p class="g3d-help" data-i18n="g3d.videoHelp">Shown beside the moves during the solve, and used to time them. It stays on this device: it is never uploaded.</p>
+                            <div class="g3d-video" id="g3d-video-box" hidden>
+                                <video id="g3d-video" class="g3d-src" controls playsinline muted preload="auto"></video>
+                                <div class="g3d-marks">
+                                    <button type="button" class="btn btn-secondary" id="g3d-mark-start" data-i18n="g3d.markStart">The clock starts here</button>
+                                    <button type="button" class="btn btn-secondary" id="g3d-mark-end" data-i18n="g3d.markEnd">The clock stops here</button>
+                                </div>
+                                <p class="g3d-help" id="g3d-marks-text"></p>
+                                <div class="g3d-auto" id="g3d-auto">
+                                    <h3 data-i18n="g3d.an.title">Automatic analysis</h3>
+                                    <p class="g3d-help" data-i18n="g3d.an.help">Finds the clock's display in the video and where it starts and stops, to the frame; the pauses; and when each move of the reconstruction happens. Done in your browser: the video never leaves this device.</p>
+                                    <button type="button" class="btn btn-secondary" id="g3d-an-go" data-i18n="g3d.an.go">Analyse the video</button>
+                                    <div class="g3d-an-run" id="g3d-an-run" hidden>
+                                        <progress id="g3d-an-bar" max="1" value="0"></progress>
+                                        <p class="g3d-help" id="g3d-an-text" aria-live="polite"></p>
+                                        <button type="button" class="btn btn-secondary" id="g3d-an-cancel" data-i18n="g3d.cancel">Cancel</button>
+                                    </div>
+                                    <p class="g3d-help is-bad" id="g3d-an-error" role="alert"></p>
+                                    <div class="g3d-an-out" id="g3d-an-out" hidden>
+                                        <p class="g3d-an-sum" id="g3d-an-sum"></p>
+                                        <div class="g3d-an-crops" id="g3d-an-crops"></div>
+                                        <div class="g3d-an-chart" id="g3d-an-chart">
+                                            <canvas id="g3d-an-canvas" tabindex="0" role="img"></canvas>
+                                            <div class="g3d-an-tip" id="g3d-an-tip" aria-live="polite" hidden></div>
+                                        </div>
+                                        <div class="g3d-an-legend" id="g3d-an-legend"></div>
+                                        <p class="g3d-help" id="g3d-an-chart-help" data-i18n="g3d.an.chartHelp">Click the chart (or use the arrow keys on it) to see that moment in the video.</p>
+                                        <div class="g3d-an-table-wrap">
+                                            <table class="g3d-an-table" id="g3d-an-table"></table>
+                                        </div>
+                                        <ul class="g3d-an-warn" id="g3d-an-warn"></ul>
+                                        <div class="g3d-an-clocks" id="g3d-an-clocks"></div>
+                                        <button type="button" class="btn btn-primary g3d-an-use" id="g3d-an-use" data-i18n="g3d.an.use">Use these times</button>
+                                        <p class="g3d-help" data-i18n="g3d.an.note">The moves are the reconstruction's: the video shows where the hands and the puzzle move, not which layer turns, so each move's time is an estimate. The clock's start and stop are measured on the frames (to one frame).</p>
+                                    </div>
+                                </div>
+                                <div class="g3d-tap" id="g3d-tap">
+                                    <h3 data-i18n="g3d.tapTitle">Tap along</h3>
+                                    <p class="g3d-help" data-i18n="g3d.tapHelp">The video plays from where the clock starts: tap at the start of each step, or of each move.</p>
+                                    <div class="g3d-tap-opts">
+                                        <div class="g3d-seg" role="group" aria-label="Tap" data-i18n-aria="g3d.tapTitle">
+                                            <button type="button" class="g3d-chip" data-unit="steps" aria-pressed="true" data-i18n="g3d.tapUnit.steps">Steps</button>
+                                            <button type="button" class="g3d-chip" data-unit="moves" aria-pressed="false" data-i18n="g3d.tapUnit.moves">Moves</button>
+                                        </div>
+                                        <div class="g3d-seg" role="group" aria-label="Speed" data-i18n-aria="g3d.tapSpeed">
+                                            <button type="button" class="g3d-chip" data-speed="0.25" aria-pressed="false">0.25×</button>
+                                            <button type="button" class="g3d-chip" data-speed="0.5" aria-pressed="true">0.5×</button>
+                                            <button type="button" class="g3d-chip" data-speed="1" aria-pressed="false">1×</button>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="btn btn-secondary" id="g3d-tap-go" data-i18n="g3d.tapGo">Start tapping</button>
+                                    <div class="g3d-tapper" id="g3d-tapper" hidden>
+                                        <button type="button" class="g3d-tap-btn" id="g3d-tap-btn"><span data-i18n="g3d.tap">Tap</span><small data-i18n="g3d.tapKeys">or Space</small></button>
+                                        <p class="g3d-tap-next" id="g3d-tap-next" aria-live="polite"></p>
+                                        <div class="g3d-tap-row">
+                                            <button type="button" class="btn btn-secondary" id="g3d-tap-undo" data-i18n="g3d.tapUndo">Undo</button>
+                                            <button type="button" class="btn btn-secondary" id="g3d-tap-stop" data-i18n="g3d.tapStop">Stop</button>
+                                        </div>
+                                    </div>
+                                    <p class="g3d-help" id="g3d-tap-status"></p>
+                                </div>
+                                <label class="g3d-check-row"><input type="checkbox" id="g3d-footage" checked> <span data-i18n="g3d.footage">Show the original video during the solve</span></label>
+                            </div>
+                        </section>
+
+                        <section class="g3d-card" aria-labelledby="g3d-s3">
+                            <h2 id="g3d-s3" data-i18n="g3d.s3">3. Text</h2>
+                            <div class="g3d-grid">
+                                <label class="g3d-field"><span data-i18n="g3d.f.headline">Title</span><input type="text" class="form-input" data-field="headline" maxlength="40" placeholder="World record" data-i18n-placeholder="g3d.f.headlinePh"></label>
+                                <label class="g3d-field"><span data-i18n="g3d.f.result">Result shown</span><input type="text" class="form-input" data-field="result" maxlength="12" placeholder="the time on the clock" data-i18n-placeholder="g3d.f.resultPh"></label>
+                                <label class="g3d-field"><span data-i18n="g3d.f.name">Name</span><input type="text" class="form-input" data-field="name" maxlength="48"></label>
+                                <label class="g3d-field"><span data-i18n="g3d.f.puzzle">Puzzle</span><input type="text" class="form-input" data-field="puzzle" maxlength="12" placeholder="3x3"></label>
+                                <label class="g3d-field"><span data-i18n="g3d.f.comp">Competition</span><input type="text" class="form-input" data-field="comp" maxlength="60"></label>
+                                <label class="g3d-field"><span data-i18n="g3d.f.date">Date</span><input type="text" class="form-input" data-field="date" maxlength="24" placeholder="2026.12.05"></label>
+                                <label class="g3d-field g3d-wide"><span data-i18n="g3d.f.detail">Detail</span><input type="text" class="form-input" data-field="detail" maxlength="80" placeholder="WCA official · world record single" data-i18n-placeholder="g3d.f.detailPh"></label>
+                                <label class="g3d-field g3d-wide"><span data-i18n="g3d.f.scrambleNote">Under the scramble</span><input type="text" class="form-input" data-field="scrambleNote" maxlength="60" placeholder="Official WCA scramble" data-i18n-placeholder="g3d.f.scrambleNotePh"></label>
+                                <label class="g3d-field g3d-wide"><span data-i18n="g3d.f.credit">Under the reconstruction</span><input type="text" class="form-input" data-field="credit" maxlength="60" placeholder="Reconstruction by …" data-i18n-placeholder="g3d.f.creditPh"></label>
+                            </div>
+                        </section>
+
+                        <section class="g3d-card" aria-labelledby="g3d-s4">
+                            <h2 id="g3d-s4" data-i18n="g3d.s4">4. Video</h2>
+                            <div class="g3d-grid">
+                                <div class="g3d-field">
+                                    <span id="g3d-look-label" data-i18n="g3d.look">Look</span>
+                                    <div class="g3d-seg" role="group" aria-labelledby="g3d-look-label">
+                                        <button type="button" class="g3d-chip" data-look="mono" aria-pressed="true" data-i18n="g3d.look.mono">Boxes</button>
+                                        <button type="button" class="g3d-chip" data-look="serif" aria-pressed="false" data-i18n="g3d.look.serif">Classic</button>
+                                    </div>
+                                </div>
+                                <label class="g3d-field"><span data-i18n="g3d.replay">Slow replay</span>
+                                    <select class="form-select" data-field="replay">
+                                        <option value="auto" data-i18n="g3d.replay.auto">Automatic (short solves)</option>
+                                        <option value="0" data-i18n="g3d.replay.off">Off</option>
+                                        <option value="2">2×</option>
+                                        <option value="4">4×</option>
+                                        <option value="8">8×</option>
+                                        <option value="16">16×</option>
+                                    </select>
+                                </label>
+                                <label class="g3d-field"><span data-i18n="g3d.size">Size</span>
+                                    <select class="form-select" data-field="size">
+                                        <option value="720">720 × 1280</option>
+                                        <option value="1080">1080 × 1920</option>
+                                        <option value="source" id="g3d-size-source">Same as the original video</option>
+                                    </select>
+                                </label>
+                                <label class="g3d-check-row g3d-field"><input type="checkbox" data-field="brand" checked> <span data-i18n="g3d.brand">CubingHQ mark in the corner</span></label>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <div id="records-view" class="view">
             <div class="records-container" style="display: flex; flex-direction: column;">
                 <div class="dash-header" style="flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; padding: var(--space-md) var(--space-xl); margin-bottom: 0; background: var(--clr-surface); border-bottom: 1px solid var(--clr-border); flex-wrap: wrap; gap: var(--space-md);">
@@ -2566,7 +2762,7 @@
     <div class="toast-container" id="toast-container">    </div>
     
     
-    <script src="i18n.js?v=724395bc"></script>
+    <script src="i18n.js?v=52975bb0"></script>
     <!-- Before app.js: it checks for window.AppTheme to avoid double-binding
          the theme button. -->
     <script src="theme.js?v=4e3864f5"></script>
@@ -2618,7 +2814,13 @@
     <script src="vcube-duel.js?v=0033a240"></script>
     <script src="vcube-replay.js?v=e6f1b599"></script>
     <script src="vcube-trainer.js?v=141e5746"></script>
-    <script src="app.js?v=94a3d753"></script>
+    <!-- Gerar 3D: a solve as a video (its timeline, its drawing, the page). -->
+    <script src="gen3d-puzzles.js?v=f9256f0d"></script>
+    <script src="gen3d-core.js?v=27840779"></script>
+    <script src="gen3d-render.js?v=3d69a88f"></script>
+    <script src="gen3d-analyze.js?v=4e8c24fe"></script>
+    <script src="gen3d.js?v=acb59be9"></script>
+    <script src="app.js?v=6f67b14e"></script>
     <!-- Opens and closes the Train / Compete / Data menus on desktop. -->
     <script src="nav-menus.js?v=3878df8e"></script>
     <script src="mobile-nav.js?v=75b54be0"></script>

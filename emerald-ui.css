@@ -3131,6 +3131,294 @@ html.vcube-lock #vcube-view .vcube-container {
 }
 
 /* ============================================================
+   10e. GERAR 3D (#gen3d-view, gen3d.js)
+   The preview of the video beside the form on wide screens (it
+   stays in view while the form scrolls), above it on phones. The
+   frames themselves are drawn by gen3d-render.js on the canvas.
+   ============================================================ */
+#gen3d-view {
+    --g3d-bad: #ff8a7a;
+    --g3d-warn: #f2c94c;
+    /* The analysis chart: the motion, rotations, tips (validated for colour vision, on each surface) */
+    --g3d-an-line: #338ced;
+    --g3d-an-rot: #e76624;
+    --g3d-an-tip: #00a888;
+}
+:root[data-theme="light"] #gen3d-view {
+    --g3d-bad: #a8231a;
+    --g3d-warn: #7a5400;
+    --g3d-an-line: #257de0;
+    --g3d-an-rot: #f47230;
+    --g3d-an-tip: #00b894;
+}
+#gen3d-view [hidden] { display: none !important; }
+#gen3d-view .gradient-text { animation: none; }
+.g3d-container {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: var(--space-md) clamp(12px, 3vw, 32px) var(--space-2xl);
+    box-sizing: border-box;
+}
+.g3d-head { text-align: center; margin-bottom: var(--space-lg); }
+.g3d-title { margin: 0; font-size: clamp(1.6rem, 3.4vw, 2.4rem); line-height: 1.15; }
+.g3d-lede {
+    max-width: 640px;
+    margin: 6px auto 0;
+    color: var(--clr-text-muted);
+    font-size: .95rem;
+    line-height: 1.45;
+}
+.g3d-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); }
+.g3d-preview { min-width: 0; }
+.g3d-screen {
+    position: relative;
+    width: min(100%, calc(64vh * 9 / 16));
+    aspect-ratio: 9 / 16;
+    margin: 0 auto;
+    overflow: hidden;
+    border: 1px solid var(--clr-border);
+    border-radius: var(--radius-lg);
+    background: #0d1420;
+    box-shadow: 0 18px 40px -18px rgba(0, 0, 0, .55);
+}
+.g3d-screen canvas { display: block; width: 100%; height: 100%; }
+.g3d-player {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: min(100%, 420px);
+    margin: 10px auto 0;
+}
+.g3d-player .btn { flex-shrink: 0; min-width: 96px; padding: 8px 14px; font-size: .85rem; }
+.g3d-seek { flex: 1 1 auto; min-width: 0; accent-color: var(--vg-a, var(--clr-primary)); }
+.g3d-clock {
+    flex-shrink: 0;
+    font: 600 .8rem var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--clr-text-muted);
+}
+.g3d-export { display: flex; width: min(100%, 420px); margin: 12px auto 0; }
+.g3d-rec, .g3d-result { width: min(100%, 420px); margin: 12px auto 0; }
+.g3d-rec progress { display: block; width: 100%; height: 8px; accent-color: var(--vg-a, var(--clr-primary)); }
+.g3d-rec-text { margin: 6px 0 8px; font-size: .8rem; line-height: 1.45; color: var(--clr-text-secondary); }
+.g3d-result {
+    padding: 12px;
+    border: 1px solid var(--clr-border);
+    border-radius: var(--radius-lg);
+    background: var(--clr-surface);
+}
+.g3d-result-title { margin: 0 0 8px; font-weight: 700; color: var(--clr-primary); }
+.g3d-out { display: block; width: 100%; max-height: 60vh; border-radius: var(--radius-md); background: #000; }
+.g3d-result .btn { display: flex; width: 100%; margin-top: 10px; }
+.g3d-note { width: min(100%, 420px); margin: 10px auto 0; font-size: .84rem; font-weight: 600; line-height: 1.4; color: var(--g3d-warn); }
+.g3d-note:empty { display: none; }
+.g3d-privacy { margin: 10px 0 0; text-align: center; font-size: .76rem; color: var(--clr-text-muted); }
+
+.g3d-form { min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.g3d-form[inert] { opacity: .55; }
+.g3d-card {
+    padding: 16px 18px 18px;
+    border: 1px solid var(--clr-border);
+    border-radius: var(--radius-lg);
+    background: var(--clr-surface);
+}
+.g3d-card h2 { margin: 0; font-size: 1.02rem; font-weight: 700; color: var(--clr-text); }
+.g3d-card > h2 { margin-bottom: 4px; }
+.g3d-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.g3d-sources { display: flex; flex-wrap: wrap; gap: 6px; }
+.g3d-chip {
+    padding: 6px 12px;
+    border: 1px solid var(--clr-border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--clr-text-secondary);
+    font: inherit;
+    font-size: .8rem;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: color .15s ease, background-color .15s ease, border-color .15s ease;
+}
+.g3d-chip:hover { color: var(--clr-text); border-color: color-mix(in srgb, var(--clr-text) 25%, transparent); }
+.g3d-chip[aria-pressed="true"] { border-color: transparent; background: var(--vg-btn-2, var(--clr-primary)); color: #fff; }
+.g3d-chip:focus-visible, .g3d-tap-btn:focus-visible { outline: 2px solid var(--vg-a, var(--clr-primary)); outline-offset: 2px; }
+.g3d-seg {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--clr-border);
+    border-radius: 999px;
+    background: var(--clr-bg-card);
+}
+.g3d-seg .g3d-chip { border-color: transparent; }
+.g3d-label { display: block; margin: 14px 0 5px; font-size: .8rem; font-weight: 600; color: var(--clr-text-secondary); }
+.g3d-help { margin: 5px 0 0; font-size: .78rem; line-height: 1.45; color: var(--clr-text-muted); }
+.g3d-help:empty { display: none; }
+.g3d-help.is-ok { color: var(--clr-primary); font-weight: 600; }
+.g3d-help.is-bad { color: var(--g3d-bad); font-weight: 600; }
+.g3d-moves { font-family: var(--font-mono); font-size: .86rem; line-height: 1.5; resize: vertical; }
+/* As tall as what is in them, where the browser can. */
+@supports (field-sizing: content) {
+    .g3d-moves { field-sizing: content; min-height: 4.6em; max-height: 24em; }
+}
+.g3d-check { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; font-size: .84rem; font-weight: 600; line-height: 1.4; }
+.g3d-check:empty { display: none; }
+.g3d-check.is-ok { color: var(--clr-primary); }
+.g3d-check.is-bad { color: var(--g3d-bad); }
+.g3d-check .g3d-sub { font-weight: 500; color: var(--clr-text-muted); }
+.g3d-time { max-width: 160px; font-family: var(--font-mono); }
+.g3d-mode { margin-top: 6px; }
+/* The file picker in the page's language (the browser's own button speaks
+   the browser's): the input stays focusable, out of sight. */
+.g3d-file-row { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.g3d-file-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip-path: inset(50%); }
+.g3d-file-input:focus-visible + .g3d-file-btn { outline: 2px solid var(--vg-a, var(--clr-primary)); outline-offset: 2px; }
+.g3d-file-btn { padding: 8px 16px; font-size: .86rem; cursor: pointer; }
+.g3d-file-name { min-width: 0; font-size: .84rem; color: var(--clr-text-secondary); overflow-wrap: anywhere; }
+.g3d-video { margin-top: 12px; }
+.g3d-src { display: block; width: 100%; max-height: 340px; border-radius: var(--radius-md); background: #000; }
+.g3d-marks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.g3d-marks .btn { flex: 1 1 180px; white-space: normal; line-height: 1.25; }
+.g3d-tap { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--clr-border); }
+.g3d-tap h3 { margin: 0; font-size: .92rem; font-weight: 700; color: var(--clr-text); }
+.g3d-tap-opts { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.g3d-tapper { margin-top: 4px; text-align: center; }
+.g3d-tap-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    width: 100%;
+    min-height: 120px;
+    border: 1px solid color-mix(in srgb, var(--vg-a, var(--clr-primary)) 45%, transparent);
+    border-radius: var(--radius-lg);
+    background: linear-gradient(180deg, var(--vg-btn-1, var(--clr-primary)), var(--vg-btn-3, var(--clr-primary-solid)));
+    color: #fff;
+    font: 800 1.5rem var(--font-body);
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+.g3d-tap-btn:active { transform: scale(.985); filter: brightness(1.12); }
+.g3d-tap-btn small { font-size: .74rem; font-weight: 600; opacity: .85; }
+.g3d-tap-next { margin: 8px 0; font-family: var(--font-mono); font-size: .85rem; color: var(--clr-text); overflow-wrap: anywhere; }
+.g3d-tap-row { display: flex; justify-content: center; gap: 8px; }
+.g3d-link-btn {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--clr-primary);
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+}
+/* The automatic analysis: the clock, the motion, the moves over it. */
+.g3d-auto { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--clr-border); }
+.g3d-auto h3 { margin: 0; font-size: .92rem; font-weight: 700; color: var(--clr-text); }
+.g3d-auto > .btn { margin-top: 10px; }
+.g3d-an-run { margin-top: 10px; }
+.g3d-an-run progress { display: block; width: 100%; height: 8px; accent-color: var(--vg-a, var(--clr-primary)); }
+.g3d-an-run .btn { margin-top: 8px; }
+.g3d-an-out { margin-top: 12px; }
+.g3d-an-sum { margin: 0; font-size: .86rem; line-height: 1.5; color: var(--clr-text); }
+.g3d-an-crops { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.g3d-an-crops figure { margin: 0; min-width: 0; }
+.g3d-an-crops canvas { display: block; width: 100%; height: auto; border-radius: 6px; background: #000; }
+.g3d-an-crops figcaption { margin-top: 4px; font-size: .74rem; line-height: 1.3; color: var(--clr-text-muted); font-variant-numeric: tabular-nums; }
+.g3d-an-chart { position: relative; margin-top: 12px; }
+.g3d-an-chart canvas { display: block; width: 100%; height: 172px; border-radius: 6px; cursor: crosshair; touch-action: pan-y; }
+.g3d-an-chart canvas:focus-visible { outline: 2px solid var(--vg-a, var(--clr-primary)); outline-offset: 2px; }
+.g3d-an-tip {
+    position: absolute;
+    top: 0;
+    padding: 6px 8px;
+    border: 1px solid var(--clr-border);
+    border-radius: 6px;
+    background: var(--clr-bg-elevated);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .25);
+    font-size: .76rem;
+    line-height: 1.35;
+    color: var(--clr-text-secondary);
+    white-space: nowrap;
+    pointer-events: none;
+}
+.g3d-an-tip strong { display: block; font-size: .84rem; color: var(--clr-text); font-variant-numeric: tabular-nums; }
+.g3d-an-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: .76rem; color: var(--clr-text-secondary); }
+.g3d-an-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.g3d-an-legend i { display: inline-block; flex-shrink: 0; }
+.g3d-an-legend .k-line { width: 14px; height: 2px; border-radius: 1px; background: var(--g3d-an-line); }
+.g3d-an-legend .k-band { width: 12px; height: 12px; border-radius: 3px; background: color-mix(in srgb, var(--clr-text-secondary) 22%, transparent); }
+.g3d-an-legend .k-clock { width: 1px; height: 12px; background: var(--clr-text); }
+.g3d-an-legend .k-tick { width: 2px; height: 12px; border-radius: 1px; background: var(--clr-text-muted); }
+.g3d-an-legend .k-tick.is-rot { background: var(--g3d-an-rot); }
+.g3d-an-legend .k-tick.is-tip { background: var(--g3d-an-tip); }
+.g3d-an-table-wrap { margin-top: 12px; overflow-x: auto; }
+.g3d-an-table { width: 100%; border-collapse: collapse; font-size: .8rem; font-variant-numeric: tabular-nums; }
+.g3d-an-table caption { margin-bottom: 6px; caption-side: top; text-align: left; font-size: .76rem; line-height: 1.4; color: var(--clr-text-muted); }
+.g3d-an-table th, .g3d-an-table td { padding: 5px 6px; border-bottom: 1px solid var(--clr-border); text-align: right; white-space: nowrap; }
+.g3d-an-table th:first-child { text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.g3d-an-table thead th { font-weight: 600; white-space: normal; color: var(--clr-text-secondary); }
+.g3d-an-table tbody th { font-weight: 600; color: var(--clr-text); }
+.g3d-an-table tbody th:first-child { white-space: nowrap; }
+.g3d-an-table td { color: var(--clr-text-secondary); }
+.g3d-an-table tfoot th, .g3d-an-table tfoot td { border-bottom: 0; font-weight: 700; color: var(--clr-text); }
+.g3d-an-warn { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+.g3d-an-warn:empty { display: none; }
+.g3d-an-warn li { font-size: .8rem; font-weight: 600; line-height: 1.45; color: var(--g3d-warn); }
+.g3d-an-clocks { margin-top: 10px; }
+.g3d-an-clocks:empty { display: none; }
+.g3d-an-clocks p { margin: 0 0 6px; font-size: .78rem; line-height: 1.4; color: var(--clr-text-muted); }
+.g3d-an-clocks .g3d-seg { flex-wrap: wrap; border-radius: 16px; }
+.g3d-an-use { display: flex; width: 100%; margin-top: 12px; }
+.g3d-check-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: .86rem; color: var(--clr-text); cursor: pointer; }
+.g3d-check-row input { width: 18px; height: 18px; margin: 0; accent-color: var(--vg-btn-2, var(--clr-primary)); flex-shrink: 0; }
+.g3d-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; margin-top: 8px; }
+.g3d-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; font-size: .8rem; font-weight: 600; color: var(--clr-text-secondary); }
+.g3d-field.g3d-check-row { flex-direction: row; align-self: end; margin: 0 0 10px; font-weight: 500; color: var(--clr-text); }
+.g3d-wide { grid-column: 1 / -1; }
+#gen3d-view .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+/* Wide screens: the preview on the left from the top, the title and the
+   form on the right; gen3d.js keeps the preview in view while the form
+   scrolls. */
+@media (min-width: 960px) {
+    .g3d-container {
+        display: grid;
+        grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
+        column-gap: 28px;
+        align-items: start;
+    }
+    .g3d-layout { display: contents; }
+    .g3d-head { grid-column: 2; grid-row: 1; margin-bottom: 16px; text-align: left; }
+    .g3d-lede { margin-left: 0; }
+    .g3d-preview { grid-column: 1; grid-row: 1 / span 2; }
+    .g3d-form { grid-column: 2; grid-row: 2; }
+    .g3d-screen { width: min(100%, calc((100vh - 250px) * 9 / 16)); min-width: 240px; }
+}
+/* Phones: the view's own top padding is small there, so the title clears
+   the bar itself; the view already has side padding. */
+@media (max-width: 768px) {
+    .g3d-container { padding: 56px 0 var(--space-xl); }
+}
+@media (max-width: 560px) {
+    .g3d-head { margin-bottom: 12px; }
+    .g3d-title { font-size: 1.55rem; }
+    .g3d-lede { margin-top: 4px; font-size: .84rem; line-height: 1.4; }
+    .g3d-card { padding: 14px 14px 16px; }
+    .g3d-grid { grid-template-columns: minmax(0, 1fr); }
+    .g3d-field.g3d-check-row { margin: 4px 0 0; }
+    /* Small enough that Play and Generate are in view when the page opens. */
+    .g3d-screen { width: min(100%, calc(46vh * 9 / 16)); }
+    .g3d-tap-btn { min-height: 104px; }
+}
+
+/* ============================================================
    11. REDUCED MOTION
    Everything decorative stops; the content still appears.
    ============================================================ */
