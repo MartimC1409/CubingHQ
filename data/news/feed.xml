@@ -5,7 +5,15 @@
     <link>https://cubinghq.online/#news</link>
     <description>New WCA world and continental records, championships, WCA announcements and community videos. Headlines link to their original source; CubingHQ is not affiliated with the WCA.</description>
     <language>en</language>
-    <lastBuildDate>Sat, 05 Dec 2026 19:55:54 GMT</lastBuildDate>
+    <lastBuildDate>Sun, 06 Dec 2026 19:33:26 GMT</lastBuildDate>
+    <item>
+      <title>Spanish Championship 2026 - Day 2</title>
+      <link>https://www.youtube.com/watch?v=dw17fHy10ZQ</link>
+      <guid isPermaLink="false">cubinghq-news-e6b271ff0f84b917</guid>
+      <pubDate>Sun, 06 Dec 2026 19:33:26 GMT</pubDate>
+      <category>community</category>
+      <source url="https://cubinghq.online/data/news/feed.xml">World Cube Association</source>
+    </item>
     <item>
       <title>Spanish Championship 2026 - Día 2</title>
       <link>https://www.youtube.com/watch?v=PO1OHRdL1vw</link>
@@ -395,14 +403,6 @@
       <link>https://www.worldcubeassociation.org/posts</link>
       <guid isPermaLink="false">cubinghq-news-0ba5d0d3f4527268</guid>
       <pubDate>Fri, 09 Oct 2026 18:21:39 GMT</pubDate>
-      <category>wca</category>
-      <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
-    </item>
-    <item>
-      <title>Integrity Committee Digest - 2026 Q3</title>
-      <link>https://www.worldcubeassociation.org/posts</link>
-      <guid isPermaLink="false">cubinghq-news-544ad2c9e0a73720</guid>
-      <pubDate>Thu, 08 Oct 2026 14:17:34 GMT</pubDate>
       <category>wca</category>
       <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
     </item>
