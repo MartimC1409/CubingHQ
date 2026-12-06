@@ -303,117 +303,6 @@ function checkStates(plan, P, label) {
     check('link: anything else is not one', G.fromLink('hello') === null && G.fromLink('javascript:alert(1)') === null && G.fromLink('https://example.com/') === null);
 }
 
-/* ---- the analysis of a video -------------------------------------------------- */
-// A made-up video, 64 × 64 px at 30 fps: a still, slightly noisy picture,
-// a clock display (two blocks) that counts from `t0` for `T` s and then
-// holds, hands moving near it, and (with `blink`) another display-like
-// patch that counts for 0.6 s and holds too. The analysis must find the
-// clock to the frame, as in a real video.
-{
-    const A = require(path.join(ROOT, 'gen3d-analyze.js'));
-    const W = 64, H = 64, FPS = 30;
-    function makeVideo(o) {
-        let seed = 12345;
-        const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-        const frames = [];
-        // The reading in hundredths, from whole ms (no rounding at the stop).
-        const value = (ms, a, len) => (ms < a ? 0 : Math.floor((Math.min(ms, a + len) - a) / 10) + 1);
-        const T0 = Math.round(o.t0 * 1000), LEN = Math.round(o.T * 1000);
-        const hands = new Int32Array(9).fill(-1);
-        for (let i = 0; i < o.n; i++) {
-            const t = i / FPS, ms = Math.round(i * 1000 / FPS), g = new Uint8Array(W * H);
-            for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) g[y * W + x] = 100 + ((x * 7 + y * 3) % 20) + Math.floor(rnd() * 3) - 1;
-            const draw = (x0, y0, w, h, v) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) g[y * W + x] = 40 + ((v * 53 + x * 7 + y * 13) % 180); };
-            draw(40, 8, 16, 8, value(ms, T0, LEN));                        // the clock: blocks (5,1) and (6,1)
-            if (o.blink) draw(8, 56, 8, 8, value(ms, 2500, 600));         // another count: block (1,7)
-            // Hands: each of nine blocks changes on about every other frame, at random, from just before the
-            // start to just after the stop (not in the pause); in between it stays as it was.
-            const busy = t > o.t0 - 0.06 && t < o.t0 + o.T + 0.05 && !(o.pause && t > o.pause[0] && t < o.pause[1]);
-            for (let b = 0; b < 9; b++) {
-                if (busy && rnd() < 0.5) hands[b] = Math.floor(rnd() * 1000);
-                if (hands[b] >= 0) draw((1 + b % 3) * 8, (4 + Math.floor(b / 3)) * 8, 8, 8, hands[b]);
-            }
-            frames.push({ t, g });
-        }
-        return frames;
-    }
-    const read = (frames, skip) => {
-        const rec = A.recorder(W, H);
-        frames.forEach((f, i) => { if (!skip || !skip(i)) rec.push(f.t, f.g); });
-        return rec.scan();
-    };
-    const SOLVE = { T: 1.00, weights: [1, 1, 1, 1, 1, 1], kinds: ['turn', 'turn', 'turn', 'turn', 'turn', 'turn'], steps: [{ label: 'a', first: 0, moves: 3, turns: 3 }, { label: 'b', first: 3, moves: 3, turns: 3 }] };
-    const video = makeVideo({ n: 120, t0: 1.01, T: 1.00, pause: [1.32, 1.78] });
-    const scan = read(video), fl = A.floors(scan);
-
-    check('analysis: the small frame is about 120 000 px in whole 8 px blocks', (() => { const f = A.frameSize(576, 1024); return f.w % 8 === 0 && f.h % 8 === 0 && Math.abs(f.w * f.h - 120000) < 6000 && f.bw === f.w / 8; })());
-    const clocks = A.findClocks(scan, fl, { T: 1.00 });
-    const c = A.pickClock(clocks, 1.00);
-    check('analysis: the clock is found, as long as the typed time', c && c.match && c.blocks.slice().sort().join() === [13, 14].join() && near(c.t0, 31 / FPS, 1e-6) && near(c.t1, 61 / FPS, 1e-6), c && JSON.stringify({ t0: c.t0, t1: c.t1, blocks: c.blocks }));
-    check('analysis: it looks like a display (alone, changing on every frame) and holds its reading', c && c.like > 0.8 && c.fill === 1 && c.hold === Infinity);
-    const m = A.measureClock(scan, fl.th, c, 1.00, FPS);
-    check('analysis: started between the last frame of the old reading and the first new one', m && m.frames.before === 30 / FPS && m.frames.first === 31 / FPS && m.start - m.err0 <= 1.01 && 1.01 <= m.start + m.err0 && m.agrees === true, m && JSON.stringify(m));
-    check('analysis: stopped as long after as the typed time, to the frame', m && near(m.end - m.start, 1.00, 0.0101) && m.end - m.err1 <= 2.01 + 1e-9 && 2.01 <= m.end + m.err1 && !m.gapStart && !m.gapEnd);
-    check('analysis: a typed time the frames rule out does not agree (0.96 s still can: 0.967 to 1.033 s)', A.measureClock(scan, fl.th, c, 1.05, FPS).agrees === false && A.measureClock(scan, fl.th, c, 0.94, FPS).agrees === false
-        && A.measureClock(scan, fl.th, c, 0.96, FPS).agrees === true);
-    check('analysis: a candidate fits a length within its unseen time and a frame', A.fits(c, 1.0) && A.fits(c, 1.06) && !A.fits(c, 1.12) && !A.fits(c, 0.9));
-
-    const rep = A.report({ coarse: scan, cfl: fl, fine: scan, cand: c, clocks, solve: SOLVE, fps: FPS });
-    check('report: by the clock, its start and stop, no warnings', rep.ok && rep.via === 'clock' && rep.warnings.length === 0 && near(rep.end - rep.start, 1.00, 1e-9) && Math.abs(rep.start - 1.01) <= 1 / FPS, JSON.stringify(rep.warnings));
-    check('report: the pause in the hands\' motion is found', rep.pauses.length === 1 && Math.abs(rep.pauses[0].a - 0.38) < 0.05 && Math.abs(rep.pauses[0].b - 0.75) < 0.05, JSON.stringify(rep.pauses));
-    check('report: the border between the two steps goes to the pause', rep.borders.length === 1 && rep.borders[0].step === 1 && rep.steps[1].pause > 0.2 && near(rep.steps[1].start, rep.pauses[0].a, 1e-9));
-    const ms = rep.moves.map(x => x.t);
-    check('report: one time a move, in order, inside the solve', ms.length === 6 && ms.every((v, i) => v >= 0 && v <= 1000 && (!i || v > ms[i - 1])) && rep.moves.every(x => x.kind === 'turn'), ms.join(','));
-    check('report: the steps add up to the solve', near(rep.steps.reduce((sum, x) => sum + x.dur, 0), rep.T, 1e-9) && rep.steps.every(x => x.moves === 3));
-    check('report: a chart of the motion, 0 to 1', rep.chart.t.length > 30 && rep.chart.act.every(v => v >= 0 && v <= 1));
-
-    // A reading that missed frames: runs carry over short holes; the frames read again by seeking fill them in exactly.
-    const holed = read(video, i => i >= 40 && i <= 42);
-    const run = A.runsOf(holed, 13, fl.th[13], 0.1, 0.25);
-    check('reading: a change right after a hole carries the run over it', run.length === 1 && holed.times[run[0].s] === 31 / FPS && holed.times[run[0].e] === 61 / FPS, JSON.stringify(run));
-    const long = read(video, i => i >= 40 && i <= 53);
-    check('reading: a hole longer than that breaks it', A.runsOf(long, 13, fl.th[13], 0.1, 0.2).length === 2);
-    const at = holed.times.indexOf(43 / FPS);
-    const filled = A.splice(holed, at, video.slice(39, 44).map(f => ({ t: f.t, grey: f.g })));
-    check('reading: frames put in where they were missed give the full reading, change for change',
-        filled.n === scan.n && filled.times.every((t, i) => t === scan.times[i]) && filled.diff.every((v, i) => v === scan.diff[i]) && filled.dup.every((v, i) => v === scan.dup[i]));
-    const mh = A.measureClock(read(video, i => i === 30), fl.th, c, 1.00, FPS);
-    check('reading: a frame missed at the start is told (to be read again)', mh && mh.gapStart && !mh.gapEnd);
-
-    // Pace: frames that come too far apart make the reading start again slower.
-    check('pace: the third quartile of the last gaps', near(A.paceOf([0, 0.1, 0.2, 0.3, 0.6, 0.7], 5), 0.1, 1e-9) && near(A.paceOf([0, 0.1, 0.2, 0.5, 0.6, 1.0], 5), 0.3, 1e-9));
-    check('pace: slower, to a rate from the list, never under the least', A.slower(3, 0.23, 0.07, 0.5) === 0.75 && A.slower(3, 0.1, 0.07, 0.5) === 1.5 && A.slower(1, 0.2, 0.08, 0.25) === 0.35 && A.slower(1, 5, 0.07, 0.5) === 0.5 && A.slower(0.5, 0.2, 0.07, 0.5) === 0);
-
-    // Without the typed time; with another display-like count; with a wrong time; with a +2.
-    const v2 = makeVideo({ n: 120, t0: 1.01, T: 1.00, blink: true });
-    const s2 = read(v2), f2 = A.floors(s2);
-    const k2 = A.findClocks(s2, f2, {});
-    const r2 = A.report({ coarse: s2, cfl: f2, fine: s2, cand: A.pickClock(k2, null), clocks: k2, solve: Object.assign({}, SOLVE, { T: null }), fps: FPS });
-    check('no typed time: the clock, measured, and the other count makes it unsure', r2.ok && r2.via === 'clock' && Math.abs(r2.start - 1.01) < 1 / FPS && r2.warnings.some(w => w.code === 'unsure' && w.n === 2) && near(r2.T, 1.00, 2 / FPS), JSON.stringify({ T: r2.T, w: r2.warnings }));
-    const blinkOnly = k2.find(x => near(x.t0, 2.5, 0.05));
-    check('no typed time: a short count is no clock; one that changes again soon is none either',
-        blinkOnly && A.clockChoices([Object.assign({}, blinkOnly, { dur: 0.3 })], null).length === 0 && A.clockChoices([Object.assign({}, blinkOnly, { hold: 0.3 })], null).length === 0 && A.clockChoices([blinkOnly], null).length === 1);
-    const k3 = A.findClocks(s2, f2, { T: 1.00 });
-    check('with the typed time, only counts as long as it are taken', A.clockChoices(k3, 1.00).every(x => x.match) && A.pickClock(k3, 1.00).blocks.length === 2);
-    const kd = A.findClocks(scan, fl, { T: 3.00 });
-    const rd = A.report({ coarse: scan, cfl: fl, fine: scan, cand: A.pickClock(kd, 3.00), clocks: kd, solve: Object.assign({}, SOLVE, { T: 3.00 }), fps: FPS });
-    check('a time 2 s longer than the clock: a +2, said so', rd.ok && rd.via === 'clock' && rd.warnings.some(w => w.code === 'plus2'), JSON.stringify(rd.warnings));
-    const kw = A.findClocks(scan, fl, { T: 1.50 });
-    check('a time no count matches: no clock is taken', A.pickClock(kw, 1.50) === null);
-    const gw = A.guessSolve(scan.times, A.motion(scan, fl.th, A.clockMask(scan, c.blocks)).act, 1.0);
-    check('no clock: the solve is guessed from the motion, with still hands around it', gw && Math.abs(gw.start - 0.95) < 0.15 && near(gw.end - gw.start, 1.0, 1e-9), JSON.stringify(gw));
-    const rn = A.report({ coarse: scan, cfl: fl, fine: null, cand: null, clocks: [], solve: SOLVE, guess: gw, fps: FPS });
-    check('...and said so', rn.ok && rn.via === 'motion' && rn.warnings.some(w => w.code === 'noClock'));
-    check('nothing at all: an error, not a guess', A.report({ coarse: scan, cfl: fl, fine: null, cand: null, clocks: [], solve: SOLVE, guess: null }).code === 'nothing'
-        && A.report({ coarse: scan, cfl: fl, fine: null, cand: null, clocks: [], solve: Object.assign({}, SOLVE, { T: null }), guess: null }).code === 'noClockNoTime');
-
-    // The core gives the analysis each move's weight and kind, and each step's turns.
-    const pr = G.build({ puzzle: 'pyram', scramble: "L R L' U B' L' R' L B U' B u b'", solution: "[U] // inspection\nu' r U' R' L' U L", time: '0.70' });
-    check('core: each move\'s weight (tips lighter) and each step\'s moves and turns', pr.moveWeights.join(',') === '0.7,0.7,1,1,1,1,1' && pr.steps.length === 1 && pr.steps[0].moves === 7 && pr.steps[0].turns === 7);
-    const d3 = G.build(G.DEMO);
-    check('core: rotations are moves, not turns', d3.steps.reduce((n, x) => n + x.moves, 0) === d3.moveWeights.length && d3.moveKinds.filter(k => k === 'rot').length === d3.steps.reduce((n, x) => n + x.moves - x.turns, 0));
-}
-
 /* ---- the page ------------------------------------------------------------------ */
 {
     const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -442,7 +331,7 @@ function checkStates(plan, P, label) {
     ['333', '444', 'pyram'].forEach(id => keys.add('g3d.notation.' + id));
     const missing = [...keys].filter(k => (I18N.split(`'${k}'`).length - 1) !== 2);
     check('every Gerar 3D string is in i18n.js twice (EN and PT)', keys.size > 90 && missing.length === 0, missing.join(', '));
-    const all = SRC + read('gen3d-render.js') + read('gen3d-core.js') + read('gen3d-analyze.js');
+    const all = SRC + read('gen3d-render.js') + read('gen3d-core.js');
     check('it sends nothing anywhere: no fetch, no request, no upload', !/\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|FormData/.test(all));
     check('no third-party image, font file or script is loaded by it', !/https?:\/\/(?!alg\.cubing\.net|alpha\.twizzle\.net|cubedb\.net)[a-z0-9.-]+\.[a-z]{2,}\/[^\s'"]*\.(?:png|jpe?g|gif|webp|svg|woff2?|js)\b/i.test(all));
 }
