@@ -477,13 +477,17 @@
             return true;
         }
 
-        /* ---- placement: fractions of the visible half-extent at each depth ---- */
+        /* ---- placement: fractions of the visible half-extent at each depth ----
+           d: one centred column; m: a phone; w: the wide hero (two
+           columns from 1000px), where the words fill the left and the
+           stage the right, so the cubes keep to the screen's edges. */
         const BASE = 0.8;
+        const WIDE = 1000;
         const defs = [
-            { d: [-0.84, -0.40, -1, 1.00], m: [-0.96, -0.60, -1.5, 0.62], rx: 0.52, ry: -0.62, rz: -0.08 },
-            { d: [0.86, 0.44, -4, 0.84], m: [0.98, 0.62, -3.5, 0.50], rx: 0.46, ry: 0.68, rz: 0.10 },
-            { d: [0.80, -0.72, -8, 0.62], m: [0.92, -0.86, -7, 0.40], rx: 0.58, ry: 0.42, rz: 0.06 },
-            { d: [-0.82, 0.70, -9, 0.54], m: [-0.92, 0.84, -8, 0.34], rx: 0.40, ry: -0.70, rz: -0.07 },
+            { d: [-0.84, -0.40, -1, 1.00], m: [-0.96, -0.60, -1.5, 0.62], w: [-1.00, -0.50, -1, 0.80], rx: 0.52, ry: -0.62, rz: -0.08 },
+            { d: [0.86, 0.44, -4, 0.84], m: [0.98, 0.62, -3.5, 0.50], w: [1.00, 0.50, -4, 0.72], rx: 0.46, ry: 0.68, rz: 0.10 },
+            { d: [0.80, -0.72, -8, 0.62], m: [0.92, -0.86, -7, 0.40], w: [0.96, -0.80, -8, 0.50], rx: 0.58, ry: 0.42, rz: 0.06 },
+            { d: [-0.82, 0.70, -9, 0.54], m: [-0.92, 0.84, -8, 0.34], w: [-0.97, 0.84, -9, 0.44], rx: 0.40, ry: -0.70, rz: -0.07 },
         ];
         const cubes = defs.map((d, i) => {
             const c = makeCube();
@@ -503,7 +507,7 @@
             cam.updateProjectionMatrix();
             const mob = w < 760;
             cubes.forEach((g, i) => {
-                const a = mob ? defs[i].m : defs[i].d;
+                const a = mob ? defs[i].m : w >= WIDE ? defs[i].w : defs[i].d;
                 const dist = cam.position.z - a[2];
                 const hh = dist * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
                 const hw = hh * cam.aspect;

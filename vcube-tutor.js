@@ -143,8 +143,8 @@
         const turn = ['z2', 'x', "x'", 'z', "z'"].find(r => Model.colourAt(Model.applyAlg(L.copy(cube), r), want,
             want === 'U' ? [0, 1, 0] : [0, -1, 0]) === 'white');
         if (!turn) return;
-        setMsg(want === 'U' ? T('learn.msg.flipUp', 'Cube turned over: white on top, as this step needs.')
-            : T('learn.msg.flipDown', 'Cube turned over: white at the bottom, as this step needs.'));
+        setMsg(want === 'U' ? () => T('learn.msg.flipUp', 'Cube turned over: white on top, as this step needs.')
+            : () => T('learn.msg.flipDown', 'Cube turned over: white at the bottom, as this step needs.'));
         render();
         V().turn(turn, 'flip');
     }
@@ -157,7 +157,7 @@
         dropPlan();
         stopShow();
         const last = tut.step === IDS[IDS.length - 1];
-        setMsg(last ? T('learn.msg.allDone', 'Solved!') : T('learn.msg.done', 'Step done!'), 'ok',
+        setMsg(last ? () => T('learn.msg.allDone', 'Solved!') : () => T('learn.msg.done', 'Step done!'), 'ok',
             last ? { label: 'learn.msg.again', run: () => enterStep(IDS[1], { fresh: true }) }
                 : { label: 'learn.msg.goNext', run: () => enterStep(IDS[IDS.indexOf(tut.step) + 1]) });
     }
@@ -199,7 +199,7 @@
             complete();
         } else if (!tut.plan && !tut.showing) {
             const need = stepOf(tut.step).needs;
-            if (need && tut.step !== 'twist' && !L.done(need, cube)) setMsg(T('learn.msg.broken', 'An earlier step came undone.'), 'warn');
+            if (need && tut.step !== 'twist' && !L.done(need, cube)) setMsg(() => T('learn.msg.broken', 'An earlier step came undone.'), 'warn');
             else if (tut.msgKind === 'warn') setMsg('');
         }
         previewNext();
@@ -210,7 +210,8 @@
 
     function offPlan() {
         if (tut.intro) {
-            setMsg(T('learn.msg.introWrong', 'Not that one: press Undo and try {m}.').replace('{m}', tut.plan[tut.at]), 'warn');
+            const m = tut.plan[tut.at];
+            setMsg(() => T('learn.msg.introWrong', 'Not that one: press Undo and try {m}.').replace('{m}', m), 'warn');
             return;
         }
         dropPlan();
@@ -218,7 +219,7 @@
         const p = L.plan(tut.step, V().cube());
         if (p && p.moves.length) {
             startPlan(p.moves);
-            setMsg(T('learn.msg.newHint', 'Here is a new hint from where you are.'));
+            setMsg(() => T('learn.msg.newHint', 'Here is a new hint from where you are.'));
             autoRotate();
         }
     }
@@ -228,11 +229,11 @@
         if (tut.showing) return;
         if (tut.intro) { previewNext(); return; }
         const p = L.plan(tut.step, V().cube());
-        if (!p) { setMsg(T('learn.msg.broken', 'An earlier step came undone.'), 'warn'); render(); return; }
+        if (!p) { setMsg(() => T('learn.msg.broken', 'An earlier step came undone.'), 'warn'); render(); return; }
         if (!p.moves.length) { complete(); render(); return; }
         tut.hinted = true;
         startPlan(p.moves);
-        setMsg(T('learn.msg.follow', 'The layer that wiggles is the next move.'));
+        setMsg(() => T('learn.msg.follow', 'The layer that wiggles is the next move.'));
         render();
         autoRotate();
     }
@@ -263,11 +264,13 @@
     function undo() {
         if (tut.showing) return;
         const last = tut.history.pop();
-        if (!last) { setMsg(T('learn.msg.nothing', 'Nothing to undo.')); render(); return; }
+        if (!last) { setMsg(() => T('learn.msg.nothing', 'Nothing to undo.')); render(); return; }
         V().turn(Model.invert(last), 'undo');
     }
 
     // ---- drawing ------------------------------------------------------------
+    /** `text` is a function giving the words in the language of the moment
+        (render runs again when the language changes), or '' for none. */
     function setMsg(text, kind, action) {
         tut.msg = text || '';
         tut.msgKind = kind || '';
@@ -352,7 +355,7 @@
         }
 
         const msg = $('vt-msg');
-        msg.textContent = tut.msg;
+        msg.textContent = typeof tut.msg === 'function' ? tut.msg() : tut.msg;
         msg.dataset.kind = tut.msgKind;
         if (tut.msgAction) {
             const b = document.createElement('button');
