@@ -170,7 +170,9 @@
     }
 
     // ---- turning ----------------------------------------------------
-    let BASE_MS = 150;
+    // 0: a turn is done at once, with no animation. Demonstrations (Show,
+    // a case's solution, a replay) set a duration while they play.
+    let BASE_MS = 0;
 
     /** Queue a move. `source` (user, show, undo) goes out with the move's event. */
     function turn(name, source) {
@@ -191,6 +193,7 @@
         const dur = (Math.abs(mv.q) === 2 ? 1.5 : 1) * BASE_MS / (1 + st.queue.length);
         if (pv) renderAll();                 // a wiggling layer goes back first
         st.anim = { mv, pieces, start: performance.now(), dur };
+        if (dur <= 0) { finishAnim(); return; }
         requestAnimationFrame(step);
     }
 

@@ -185,7 +185,7 @@
         const next = (first) => {
             const p = st.play;
             if (!p || !p.playing) return;
-            if (p.idx >= log.length) { p.playing = false; V()._setTurnMs(150); render(); return; }
+            if (p.idx >= log.length) { p.playing = false; V()._setTurnMs(0); render(); return; }
             const gap = first ? 450 : (log[p.idx].ms - log[p.idx - 1].ms) / st.speed;
             p.timer = setTimeout(() => {
                 if (!st.play || !st.play.playing) return;
@@ -202,13 +202,13 @@
         if (!st.play) return;
         clearTimeout(st.play.timer);
         st.play.playing = false;
-        V()._setTurnMs(150);
+        V()._setTurnMs(0);
         render();
     }
     function stop() {
         if (st.play) clearTimeout(st.play.timer);
         st.play = null;
-        V()._setTurnMs(150);
+        V()._setTurnMs(0);
     }
 
     /** The phase the replay is in, and the moves of it done so far. */

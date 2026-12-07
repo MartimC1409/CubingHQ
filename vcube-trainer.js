@@ -140,7 +140,7 @@
             if (!tr.showing) return;
             if (i >= moves.length) {
                 tr.showing = null;
-                V()._setTurnMs(150);
+                V()._setTurnMs(0);
                 finish(V().cube());
                 return;
             }
@@ -154,7 +154,7 @@
         if (!tr.showing) return;
         clearTimeout(tr.showing.timer);
         tr.showing = null;
-        V()._setTurnMs(150);
+        V()._setTurnMs(0);
     }
 
     // ---- the clock -------------------------------------------------------------
