@@ -82,9 +82,19 @@
         { n: [0, 0, -1], css: 'rotateY(180deg)' },
     ];
 
-    // A fixed view, straight at the front and from above: the top and the
-    // front face, as a cube is held. The cube itself turns (x, y), not the view.
-    const DEFAULT_VIEW = () => rotFloat(0, 40 * Math.PI / 180);
+    // A fixed view, straight at the front and 45 degrees from above: the top
+    // and the front face, as a cube is held. The cube itself turns (x, y),
+    // not the view.
+    const DEFAULT_VIEW = () => rotFloat(0, 45 * Math.PI / 180);
+    // The camera is close: 2 * sqrt(2) cube widths from the centre, i.e.
+    // 6 * sqrt(2) pieces. From there the eye looks steeply enough through
+    // the gaps of the hollow cube to see the bottom layer from inside:
+    // between the front's middle and bottom rows, the bottom sticker of the
+    // DF edge (and of the DFL and DFR corners); between its top and middle
+    // rows, the D centre and, at the sides, the DL and DR edges. From
+    // further away those gaps show the D centre and the black between
+    // stickers instead, and a cross on the bottom cannot be checked.
+    const EYE = 6 * Math.SQRT2;
 
     const st = {
         built: false,
@@ -152,12 +162,11 @@
         if (!scene) return;
         const w = scene.clientWidth || 300;
         const h = scene.clientHeight || 300;
-        // Seen from the front and above, the cube is 3 pieces wide and about
-        // 4.3 tall.
-        st.size = Math.max(28, Math.floor(Math.min(w / 4.2, h / 4.9)));
+        // Seen from there, the cube is 4 pieces wide at its nearest edge (the
+        // front of the top face) and 4.25 tall, centred.
+        st.size = Math.max(28, Math.floor(Math.min(w / 4.8, h / 4.9)));
         scene.style.setProperty('--vc-s', st.size + 'px');
-        // A close camera, so the top face narrows towards the back.
-        scene.style.perspective = Math.round(st.size * 16) + 'px';
+        scene.style.perspective = Math.round(st.size * EYE) + 'px';
         renderAll();
     }
 

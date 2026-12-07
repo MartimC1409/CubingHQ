@@ -2631,7 +2631,7 @@ html.vcube-lock #vcube-view .vcube-container {
     position: relative;
     width: 100%;
     height: 100%;
-    perspective: 540px;
+    perspective: 509px;
     perspective-origin: 50% 50%;
     touch-action: none;
     user-select: none;
@@ -2674,7 +2674,7 @@ html.vcube-lock #vcube-view .vcube-container {
 /* Flat, square stickers in plain colours, each with a thin dark edge. */
 .vc-sticker {
     position: absolute;
-    inset: 6%;
+    inset: 7%;
     box-sizing: border-box;
     border: 1px solid #000;
     backface-visibility: visible;
