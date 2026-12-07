@@ -1611,6 +1611,31 @@ a.vg-solid { position: relative; isolation: isolate; overflow: hidden; }
     --cube-float: 7s;
     filter: drop-shadow(0 26px 30px rgba(0, 0, 0, .55)) drop-shadow(0 0 42px color-mix(in srgb, var(--vg-a) 32%, transparent));
 }
+/* Seen from above and a little to the side, so three faces always show:
+   it starts already turned (no flat first frame) and keeps that tilt
+   all the way round. */
+.hx-cube .cube3d,
+.hx-cta-cube .cube3d { animation-name: hx-cube-spin; }
+@keyframes hx-cube-spin {
+    from { transform: rotateX(-26deg) rotateY(-38deg); }
+    to { transform: rotateX(-26deg) rotateY(322deg); }
+}
+/* At this size the faces' round corners left a gap at each corner of
+   the cube, and the far faces' colours showed through it: tighter
+   corners, and a black core (two planes through the middle) behind. */
+.hx-cube .cube3d-face,
+.hx-cta-cube .cube3d-face { border-radius: 4%; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.hx-cube .cube3d::before,
+.hx-cube .cube3d::after,
+.hx-cta-cube .cube3d::before,
+.hx-cta-cube .cube3d::after {
+    content: "";
+    position: absolute;
+    inset: 1%;
+    background: #0a0a0c;
+}
+.hx-cube .cube3d::after,
+.hx-cta-cube .cube3d::after { transform: rotateY(90deg); }
 .hx-chip {
     position: absolute;
     z-index: 2;
@@ -4561,4 +4586,7 @@ html.vcube-lock #vcube-view .vcube-container {
     .hx-card:hover, .hx-card:focus-visible,
     .hx-mini:hover, .hx-mini:focus-visible { transform: none; }
     #vg-intro { display: none !important; }
+    /* A cube that does not turn still stands in three quarters, never
+       flat on with a single face showing. */
+    .cube3d { animation: none !important; transform: rotateX(-26deg) rotateY(-38deg); }
 }
