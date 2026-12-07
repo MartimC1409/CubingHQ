@@ -257,7 +257,7 @@
         tut.showing = false;
         clearTimeout(tut.showTimer);
         V().lock(false);
-        V()._setTurnMs(150);
+        V()._setTurnMs(0);
     }
 
     function undo() {

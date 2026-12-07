@@ -118,18 +118,22 @@
             const el = document.createElement('div');
             el.className = 'vc-piece';
             el.dataset.piece = p.id;
+            // Hollow: no body, only the stickers, floating where the faces
+            // are. Each sticker shows from both sides, so the far ones are
+            // seen through the gaps, from inside. Behind each sticker an
+            // invisible square, seen from the front only, takes the drags.
             for (const face of FACES) {
+                const sticker = p.stickers.find(s => s.normal.join(',') === face.n.join(','));
+                if (!sticker) continue;
+                const place = `${face.css} translateZ(calc(var(--vc-s) / 2))`;
                 const f = document.createElement('div');
-                f.className = 'vc-face';
+                f.className = 'vc-face vc-outer';
                 f.dataset.n = face.n.join(',');
-                f.style.transform = `${face.css} translateZ(calc(var(--vc-s) / 2))`;
-                const sticker = p.stickers.find(s => s.normal.join(',') === f.dataset.n);
-                if (sticker) {
-                    const s = document.createElement('div');
-                    s.className = `vc-sticker vc-${sticker.colour}`;
-                    f.appendChild(s);
-                    f.classList.add('vc-outer');
-                }
+                f.style.transform = place;
+                const s = document.createElement('div');
+                s.className = `vc-sticker vc-${sticker.colour}`;
+                s.style.transform = place;
+                el.appendChild(s);
                 el.appendChild(f);
             }
             cubeEl.appendChild(el);
@@ -170,7 +174,9 @@
     }
 
     // ---- turning ----------------------------------------------------
-    let BASE_MS = 150;
+    // 0: a turn is done at once, with no animation. Demonstrations (Show,
+    // a case's solution, a replay) set a duration while they play.
+    let BASE_MS = 0;
 
     /** Queue a move. `source` (user, show, undo) goes out with the move's event. */
     function turn(name, source) {
@@ -191,6 +197,7 @@
         const dur = (Math.abs(mv.q) === 2 ? 1.5 : 1) * BASE_MS / (1 + st.queue.length);
         if (pv) renderAll();                 // a wiggling layer goes back first
         st.anim = { mv, pieces, start: performance.now(), dur };
+        if (dur <= 0) { finishAnim(); return; }
         requestAnimationFrame(step);
     }
 
