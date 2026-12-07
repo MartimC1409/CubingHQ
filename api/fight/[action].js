@@ -7,8 +7,11 @@
      GET  /api/fight/history                           -> your fights + stats
      POST /api/fight/local-result  { record }          -> keep a same-device fight
 
-   Every action needs a signed-in account — online fights are for
-   accounts only; same-device fights need none and never come here.
+   Every action needs a signed-in account, with one exception: duels
+   on the virtual cube can also be played as a guest (create, join and
+   act on a virtual fight; no history, no stats). Fights on real cubes
+   online are for accounts only; same-device fights need none and never
+   come here.
 
    The rules live in fight-engine.js and the storage in
    _lib/fights.js. This file checks who is calling, limits how often,
@@ -23,7 +26,7 @@
 'use strict';
 
 const { sendJson, sendError, readBody } = require('../_lib/http.js');
-const { resolveSignedInUser } = require('../_lib/identity.js');
+const { resolveSignedInUser, resolveGuest } = require('../_lib/identity.js');
 const fights = require('../_lib/fights.js');
 const rate = require('../_lib/ratelimit.js');
 
@@ -60,6 +63,24 @@ function paramOf(req) {
     return path.slice(path.lastIndexOf('/') + 1);
 }
 
+function signInFirst(message) {
+    const e = new Error(message || MESSAGES.required);
+    e.status = 401; e.code = 'sign_in_required';
+    return e;
+}
+
+/** The caller: an account, or else a guest where guests may play. */
+async function whoIsCalling(req, action) {
+    try {
+        return await resolveSignedInUser(req, MESSAGES);
+    } catch (err) {
+        if (err.code !== 'sign_in_required' || !['create', 'join', 'act'].includes(action)) throw err;
+        const guest = resolveGuest(req);
+        if (!guest) throw err;
+        return guest;
+    }
+}
+
 function limited() {
     const e = new Error('That is a lot of requests at once — give it a minute.');
     e.status = 429; e.code = 'rate_limited';
@@ -78,7 +99,7 @@ async function handler(req, res) {
     }
 
     try {
-        const user = await resolveSignedInUser(req, MESSAGES);
+        const user = await whoIsCalling(req, action);
         const who = `fight:${user.uid}`;
         const body = method === 'POST' ? (await readBody(req)) || {} : {};
         if (method === 'POST' && (typeof body !== 'object' || Array.isArray(body))) {
@@ -87,14 +108,22 @@ async function handler(req, res) {
             throw e;
         }
         const identity = { uid: user.uid, name: user.name || 'Cuber', wcaId: user.wcaId || null };
+        // A guest can make up a new secret at will, so its limits also
+        // count by address.
+        const ip = user.guest ? `fight:ip:${rate.clientIp(req)}` : null;
+        if (user.guest && action === 'create' && !(body.settings && body.settings.virtual === true)) {
+            throw signInFirst('Sign in to fight on real cubes online.');
+        }
 
         switch (action) {
             case 'create':
                 if (!rate.take(`${who}:create`, CREATE_LIMIT)) throw limited();
+                if (ip && !rate.take(`${ip}:create`, CREATE_LIMIT)) throw limited();
                 return sendJson(res, 200, await svc().create(identity, body.settings || {}));
             case 'join':
                 if (!rate.take(`${who}:join`, JOIN_LIMIT)) throw limited();
-                return sendJson(res, 200, await svc().join(identity, body.code));
+                if (ip && !rate.take(`${ip}:join`, JOIN_LIMIT)) throw limited();
+                return sendJson(res, 200, await svc().join(identity, body.code, { virtualOnly: !!user.guest }));
             case 'act':
                 if (!rate.take(`${who}:act`, ACT_LIMIT)) throw limited();
                 return sendJson(res, 200, await svc().act(identity, body.fightId, body.action || {}));

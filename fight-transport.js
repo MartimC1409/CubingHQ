@@ -134,22 +134,32 @@
     const POLL_IDLE_MS = 3000;
     const OFFLINE_AFTER_MS = 8000;
 
-    function authHeaders() {
+    /**
+     * `guest` ({ id, name }): play as a guest (duels on the virtual cube
+     * only). A guest's fight keeps the guest's identity even if the person
+     * signs in halfway: the seat is the guest's.
+     */
+    function authHeaders(guest) {
+        const h = { 'Content-Type': 'application/json' };
+        if (guest && guest.id) {
+            h['X-CHQ-Guest'] = guest.id;
+            h['X-CHQ-Guest-Name'] = encodeURIComponent(String(guest.name || '').slice(0, 24));
+            return h;
+        }
         const app = window.CubingHQApp;
         const token = app && app.authToken ? app.authToken() : null;
-        const h = { 'Content-Type': 'application/json' };
         if (token) h.Authorization = `Bearer ${token}`;
         return h;
     }
 
     /** One call to /api/fight/<action>, timed for the clock estimate. */
-    async function callApi(action, body, method = 'POST') {
+    async function callApi(action, body, method = 'POST', guest = null) {
         const t0 = deviceClock();
         let res;
         try {
             res = await fetch(`/api/fight/${action}`, {
                 method,
-                headers: authHeaders(),
+                headers: authHeaders(guest),
                 body: method === 'POST' ? JSON.stringify(body || {}) : undefined,
             });
         } catch (e) {
@@ -235,7 +245,7 @@
         async function send(action) {
             inflight++;
             lastSent = deviceClock();
-            const r = await callApi('act', { fightId, action });
+            const r = await callApi('act', { fightId, action }, 'POST', opts.guest || null);
             inflight--;
             if (closed) return 'closed';
             if (!r.ok) {

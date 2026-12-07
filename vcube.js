@@ -61,18 +61,6 @@
     function cross(a, b) {
         return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
     }
-    // Keep the view a clean rotation after many small drags.
-    function orthonormalise(m) {
-        const r0 = m[0], r1 = m[1];
-        const n0 = Math.hypot(...r0);
-        const a = r0.map(v => v / n0);
-        const d = a[0] * r1[0] + a[1] * r1[1] + a[2] * r1[2];
-        const b0 = r1.map((v, i) => v - d * a[i]);
-        const nb = Math.hypot(...b0);
-        const b = b0.map(v => v / nb);
-        return [a, b, cross(a, b)];
-    }
-
     /** CSS matrix3d for rotation R (cube coords) and translation t, CSS y down. */
     function cssMatrix(R, t) {
         // F R F with F = diag(1, -1, 1): flip y in and out.
@@ -94,7 +82,9 @@
         { n: [0, 0, -1], css: 'rotateY(180deg)' },
     ];
 
-    const DEFAULT_VIEW = () => mul(rotFloat(0, 28 * Math.PI / 180), rotFloat(1, -35 * Math.PI / 180));
+    // A fixed view, straight at the front and from above: the top and the
+    // front face, as a cube is held. The cube itself turns (x, y), not the view.
+    const DEFAULT_VIEW = () => rotFloat(0, 40 * Math.PI / 180);
 
     const st = {
         built: false,
@@ -158,9 +148,12 @@
         if (!scene) return;
         const w = scene.clientWidth || 300;
         const h = scene.clientHeight || 300;
-        // The cube's corner-to-corner reach is about 3 * 1.73 pieces.
-        st.size = Math.max(28, Math.floor(Math.min(w, h) / 5.4));
+        // Seen from the front and above, the cube is 3 pieces wide and about
+        // 4.3 tall.
+        st.size = Math.max(28, Math.floor(Math.min(w / 4.2, h / 4.9)));
         scene.style.setProperty('--vc-s', st.size + 'px');
+        // A close camera, so the top face narrows towards the back.
+        scene.style.perspective = Math.round(st.size * 16) + 'px';
         renderAll();
     }
 
@@ -315,7 +308,6 @@
             drag = {
                 id: e.pointerId,
                 x: e.clientX, y: e.clientY,
-                lastX: e.clientX, lastY: e.clientY,
                 mode: pieceEl ? 'turn' : 'view',
                 piece: pieceEl ? Number(pieceEl.dataset.piece) : -1,
                 normal: face ? face.dataset.n.split(',').map(Number) : null,
@@ -327,18 +319,16 @@
 
         scene.addEventListener('pointermove', (e) => {
             if (!drag || e.pointerId !== drag.id) return;
-            if (drag.mode === 'view') {
-                const dx = e.clientX - drag.lastX, dy = e.clientY - drag.lastY;
-                drag.lastX = e.clientX; drag.lastY = e.clientY;
-                const k = 0.6 * Math.PI / 180;
-                st.view = orthonormalise(mul(mul(rotFloat(1, dx * k), rotFloat(0, dy * k)), st.view));
-                cubeEl.style.transform = cssMatrix(st.view);
-                return;
-            }
             if (drag.done || st.locked) return;
             const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
             if (Math.hypot(dx, dy) < Math.max(10, st.size * 0.3)) return;
             drag.done = true;
+            if (drag.mode === 'view') {
+                // Beside the cube: turn the whole cube the way of the drag
+                // (right: the front goes right, y'; up: the front goes up, x).
+                turn(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "y'" : 'y') : (dy < 0 ? 'x' : "x'"));
+                return;
+            }
             const name = moveForDrag(drag.piece, drag.normal, dx, dy);
             if (name) {
                 if (window.VCube && typeof window.VCube._onDrag === 'function') window.VCube._onDrag(name);
@@ -549,8 +539,6 @@
         if (sb) sb.addEventListener('click', () => { if (!st.built) build(); scramble(); });
         const rb = $('vcube-reset-btn');
         if (rb) rb.addEventListener('click', () => { if (!st.built) build(); reset(); });
-        const vb = $('vcube-view-btn');
-        if (vb) vb.addEventListener('click', () => { st.view = DEFAULT_VIEW(); renderAll(); });
         const kb = $('vcube-keys-btn');
         if (kb) kb.addEventListener('click', () => showKeys($('vcube-keys-panel').hidden));
         const kc = $('vcube-keys-close');
@@ -583,7 +571,7 @@
         setCube,
         preview,
         focus,
-        /** While locked, drags and keys do not turn (the view still turns). */
+        /** While locked, drags and keys do not turn. */
         lock(on) { st.locked = !!on; },
         /** The cube as it stands once every queued move is done. */
         cube() { while (st.anim) finishAnim(); return st.cube; },

@@ -321,6 +321,62 @@ async function round(w, fightId, msA, msB) {
         ok('but a virtual time is not a best on a real cube', !vstore.data.fight_stats.acc_ana.best || !vstore.data.fight_stats.acc_ana.best['333']);
     }
 
+    /* ---- guests: duels on the virtual cube without an account ---- */
+    {
+        handler._resetLimits();
+        const g1 = { 'x-chq-guest': 'a'.repeat(32), 'x-chq-guest-name': encodeURIComponent('Zé <b>') };
+        const g2 = { 'x-chq-guest': 'B_-9'.repeat(8), 'x-chq-guest-name': '' };
+        let r = await call({ url: '/api/fight/create', headers: g1, body: { settings: { event: '333', bestOf: 1, virtual: true } } });
+        eq('a guest can create a duel on the virtual cube', r.status, 200);
+        eq('under the name given', r.body.state.players.p1.name, 'Zé <b>');
+        const gcode = r.body.code, gfid = r.body.fightId;
+        ok('the guest secret is not stored', !JSON.stringify(store.data).includes('a'.repeat(32)));
+        r = await call({ url: '/api/fight/create', headers: g1, body: { settings: { event: '333' } } });
+        eq('but not a fight on real cubes', r.status, 401);
+        eq('...told to sign in', r.body.error.code, 'sign_in_required');
+        r = await call({ url: '/api/fight/create', headers: { 'x-chq-guest': 'short' }, body: { settings: { virtual: true } } });
+        eq('a malformed guest id is no guest', r.status, 401);
+        r = await call({ url: '/api/fight/join', headers: g2, body: { code: gcode } });
+        eq('a second guest joins', r.body.seat, 'p2');
+        eq('a guest with no name is "Guest"', r.body.state.players.p2.name, 'Guest');
+        r = await call({ url: '/api/fight/act', headers: g2, body: { fightId: gfid, action: { type: 'READY' } } });
+        eq('and plays', r.body.state.players.p2.ready, true);
+        r = await call({ url: '/api/fight/join', headers: g1, body: { code: gcode } });
+        eq('the same guest comes back to the same seat', r.body.seat, 'p1');
+        r = await call({ url: '/api/fight/act', headers: { 'x-chq-guest': 'c'.repeat(32) }, body: { fightId: gfid, action: { type: 'READY' } } });
+        eq('another guest cannot act for them', r.body.error.code, 'not_a_player');
+        r = await call({ url: '/api/fight/create', headers: tok(ana), body: { settings: { bestOf: 1 } } });
+        r = await call({ url: '/api/fight/join', headers: g2, body: { code: r.body.code } });
+        eq('a guest cannot join a fight on real cubes', r.body.error.code, 'sign_in_required');
+        r = await call({ url: '/api/fight/history', method: 'GET', headers: g1 });
+        eq('a guest has no history', r.status, 401);
+        r = await call({ url: '/api/fight/local-result', headers: g1, body: { record: { players: { p1: 'A', p2: 'B' } } } });
+        eq('...and keeps no local results', r.status, 401);
+        r = await call({ url: '/api/fight/create', headers: Object.assign({}, g1, tok(bea)), body: { settings: { virtual: true } } });
+        eq('signed in, the account plays, not the guest', r.body.state.players.p1.name, 'Bea');
+
+        // A whole guest duel: nothing goes to a history or the stats.
+        const M = require('../vcube-model.js');
+        let vnow = 1_950_000_000_000;
+        const gstore = fights.createMemoryStore();
+        const gsvc = fights.createFightService({ store: gstore, now: () => vnow, scrambleGenerator: () => "R U R' F2" });
+        const { resolveGuest } = require('../api/_lib/identity.js');
+        const ga = resolveGuest({ headers: g1 }), gb = resolveGuest({ headers: g2 });
+        const v = await gsvc.create(ga, { event: '333', bestOf: 1, virtual: true });
+        let s2 = await gsvc.join(gb, v.code, { virtualOnly: true });
+        const scr = s2.state.rounds.r1.scramble;
+        await gsvc.act(ga, v.fightId, { type: 'READY' });
+        s2 = await gsvc.act(gb, v.fightId, { type: 'READY' });
+        vnow += E.countdownLeft(s2.state, vnow) + 3000;
+        const sol = M.invert(scr).split(' ').map((m, i) => `${m}@${(i + 1) * 250}`).join(' ');
+        await gsvc.act(ga, v.fightId, { type: 'SUBMIT', ms: 1000, moves: sol });
+        await gsvc.act(gb, v.fightId, { type: 'SUBMIT', ms: null });
+        await gsvc.act(ga, v.fightId, { type: 'CONTINUE' });
+        s2 = await gsvc.act(gb, v.fightId, { type: 'CONTINUE' });
+        eq('a guest duel is played to the end', s2.state.result && s2.state.result.winner, 'p1');
+        ok('and leaves no history or stats', !gstore.data.fight_history && !gstore.data.fight_stats);
+    }
+
     console.log(`\n${pass} passed, ${fail} failed`);
     process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

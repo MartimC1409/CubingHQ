@@ -2631,14 +2631,14 @@ html.vcube-lock #vcube-view .vcube-container {
     position: relative;
     width: 100%;
     height: 100%;
-    perspective: 1100px;
+    perspective: 540px;
+    perspective-origin: 50% 50%;
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
     cursor: grab;
     border-radius: var(--radius-lg);
-    background: radial-gradient(circle at 50% 48%, color-mix(in srgb, var(--clr-primary) 12%, transparent), transparent 65%);
 }
 .vcube-scene:active { cursor: grabbing; }
 .vc-cube {
@@ -2664,25 +2664,24 @@ html.vcube-lock #vcube-view .vcube-container {
     pointer-events: auto;
     position: absolute;
     inset: 0;
-    background: #101214;
-    border-radius: 12%;
+    background: #000;
     backface-visibility: hidden;
     -webkit-backface-visibility: hidden;
 }
 .vc-face.vc-outer { cursor: pointer; }
+/* Flat, square stickers in plain colours, with thin black lines between. */
 .vc-sticker {
     position: absolute;
-    inset: 7%;
-    border-radius: 14%;
-    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+    inset: 5%;
+    border-radius: 3%;
     pointer-events: none;
 }
-.vc-white { background: #f4f6f5; }
-.vc-yellow { background: #ffd600; }
-.vc-green { background: #12b04c; }
-.vc-blue { background: #1f5ce0; }
-.vc-red { background: #d7261e; }
-.vc-orange { background: #ff7a00; }
+.vc-white { background: #ffffff; }
+.vc-yellow { background: #ffee00; }
+.vc-green { background: #00d000; }
+.vc-blue { background: #0046ff; }
+.vc-red { background: #ee0000; }
+.vc-orange { background: #ff9200; }
 
 .vcube-status {
     flex-shrink: 0;
@@ -2907,7 +2906,7 @@ html.vcube-lock #vcube-view .vcube-container {
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    background: rgba(16, 18, 20, .62);
+    background: rgba(0, 0, 0, .62);
 }
 .vc-piece.vc-hint .vc-sticker { box-shadow: 0 0 0 3px var(--vt-hint); }
 
@@ -2931,6 +2930,8 @@ html.vcube-lock #vcube-view .vcube-container {
     text-transform: uppercase;
 }
 .vd-join-btn { padding: 7px 14px; }
+/* A guest's name: plain text, not a code. */
+.vd-code-input.vd-name-input { flex: 1 1 9rem; min-width: 0; width: auto; max-width: 16rem; font-family: inherit; font-size: .95rem; letter-spacing: normal; text-transform: none; }
 .vd-players { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .vd-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .vd-opp { text-align: right; }
