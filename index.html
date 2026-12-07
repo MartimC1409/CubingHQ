@@ -115,7 +115,7 @@
     <link rel="stylesheet" href="style.css?v=a707cb3e">
     <link rel="stylesheet" href="launch-ui.css?v=ef07f5b5">
     <link rel="stylesheet" href="fight.css?v=e77b8e7b">
-    <link rel="stylesheet" href="emerald-ui.css?v=92f0d977">
+    <link rel="stylesheet" href="emerald-ui.css?v=2cf6eebc">
     <script src="emerald-ui.js?v=ec9176c7" defer></script>
     <!-- TwistyPlayer for native algorithm rendering -->
     <script src="https://cdn.cubing.net/v0/js/cubing/twisty" type="module"></script>
@@ -1650,7 +1650,7 @@
                 <!-- A solve analysed and replayed (vcube-replay.js). -->
                 <section class="vt-panel va-panel" id="va-panel" aria-label="Solve analysis" data-i18n-aria="va.title" hidden></section>
                 <div class="vcube-stage">
-                    <div class="vcube-scene" id="vcube-scene" role="application" aria-roledescription="virtual cube" aria-label="Virtual cube: drag a sticker to turn its layer, drag outside the cube to turn the view" data-i18n-aria="vcube.sceneAria"></div>
+                    <div class="vcube-scene" id="vcube-scene" role="application" aria-roledescription="virtual cube" aria-label="Virtual cube: drag a sticker to turn its layer, drag outside the cube to turn the whole cube" data-i18n-aria="vcube.sceneAria"></div>
                     <div class="vcube-keys-panel" id="vcube-keys-panel" role="dialog" aria-labelledby="vcube-keys-title" hidden>
                         <div class="vcube-keys-head">
                             <h2 id="vcube-keys-title" data-i18n="vcube.help.keysTitle">Keyboard (the same keys as csTimer)</h2>
@@ -1673,7 +1673,6 @@
                 <div class="vcube-actions">
                     <button type="button" id="vcube-scramble-btn" class="btn btn-primary" data-i18n="vcube.scramble">Scramble</button>
                     <button type="button" id="vcube-reset-btn" class="btn btn-secondary" data-i18n="vcube.reset">Reset cube</button>
-                    <button type="button" id="vcube-view-btn" class="btn btn-secondary" data-i18n="vcube.resetView">Reset view</button>
                     <button type="button" id="vcube-keys-btn" class="btn btn-secondary vcube-keys-btn" aria-controls="vcube-keys-panel" aria-expanded="false" data-i18n="vcube.keys">Keys</button>
                 </div>
                 <div class="vt-actions" id="vt-actions" hidden>
@@ -2760,7 +2759,7 @@
     <div class="toast-container" id="toast-container">    </div>
     
     
-    <script src="i18n.js?v=89f45b92"></script>
+    <script src="i18n.js?v=fff2e53a"></script>
     <!-- Before app.js: it checks for window.AppTheme to avoid double-binding
          the theme button. -->
     <script src="theme.js?v=4e3864f5"></script>
@@ -2807,7 +2806,7 @@
     <script src="vcube-analysis.js?v=ed315b5e"></script>
     <script src="vcube-learn.js?v=77ec7e5d"></script>
     <script src="vcube-cases.js?v=c5d2a87d"></script>
-    <script src="vcube.js?v=0c75e65e"></script>
+    <script src="vcube.js?v=cceb1d0d"></script>
     <script src="vcube-tutor.js?v=a41eb8b9"></script>
     <script src="vcube-duel.js?v=0033a240"></script>
     <script src="vcube-replay.js?v=e6f1b599"></script>
