@@ -59,7 +59,15 @@
         if (d.source !== 'user' || !st.rec || st.open || mode() !== 'free') return;
         const info = V().info();
         const now = performance.now();
-        if (!st.rec.t0) { st.rec.t0 = now; st.rec.inspectionMs = Math.round(now - st.rec.shownAt); tick(); }
+        // Only a layer turn starts the clock. Turning the whole cube
+        // before that is inspection: kept in the log (the replay needs
+        // it), at 0.
+        if (!st.rec.t0) {
+            if (/^[xyz]/.test(d.name)) { st.rec.log.push({ move: d.name, ms: 0 }); return; }
+            st.rec.t0 = now; st.rec.inspectionMs = Math.round(now - st.rec.shownAt);
+            renderBar();                     // the note about the start goes
+            tick();
+        }
         st.rec.log.push({ move: d.name, ms: Math.round(now - st.rec.t0) });
         if (info.solvedShown) finish();
         else if (!info.scrambled) { st.rec = null; renderBar(); }
