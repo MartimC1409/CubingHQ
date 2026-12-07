@@ -2930,6 +2930,8 @@ html.vcube-lock #vcube-view .vcube-container {
     text-transform: uppercase;
 }
 .vd-join-btn { padding: 7px 14px; }
+/* A guest's name: plain text, not a code. */
+.vd-code-input.vd-name-input { flex: 1 1 9rem; min-width: 0; width: auto; max-width: 16rem; font-family: inherit; font-size: .95rem; letter-spacing: normal; text-transform: none; }
 .vd-players { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .vd-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .vd-opp { text-align: right; }

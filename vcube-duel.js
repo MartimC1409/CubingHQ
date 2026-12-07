@@ -13,7 +13,9 @@
      - after the round each can watch the other's solve, move by move,
        at the speed it was done.
 
-   Invite links are #vduel/CODE. Both players need an account.
+   Invite links are #vduel/CODE. Signed in, the duel goes to the Cube
+   Fights history; without an account it is played as a guest (a random
+   id kept in this browser and a name), and nothing is saved.
    ============================================================ */
 (function () {
     'use strict';
@@ -30,6 +32,34 @@
     const signedIn = () => !!(app().isSignedIn && app().isSignedIn());
     const V = () => window.VCube;
     const $ = id => document.getElementById(id);
+
+    // ---- playing as a guest -----------------------------------------------
+    const GUEST_KEY = 'chq_vduel_guest';
+    function randomId() {
+        const a = new Uint8Array(24);
+        (window.crypto || window.msCrypto).getRandomValues(a);
+        return btoa(String.fromCharCode(...a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+    let guestMem = null;      // when the browser keeps no storage
+    function loadGuest() {
+        let g = guestMem;
+        try { g = JSON.parse(localStorage.getItem(GUEST_KEY) || 'null') || g; } catch (e) { /* private window */ }
+        if (!g || !/^[A-Za-z0-9_-]{24,64}$/.test(g.id || '')) {
+            g = { id: randomId(), tag: String(1000 + Math.floor(Math.random() * 9000)), name: '' };
+            saveGuest(g);
+        }
+        return g;
+    }
+    function saveGuest(g) {
+        guestMem = g;
+        try { localStorage.setItem(GUEST_KEY, JSON.stringify(g)); } catch (e) { /* private window */ }
+    }
+    const guestDefaultName = g => `${T('duel.guestDefault', 'Guest')} ${g.tag || ''}`.trim();
+    /** The guest who plays when nobody is signed in: { id, name }. */
+    function guestProfile() {
+        const g = loadGuest();
+        return { id: g.id, name: (g.name || '').trim() || guestDefaultName(g) };
+    }
 
     const duel = {
         on: false,
@@ -83,52 +113,48 @@
     // ---- create, join, leave -------------------------------------------------
     async function create() {
         if (duel.busy) return;
-        if (!signedIn()) { if (app().openLogin) app().openLogin(); return; }
+        const guest = signedIn() ? null : guestProfile();
         duel.busy = true;
         duel.error = '';
         render(true);
-        const r = await FT.callApi('create', { settings: { event: '333', bestOf: duel.bestOf, virtual: true } });
+        const r = await FT.callApi('create', { settings: { event: '333', bestOf: duel.bestOf, virtual: true } }, 'POST', guest);
         duel.busy = false;
         if (!r.ok) { duel.error = errText(r.error && r.error.code); render(true); return; }
-        openFight(r);
+        openFight(r, guest);
     }
 
     async function join(codeIn) {
         const code = String(codeIn || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
         if (!code) return;
         duel.realCode = null;
-        if (!signedIn()) {
-            duel.pendingJoin = code;
-            render(true);
-            // A saved sign-in may still be restoring (a link opened in a new tab).
-            const restoring = app().authToken && app().authToken();
-            setTimeout(() => {
-                if (!signedIn() && duel.pendingJoin === code && app().openLogin) app().openLogin();
-            }, restoring ? 4000 : 0);
-            return;
-        }
         if (duel.busy) return;
+        const guest = signedIn() ? null : guestProfile();
         duel.busy = true;
         duel.error = '';
         render(true);
-        const r = await FT.callApi('join', { code });
+        const r = await FT.callApi('join', { code }, 'POST', guest);
         duel.busy = false;
-        if (!r.ok) { duel.error = errText(r.error && r.error.code); render(true); return; }
+        if (!r.ok) {
+            // A guest asking for a fight on real cubes: send them there.
+            if (guest && r.error && r.error.code === 'sign_in_required') { duel.realCode = code; duel.pendingJoin = null; render(true); return; }
+            duel.error = errText(r.error && r.error.code); render(true); return;
+        }
         if (!r.data.state || !r.data.state.settings || !r.data.state.settings.virtual) {
             duel.realCode = r.data.code;
             render(true);
             return;
         }
-        openFight(r);
+        openFight(r, guest);
     }
 
-    function openFight(r) {
+    function openFight(r, guest) {
         closeFight(false);
         const d = r.data;
         duel.tr = FT.createOnlineTransport({
             fightId: d.fightId, seat: d.seat, code: d.code, state: d.state,
-            serverNow: d.serverNow, t0: r.t0, t1: r.t1,
+            serverNow: d.serverNow, t0: r.t0, t1: r.t1, guest: guest || null,
         });
+        duel.guest = guest || null;
         duel.roundKey = '';
         duel.prepKey = '';
         duel.moves = [];
@@ -321,22 +347,30 @@
 
         if (!duel.tr) {
             body += `<p class="vd-text">${esc(T('duel.intro', 'One against one, online.'))}</p>`;
-            if (!signedIn()) {
-                body += `<p class="vd-text vd-strong">${esc(duel.pendingJoin
-                    ? fill(T('duel.signInToJoin', 'Sign in to join duel {code}.'), { code: duel.pendingJoin })
-                    : T('duel.signIn', 'Sign in to duel.'))}</p>`;
-                btn('signin', T('duel.signInBtn', 'Sign in'), true);
-            } else {
-                body += `<div class="vd-row"><span class="vt-label" id="vd-bestof-label">${esc(T('duel.bestOf', 'Best of'))}</span>
-                    <div class="records-chip-group vd-bestof" role="group" aria-labelledby="vd-bestof-label">${[1, 3, 5].map(n =>
-                        `<button type="button" class="records-filter-chip${n === duel.bestOf ? ' active' : ''}" aria-pressed="${n === duel.bestOf}" data-act="bestof" data-n="${n}">${n}</button>`).join('')}</div></div>
+            const g = signedIn() ? null : loadGuest();
+            if (g) {
+                // No account: play as a guest, under a name of your choice.
+                body += `<p class="vd-text">${esc(T('duel.guestNote', 'Playing as a guest: nothing is saved. Sign in to keep your duels in your Cube Fights history.'))}</p>
                     <div class="vd-row vd-join">
-                        <label class="vt-label" for="vd-code">${esc(T('duel.joinLabel', 'Got a code?'))}</label>
-                        <input id="vd-code" class="vd-code-input" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="6" placeholder="${esc(T('duel.codePh', 'Code'))}">
-                        <button type="button" class="btn btn-secondary vd-join-btn" data-act="join">${esc(T('duel.join', 'Join'))}</button>
+                        <label class="vt-label" for="vd-name">${esc(T('duel.guestName', 'Your name'))}</label>
+                        <input id="vd-name" class="vd-code-input vd-name-input" type="text" autocomplete="nickname" spellcheck="false" maxlength="24" value="${esc(g.name || '')}" placeholder="${esc(guestDefaultName(g))}">
                     </div>`;
-                btn('create', T('duel.create', 'Create a duel'), true, duel.busy ? ' disabled' : '');
             }
+            if (duel.pendingJoin && !signedIn()) {
+                btn('join-pending', fill(T('duel.joinCode', 'Join duel {code}'), { code: duel.pendingJoin }), true, duel.busy ? ' disabled' : '');
+            }
+            // Come with an invite and no account: just a name and the Join button.
+            const inviteOnly = duel.pendingJoin && !signedIn();
+            if (!inviteOnly) body += `<div class="vd-row"><span class="vt-label" id="vd-bestof-label">${esc(T('duel.bestOf', 'Best of'))}</span>
+                <div class="records-chip-group vd-bestof" role="group" aria-labelledby="vd-bestof-label">${[1, 3, 5].map(n =>
+                    `<button type="button" class="records-filter-chip${n === duel.bestOf ? ' active' : ''}" aria-pressed="${n === duel.bestOf}" data-act="bestof" data-n="${n}">${n}</button>`).join('')}</div></div>
+                <div class="vd-row vd-join">
+                    <label class="vt-label" for="vd-code">${esc(T('duel.joinLabel', 'Got a code?'))}</label>
+                    <input id="vd-code" class="vd-code-input" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="6" placeholder="${esc(T('duel.codePh', 'Code'))}">
+                    <button type="button" class="btn btn-secondary vd-join-btn" data-act="join">${esc(T('duel.join', 'Join'))}</button>
+                </div>`;
+            if (!inviteOnly) btn('create', T('duel.create', 'Create a duel'), true, duel.busy ? ' disabled' : '');
+            if (g) btn('signin', T('duel.signInBtn', 'Sign in'), false);
             if (duel.realCode) {
                 body += `<p class="vd-text vd-warn">${esc(T('duel.realFight', 'That code is for a fight on real cubes.'))} <a href="#fight/${esc(duel.realCode)}">${esc(T('duel.openFights', 'Open Cube Fights'))}</a></p>`;
             }
@@ -463,6 +497,7 @@
         else if (act === 'bestof') { duel.bestOf = Number(b.dataset.n) || 3; render(true); }
         else if (act === 'create') create();
         else if (act === 'join') join($('vd-code') && $('vd-code').value);
+        else if (act === 'join-pending') join(duel.pendingJoin);
         else if (act === 'share') share();
         else if (act === 'leave') { closeFight(true); render(true); }
         else if (act === 'new') { closeFight(false); render(true); }
@@ -524,6 +559,11 @@
         });
         root.addEventListener('input', (e) => {
             if (e.target && e.target.id === 'vd-code') e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+            if (e.target && e.target.id === 'vd-name') {
+                const g = loadGuest();
+                g.name = e.target.value.replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 24);
+                saveGuest(g);
+            }
         });
     });
 
