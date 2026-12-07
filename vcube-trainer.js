@@ -96,7 +96,9 @@
         if (!tr.on || !cur || cur.result || (d.source !== 'user' && d.source !== 'show')) return;
         const now = performance.now();
         if (d.source === 'user') {
-            if (cur.first === null) cur.first = now;
+            // Only a layer turn ends the recognition: turning the whole
+            // cube to look at the case is still recognising it.
+            if (cur.first === null && !/^[xyz]/.test(d.name)) cur.first = now;
             cur.last = now;
             cur.moves.push(d.name);
         }

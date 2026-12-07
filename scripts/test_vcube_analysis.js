@@ -76,7 +76,9 @@ const ids = r => r.phases.map(p => p.id).join(' ');
     const turned = [{ move: 'x2', ms: 0 }].concat(timed("R D R' D R D2 R'", 400, 120));
     const t = A.analyze(M.invert(SUNE), turned);
     check('turned over with x2: the same phases', ids(t) === ids(r) && t.complete, ids(t));
-    check('...the rotation is not a move but is counted', t.moves === 7 && t.rotations === 1);
+    check('...the x2 before the first turn is inspection, not a move nor a rotation of the solve', t.moves === 7 && t.rotations === 0 && t.inspectionRotations === 1);
+    const mid = A.analyze(M.invert(SUNE), timed("R U R' U", 0, 120).concat([{ move: 'y', ms: 500 }, { move: "y'", ms: 600 }], timed("R U2 R'", 700, 120)));
+    check('rotations during the solve are counted', mid.rotations === 2 && mid.inspectionRotations === 0 && mid.moves === 7);
 }
 
 /* ---- whole solves with the beginner's method ---- */

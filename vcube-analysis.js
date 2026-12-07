@@ -131,6 +131,12 @@
         const byId = {};
         cube.pieces.forEach(p => { byId[p.id] = p; });
         const totalMs = opts && typeof opts.totalMs === 'number' ? opts.totalMs : (list.length ? list[list.length - 1].ms : 0);
+        // Whole-cube turns before the first layer turn are inspection (the
+        // clock starts with a layer turn): kept, but not counted as the
+        // solve's rotations.
+        let lead = list.findIndex(m => !isRotation(m.move));
+        if (lead < 0) lead = list.length;
+        const solveRotations = (a, b) => list.slice(Math.max(a, lead), b).filter(m => isRotation(m.move)).length;
 
         const phases = [];
         let g = null;                 // the cross's colour and its pieces, once found
@@ -155,7 +161,7 @@
                 from, to: endIdx,
                 moves: moves.map(m => m.move),
                 count: turns.length,
-                rotations: moves.length - turns.length,
+                rotations: solveRotations(from, endIdx),
                 tps: ms > 0 ? Math.round(turns.length / (ms / 1000) * 100) / 100 : 0,
                 longestPauseMs: longest,
                 skip: turns.length === 0,
@@ -215,7 +221,8 @@
             scramble: scramble || '',
             totalMs,
             moves: turns,
-            rotations: list.length - turns,
+            rotations: solveRotations(0, list.length),
+            inspectionRotations: lead,
             tps: totalMs > 0 ? Math.round(turns / (totalMs / 1000) * 100) / 100 : 0,
             complete,
             crossColour: g ? g.colour : null,
