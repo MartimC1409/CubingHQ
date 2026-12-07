@@ -2639,8 +2639,6 @@ html.vcube-lock #vcube-view .vcube-container {
     -webkit-touch-callout: none;
     cursor: grab;
     border-radius: var(--radius-lg);
-    /* Flat and plain: a black stage, as for a cube on a table. */
-    background: #000;
 }
 .vcube-scene:active { cursor: grabbing; }
 .vc-cube {
