@@ -19,11 +19,20 @@
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     // ---------- Bento cursor spotlight ----------
+    // Each grid lights its cards from wherever the pointer is: the home's
+    // tool cards (.hx-bento) and the older bento grid.
+    const SPOT = [['.hx-bento', '.hx-card'], ['.bento-grid', '.bento-card']];
+
     function initSpotlight() {
-        const grid = document.querySelector('.bento-grid');
-        if (!grid) return;
+        for (const [gridSel, cardSel] of SPOT) {
+            const grid = document.querySelector(gridSel);
+            if (grid) spotlight(grid, cardSel);
+        }
+    }
+
+    function spotlight(grid, cardSel) {
         grid.addEventListener('pointermove', (e) => {
-            for (const card of grid.querySelectorAll('.bento-card')) {
+            for (const card of grid.querySelectorAll(cardSel)) {
                 const r = card.getBoundingClientRect();
                 card.style.setProperty('--mx', `${e.clientX - r.left}px`);
                 card.style.setProperty('--my', `${e.clientY - r.top}px`);
@@ -34,7 +43,7 @@
     // ---------- Scroll reveal ----------
     // The hero animates itself (CSS entrance animations); these are the
     // things further down that rise as they come into view.
-    const SCROLL_SEL = '.bento-card, .lu-section-head, .home-editorial';
+    const SCROLL_SEL = '.bento-card, .lu-section-head, .home-editorial, .hx-head, .hx-card, .hx-mini, .hx-step, .hx-cta';
 
     function initReveal() {
         const els = document.querySelectorAll(SCROLL_SEL);
