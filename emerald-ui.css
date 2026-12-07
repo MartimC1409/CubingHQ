@@ -1352,6 +1352,7 @@ a.vg-solid { position: relative; isolation: isolate; overflow: hidden; }
 .wr-marquee { border-color: var(--vg-line); }
 .wr-item { font-family: var(--vg-mono); color: var(--vg-ink3); }
 .wr-item b { color: var(--vg-a2); }
+[data-theme="light"] .wr-item b { color: var(--vg-btn-3); }
 
 /* Footer: links, then the monospace motto */
 .site-footer {
