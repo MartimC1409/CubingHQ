@@ -118,18 +118,22 @@
             const el = document.createElement('div');
             el.className = 'vc-piece';
             el.dataset.piece = p.id;
+            // Hollow: no body, only the stickers, floating where the faces
+            // are. Each sticker shows from both sides, so the far ones are
+            // seen through the gaps, from inside. Behind each sticker an
+            // invisible square, seen from the front only, takes the drags.
             for (const face of FACES) {
+                const sticker = p.stickers.find(s => s.normal.join(',') === face.n.join(','));
+                if (!sticker) continue;
+                const place = `${face.css} translateZ(calc(var(--vc-s) / 2))`;
                 const f = document.createElement('div');
-                f.className = 'vc-face';
+                f.className = 'vc-face vc-outer';
                 f.dataset.n = face.n.join(',');
-                f.style.transform = `${face.css} translateZ(calc(var(--vc-s) / 2))`;
-                const sticker = p.stickers.find(s => s.normal.join(',') === f.dataset.n);
-                if (sticker) {
-                    const s = document.createElement('div');
-                    s.className = `vc-sticker vc-${sticker.colour}`;
-                    f.appendChild(s);
-                    f.classList.add('vc-outer');
-                }
+                f.style.transform = place;
+                const s = document.createElement('div');
+                s.className = `vc-sticker vc-${sticker.colour}`;
+                s.style.transform = place;
+                el.appendChild(s);
                 el.appendChild(f);
             }
             cubeEl.appendChild(el);

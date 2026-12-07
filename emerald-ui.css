@@ -2660,28 +2660,33 @@ html.vcube-lock #vcube-view .vcube-container {
        sticker in front, not count as a drag beside the cube. */
     pointer-events: none;
 }
+/* Hollow cube: the face squares are invisible drag targets, seen from the
+   front only; the stickers float in front of them, visible both ways. */
 .vc-face {
     pointer-events: auto;
     position: absolute;
     inset: 0;
-    background: #000;
+    background: transparent;
     backface-visibility: hidden;
     -webkit-backface-visibility: hidden;
 }
 .vc-face.vc-outer { cursor: pointer; }
-/* Flat, square stickers in plain colours, with thin black lines between. */
+/* Flat, square stickers in plain colours, each with a thin dark edge. */
 .vc-sticker {
     position: absolute;
-    inset: 5%;
-    border-radius: 3%;
+    inset: 6%;
+    box-sizing: border-box;
+    border: 1px solid #000;
+    backface-visibility: visible;
+    -webkit-backface-visibility: visible;
     pointer-events: none;
 }
 .vc-white { background: #ffffff; }
-.vc-yellow { background: #ffee00; }
-.vc-green { background: #00d000; }
-.vc-blue { background: #0046ff; }
-.vc-red { background: #ee0000; }
-.vc-orange { background: #ff9200; }
+.vc-yellow { background: #ffff00; }
+.vc-green { background: #00dd00; }
+.vc-blue { background: #0000ff; }
+.vc-red { background: #ff0000; }
+.vc-orange { background: #ffa500; }
 
 .vcube-status {
     flex-shrink: 0;
