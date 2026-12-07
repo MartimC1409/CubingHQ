@@ -455,7 +455,8 @@ function createFightService({ store, now = () => Date.now(), scrambleGenerator =
         return { code, id: value.id };
     }
 
-    async function join(user, codeInput) {
+    /** `virtualOnly`: for a guest, who may only take a seat in a duel on the virtual cube. */
+    async function join(user, codeInput, { virtualOnly = false } = {}) {
         const { code, id } = await resolveCode(codeInput);
         const priv = await loadPrivate(id);
         let seat = null;
@@ -465,6 +466,10 @@ function createFightService({ store, now = () => Date.now(), scrambleGenerator =
             if (!pubIn) { joinError = new FightError(404, 'no_fight', 'That fight no longer exists.'); return undefined; }
             const t = now();
             let state = Engine.normalize(Object.assign({}, pubIn, { nextScramble: priv.next || null }));
+            if (virtualOnly && !(state.settings && state.settings.virtual)) {
+                joinError = new FightError(401, 'sign_in_required', 'Sign in to fight on real cubes online.');
+                return undefined;
+            }
             const mine = seatOf(state, user.uid);
             if (mine) {
                 // Back again (another tab, another device, a reload).
@@ -607,7 +612,8 @@ function createFightService({ store, now = () => Date.now(), scrambleGenerator =
         const seats = (priv && priv.seats) || {};
         for (const seat of Engine.SEATS) {
             const uid = seats[seat];
-            if (!uid) continue;
+            // A guest has no history to keep it in.
+            if (!uid || /^guest_/.test(String(uid))) continue;
             const record = serverRecord(fightId, after, seat);
             await db.put(`fight_history/${safeKey(uid)}/${historyKey(record.at, record.id)}`, record);
             // Nothing was played: not a fight worth counting.

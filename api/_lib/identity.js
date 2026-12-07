@@ -14,6 +14,7 @@
    ============================================================ */
 'use strict';
 
+const crypto = require('crypto');
 const session = require('./session.js');
 const { requireUser } = require('./auth.js');
 
@@ -53,4 +54,28 @@ async function resolveSignedInUser(req, messages = {}) {
     }
 }
 
-module.exports = { resolveSignedInUser };
+/**
+ * A guest, for the one place that takes guests: duels on the virtual cube.
+ *
+ * The browser makes a long random secret once and keeps it; it sends it
+ * in X-CHQ-Guest with the name to show in X-CHQ-Guest-Name. The secret is
+ * the guest's whole identity (who holds it holds the seat), so the uid is
+ * a hash of it: the secret itself is never stored. A guest has no
+ * account, no history and no stats.
+ *
+ * @returns {uid, name, wcaId: null, guest: true} or null without a valid header
+ */
+function resolveGuest(req) {
+    const h = req.headers || {};
+    const secret = String(h['x-chq-guest'] || '').trim();
+    if (!/^[A-Za-z0-9_-]{24,64}$/.test(secret)) return null;
+    let name = '';
+    try { name = decodeURIComponent(String(h['x-chq-guest-name'] || '')); } catch (e) { name = ''; }
+    name = name.replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24) || 'Guest';
+    const uid = 'guest_' + crypto.createHash('sha256').update(`cubinghq:guest:${secret}`).digest('base64url').slice(0, 32);
+    return { uid, name, email: null, wcaId: null, guest: true };
+}
+
+const isGuestUid = (uid) => /^guest_/.test(String(uid || ''));
+
+module.exports = { resolveSignedInUser, resolveGuest, isGuestUid };
