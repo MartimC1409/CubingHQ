@@ -115,7 +115,7 @@
     <link rel="stylesheet" href="style.css?v=a707cb3e">
     <link rel="stylesheet" href="launch-ui.css?v=ef07f5b5">
     <link rel="stylesheet" href="fight.css?v=e77b8e7b">
-    <link rel="stylesheet" href="emerald-ui.css?v=e65fbb17">
+    <link rel="stylesheet" href="emerald-ui.css?v=42276d48">
     <script src="emerald-ui.js?v=54b7f35a" defer></script>
     <!-- TwistyPlayer for native algorithm rendering -->
     <script src="https://cdn.cubing.net/v0/js/cubing/twisty" type="module"></script>
@@ -1888,6 +1888,9 @@
                 <!-- A solve analysed and replayed (vcube-replay.js). -->
                 <section class="vt-panel va-panel" id="va-panel" aria-label="Solve analysis" data-i18n-aria="va.title" hidden></section>
                 <div class="vcube-stage">
+                    <!-- Free play's times (vcube-times.js): beside the cube on a
+                         wide screen, over it on a phone (opened from #vs-strip). -->
+                    <section class="vs-panel" id="vs-panel" aria-labelledby="vs-title"></section>
                     <div class="vcube-scene" id="vcube-scene" role="application" aria-roledescription="virtual cube" aria-label="Virtual cube: drag a sticker to turn its layer, drag outside the cube to turn the whole cube" data-i18n-aria="vcube.sceneAria"></div>
                     <div class="vcube-keys-panel" id="vcube-keys-panel" role="dialog" aria-labelledby="vcube-keys-title" hidden>
                         <div class="vcube-keys-head">
@@ -1907,6 +1910,7 @@
                 </div>
                 <p class="vcube-status" id="vcube-status" aria-live="polite"></p>
                 <div class="va-bar" id="va-bar" hidden></div>
+                <div class="vs-strip" id="vs-strip" hidden></div>
                 <p class="vcube-scramble" id="vcube-scramble" hidden></p>
                 <div class="vcube-actions">
                     <button type="button" id="vcube-scramble-btn" class="btn btn-primary" data-i18n="vcube.scramble">Scramble</button>
@@ -2997,7 +3001,7 @@
     <div class="toast-container" id="toast-container">    </div>
     
     
-    <script src="i18n.js?v=fffcb1ac"></script>
+    <script src="i18n.js?v=1c0a580b"></script>
     <!-- Before app.js: it checks for window.AppTheme to avoid double-binding
          the theme button. -->
     <script src="theme.js?v=4e3864f5"></script>
@@ -3047,7 +3051,8 @@
     <script src="vcube.js?v=63b7972d"></script>
     <script src="vcube-tutor.js?v=93ed95f6"></script>
     <script src="vcube-duel.js?v=e5a82c60"></script>
-    <script src="vcube-replay.js?v=38f9ff85"></script>
+    <script src="vcube-replay.js?v=c11f65b6"></script>
+    <script src="vcube-times.js?v=45710c99"></script>
     <script src="vcube-trainer.js?v=080c889a"></script>
     <!-- Learn to solve: the guide's pictures (checked states), its 3D cube, the page. -->
     <script src="guide-data.js?v=56834194"></script>
