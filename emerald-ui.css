@@ -4864,3 +4864,20 @@ button.vs-time:hover, button.vs-time:focus-visible { color: var(--clr-primary); 
 .account-verify[hidden] { display: none; }
 .account-verify p { margin: 0 0 6px; font-size: .86rem; line-height: 1.5; color: var(--vg-ink2); overflow-wrap: anywhere; }
 .acct-gone.is-bad { border-color: color-mix(in srgb, #ff8a7a 50%, var(--vg-line)); }
+
+/* ---- Reporting, muting, blocking (safety.js, app.js) ---- */
+.report-what { align-self: stretch; margin: 6px 0 4px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, .04); border: 1px solid var(--vg-line); font-size: .88rem; color: var(--vg-ink2); overflow-wrap: anywhere; }
+.report-what:empty { display: none; }
+.del-dialog .report-reasons, .del-dialog .pf-label, .del-dialog #report-details { align-self: stretch; }
+.battle-chat-message { position: relative; }
+.chat-acts { display: inline-flex; gap: 4px; margin-left: 8px; opacity: 0; transition: opacity .15s; }
+.battle-chat-message:hover .chat-acts, .battle-chat-message:focus-within .chat-acts { opacity: 1; }
+@media (hover: none) { .chat-acts { opacity: .8; } }
+.chat-act { padding: 0 6px; border: 1px solid var(--vg-line); border-radius: 6px; background: none; color: var(--vg-ink3); font: 600 .7rem var(--font-body); cursor: pointer; }
+.chat-act:hover, .chat-act:focus-visible { color: var(--vg-ink); border-color: var(--vg-a2); }
+.friends-blocked { margin-top: 16px; }
+.friends-blocked summary { cursor: pointer; font-size: .88rem; color: var(--vg-ink3); }
+.pf-report { margin-top: 28px; text-align: center; }
+.pf-report-btn { border: 0; background: none; color: var(--vg-ink3); font: 500 .82rem var(--font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.pf-report-btn:hover, .pf-report-btn:focus-visible { color: #ff8a7a; }
+.battle-chat-muted { margin: 6px 0 0; font-size: .78rem; color: var(--vg-ink3); }

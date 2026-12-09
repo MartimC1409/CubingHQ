@@ -16,6 +16,7 @@
      POST /api/auth/delete-account  (erase everything held)
      POST /api/auth/verify-email    (the link in the welcome email)
      POST /api/auth/resend-verification
+     POST /api/auth/report          (someone or something, to us)
 
    See _lib/dispatch.js for why this shape exists at all.
    ============================================================ */
@@ -39,4 +40,5 @@ module.exports = makeDispatcher('action', {
     'delete-account': require('./_delete-account.js'),
     'verify-email': require('./_verify-email.js').verify,
     'resend-verification': require('./_verify-email.js').resend,
+    report: require('./_report.js'),
 });

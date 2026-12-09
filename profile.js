@@ -236,6 +236,7 @@
             h += '</section>';
         }
         if (!evs.length && !vc && !p.wcaId) h += `<p class="pf-note pf-quiet">${esc(T('pf.nothing', 'Nothing to show yet.'))}</p>`;
+        if (!mine && root.ChqSafety) h += `<p class="pf-report"><button type="button" class="pf-report-btn" data-pf="report">${esc(T('safety.reportProfile', 'Report this profile'))}</button></p>`;
         box.innerHTML = h;
     }
 
@@ -344,6 +345,7 @@
             if (!b) return;
             if (b.dataset.pf === 'share') share();
             else if (b.dataset.pf === 'edit') openSettings();
+            else if (b.dataset.pf === 'report' && root.ChqSafety && view.data) root.ChqSafety.report({ kind: 'profile', target: { handle: view.data.handle, name: view.data.name } });
         });
         const acct = $('account-profile');
         if (acct) acct.addEventListener('click', () => { const c = $('account-close'); if (c) c.click(); openSettings(); });

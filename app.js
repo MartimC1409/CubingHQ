@@ -5657,6 +5657,9 @@
         return getGuestId();
     }
 
+    // Muted people shown again (safety.js): the room's chat from the start.
+    window.addEventListener('chq-unmuted', () => { if (battleChatRoomId) loadBattleChat(battleChatRoomId); });
+
     function loadBattleChat(roomId) {
         if (!roomId) return;
         battleChatRoomId = roomId;
@@ -5736,9 +5739,12 @@
         // Avoid full re-render; only append new messages
         const frag = document.createDocumentFragment();
         let appended = false;
+        const me = getBattleChatUserId();
         messages.forEach(msg => {
             if (battleChatSeenIds.has(msg.id)) return;
             battleChatSeenIds.add(msg.id);
+            // Someone muted here (safety.js): not shown.
+            if (window.ChqSafety && msg.userId && window.ChqSafety.isMuted(msg.userId)) return;
             // Cap seen IDs to avoid unbounded growth in long-running chats
             if (battleChatSeenIds.size > 200) {
                 const it = battleChatSeenIds.values();
@@ -5763,6 +5769,31 @@
             div.appendChild(timeSpan);
             div.appendChild(userSpan);
             div.appendChild(textSpan);
+            if (msg.userId) div.dataset.user = msg.userId;
+            // Someone else's message: mute them here, or report it.
+            if (window.ChqSafety && msg.userId && msg.userId !== me) {
+                const acts = document.createElement('span');
+                acts.className = 'chat-acts';
+                const mute = document.createElement('button');
+                mute.type = 'button'; mute.className = 'chat-act';
+                mute.textContent = i18nT('safety.mute', 'Mute');
+                mute.setAttribute('aria-label', i18nT('safety.muteAria', 'Mute {name}').replace('{name}', msg.userName || ''));
+                mute.addEventListener('click', () => {
+                    window.ChqSafety.mute(msg.userId, msg.userName);
+                    container.querySelectorAll('.battle-chat-message').forEach(el => { if (el.dataset.user === msg.userId) el.remove(); });
+                    showToast(i18nT('safety.muted', 'You will not see messages from {name} here.').replace('{name}', filterName(msg.userName, 'Guest')), 'success');
+                });
+                const rep = document.createElement('button');
+                rep.type = 'button'; rep.className = 'chat-act';
+                rep.textContent = i18nT('safety.report', 'Report');
+                rep.setAttribute('aria-label', i18nT('safety.reportAria', 'Report this message'));
+                rep.addEventListener('click', () => window.ChqSafety.report({
+                    kind: 'chat',
+                    target: { uid: msg.userId, name: msg.userName, text: msg.text, messageId: msg.id, room: battleChatRoomId },
+                }));
+                acts.append(mute, rep);
+                div.appendChild(acts);
+            }
             frag.appendChild(div);
             appended = true;
         });
@@ -6167,6 +6198,39 @@
         await Promise.all([reloadFriendsList(), reloadGroupsList()]);
     }
 
+    // ----- Blocking (api/_lib/social.js): someone blocked cannot send
+    // friend requests or add me to a group; a friendship ends. -----
+    function bindBlockButtons(list) {
+        list.querySelectorAll('.friend-block-btn').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                if (!window.confirm(i18nT('safety.confirmBlock', 'Block {name}? They will not be able to send you friend requests or add you to groups, and if you are friends, that ends. They are not told.').replace('{name}', btn.dataset.name || ''))) return;
+                const r = await friendsApi('block', { method: 'POST', body: { uid: btn.dataset.uid } });
+                if (!r.ok) { showToast(i18nT('friends.actionFailed', 'That did not work. Try again.'), 'error'); return; }
+                showToast(i18nT('safety.blocked', '{name} is blocked.').replace('{name}', btn.dataset.name || ''), 'success');
+                const report = window.confirm(i18nT('safety.alsoReport', 'Do you also want to report them to us?'));
+                if (report && window.ChqSafety) window.ChqSafety.report({ kind: 'user', target: { uid: btn.dataset.uid, name: btn.dataset.name } });
+                await reloadFriendsList();
+            });
+        });
+    }
+
+    async function renderBlockedList() {
+        const box = $('#friends-blocked');
+        if (!box) return;
+        const r = await friendsApi('blocked');
+        const list = (r.ok && r.body && r.body.blocked) || [];
+        box.hidden = !list.length;
+        if (!list.length) { box.innerHTML = ''; return; }
+        box.innerHTML = `<details class="friends-blocked"><summary>${esc(i18nT('safety.blockedTitle', 'Blocked ({n})').replace('{n}', list.length))}</summary>
+            ${list.map(b => `<div class="friend-row"><div class="friend-row-info"><div class="friend-row-name">${esc(b.name)}</div></div>
+                <div class="friend-row-actions"><button class="lu-btn lu-btn-ghost friend-unblock-btn" data-uid="${esc(b.uid)}">${esc(i18nT('safety.unblock', 'Unblock'))}</button></div></div>`).join('')}
+            </details>`;
+        box.querySelectorAll('.friend-unblock-btn').forEach(btn => btn.addEventListener('click', async () => {
+            const res = await friendsApi('unblock', { method: 'POST', body: { uid: btn.dataset.uid } });
+            if (res.ok) renderBlockedList();
+        }));
+    }
+
     async function reloadFriendsList() {
         const r = await friendsApi('list');
         if (!r.ok || !r.body) return;
@@ -6181,6 +6245,7 @@
         updateFriendsBadge();
         renderFriendRequests();
         renderFriendsList();
+        renderBlockedList();
     }
 
     async function reloadGroupsList() {
@@ -6212,9 +6277,11 @@
                 <div class="friend-row-actions">
                     <button class="lu-btn lu-btn-default friend-accept-btn" data-uid="${esc(req.uid)}">${esc(i18nT('friends.accept', 'Accept'))}</button>
                     <button class="lu-btn lu-btn-ghost friend-decline-btn" data-uid="${esc(req.uid)}">${esc(i18nT('friends.decline', 'Decline'))}</button>
+                    <button class="lu-btn lu-btn-ghost friend-block-btn" data-uid="${esc(req.uid)}" data-name="${esc(req.name)}">${esc(i18nT('safety.block', 'Block'))}</button>
                 </div>
             </div>
         `).join('');
+        bindBlockButtons(list);
         list.querySelectorAll('.friend-accept-btn').forEach(btn => {
             btn.addEventListener('click', () => respondToRequest(btn.dataset.uid, true));
         });
@@ -6254,9 +6321,11 @@
                 </label>
                 <div class="friend-row-actions">
                     <button class="lu-btn lu-btn-ghost friend-remove-btn" data-uid="${esc(f.uid)}" data-name="${esc(f.name)}">${esc(i18nT('friends.remove', 'Remove'))}</button>
+                    <button class="lu-btn lu-btn-ghost friend-block-btn" data-uid="${esc(f.uid)}" data-name="${esc(f.name)}">${esc(i18nT('safety.block', 'Block'))}</button>
                 </div>
             </div>
         `).join('');
+        bindBlockButtons(list);
         list.querySelectorAll('.friend-compare-check').forEach(box => {
             box.addEventListener('change', () => {
                 if (box.checked) friendsState.selectedCompare.add(box.dataset.uid);
