@@ -1177,3 +1177,9 @@
     cursor: pointer;
 }
 .cs-ext-btn:hover, .cs-ext-btn:focus-visible { border-color: var(--clr-primary); color: var(--clr-primary); }
+
+/* Where the times are kept (sync.js) */
+.cs-sync-status[data-state="synced"]::before,
+.cs-sync-status[data-state="idle"]::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--clr-success, #10b981); vertical-align: 1px; }
+.cs-sync-status[data-state="error"] { color: #f2994a; }
+[data-theme="light"] .cs-sync-status[data-state="error"] { color: #8a4b00; }

@@ -181,6 +181,8 @@
                 };
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
             } catch (e) { console.warn('Failed to save timer data', e); }
+            // The account sync (sync.js) takes it from here.
+            document.dispatchEvent(new CustomEvent('cs-timer-saved'));
         }, debouncedMs);
     }
 
@@ -231,6 +233,7 @@
     function renameSession(id, name) {
         if (!TSTATE.sessions[id] || !name.trim()) return;
         TSTATE.sessions[id].name = name.trim().slice(0, 24);
+        TSTATE.sessions[id].updatedAt = Date.now();
         saveState();
         renderSessionTabs();
     }
@@ -557,6 +560,7 @@
         if (confirm(T('confirm.clearSolves', 'Clear all {n} solves in "{name}"?')
             .replace('{n}', sess.solves.length).replace('{name}', sessionLabel(sess)))) {
             sess.solves = [];
+            sess.clearedAt = Date.now();
             pbsChanged();
             saveState();
             renderSolveList();
@@ -692,6 +696,13 @@
     }
 
     // ========== SOLVE MUTATIONS ==========
+    // What the account sync needs to carry a change to other devices: when
+    // a solve was edited, and which ones were deleted (sync.js).
+    function tombstone(sess, id) {
+        if (!id) return;
+        sess.deletedIds = (sess.deletedIds || []).concat(id).slice(-2000);
+    }
+
     function markLastSolvePenalty(penalty) {
         const sess = getSession();
         if (!sess || sess.solves.length === 0) return;
@@ -701,6 +712,7 @@
         } else {
             last.penalty = penalty;
         }
+        last.editedAt = Date.now();
         hideSolveActions();
         pbsChanged();
         saveState(50);
@@ -712,7 +724,7 @@
         const sess = getSession();
         if (!sess || sess.solves.length === 0) return;
         if (TSTATE.phase !== 'idle') return;
-        sess.solves.pop();
+        tombstone(sess, sess.solves.pop().id);
         pbsChanged();
         saveState(50);
         renderSolveList();
@@ -723,6 +735,7 @@
         const sess = getSession();
         if (!sess) return;
         sess.solves = sess.solves.filter(s => s.id !== solveId);
+        tombstone(sess, solveId);
         pbsChanged();
         saveState(50);
         renderSolveList();
@@ -735,6 +748,7 @@
         const s = sess.solves.find(x => x.id === solveId);
         if (!s) return;
         s.time = Math.max(0, Math.round(newTimeMs));
+        s.editedAt = Date.now();
         pbsChanged();
         saveState(50);
         renderSolveList();
@@ -747,6 +761,7 @@
         const s = sess.solves.find(x => x.id === solveId);
         if (!s) return;
         s.penalty = penalty;
+        s.editedAt = Date.now();
         pbsChanged();
         saveState(50);
         renderSolveList();
@@ -1244,6 +1259,7 @@
             const sess = getSession();
             if (!sess) return;
             sess.event = e.target.value;
+            sess.updatedAt = Date.now();
             pbsChanged();
             rollScramble(sess.event);
             saveState();
@@ -1416,6 +1432,9 @@
                 ...(x.comment && x.comment.trim() ? { comment: x.comment.trim() } : {}),
             }));
             if (p.have) {
+                // Brought back on purpose: an earlier "clear session" must
+                // not take them away again when the account sync merges.
+                delete p.have.clearedAt;
                 p.have.solves.push(...solves);
                 added.push(solves);
             } else {
@@ -1570,6 +1589,26 @@
         return !!solveTimer.externalStop(ms);
     }
 
+    // ---- the account sync (sync.js) ---------------------------------
+    // The sessions as they are now, read and written back synchronously.
+    function getSyncData() {
+        return { sessions: TSTATE.sessions, sessionOrder: TSTATE.sessionOrder };
+    }
+    async function applySyncData(data) {
+        TSTATE.sessions = data.sessions;
+        TSTATE.sessionOrder = data.sessionOrder.filter(id => data.sessions[id]);
+        if (!TSTATE.sessionOrder.length) {
+            await newSession(T('timer.sessionN', 'Session {n}').replace('{n}', 1), DEFAULT_EVENT);
+        }
+        if (!TSTATE.sessions[TSTATE.activeSession]) TSTATE.activeSession = TSTATE.sessionOrder[0];
+        pbsChanged();
+        writeNow();
+        renderAll();
+    }
+    function isBusy() {
+        return !['idle', 'stopped', 'inspection_dnf'].includes(TSTATE.phase);
+    }
+
     // Stop the timer — the physical cube reached the solved state.
     function smartStop() {
         if (TSTATE.phase !== 'running') return false;
@@ -1597,6 +1636,9 @@
         smartStop,
         externalStart,
         externalStop,
+        getSyncData,
+        applySyncData,
+        isBusy,
         getPhase: () => TSTATE.phase,
         getCurrentScramble: () => TSTATE.currentScramble,
         getCurrentEvent: () => getSession()?.event || DEFAULT_EVENT,

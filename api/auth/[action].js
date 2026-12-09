@@ -10,6 +10,7 @@
      POST /api/auth/request-reset
      POST /api/auth/reset-password
      GET  /api/auth/health
+     GET  /api/auth/sync            (and POST: the times on the account)
 
    See _lib/dispatch.js for why this shape exists at all.
    ============================================================ */
@@ -27,4 +28,5 @@ module.exports = makeDispatcher('action', {
     'request-reset': require('./_request-reset.js'),
     'reset-password': require('./_reset-password.js'),
     health: require('./_health.js'),
+    sync: require('./_sync.js'),
 });

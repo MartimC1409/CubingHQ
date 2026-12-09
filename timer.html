@@ -47,7 +47,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css?v=a707cb3e">
-    <link rel="stylesheet" href="timer.css?v=9ab37f24">
+    <link rel="stylesheet" href="timer.css?v=07c9a017">
     <link rel="stylesheet" href="launch-ui.css?v=ef07f5b5">
     <link rel="stylesheet" href="emerald-ui.css?v=03b9a188">
     <script src="emerald-ui.js?v=54b7f35a" defer></script>
@@ -474,7 +474,9 @@
 
                         <details class="cs-settings-group">
                             <summary data-i18n="timer.group.data">Data</summary>
-                            <div class="cs-setting-desc" data-i18n="timer.data.desc">Auto-saves locally and syncs to cloud when signed in.</div>
+                            <!-- Where the times are kept (sync.js writes this). -->
+                            <div class="cs-setting-desc cs-sync-status" id="cs-sync-status" aria-live="polite">Kept on this device.</div>
+                            <button class="cs-btn-block cs-btn-secondary" id="cs-sync-now" data-i18n="sync.now" hidden>Sync now</button>
                             <button class="cs-btn-block cs-btn-secondary" id="cs-btn-import-cstimer" data-i18n="timer.cst.btn">Import from csTimer</button>
                             <div class="cs-setting-desc" data-i18n="timer.cst.how">In csTimer press EXPORT, then "Export to file", and choose that file here. Your sessions are added next to these; importing again later only brings the new solves.</div>
                             <button class="cs-btn-block cs-btn-secondary" onclick="window.TimerModule && TimerModule.exportCSV && TimerModule.exportCSV()" data-i18n="timer.data.exportCsv">Export current session as CSV</button>
@@ -516,7 +518,7 @@
             return id;
         }
     </script>
-    <script src="i18n.js?v=c839c295"></script>
+    <script src="i18n.js?v=d9ff8f85"></script>
     <script src="theme.js?v=4e3864f5"></script>
     <!-- Holds a screen wake lock for as long as the site is open, so a phone
          doesn't dim and lock partway through a solve. Standalone. -->
@@ -527,8 +529,9 @@
     <script src="timer-core.js?v=f82534cb"></script>
     <script src="timer-pbs.js?v=b529d15a"></script>
     <script src="cstimer-import.js?v=566f425b"></script>
-    <script src="timer.js?v=0530f0ca"></script>
+    <script src="timer.js?v=e60fa7d6"></script>
     <script src="ext-timers.js?v=8626c30b"></script>
+    <script src="sync.js?v=0e9a3e75"></script>
     <script src="timer-mobile.js?v=51e8e43d"></script>
     <script src="solve-analysis.js?v=b4c9c90e"></script>
     <script src="smartcube.js?v=f4c0f850"></script>

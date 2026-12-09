@@ -302,7 +302,7 @@
             h += '</tbody></table></div>';
         }
         h += `<div class="vs-foot">
-                <span class="vs-local">${esc(T('vs.local', 'Kept on this device.'))}</span>
+                <span class="vs-local">${esc(root.ChqSync && root.ChqSync.signedIn() ? T('vs.account', 'Kept on this device and on your account.') : T('vs.local', 'Kept on this device.'))}</span>
                 ${s.count ? `<button type="button" class="btn btn-secondary vs-clear" data-vs="clear">${esc(T('vs.clear', 'Delete all'))}</button>` : ''}
             </div>`;
         panel.innerHTML = h;
@@ -388,6 +388,7 @@
     document.addEventListener('vcube-solve-done', onDone);
     // The account sync (sync.js) merged times from another device.
     root.addEventListener('vcube-times-synced', render);
+    root.addEventListener('chq-sync-status', render);
     document.addEventListener('vcube-mode', () => { if (open) { open = false; render(); } });
     document.addEventListener('app-language-changed', render);
     document.addEventListener('keydown', (e) => {

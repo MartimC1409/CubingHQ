@@ -778,7 +778,9 @@
 
                         <details class="cs-settings-group">
                             <summary data-i18n="timer.group.data">Data</summary>
-                            <div class="cs-setting-desc" data-i18n="timer.data.desc">Auto-saves locally and syncs to cloud when signed in.</div>
+                            <!-- Where the times are kept (sync.js writes this). -->
+                            <div class="cs-setting-desc cs-sync-status" id="cs-sync-status" aria-live="polite">Kept on this device.</div>
+                            <button class="cs-btn-block cs-btn-secondary" id="cs-sync-now" data-i18n="sync.now" hidden>Sync now</button>
                             <button class="cs-btn-block cs-btn-secondary" id="cs-btn-import-cstimer" data-i18n="timer.cst.btn">Import from csTimer</button>
                             <div class="cs-setting-desc" data-i18n="timer.cst.how">In csTimer press EXPORT, then "Export to file", and choose that file here. Your sessions are added next to these; importing again later only brings the new solves.</div>
                             <button class="cs-btn-block cs-btn-secondary" onclick="window.TimerModule && TimerModule.exportCSV && TimerModule.exportCSV()" data-i18n="timer.data.exportCsv">Export current session as CSV</button>
@@ -3022,7 +3024,7 @@
     <div class="toast-container" id="toast-container">    </div>
     
     
-    <script src="i18n.js?v=c839c295"></script>
+    <script src="i18n.js?v=d9ff8f85"></script>
     <!-- Before app.js: it checks for window.AppTheme to avoid double-binding
          the theme button. -->
     <script src="theme.js?v=4e3864f5"></script>
@@ -3034,12 +3036,12 @@
     <script src="square1-drawer.js?v=ee28d843"></script>
     <script src="algorithms.js?v=9d642932"></script>
     <script src="algorithms-extra.js?v=3b7f7147"></script>
-    <link rel="stylesheet" href="timer.css?v=9ab37f24">
+    <link rel="stylesheet" href="timer.css?v=07c9a017">
     <script src="cube-stats.js?v=2f85d0bf"></script>
     <script src="timer-core.js?v=f82534cb"></script>
     <script src="timer-pbs.js?v=b529d15a"></script>
     <script src="cstimer-import.js?v=566f425b"></script>
-    <script src="timer.js?v=0530f0ca"></script>
+    <script src="timer.js?v=e60fa7d6"></script>
     <script src="ext-timers.js?v=8626c30b"></script>
     <script src="timer-mobile.js?v=51e8e43d"></script>
     <script src="solve-analysis.js?v=b4c9c90e"></script>
@@ -3076,7 +3078,8 @@
     <script src="vcube-tutor.js?v=93ed95f6"></script>
     <script src="vcube-duel.js?v=e5a82c60"></script>
     <script src="vcube-replay.js?v=c11f65b6"></script>
-    <script src="vcube-times.js?v=69870707"></script>
+    <script src="vcube-times.js?v=bec1030b"></script>
+    <script src="sync.js?v=0e9a3e75"></script>
     <script src="vcube-trainer.js?v=080c889a"></script>
     <!-- Learn to solve: the guide's pictures (checked states), its 3D cube, the page. -->
     <script src="guide-data.js?v=56834194"></script>
