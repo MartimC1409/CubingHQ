@@ -119,6 +119,7 @@
             showAllSolves: 0,         // 0 = all; >0 = last N
             manualAvgInBg: false,
             timerFont: 'normal',      // 'normal' | 'large' | 'huge'
+            pbNotice: true,           // "New PB!" when a solve beats a record
             // Theme is handled by body[data-theme] attribute (shared with app)
         },
         // Live runtime. `phase` is read from the solve timer below:
@@ -217,6 +218,7 @@
     async function deleteSession(id) {
         if (TSTATE.sessionOrder.length <= 1) return;
         delete TSTATE.sessions[id];
+        pbsChanged();
         TSTATE.sessionOrder = TSTATE.sessionOrder.filter(sid => sid !== id);
         if (TSTATE.activeSession === id) {
             TSTATE.activeSession = TSTATE.sessionOrder[0];
@@ -254,6 +256,35 @@
     const getTotalSolves  = _stats ? _stats.getTotalSolves  : (s => (s ? s.length : 0));
 
     if (!_stats) console.error('[Timer] cube-stats.js did not load — statistics disabled.');
+
+    // ========== PERSONAL BESTS (every session) ==========
+    // timer-pbs.js: the best single, ao5, ao12 and ao100 of an event over
+    // all its sessions. Worked out once, then kept up to date one solve at
+    // a time; anything else that changes solves starts it again.
+    const isMo3Event = ev => (EVENT_INFO[ev] || {}).format === 'mo3';
+    const pbCache = window.TimerPBs
+        ? window.TimerPBs.createCache(() => TSTATE.sessionOrder.map(id => TSTATE.sessions[id]).filter(Boolean), isMo3Event)
+        : null;
+    function pbsChanged() { if (pbCache) pbCache.invalidate(); hidePBToast(); }
+
+    let _pbToastTimer = null;
+    function hidePBToast() {
+        clearTimeout(_pbToastTimer);
+        const el = document.getElementById('cs-pb-toast');
+        if (el) el.hidden = true;
+    }
+    function showNewPB(gained) {
+        const el = document.getElementById('cs-pb-toast');
+        if (!el || !gained.length || TSTATE.settings.pbNotice === false) return;
+        const name = { single: T('pb.single', 'Single'), ao5: 'Ao5', ao12: 'Ao12', ao100: 'Ao100' };
+        const show = (k, v) => (k === 'single' ? fmt(v) : fmtMean(v));
+        const parts = gained.map(g => `<span class="cs-pb-item"><b>${esc(name[g.kind])} ${esc(show(g.kind, g.value))}</b> <small>${esc(T('pb.before', 'was {t}').replace('{t}', show(g.kind, g.before)))}</small></span>`);
+        el.innerHTML = `<svg class="cs-pb-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a4 4 0 0 1-4 4M7 5H4v2a4 4 0 0 0 4 4"/></svg>`
+            + `<span class="cs-pb-title">${esc(T('pb.new', 'New PB!'))}</span>${parts.join('')}`;
+        el.hidden = false;
+        clearTimeout(_pbToastTimer);
+        _pbToastTimer = setTimeout(hidePBToast, 7000);
+    }
 
     // ========== PHASE / TIMER LOGIC ==========
     // The transitions themselves (inspection, hold delay, start, stop) are
@@ -305,6 +336,7 @@
         switch (phase) {
             case 'inspecting':
                 hideSolveActions();
+                hidePBToast();
                 setDisplayClass(null);
                 if (prev === 'idle') {
                     TSTATE.inspectionRemaining = 15;
@@ -315,6 +347,7 @@
                 break;
             case 'holding': {
                 hideSolveActions();
+                hidePBToast();
                 // The previous solve's time has been on screen until now; this
                 // is the moment the next solve begins, so clear it.
                 const display = setDisplayClass('cs-holding');
@@ -470,7 +503,9 @@
                 penalty: penalty || '',
                 timestamp: Date.now(),
             };
+            if (pbCache) pbCache.get(sess.event);        // the records before this solve
             sess.solves.push(solve);
+            if (pbCache) showNewPB(pbCache.solveAdded(sess));
             // Let listeners (the AI Coach's drill runner) react to a finished
             // solve without polling the session array.
             document.dispatchEvent(new CustomEvent('cs-solve-recorded', {
@@ -522,6 +557,7 @@
         if (confirm(T('confirm.clearSolves', 'Clear all {n} solves in "{name}"?')
             .replace('{n}', sess.solves.length).replace('{name}', sessionLabel(sess)))) {
             sess.solves = [];
+            pbsChanged();
             saveState();
             renderSolveList();
             renderStatsPanel();
@@ -666,6 +702,7 @@
             last.penalty = penalty;
         }
         hideSolveActions();
+        pbsChanged();
         saveState(50);
         renderSolveList();
         renderStatsPanel();
@@ -676,6 +713,7 @@
         if (!sess || sess.solves.length === 0) return;
         if (TSTATE.phase !== 'idle') return;
         sess.solves.pop();
+        pbsChanged();
         saveState(50);
         renderSolveList();
         renderStatsPanel();
@@ -685,6 +723,7 @@
         const sess = getSession();
         if (!sess) return;
         sess.solves = sess.solves.filter(s => s.id !== solveId);
+        pbsChanged();
         saveState(50);
         renderSolveList();
         renderStatsPanel();
@@ -696,6 +735,7 @@
         const s = sess.solves.find(x => x.id === solveId);
         if (!s) return;
         s.time = Math.max(0, Math.round(newTimeMs));
+        pbsChanged();
         saveState(50);
         renderSolveList();
         renderStatsPanel();
@@ -707,6 +747,7 @@
         const s = sess.solves.find(x => x.id === solveId);
         if (!s) return;
         s.penalty = penalty;
+        pbsChanged();
         saveState(50);
         renderSolveList();
         renderStatsPanel();
@@ -756,6 +797,7 @@
         }
         const sess = getSession();
         if (!sess) return;
+        if (pbCache) pbCache.get(sess.event);
         sess.solves.push({
             id: uid(),
             time: ms,
@@ -764,6 +806,7 @@
             penalty: '',
             timestamp: Date.now(),
         });
+        if (pbCache) showNewPB(pbCache.solveAdded(sess));
         input.value = '';
         rollScramble(sess.event);
         saveState(50);
@@ -941,6 +984,7 @@
 
         const bestSingle = getBestSingle(sess.solves);
         const worstSingle = getWorstSingle(sess.solves);
+        const pbSingle = pbCache ? pbCache.get(sess.event).single : null;
 
         // Per-solve status: PB, session best, worst
         list.innerHTML = '';
@@ -954,6 +998,7 @@
             const classes = ['cs-solve'];
             if (ms === Infinity) classes.push('cs-solve-dnf');
             if (ms !== Infinity && ms === bestSingle) classes.push('cs-solve-best');
+            if (ms !== Infinity && pbSingle !== null && ms === pbSingle) classes.push('cs-solve-pb');
             if (ms !== Infinity && ms === worstSingle && sess.solves.length > 1) classes.push('cs-solve-worst');
             div.className = classes.join(' ');
             div.dataset.solveId = solve.id;
@@ -1116,7 +1161,24 @@
                 <tbody>${avgRow(avgLabel, curAo5, bestAo5)}${avgRow('Ao12', curAo12, bestAo12)}${avgRow('Ao100', curAo100, bestAo100)}
                 </tbody>
             </table>
+            ${pbBlock(sess.event, avgLabel)}
         `;
+    }
+
+    // The records of this event over every session (timer-pbs.js).
+    function pbBlock(event, avgLabel) {
+        if (!pbCache) return '';
+        const pb = pbCache.get(event);
+        const nSess = TSTATE.sessionOrder.filter(id => TSTATE.sessions[id] && TSTATE.sessions[id].event === event).length;
+        const cell = (label, v, f) => `<div><dt>${esc(label)}</dt><dd class="${v === null ? 'is-empty' : ''}">${v === null ? '—' : esc(f(v))}</dd></div>`;
+        const evName = (EVENT_INFO[event] || {}).name || event;
+        return `
+            <div class="cs-pbs">
+                <div class="cs-pbs-head"><span>${esc(T('pb.title', 'Personal bests'))}</span><small>${esc(evName)} · ${esc((nSess === 1 ? T('pb.oneSession', '1 session') : T('pb.sessions', '{n} sessions')).replace('{n}', nSess))}</small></div>
+                <dl class="cs-pbs-grid">
+                    ${cell(T('pb.single', 'Single'), pb.single, fmt)}${cell(avgLabel, pb.ao5, fmtMean)}${cell('Ao12', pb.ao12, fmtMean)}${cell('Ao100', pb.ao100, fmtMean)}
+                </dl>
+            </div>`;
     }
 
     function renderSettings() {
@@ -1128,6 +1190,7 @@
         if ($('#cs-setting-hide-time')) $('#cs-setting-hide-time').checked = s.hideTimeDuring;
         if ($('#cs-setting-hide-scramble')) $('#cs-setting-hide-scramble').checked = s.hideScrambleDuring;
         if ($('#cs-setting-manual-mode')) $('#cs-setting-manual-mode').checked = s.useManualEntry;
+        if ($('#cs-setting-pb-notice')) $('#cs-setting-pb-notice').checked = s.pbNotice !== false;
         if ($('#cs-setting-show-last')) $('#cs-setting-show-last').value = s.showAllSolves;
         if ($('#cs-setting-event')) {
             const sess = getSession();
@@ -1162,6 +1225,11 @@
             applyOverlayStates();
             saveState();
         });
+        on('cs-setting-pb-notice', 'change', e => {
+            TSTATE.settings.pbNotice = e.target.checked;
+            if (!e.target.checked) hidePBToast();
+            saveState();
+        });
         on('cs-setting-manual-mode', 'change', e => {
             TSTATE.settings.useManualEntry = e.target.checked;
             toggleManualMode();
@@ -1176,6 +1244,7 @@
             const sess = getSession();
             if (!sess) return;
             sess.event = e.target.value;
+            pbsChanged();
             rollScramble(sess.event);
             saveState();
             renderAll();
@@ -1387,6 +1456,7 @@
             renderAll();
             return;
         }
+        pbsChanged();
         rollScramble(getSession().event);
         renderAll();
         alert((nSess
@@ -1410,6 +1480,7 @@
                         TSTATE.sessionOrder = data.sessionOrder || Object.keys(data.sessions);
                         TSTATE.activeSession = data.activeSession || TSTATE.sessionOrder[0];
                         if (data.settings) Object.assign(TSTATE.settings, data.settings);
+                        pbsChanged();
                         saveState();
                         rollScramble(TSTATE.sessions[TSTATE.activeSession].event);
                         renderAll();

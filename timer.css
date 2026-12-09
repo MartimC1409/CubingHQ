@@ -1098,3 +1098,47 @@
     justify-content: center;
     gap: 8px;
 }
+
+/* ---- Personal bests over every session (timer-pbs.js) ----
+   Under the session's averages, the event's records; a solve that is
+   the all-time best single wears a gold mark in the list; and a
+   short gold notice under the clock when a solve beats a record. */
+.cs-pbs { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--clr-border); }
+.cs-pbs-head { display: flex; flex-direction: column; gap: 1px; padding: 0 6px; }
+.cs-pbs-head span { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #e9b949; }
+.cs-pbs-head small { font-size: 0.7rem; color: var(--clr-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cs-pbs-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 6px 0 0; }
+.cs-pbs-grid div { padding: 5px 2px; border-radius: 8px; text-align: center; background: color-mix(in srgb, #e9b949 7%, transparent); border: 1px solid color-mix(in srgb, #e9b949 22%, transparent); }
+.cs-pbs-grid dt { font-size: 0.62rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--clr-text-muted); }
+.cs-pbs-grid dd { margin: 1px 0 0; font-family: var(--font-mono); font-size: 0.88rem; font-weight: 700; color: var(--clr-text); font-variant-numeric: tabular-nums; }
+.cs-pbs-grid dd.is-empty { color: var(--clr-text-muted); font-weight: 400; }
+[data-theme="light"] .cs-pbs-head span { color: #8a6100; }
+
+.cs-solve.cs-solve-pb .cs-solve-time { color: #e9b949; }
+.cs-solve.cs-solve-pb .cs-solve-time::after { content: "PB"; margin-left: 5px; padding: 0 4px; border-radius: 4px; font-size: 0.6rem; vertical-align: 2px; color: #2a1a03; background: #e9b949; }
+[data-theme="light"] .cs-solve.cs-solve-pb .cs-solve-time { color: #8a6100; }
+
+.cs-pb-toast {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 4px 12px;
+    max-width: min(92vw, 560px);
+    margin-top: 10px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    color: #2a1a03;
+    background: linear-gradient(165deg, #fff0bf 0%, #f2cb67 45%, #d8a43c 100%);
+    border: 1px solid rgba(255, 246, 210, .9);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 10px 30px -10px rgba(216, 164, 60, .7);
+    font-size: 0.85rem;
+    animation: cs-pb-in .45s cubic-bezier(.2, .9, .3, 1.3);
+}
+.cs-pb-toast[hidden] { display: none; }
+.cs-pb-icon { flex: none; }
+.cs-pb-title { font-weight: 800; letter-spacing: -0.01em; }
+.cs-pb-item b { font-family: var(--font-mono); font-weight: 800; }
+.cs-pb-item small { opacity: .75; }
+@keyframes cs-pb-in { from { opacity: 0; transform: translateY(6px) scale(.92); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .cs-pb-toast { animation: none; } }
