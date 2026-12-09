@@ -80,7 +80,7 @@ function plan({ comps, subs, seen, now }) {
             if (s.registration !== false && c.regOpen && c.regOpen > now && c.regOpen - now <= OPENING_WINDOW && !already[`${c.id}:reg`]) opening.push(c);
         }
         if (!fresh.length && !opening.length) continue;
-        emails.push({ uid, to: s.email, lang: s.lang === 'pt' ? 'pt' : 'en', name: s.name || '', fresh, opening });
+        emails.push({ uid, to: s.email, lang: LANGS.includes(s.lang) ? s.lang : 'en', name: s.name || '', fresh, opening });
         sent[uid] = {};
         for (const c of fresh) sent[uid][`${c.id}:new`] = now;
         for (const c of opening) sent[uid][`${c.id}:reg`] = now;
@@ -109,7 +109,26 @@ const WORDS = {
         off: 'Recebes isto porque ligaste os alertas de competições no CubingHQ. Para parar:',
         offLink: 'desligar os alertas',
     },
+    'pt-BR': {
+        subjectNew: n => (n === 1 ? '1 competição nova perto de você' : `${n} competições novas perto de você`),
+        subjectReg: n => (n === 1 ? 'As inscrições abrem em breve para 1 competição' : `As inscrições abrem em breve para ${n} competições`),
+        hi: name => `Olá${name ? ' ' + name : ''},`,
+        fresh: 'Recém-anunciadas:', opening: 'As inscrições abrem em menos de um dia:',
+        opensAt: t => `inscrições abrem ${t} (UTC)`,
+        off: 'Você recebe isto porque ativou os alertas de competições no CubingHQ. Para parar:',
+        offLink: 'desativar os alertas',
+    },
+    es: {
+        subjectNew: n => (n === 1 ? '1 competición nueva cerca de ti' : `${n} competiciones nuevas cerca de ti`),
+        subjectReg: n => (n === 1 ? 'Las inscripciones abren pronto para 1 competición' : `Las inscripciones abren pronto para ${n} competiciones`),
+        hi: name => `Hola${name ? ' ' + name : ''},`,
+        fresh: 'Recién anunciadas:', opening: 'Las inscripciones abren en menos de un día:',
+        opensAt: t => `las inscripciones abren el ${t} (UTC)`,
+        off: 'Recibes esto porque activaste las alertas de competiciones en CubingHQ. Para pararlas:',
+        offLink: 'desactivar las alertas',
+    },
 };
+const LANGS = Object.keys(WORDS);
 function digest(e, offLink) {
     const W = WORDS[e.lang] || WORDS.en;
     const subject = e.fresh.length ? W.subjectNew(e.fresh.length) : W.subjectReg(e.opening.length);
@@ -147,4 +166,4 @@ function checkOffToken(token) {
     return a.length === b.length && crypto.timingSafeEqual(a, b) ? uid : null;
 }
 
-module.exports = { fetchUpcoming, plan, digest, offToken, checkOffToken, OPENING_WINDOW, DAY };
+module.exports = { fetchUpcoming, plan, digest, offToken, checkOffToken, OPENING_WINDOW, DAY, LANGS };

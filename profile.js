@@ -117,7 +117,7 @@
         const parts = String(name || '?').trim().split(/\s+/);
         return ((parts[0] || '?')[0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
     }
-    const lang = () => (root.AppI18N && root.AppI18N.getLang() === 'pt' ? 'pt-PT' : 'en');
+    const lang = () => (root.AppI18N && root.AppI18N.locale ? root.AppI18N.locale() : 'en');
 
     // ---- the page -------------------------------------------------------
     const view = { handle: null, data: null, wca: null, error: null, loading: false };

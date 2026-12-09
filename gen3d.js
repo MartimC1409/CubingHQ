@@ -609,7 +609,7 @@
     function renderDownload() {
         const a = $('g3d-download');
         if (!a || !a.dataset.type) return;
-        const size = (window.AppI18N && window.AppI18N.getLang() === 'pt') ? a.dataset.size.replace('.', ',') : a.dataset.size;
+        const size = (window.AppI18N && /^(pt|es)/.test(window.AppI18N.getLang())) ? a.dataset.size.replace('.', ',') : a.dataset.size;
         a.textContent = fill(T('g3d.download', 'Download ({type}, {size} MB)'), { type: a.dataset.type, size });
     }
 

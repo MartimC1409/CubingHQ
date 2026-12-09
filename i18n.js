@@ -1,5 +1,5 @@
 /* ============================================================
-   CubingHQ — Internationalization (English / Português)
+   CubingHQ — Internationalization (English / Português / Español)
    ------------------------------------------------------------
    Lightweight i18n with two mechanisms:
      - Static HTML: elements marked with data-i18n / data-i18n-html /
@@ -8,9 +8,10 @@
      - Dynamic JS: modules call AppI18N.t(key, fallback) and re-render
        on the 'app-language-changed' document event.
 
-   The language toggle button is injected into #nav-links so it works
-   on both index.html and timer.html without markup changes.
-   Choice persists in localStorage ('chq_lang').
+   The language button (and its menu) is injected into #nav-links so it
+   works on both index.html and timer.html without markup changes.
+   Choice persists in localStorage ('chq_lang'). Spanish and Brazilian
+   Portuguese live in i18n-es.js and i18n-pt-br.js, loaded on demand.
    ============================================================ */
 (function () {
     'use strict';
@@ -1379,6 +1380,7 @@
             'daily.loading': 'Loading the ranking…',
             'daily.count': '{n} people today',
             'daily.first': 'Nobody yet today: be the first.',
+            'lang.title': 'Language',
             'install.link': 'Install the app',
             'install.text': 'Install CubingHQ: it opens like an app, full screen, and the timer works offline.',
             'install.ios': 'To install: tap Share, then "Add to Home Screen".',
@@ -3179,6 +3181,7 @@
             'daily.loading': 'A carregar a classificação…',
             'daily.count': '{n} pessoas hoje',
             'daily.first': 'Ainda ninguém hoje: sê o primeiro.',
+            'lang.title': 'Idioma',
             'install.link': 'Instalar a app',
             'install.text': 'Instala o CubingHQ: abre como uma app, em ecrã inteiro, e o cronómetro funciona sem internet.',
             'install.ios': 'Para instalar: toca em Partilhar e depois em «Adicionar ao ecrã principal».',
@@ -3623,20 +3626,70 @@
         },
     };
 
-    function detectLang() {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved === 'pt' || saved === 'en') return saved;
-        const nav = (navigator.language || '').toLowerCase();
-        return nav.startsWith('pt') ? 'pt' : 'en';
+    // The four languages the site speaks. English and European Portuguese
+    // live in DICT above; Spanish and Brazilian Portuguese are separate
+    // files, fetched only by the people who pick them. Brazilian
+    // Portuguese holds just the strings that differ from European
+    // Portuguese and falls back to it; everything falls back to English.
+    const LANGS = [
+        { code: 'en', short: 'EN', name: 'English', locale: 'en-GB', file: null, parent: null },
+        { code: 'pt', short: 'PT', name: 'Português (Portugal)', locale: 'pt-PT', file: null, parent: 'en' },
+        { code: 'pt-BR', short: 'BR', name: 'Português (Brasil)', locale: 'pt-BR', file: 'i18n-pt-br.js', parent: 'pt' },
+        { code: 'es', short: 'ES', name: 'Español', locale: 'es-ES', file: 'i18n-es.js', parent: 'en' },
+    ];
+    const byCode = c => LANGS.find(l => l.code === c) || null;
+
+    function readSaved() { try { return localStorage.getItem(STORAGE_KEY); } catch (e) { return null; } }
+
+    /** A saved choice, or the browser's first language the site speaks. */
+    function detectLang(saved, prefs) {
+        if (byCode(saved)) return saved;
+        for (const raw of prefs || []) {
+            const l = String(raw || '').toLowerCase();
+            if (l === 'pt-br') return 'pt-BR';
+            if (l.startsWith('pt')) return 'pt';
+            if (l.startsWith('es')) return 'es';
+            if (l.startsWith('en')) return 'en';
+        }
+        return 'en';
     }
 
-    let currentLang = detectLang();
+    let currentLang = detectLang(readSaved(), (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language]);
 
     function t(key, fallback) {
-        const langDict = DICT[currentLang] || DICT.en;
-        if (key in langDict) return langDict[key];
+        for (let l = byCode(currentLang); l; l = byCode(l.parent)) {
+            const d = DICT[l.code];
+            if (d && key in d) return d[key];
+        }
         if (key in DICT.en) return DICT.en[key];
         return fallback !== undefined ? fallback : key;
+    }
+
+    // ---- language files --------------------------------------------------
+    // The page names each file with its content hash, as a <link> nothing
+    // fetches (rel="x-chq-dict"), so scripts/version_assets.js keeps the
+    // version current and a new deploy never serves a stale dictionary.
+    const loading = {};
+    function fileUrl(lang) {
+        const link = document.querySelector(`link[rel="x-chq-dict"][hreflang="${lang.code}"]`);
+        return (link && link.getAttribute('href')) || '/' + lang.file;
+    }
+    function ensureDict(code) {
+        const lang = byCode(code);
+        if (!lang || !lang.file || DICT[code]) return Promise.resolve(true);
+        if (!loading[code]) {
+            loading[code] = new Promise((resolve) => {
+                const s = document.createElement('script');
+                s.src = fileUrl(lang);
+                s.onload = () => resolve(!!DICT[code]);
+                s.onerror = () => { delete loading[code]; resolve(false); };
+                document.head.appendChild(s);
+            });
+        }
+        return loading[code];
+    }
+    function addDict(code, strings) {
+        if (byCode(code) && strings && typeof strings === 'object') DICT[code] = strings;
     }
 
     // Replace only the text content of an element, preserving child
@@ -3664,35 +3717,111 @@
         scope.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
         scope.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
         document.documentElement.lang = currentLang;
-        const toggle = document.getElementById('lang-toggle-label');
-        if (toggle) toggle.textContent = currentLang.toUpperCase();
+        const label = document.getElementById('lang-toggle-label');
+        if (label) label.textContent = byCode(currentLang).short;
+        const btn = document.getElementById('lang-toggle');
+        if (btn) btn.setAttribute('aria-label', `${t('lang.title', 'Language')}: ${byCode(currentLang).name}`);
+        document.querySelectorAll('#lang-menu [data-lang]').forEach(o => o.setAttribute('aria-checked', String(o.dataset.lang === currentLang)));
+    }
+
+    function changed() {
+        applyTranslations();
+        document.dispatchEvent(new CustomEvent('app-language-changed', { detail: { lang: currentLang } }));
     }
 
     function setLang(lang) {
-        if (lang !== 'pt' && lang !== 'en') return;
-        currentLang = lang;
+        if (!byCode(lang)) return Promise.resolve(false);
         try { localStorage.setItem(STORAGE_KEY, lang); } catch (e) { /* private mode */ }
-        applyTranslations();
-        document.dispatchEvent(new CustomEvent('app-language-changed', { detail: { lang } }));
+        // Switch once the words are here, so the page never shows half of each.
+        return ensureDict(lang).then((ok) => {
+            currentLang = ok ? lang : (byCode(lang).parent || 'en');
+            changed();
+            return ok;
+        });
     }
 
+    /** Cycles through the languages (kept for older callers). */
     function toggleLang() {
-        setLang(currentLang === 'en' ? 'pt' : 'en');
+        const i = LANGS.findIndex(l => l.code === currentLang);
+        return setLang(LANGS[(i + 1) % LANGS.length].code);
     }
 
-    // Inject the language toggle into the nav bar (both pages have #nav-links).
+    // ---- the language menu in the nav bar ----------------------------------
+    function closeMenu(focusBtn) {
+        const menu = document.getElementById('lang-menu');
+        const btn = document.getElementById('lang-toggle');
+        if (!menu || menu.hidden) return;
+        menu.hidden = true;
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+        if (focusBtn && btn) btn.focus();
+    }
+    function openMenu() {
+        const menu = document.getElementById('lang-menu');
+        const btn = document.getElementById('lang-toggle');
+        if (!menu || !btn) return;
+        const r = btn.getBoundingClientRect();
+        menu.hidden = false;
+        btn.setAttribute('aria-expanded', 'true');
+        // Under the button, kept inside the screen; above it when the
+        // button sits low (the phone's bottom bar).
+        const w = menu.offsetWidth, h = menu.offsetHeight;
+        const left = Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8));
+        const below = r.bottom + 6 + h <= window.innerHeight;
+        menu.style.left = left + 'px';
+        menu.style.top = (below ? r.bottom + 6 : Math.max(8, r.top - h - 6)) + 'px';
+        const cur = menu.querySelector(`[data-lang="${currentLang}"]`) || menu.querySelector('[data-lang]');
+        if (cur) cur.focus();
+    }
+
+    // Inject the language button and its menu into the nav bar (both pages
+    // have #nav-links).
     function injectToggle() {
         const navLinks = document.getElementById('nav-links');
         if (!navLinks || document.getElementById('lang-toggle')) return;
         const btn = document.createElement('button');
+        btn.type = 'button';
         btn.id = 'lang-toggle';
         btn.className = 'nav-btn';
-        btn.title = 'Português / English';
-        btn.setAttribute('aria-label', 'Mudar idioma / Change language');
+        btn.title = LANGS.map(l => l.name).join(' · ');
+        btn.setAttribute('aria-haspopup', 'menu');
+        btn.setAttribute('aria-expanded', 'false');
+        btn.setAttribute('aria-controls', 'lang-menu');
         btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg><span id="lang-toggle-label"></span>';
-        btn.addEventListener('click', toggleLang);
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const menu = document.getElementById('lang-menu');
+            if (menu && menu.hidden) openMenu(); else closeMenu(false);
+        });
         const themeToggle = navLinks.querySelector('.theme-toggle');
         navLinks.insertBefore(btn, themeToggle || null);
+
+        const menu = document.createElement('div');
+        menu.id = 'lang-menu';
+        menu.className = 'lang-menu';
+        menu.setAttribute('role', 'menu');
+        menu.hidden = true;
+        for (const l of LANGS) {
+            const o = document.createElement('button');
+            o.type = 'button';
+            o.setAttribute('role', 'menuitemradio');
+            o.dataset.lang = l.code;
+            o.lang = l.code;
+            o.innerHTML = `<span class="lang-menu-short" aria-hidden="true">${l.short}</span><span>${l.name}</span>`;
+            o.addEventListener('click', () => { closeMenu(true); if (l.code !== currentLang) setLang(l.code); });
+            menu.appendChild(o);
+        }
+        menu.addEventListener('keydown', (e) => {
+            const items = [...menu.querySelectorAll('[data-lang]')];
+            const i = items.indexOf(document.activeElement);
+            if (e.key === 'Escape') { e.preventDefault(); closeMenu(true); }
+            else if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+            else if (e.key === 'Tab') closeMenu(false);
+        });
+        document.body.appendChild(menu);
+        document.addEventListener('click', (e) => { if (!menu.contains(e.target)) closeMenu(false); });
+        window.addEventListener('resize', () => closeMenu(false));
+        window.addEventListener('scroll', () => closeMenu(false), { passive: true });
     }
 
     function init() {
@@ -3706,5 +3835,22 @@
         init();
     }
 
-    window.AppI18N = { t, setLang, toggleLang, getLang: () => currentLang, apply: applyTranslations };
+    // Spanish or Brazilian Portuguese chosen: fetch the words straight
+    // away, while the page is still loading, and redraw when they arrive.
+    if (byCode(currentLang).file) ensureDict(currentLang).then((ok) => {
+        if (!ok) currentLang = byCode(currentLang).parent;
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', changed); else changed();
+    });
+
+    window.AppI18N = {
+        t, setLang, toggleLang, addDict,
+        getLang: () => currentLang,
+        /** The family: 'pt' for both kinds of Portuguese. */
+        base: () => currentLang.split('-')[0],
+        /** A BCP 47 locale for Intl and number formatting. */
+        locale: () => byCode(currentLang).locale,
+        languages: () => LANGS.map(l => ({ code: l.code, name: l.name, short: l.short })),
+        apply: applyTranslations,
+        _detect: detectLang,
+    };
 })();

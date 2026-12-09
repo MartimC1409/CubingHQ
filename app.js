@@ -5579,7 +5579,7 @@
         empty.style.display = 'none';
         list.querySelectorAll('.history-item').forEach(el => el.remove());
 
-        const locale = (window.AppI18N && window.AppI18N.getLang() === 'pt') ? 'pt-PT' : 'en-GB';
+        const locale = (window.AppI18N && window.AppI18N.locale ? window.AppI18N.locale() : 'en-GB');
         state.history.forEach(entry => {
             const item = document.createElement('div');
             item.className = 'history-item';
@@ -8401,7 +8401,7 @@
     function renderLatestRecords() {
         const rows = latestRecords;
         if (!rows || !rows.length) return;
-        const locale = document.documentElement.lang === 'pt' ? 'pt-PT' : 'en-GB';
+        const locale = (window.AppI18N && window.AppI18N.locale ? window.AppI18N.locale() : 'en-GB');
         const value = (r) => {
             const shown = wcaRawToDisplay(r.ev, r.rec.value, r.type === 'average');
             return shown ? String(formatRecordValue(shown, r.type === 'average', r.ev)) : '—';
@@ -8446,7 +8446,7 @@
             rankedCount = meta && meta.regions && meta.regions.world && meta.regions.world.single;
         }
         if (typeof rankedCount === 'number') {
-            el.textContent = rankedCount.toLocaleString(document.documentElement.lang === 'pt' ? 'pt-PT' : 'en-GB');
+            el.textContent = rankedCount.toLocaleString((window.AppI18N && window.AppI18N.locale ? window.AppI18N.locale() : 'en-GB'));
         }
     }
 

@@ -20,20 +20,21 @@
     const st = { loaded: false, signedIn: false, hasEmail: true, verified: true, on: false, countries: [], newComps: true, registration: true, busy: false, msg: '', bad: false };
 
     function token() { try { return localStorage.getItem('chq_auth_token') || localStorage.getItem('wca_access_token'); } catch (e) { return null; } }
-    const lang = () => (root.AppI18N && root.AppI18N.getLang() === 'pt' ? 'pt' : 'en');
+    const lang = () => (root.AppI18N && root.AppI18N.getLang ? root.AppI18N.getLang() : 'en');
+    const locale = () => (root.AppI18N && root.AppI18N.locale ? root.AppI18N.locale() : 'en');
     // Country names in the page's language where the browser knows them.
     function local(iso, fallback) {
-        try { return new Intl.DisplayNames([lang() === 'pt' ? 'pt-PT' : 'en'], { type: 'region' }).of(iso) || fallback; } catch (e) { return fallback; }
+        try { return new Intl.DisplayNames([locale()], { type: 'region' }).of(iso) || fallback; } catch (e) { return fallback; }
     }
     const countries = () => ((root.WcaCountries && root.WcaCountries.countries) || [])
         .filter(c => /^[A-Z]{2}$/.test(c.iso2))
         .map(c => ({ iso2: c.iso2, name: local(c.iso2, c.name) }))
-        .sort((a, b) => a.name.localeCompare(b.name, lang()));
+        .sort((a, b) => a.name.localeCompare(b.name, locale()));
     const nameOf = iso => local(iso, iso);
     function guessCountry() {
         const loc = (navigator.language || '').split('-')[1];
         if (loc && /^[A-Z]{2}$/i.test(loc)) return loc.toUpperCase();
-        return lang() === 'pt' ? 'PT' : '';
+        return ({ pt: 'PT', 'pt-BR': 'BR' })[lang()] || '';
     }
 
     async function api(method, body) {

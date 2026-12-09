@@ -54,7 +54,7 @@ async function settings(req, res) {
             if (countries.length > MAX_COUNTRIES) throw bad(400, 'too_many', `Up to ${MAX_COUNTRIES} countries.`);
             const prev = (await rtdb.get(`coach/_alerts/${me.uid}`)) || {};
             const next = {
-                on: true, email: account.email, name: (account.name || '').slice(0, 40), lang: body.lang === 'pt' ? 'pt' : 'en',
+                on: true, email: account.email, name: (account.name || '').slice(0, 40), lang: alerts.LANGS.includes(body.lang) ? body.lang : 'en',
                 countries: [...new Set(countries)], newComps: body.newComps !== false, registration: body.registration !== false,
                 since: prev.since || Date.now(), sent: prev.sent || {},
             };

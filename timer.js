@@ -548,7 +548,7 @@
                 u.rate = 1.1;
                 // The inspection cues are translated, so the voice has to
                 // match — an English voice reading "8 segundos" is unusable.
-                u.lang = (window.AppI18N && window.AppI18N.getLang() === 'pt') ? 'pt-PT' : 'en-US';
+                u.lang = (window.AppI18N && window.AppI18N.locale) ? window.AppI18N.locale() : 'en-US';
                 window.speechSynthesis.cancel();
                 window.speechSynthesis.speak(u);
             }
@@ -1395,7 +1395,7 @@
         const CI = window.CsTimerImport;
         let res;
         try { res = CI.parse(data); } catch (err) { alert(T('timer.cst.bad', 'This is not a csTimer export.')); return; }
-        const fmtN = n => Number(n).toLocaleString(window.AppI18N && window.AppI18N.getLang() === 'pt' ? 'pt-PT' : 'en');
+        const fmtN = n => Number(n).toLocaleString(window.AppI18N && window.AppI18N.locale ? window.AppI18N.locale() : 'en');
         const skippedText = res.skipped.length
             ? '\n\n' + T('timer.cst.skipped', 'Not imported (the timer does not have these events):') + '\n'
                 + res.skipped.map(k => `• ${k.name} (${k.label}): ${fmtN(k.count)}`).join('\n')
