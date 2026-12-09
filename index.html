@@ -115,7 +115,7 @@
     <link rel="stylesheet" href="style.css?v=a707cb3e">
     <link rel="stylesheet" href="launch-ui.css?v=ef07f5b5">
     <link rel="stylesheet" href="fight.css?v=e77b8e7b">
-    <link rel="stylesheet" href="emerald-ui.css?v=3ea7cb2f">
+    <link rel="stylesheet" href="emerald-ui.css?v=802c6f45">
     <script src="emerald-ui.js?v=54b7f35a" defer></script>
     <!-- TwistyPlayer for native algorithm rendering -->
     <script src="https://cdn.cubing.net/v0/js/cubing/twisty" type="module"></script>
@@ -139,8 +139,8 @@
     <script defer src="/_vercel/insights/script.js"></script>
     <script defer src="/_vercel/speed-insights/script.js"></script>
     <!-- Spanish and Brazilian Portuguese, fetched by i18n.js only when chosen. -->
-    <link rel="x-chq-dict" hreflang="es" href="i18n-es.js?v=c2d90313">
-    <link rel="x-chq-dict" hreflang="pt-BR" href="i18n-pt-br.js?v=d7390589">
+    <link rel="x-chq-dict" hreflang="es" href="i18n-es.js?v=ab793124">
+    <link rel="x-chq-dict" hreflang="pt-BR" href="i18n-pt-br.js?v=faf5745b">
 </head>
 <body>
     <a href="#app-main" class="skip-link" data-i18n="common.skipToContent">Skip to main content</a>
@@ -2715,7 +2715,7 @@
                              the room rather than only in the Terms. -->
                         <p class="battle-chat-rules">
                             <span data-i18n="battle.chatRules">Rooms are public. Be decent, and don't share personal details.</span>
-                            <a href="/contact.html" data-i18n="battle.report">Report a problem</a>
+                            <a href="/contact.html" data-bug-report data-i18n="battle.report">Report a problem</a>
                         </p>
                         <!-- People muted in chat on this device (safety.js). -->
                         <p class="battle-chat-muted" id="battle-chat-muted" hidden></p>
@@ -3133,6 +3133,7 @@
                 <a href="/terms.html" data-i18n="footer.terms">Terms</a>
                 <a href="/refunds.html" data-i18n="footer.refunds">Refunds</a>
                 <button type="button" class="site-footer-linkbtn" data-i18n="footer.cookieSettings" onclick="window.CubingConsent &amp;&amp; window.CubingConsent.reopen()">Cookie settings</button>
+                <button type="button" class="site-footer-linkbtn" id="bug-link" data-bug-report data-i18n="bug.link">Report a problem</button>
                 <button type="button" class="site-footer-linkbtn" id="install-link" data-i18n="install.link" hidden>Install the app</button>
             </nav>
             <div class="site-footer-legal">
@@ -3147,7 +3148,7 @@
     <div class="toast-container" id="toast-container">    </div>
     
     
-    <script src="i18n.js?v=a4ab3ba2"></script>
+    <script src="i18n.js?v=5f7248d8"></script>
     <!-- Before app.js: it checks for window.AppTheme to avoid double-binding
          the theme button. -->
     <script src="theme.js?v=4e3864f5"></script>
@@ -3206,6 +3207,7 @@
     <script src="vcube-times.js?v=bec1030b"></script>
     <script src="sync.js?v=0e9a3e75"></script>
     <script src="install.js?v=3983e38b"></script>
+    <script src="bug-report.js?v=9d7c1b3a"></script>
     <script src="profile.js?v=a99e96a3"></script>
     <script src="account-tools.js?v=3ffdb92c"></script>
     <script src="safety.js?v=a2bf619b"></script>

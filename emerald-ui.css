@@ -4980,3 +4980,14 @@ button.vs-time:hover, button.vs-time:focus-visible { color: var(--clr-primary); 
 [data-theme="light"] .lang-menu-short { background: rgba(0, 0, 0, .06); }
 [data-theme="light"] .lang-menu button[aria-checked="true"] { color: var(--vg-btn-2); }
 [data-theme="light"] .lang-menu button[aria-checked="true"] .lang-menu-short { background: color-mix(in srgb, var(--vg-btn-2) 14%, transparent); color: var(--vg-btn-2); }
+
+/* ---- "Report a problem" (bug-report.js) ---- */
+.bug-intro { align-self: stretch; margin: 2px 0 4px; font-size: .9rem; line-height: 1.5; color: var(--vg-ink2); }
+.bug-dialog .report-reasons, .bug-dialog .pf-label, .bug-dialog #bug-details, .bug-dialog #bug-email, .bug-ctx { align-self: stretch; }
+.bug-ctx { margin-top: 10px; font-size: .84rem; color: var(--vg-ink2); }
+.bug-ctx summary { cursor: pointer; padding: 4px 0; color: var(--vg-ink2); }
+.bug-ctx summary:focus-visible { outline: 2px solid var(--vg-a); outline-offset: 2px; border-radius: 4px; }
+.bug-ctx dl { margin: 6px 0 0; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, .04); border: 1px solid var(--vg-line); display: grid; grid-template-columns: fit-content(42%) minmax(0, 1fr); gap: 4px 12px; }
+.bug-ctx dt { color: var(--vg-ink3); }
+.bug-ctx dd { margin: 0; color: var(--vg-ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+[data-theme="light"] .bug-ctx dl { background: rgba(0, 0, 0, .03); }

@@ -49,7 +49,7 @@
     <link rel="stylesheet" href="style.css?v=a707cb3e">
     <link rel="stylesheet" href="timer.css?v=bcb64c30">
     <link rel="stylesheet" href="launch-ui.css?v=ef07f5b5">
-    <link rel="stylesheet" href="emerald-ui.css?v=3ea7cb2f">
+    <link rel="stylesheet" href="emerald-ui.css?v=802c6f45">
     <script src="emerald-ui.js?v=54b7f35a" defer></script>
     <script src="https://cdn.cubing.net/v0/js/cubing/twisty" type="module"></script>
     <style>
@@ -133,8 +133,8 @@
     <script defer src="/_vercel/insights/script.js"></script>
     <script defer src="/_vercel/speed-insights/script.js"></script>
     <!-- Spanish and Brazilian Portuguese, fetched by i18n.js only when chosen. -->
-    <link rel="x-chq-dict" hreflang="es" href="i18n-es.js?v=c2d90313">
-    <link rel="x-chq-dict" hreflang="pt-BR" href="i18n-pt-br.js?v=d7390589">
+    <link rel="x-chq-dict" hreflang="es" href="i18n-es.js?v=ab793124">
+    <link rel="x-chq-dict" hreflang="pt-BR" href="i18n-pt-br.js?v=faf5745b">
 </head>
 <body>
     <div class="cs-fixed-navbar">
@@ -528,7 +528,7 @@
             return id;
         }
     </script>
-    <script src="i18n.js?v=a4ab3ba2"></script>
+    <script src="i18n.js?v=5f7248d8"></script>
     <script src="theme.js?v=4e3864f5"></script>
     <!-- Holds a screen wake lock for as long as the site is open, so a phone
          doesn't dim and lock partway through a solve. Standalone. -->
@@ -546,6 +546,7 @@
     <script src="daily.js?v=839a75f3"></script>
     <script src="sync.js?v=0e9a3e75"></script>
     <script src="install.js?v=3983e38b"></script>
+    <script src="bug-report.js?v=9d7c1b3a"></script>
     <script src="profile.js?v=a99e96a3"></script>
     <script src="timer-mobile.js?v=51e8e43d"></script>
     <script src="solve-analysis.js?v=b4c9c90e"></script>
@@ -642,6 +643,7 @@
                 <a href="/terms.html" data-i18n="footer.terms">Terms</a>
                 <a href="/refunds.html" data-i18n="footer.refunds">Refunds</a>
                 <button type="button" class="site-footer-linkbtn" data-i18n="footer.cookieSettings" onclick="window.CubingConsent &amp;&amp; window.CubingConsent.reopen()">Cookie settings</button>
+                <button type="button" class="site-footer-linkbtn" id="bug-link" data-bug-report data-i18n="bug.link">Report a problem</button>
                 <button type="button" class="site-footer-linkbtn" id="install-link" data-i18n="install.link" hidden>Install the app</button>
             </nav>
             <div class="site-footer-legal">
