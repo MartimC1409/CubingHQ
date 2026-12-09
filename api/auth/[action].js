@@ -11,6 +11,7 @@
      POST /api/auth/reset-password
      GET  /api/auth/health
      GET  /api/auth/sync            (and POST: the times on the account)
+     GET  /api/auth/profile?u=<h>   (and GET/POST: a public profile)
 
    See _lib/dispatch.js for why this shape exists at all.
    ============================================================ */
@@ -29,4 +30,5 @@ module.exports = makeDispatcher('action', {
     'reset-password': require('./_reset-password.js'),
     health: require('./_health.js'),
     sync: require('./_sync.js'),
+    profile: require('./_profile.js'),
 });

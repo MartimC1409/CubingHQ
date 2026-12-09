@@ -1387,6 +1387,13 @@
             if (window.VCubeDuel) window.VCubeDuel.enter({ join: vduel[1].toUpperCase() });
             return;
         }
+        // A public profile (profile.js).
+        const prof = /^#u\/([A-Za-z0-9_-]{3,20})$/.exec(hash);
+        if (prof) {
+            switchView('profile', false);
+            if (window.CubingProfile) window.CubingProfile.show(prof[1].toLowerCase());
+            return;
+        }
         // A solve on the virtual cube sent as a link: its analysis.
         const vsolve = /^#vsolve\/([A-Za-z0-9_-]{8,})$/.exec(hash);
         if (vsolve) {
