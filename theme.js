@@ -22,6 +22,9 @@
     const MODES = ['dark', 'light'];
     const ACCENTS = ['orange', 'green', 'blue', 'red'];
     const DEFAULT_MODE = 'dark';
+    // Visual effects (emerald-ui.js § 0): automatic, reduced or full.
+    const FX = ['auto', 'lite', 'full'];
+    const FX_NAMES = { auto: 'Automatic', lite: 'Reduced', full: 'Full' };
     const DEFAULT_ACCENT = 'green';
 
     // Swatches for the picker, matching the resolved --clr-primary of
@@ -113,6 +116,7 @@
         if (!popover) return;
         const mode = getMode();
         const accent = getAccent();
+        const fx = window.ChqEffects ? window.ChqEffects.choice() : 'auto';
 
         popover.innerHTML = `
             <h2 class="theme-pop-title" id="theme-pop-title" data-i18n="theme.title">${T('theme.title', 'Theme')}</h2>
@@ -137,8 +141,22 @@
                         <span class="theme-accent-name" data-i18n="theme.${a}">${T('theme.' + a, a)}</span>
                     </button>`).join('')}
             </div>
+
+            ${window.ChqEffects ? `
+            <span class="theme-pop-label" data-i18n="theme.effects">${T('theme.effects', 'Visual effects')}</span>
+            <div class="theme-mode-group theme-fx-group" role="group" aria-label="${T('theme.effects', 'Visual effects')}">
+                ${FX.map(f => `
+                    <button type="button" class="theme-mode-btn${f === fx ? ' active' : ''}"
+                            data-fx="${f}" aria-pressed="${f === fx}">
+                        <span data-i18n="theme.fx.${f}">${T('theme.fx.' + f, FX_NAMES[f])}</span>
+                    </button>`).join('')}
+            </div>
+            <p class="theme-fx-hint">${T(fx === 'auto' ? (window.ChqEffects.effective() === 'lite' ? 'theme.fx.autoLite' : 'theme.fx.autoFull') : 'theme.fx.hint', 'Reduced effects keep the background still: smoother on modest computers.')}</p>` : ''}
         `;
 
+        popover.querySelectorAll('[data-fx]').forEach(btn => {
+            btn.addEventListener('click', () => { window.ChqEffects.set(btn.dataset.fx); render(); });
+        });
         popover.querySelectorAll('[data-mode]').forEach(btn => {
             btn.addEventListener('click', () => setMode(btn.dataset.mode));
         });
@@ -231,6 +249,8 @@
         }
 
         document.addEventListener('app-language-changed', render);
+        // Automatic may settle on reduced after a few seconds (emerald-ui.js).
+        document.addEventListener('app-effects-changed', render);
     }
 
     if (document.readyState === 'loading') {

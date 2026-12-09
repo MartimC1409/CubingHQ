@@ -416,7 +416,7 @@ body {
         573px 127px 0 var(--vg-dot-3);
     animation: vg-rise 26s linear infinite;
 }
-.vg-up2 { animation-duration: 38s; animation-delay: -13s; opacity: .55; filter: blur(.6px); left: 140px; }
+.vg-up2 { animation-duration: 38s; animation-delay: -13s; opacity: .45; left: 140px; }
 @keyframes vg-rise { from { transform: translateY(16vh); } to { transform: translateY(-104vh); } }
 
 .vg-noise {
@@ -1797,7 +1797,13 @@ a.vg-club::after {
     background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55), transparent);
     animation: vg-shine 4.2s ease-in-out 2.6s infinite;
 }
-@keyframes vg-shine { 0% { left: -60%; } 34%, 100% { left: 130%; } }
+/* From left -60% to 130% of the plate is 190% of it, 5.6 times this
+   34%-wide streak: a transform, so it runs on the compositor instead of
+   laying out and painting the plate every frame. */
+@keyframes vg-shine {
+    0% { transform: translateX(0) skewX(-18deg); }
+    34%, 100% { transform: translateX(560%) skewX(-18deg); }
+}
 
 .vg-frame {
     position: relative;
@@ -4850,6 +4856,52 @@ button.vs-time:hover, button.vs-time:focus-visible { color: var(--clr-primary); 
        flat on with a single face showing. */
     .cube3d { animation: none !important; transform: rotateX(-26deg) rotateY(-38deg); }
 }
+
+/* ============================================================
+   11b. REDUCED EFFECTS
+   html[data-effects="lite"]: chosen in the Theme menu, or set
+   automatically on a modest computer (emerald-ui.js § 0). The look
+   stays; what the graphics card pays for every frame goes — the
+   moving, blurred and blended light behind the page, the grain, the
+   particles, frosted glass over moving things, and the WebGL cubes.
+   The hero cube keeps turning (a small transform, cheap) and so does
+   the records ticker.
+   ============================================================ */
+html[data-effects="lite"] .vg-bl {
+    animation: none !important;
+    filter: none;
+    mix-blend-mode: normal;
+    will-change: auto;
+    transform: none;
+}
+/* Without the 84px blur the gradient itself has to fade out softly. */
+html[data-effects="lite"] .vg-b1 { background: radial-gradient(circle, color-mix(in srgb, var(--vg-b1) 70%, transparent), transparent 66%); }
+html[data-effects="lite"] .vg-b2 { background: radial-gradient(circle, color-mix(in srgb, var(--vg-b2) 70%, transparent), transparent 66%); }
+html[data-effects="lite"] .vg-b3 { background: radial-gradient(circle, color-mix(in srgb, var(--vg-b3) 70%, transparent), transparent 68%); }
+html[data-effects="lite"] .vg-b4 { background: radial-gradient(circle, color-mix(in srgb, var(--vg-b4) 70%, transparent), transparent 66%); }
+html[data-effects="lite"] .vg-beam,
+html[data-effects="lite"] .vg-noise,
+html[data-effects="lite"] .vg-up,
+html[data-effects="lite"] .vg-up2,
+html[data-effects="lite"] #vg-gl { display: none !important; }
+html[data-effects="lite"] .vg-tag b::before,
+html[data-effects="lite"] .hero-badge::before,
+html[data-effects="lite"] a.vg-club::after,
+html[data-effects="lite"] .hx-orbit,
+html[data-effects="lite"] .hx-chip,
+html[data-effects="lite"] .hx-ln-steps i.is-now,
+html[data-effects="lite"] .hx-race-bar i,
+html[data-effects="lite"] .cube-decor,
+html[data-effects="lite"] .gradient-text { animation: none !important; }
+/* Frosted glass re-blurs what is behind it whenever that moves. */
+html[data-effects="lite"] .navbar,
+html[data-effects="lite"] .cs-fixed-navbar,
+html[data-effects="lite"] .hx-chip {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+html[data-effects="lite"] .navbar { background: color-mix(in srgb, var(--vg-bg) 96%, transparent); }
+html[data-effects="lite"] .hx-chip { background: color-mix(in srgb, var(--vg-bg-2) 96%, transparent); }
 
 /* ---- Your data: download it, or delete the account (account-tools.js) ---- */
 .account-data-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--vg-line); }
