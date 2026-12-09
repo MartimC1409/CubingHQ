@@ -1,0 +1,67 @@
+# Changelog do CubingHQ
+
+## 9 de dezembro de 2026
+
+### Cronómetro
+- **Importar do csTimer:** traz as sessões e os tempos de um ficheiro exportado do csTimer. Se voltares a importar, só entram os tempos novos.
+- **Recordes pessoais e "Novo PB!":** os melhores single, ao5, ao12 e ao100 de cada evento, somando todas as sessões, com um aviso quando bates um PB.
+- **Stackmat e GAN Smart Timer:** o cronómetro arranca e para com um timer físico, ligado por cabo (microfone) ou por Bluetooth.
+- **Cruz mais curta:** mostra a cruz ótima do scramble, em cada cor.
+- **Desafio diário:** o mesmo scramble para todos, uma tentativa por dia, com classificação.
+- **Sincronização:** com sessão iniciada, os tempos ficam guardados na conta e aparecem nos outros dispositivos.
+
+### Cubo virtual
+- +2 e DNF nos tempos do modo livre. A média passa a contar os +2.
+
+### Conta e perfil
+- **Perfil público:** uma página própria em `#u/<nome>`, com os teus recordes no CubingHQ e os resultados WCA.
+- **Confirmação do email:** obrigatória para ter amigos, grupos, perfil público e alertas.
+- **Os teus dados:** "Descarregar os meus dados" e "Apagar a minha conta".
+- **Segurança:**
+  - bloquear pessoas;
+  - denunciar mensagens, perfis e pessoas;
+  - silenciar alguém no chat do Battle.
+
+### Competições
+- **Alertas por email:** quando é anunciada uma competição nos teus países, e no dia antes de abrirem as inscrições.
+
+### Site
+- **Instalar a app:** convite discreto a partir da 2.ª visita (Chrome, Edge e Android) e instruções no iPhone. A app ganhou os atalhos "Desafio diário" e "Cubo virtual".
+- **Novos idiomas:** Espanhol e Português do Brasil, com um menu de idiomas. Na primeira visita, a língua segue a do browser.
+- **Reportar um problema:** formulário no rodapé, que mostra o que é enviado (página, browser, ecrã).
+- **Registo automático de erros:** os erros JS são registados sem dados pessoais e chega um resumo diário a quem gere o site.
+
+## 7–8 de dezembro de 2026
+
+- **Nova página inicial:**
+  - cubo 3D animado;
+  - último recorde mundial em destaque;
+  - ferramentas e percurso (aprender, treinar, desafiar, competir);
+  - guias.
+- **Cubo virtual:**
+  - os tempos do modo livre ficam guardados, com ao5 e ao12, e podem ser apagados;
+  - visual plano com vista de frente, como no csTimer, por isso a camada de baixo (aresta DF incluída) vê-se pelos espaços;
+  - os movimentos são instantâneos;
+  - rodar o cubo inteiro não arranca o relógio.
+- **Duelos no cubo virtual:** podes jogar como convidado.
+
+## 4–6 de dezembro de 2026
+
+- **Cubo virtual (novo):** um 3x3 que se roda por toque, rato ou teclado (as teclas do csTimer). Tem estes modos:
+  - **Aprender a resolver:** o método para principiantes passo a passo, com dicas no próprio cubo;
+  - **Duelo:** 1v1 online com o mesmo scramble e links de convite;
+  - **Casos:** treino de OLL e PLL a partir da tua lista "A aprender";
+  - **Análise da resolução:** tempo por fase, TPS, repetição e dicas.
+- **Aprender (#tutorial):** guia para principiantes em 8 passos, com cubos 3D interativos.
+- **Gerar 3D:** transforma uma reconstrução (3x3, 4x4 ou Pyraminx) num vídeo vertical, sincronizado com o vídeo original.
+- **Algoritmos:** marca cada caso como sei, a aprender ou não sei, vê o progresso de cada conjunto e treina mais os casos fracos.
+
+## 2–3 de dezembro de 2026
+
+- **Notícias (#news):** recordes, competições, anúncios da WCA e vídeos da comunidade, atualizados todos os dias.
+- **Recordes:**
+  - recordes batidos com uma nacionalidade anterior passam a ser atribuídos corretamente;
+  - a célula da média em MBLD foi retirada.
+- **Algoritmos:** os casos de 4x4 e 5x5 aparecem direitos e os casos de 4x4 que estavam partidos foram corrigidos.
+- **Simulação:** o histórico passou para dentro da própria simulação.
+- **Cube Fights no mesmo dispositivo:** a inspeção começa assim que os dois estão prontos.
