@@ -29,6 +29,7 @@ const { resolveSignedInUser } = require('../_lib/identity.js');
 const accounts = require('../_lib/accounts.js');
 const rtdb = require('../_lib/rtdb.js');
 const ratelimit = require('../_lib/ratelimit.js');
+const accountData = require('../_lib/account-data.js');
 
 const HANDLE = /^[a-z0-9_-]{3,20}$/;
 const RESERVED = new Set(['admin', 'api', 'cubinghq', 'wca', 'me', 'settings', 'help', 'support', 'root', 'null', 'undefined',
@@ -117,6 +118,7 @@ module.exports = async function handler(req, res) {
         }
 
         const me = await resolveSignedInUser(req, { required: 'Sign in to have a public profile.' });
+        await accountData.requireAccount(me, accounts);
         const mine = (await rtdb.get(`coach/${me.uid}/profile`)) || null;
         if (req.method === 'GET') return sendJson(res, 200, { profile: mine });
 
@@ -144,7 +146,6 @@ module.exports = async function handler(req, res) {
         const handle = cleanHandle(body.handle);
         const taken = await rtdb.get(`coach/_handles/${handle}`);
         if (taken && taken.uid !== me.uid) throw bad(409, 'handle_taken', 'That handle is taken. Try another.');
-        await accounts.ensureAccount(me);
         if (mine && mine.handle && mine.handle !== handle) {
             const old = await rtdb.get(`coach/_handles/${mine.handle}`);
             if (old && old.uid === me.uid) await rtdb.del(`coach/_handles/${mine.handle}`);

@@ -207,6 +207,7 @@ const times = (d, sid) => (d.timer.sessions[sid] ? d.timer.sessions[sid].solves.
         const handler = require(path.join(ROOT, 'api/auth/[action].js'));
         const session = require(path.join(ROOT, 'api/_lib/session.js'));
         const tok = session.issue({ uid: 'acct_abc123', email: 'a@b.c', name: 'Ana' });
+        setAt('accounts/acct_abc123', { email: 'a@b.c', name: 'Ana', createdAt: 1 });
         const call = async (req) => {
             let status = 0, body = null;
             const res = { statusCode: 0, setHeader() { }, end(b) { body = b ? JSON.parse(b) : null; status = this.statusCode; } };
@@ -234,7 +235,11 @@ const times = (d, sid) => (d.timer.sessions[sid] ? d.timer.sessions[sid].solves.
         check('an index entry outside timer/vcube/order is refused', r.status === 400);
         r = await call({ url: '/api/auth/sync', method: 'POST', headers: auth, body: { parts: { t_s1_0: new Array(1001).fill({ id: 'a', time: 1 }) } } });
         check('a part of more than 1000 solves is refused', r.status === 400);
-        check('every database path was the caller\'s own', seenPaths.every(p => p.startsWith('coach/acct_abc123/sync')), seenPaths.filter(p => !p.startsWith('coach/acct_abc123/sync')).join(' '));
+        check('every database path was the caller\'s own', seenPaths.every(p => p.startsWith('coach/acct_abc123/sync') || p.startsWith('accounts/acct_abc123/')), seenPaths.filter(p => !p.startsWith('coach/acct_abc123/sync')).join(' '));
+        // A deleted account: its token still verifies, but nothing is written.
+        setAt('accounts/acct_abc123', null);
+        r = await call({ url: '/api/auth/sync', method: 'POST', headers: auth, body: { parts: { t_s1_0: [] } } });
+        check('a deleted account cannot sync (its token still verifies)', r.status === 401 && r.body.error.code === 'account_gone', JSON.stringify(r.body));
     }
 
     console.log(`\n${pass} passed, ${fail} failed`);

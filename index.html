@@ -115,7 +115,7 @@
     <link rel="stylesheet" href="style.css?v=a707cb3e">
     <link rel="stylesheet" href="launch-ui.css?v=ef07f5b5">
     <link rel="stylesheet" href="fight.css?v=e77b8e7b">
-    <link rel="stylesheet" href="emerald-ui.css?v=b67277e0">
+    <link rel="stylesheet" href="emerald-ui.css?v=df4bfc57">
     <script src="emerald-ui.js?v=54b7f35a" defer></script>
     <!-- TwistyPlayer for native algorithm rendering -->
     <script src="https://cdn.cubing.net/v0/js/cubing/twisty" type="module"></script>
@@ -455,8 +455,42 @@
             <button id="account-stats" class="lu-btn lu-btn-default lu-dialog-cta" style="display:none;" data-i18n="account.viewStats">View my WCA stats</button>
             <button id="account-profile" class="lu-btn lu-btn-default lu-dialog-cta" data-i18n="pf.set.open">Public profile</button>
             <button id="account-logout" class="lu-btn lu-btn-ghost lu-dialog-skip" data-i18n="account.logout">Log out</button>
+            <!-- Your data (account-tools.js): a copy of it, or its erasure. -->
+            <div class="account-data-row">
+                <button id="account-export" class="lu-btn lu-btn-ghost account-inline-btn" data-i18n="acct.export">Download my data</button>
+                <button id="account-delete" class="lu-btn lu-btn-ghost account-inline-btn account-danger" data-i18n="acct.delete">Delete my account</button>
+            </div>
+            <p id="account-data-msg" class="account-data-msg" role="status" aria-live="polite"></p>
 
             <p id="account-avatar-error" class="lu-auth-error" role="alert" style="display:none;"></p>
+        </div>
+    </div>
+
+    <!-- ========== DELETE THE ACCOUNT (account-tools.js) ========== -->
+    <div id="delete-modal" class="modal auth-modal" style="display:none;">
+        <div class="lu-dialog lu-appear-zoom del-dialog" role="dialog" aria-modal="true" aria-labelledby="del-title" aria-describedby="del-what" tabindex="-1">
+            <button id="delete-close" class="lu-dialog-close" aria-label="Close" data-i18n-aria="aria.close">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+            <h2 id="del-title" class="lu-dialog-title" data-i18n="acct.del.title">Delete your account?</h2>
+            <div id="del-what" class="del-what">
+                <p data-i18n="acct.del.what">This erases, at once and for good: your account, the times kept on it, your public profile, your friends and friend requests, the groups you own (you leave the others) and your Cube Fights history.</p>
+                <p data-i18n="acct.del.copy">Want a copy first? Use "Download my data".</p>
+            </div>
+            <div id="del-password-row" class="del-row">
+                <label class="pf-label" for="del-password" data-i18n="acct.del.password">Your password, to confirm</label>
+                <input id="del-password" class="pf-input" type="password" autocomplete="current-password">
+            </div>
+            <div id="del-confirm-row" class="del-row" hidden>
+                <label class="pf-label" for="del-confirm" data-i18n="acct.del.type">Type DELETE to confirm</label>
+                <input id="del-confirm" class="pf-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false">
+            </div>
+            <label class="pf-switch del-local"><input type="checkbox" id="del-local"> <span data-i18n="acct.del.local">Also delete the times kept on this device</span></label>
+            <p id="del-msg" class="pf-msg" role="alert"></p>
+            <div class="pf-dialog-actions">
+                <button id="del-go" class="lu-btn del-go" data-i18n="acct.del.go">Delete for good</button>
+                <button id="del-cancel" class="lu-btn lu-btn-ghost" data-i18n="acct.del.cancel">Keep my account</button>
+            </div>
         </div>
     </div>
 
@@ -3064,7 +3098,7 @@
     <div class="toast-container" id="toast-container">    </div>
     
     
-    <script src="i18n.js?v=9362a071"></script>
+    <script src="i18n.js?v=c87a7b23"></script>
     <!-- Before app.js: it checks for window.AppTheme to avoid double-binding
          the theme button. -->
     <script src="theme.js?v=4e3864f5"></script>
@@ -3122,6 +3156,7 @@
     <script src="vcube-times.js?v=bec1030b"></script>
     <script src="sync.js?v=0e9a3e75"></script>
     <script src="profile.js?v=ed61dab1"></script>
+    <script src="account-tools.js?v=3ffdb92c"></script>
     <script src="vcube-trainer.js?v=080c889a"></script>
     <!-- Learn to solve: the guide's pictures (checked states), its 3D cube, the page. -->
     <script src="guide-data.js?v=56834194"></script>

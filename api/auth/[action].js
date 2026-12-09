@@ -12,6 +12,8 @@
      GET  /api/auth/health
      GET  /api/auth/sync            (and POST: the times on the account)
      GET  /api/auth/profile?u=<h>   (and GET/POST: a public profile)
+     GET  /api/auth/export          (a copy of everything held)
+     POST /api/auth/delete-account  (erase everything held)
 
    See _lib/dispatch.js for why this shape exists at all.
    ============================================================ */
@@ -31,4 +33,6 @@ module.exports = makeDispatcher('action', {
     health: require('./_health.js'),
     sync: require('./_sync.js'),
     profile: require('./_profile.js'),
+    export: require('./_export.js'),
+    'delete-account': require('./_delete-account.js'),
 });

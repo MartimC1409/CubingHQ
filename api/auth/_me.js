@@ -32,8 +32,18 @@ module.exports = async function handler(req, res) {
         // the token's own claims still sign the person in; they just see
         // no picture, which is a better failure than being signed out.
         let account = null;
+        let accountReadOk = true;
         try { account = await accounts.findByUid(user.uid); } catch (e) {
+            accountReadOk = false;
             console.error('[auth] could not read the profile behind a valid session:', e.message);
+        }
+
+        // A deleted email account: the token still verifies (it is signed,
+        // not stored), but the record is gone, so it is not a sign-in.
+        if (!account && String(user.uid).startsWith('acct_') && accountReadOk) {
+            const e = new Error('This account no longer exists.');
+            e.status = 401; e.code = 'invalid_session';
+            throw e;
         }
 
         // The one place a token can be recognised as pre-dating a

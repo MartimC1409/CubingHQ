@@ -29,6 +29,8 @@ const { sendJson, sendError, methodGuard, readBody } = require('../_lib/http.js'
 const { resolveSignedInUser } = require('../_lib/identity.js');
 const rtdb = require('../_lib/rtdb.js');
 const ratelimit = require('../_lib/ratelimit.js');
+const accounts = require('../_lib/accounts.js');
+const accountData = require('../_lib/account-data.js');
 
 const PART_NAME = /^(t_[A-Za-z0-9_-]{1,40}_\d{1,4}|v_\d{1,4})$/;
 const INDEX_KEY = /^(timer\/[A-Za-z0-9_-]{1,40}|order|vcube)$/;
@@ -90,6 +92,7 @@ module.exports = async function handler(req, res) {
             throw bad(429, 'rate_limited', 'Too many syncs in a minute. It will catch up by itself.');
         }
         if (!rtdb.isConfigured()) throw bad(503, 'not_configured', 'Keeping times on accounts is not set up on this deployment yet.');
+        await accountData.requireAccount(user, accounts);
 
         if (req.method === 'GET') {
             const q = req.query || Object.fromEntries(new URL(req.url, 'http://x').searchParams);

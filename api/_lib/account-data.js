@@ -1,0 +1,159 @@
+/* ============================================================
+   Everything an account has, to hand over or to erase
+   ------------------------------------------------------------
+   The privacy policy promises both: a copy of what we hold (GDPR
+   art. 15 and 20) and its erasure (art. 17), by the person, without
+   writing to us. Every place the server keeps something for an
+   account is listed here once, so the copy and the erasure cannot
+   drift apart:
+
+     accounts/<uid>                   the record (with its friend
+                                      requests sent and group list)
+     wca_links/<wcaId>                the WCA ID → account map
+     coach/<uid>                      the times kept on the account,
+                                      the public profile, and what the
+                                      retired AI Coach kept
+     coach/_handles/<handle>          the profile's address
+     friends/<uid>, and <uid> in each friend's list
+     friend_requests/<uid>, and <uid> in each request sent
+     groups/<id>                      owned: deleted; a member: left
+     fight_history/<uid>, fight_stats/<uid>   Cube Fights
+
+   Not here: a Cube Fight in progress (deleted within a day by its
+   own code) and Battle room messages (pruned with their rooms); the
+   policy says so.
+
+   The copy never includes the password hash or a reset token.
+   ============================================================ */
+'use strict';
+
+const rtdb = require('./rtdb.js');
+
+const safeKey = s => String(s).replace(/[.$#[\]/\x00-\x1f\x7f]/g, '_').slice(0, 128);
+
+/** A copy of everything held for `uid`, as one object. */
+async function collect(uid) {
+    const account = (await rtdb.get(`accounts/${uid}`)) || null;
+    const coach = (await rtdb.get(`coach/${uid}`)) || null;
+    const [friends, requestsIn, fightHistory, fightStats] = await Promise.all([
+        rtdb.get(`friends/${uid}`),
+        rtdb.get(`friend_requests/${uid}`),
+        rtdb.get(`fight_history/${safeKey(uid)}`),
+        rtdb.get(`fight_stats/${safeKey(uid)}`),
+    ]);
+    const groups = {};
+    for (const gid of Object.keys((account && account.group_ids) || {})) {
+        try { const g = await rtdb.get(`groups/${gid}`); if (g) groups[gid] = g; } catch (e) { /* skip one */ }
+    }
+    const record = account ? Object.assign({}, account) : null;
+    if (record) {
+        delete record.password;
+        delete record.reset;
+        delete record.resetToken;
+        delete record.resetTokenHash;
+        delete record.resetExpires;
+    }
+    // The synced times come back as sessions of solves, not as storage parts.
+    let times = null;
+    if (coach && coach.sync) {
+        const idx = coach.sync.index || {};
+        const parts = coach.sync.parts || {};
+        const list = (prefix, n) => { const out = []; for (let i = 0; i < (n || 0); i++) out.push(...(parts[`${prefix}${i}`] || [])); return out; };
+        times = {
+            timer: Object.entries(idx.timer || {}).filter(([, e]) => e && !e.deleted).map(([sid, e]) => ({
+                id: sid, name: e.name, event: e.event, createdAt: e.createdAt, solves: list(`t_${sid}_`, e.chunks),
+            })),
+            virtualCube: idx.vcube ? list('v_', idx.vcube.chunks) : [],
+        };
+    }
+    const otherCoach = coach ? Object.assign({}, coach) : null;
+    if (otherCoach) { delete otherCoach.sync; delete otherCoach.profile; }
+    return {
+        about: 'Everything CubingHQ holds for this account, as of the date below. Times kept only on your devices are not included: export them from the timer.',
+        exportedAt: new Date().toISOString(),
+        uid,
+        account: record,
+        times,
+        publicProfile: (coach && coach.profile) || null,
+        friends: friends || {},
+        friendRequestsReceived: requestsIn || {},
+        groups,
+        cubeFights: { history: fightHistory || {}, record: fightStats || null },
+        retiredAiCoach: otherCoach && Object.keys(otherCoach).length ? otherCoach : null,
+    };
+}
+
+/**
+ * Erases everything held for `uid`. Each step stands alone: one that
+ * fails does not stop the others, and is reported, so a retry can
+ * finish the job. Returns { failed: [what], done: n }.
+ */
+async function erase(uid) {
+    const failed = [];
+    let done = 0;
+    const step = async (what, fn) => { try { await fn(); done++; } catch (e) { failed.push(what); } };
+    const account = await rtdb.get(`accounts/${uid}`);
+    const coach = await rtdb.get(`coach/${uid}/profile`);
+
+    // Friends: my edge in each friend's list, then my list.
+    const friends = (await rtdb.get(`friends/${uid}`)) || {};
+    for (const f of Object.keys(friends)) await step(`friends/${f}`, () => rtdb.del(`friends/${f}/${uid}`));
+    await step('friends', () => rtdb.del(`friends/${uid}`));
+    // Requests I sent (in each recipient's inbox), and my inbox.
+    for (const to of Object.keys((account && account.outgoing_requests) || {})) {
+        await step(`friend_requests/${to}`, () => rtdb.del(`friend_requests/${to}/${uid}`));
+    }
+    const incoming = (await rtdb.get(`friend_requests/${uid}`)) || {};
+    for (const from of Object.keys(incoming)) {
+        await step(`outgoing/${from}`, () => rtdb.del(`accounts/${from}/outgoing_requests/${uid}`));
+    }
+    await step('friend_requests', () => rtdb.del(`friend_requests/${uid}`));
+    // Groups: owned ones go (with their place in each member's list);
+    // in the others, I leave.
+    for (const gid of Object.keys((account && account.group_ids) || {})) {
+        const g = await rtdb.get(`groups/${gid}`).catch(() => null);
+        if (!g) continue;
+        if (g.ownerUid === uid) {
+            for (const m of Object.keys(g.members || {})) await step(`group ${gid} member`, () => rtdb.del(`accounts/${m}/group_ids/${gid}`));
+            await step(`group ${gid}`, () => rtdb.del(`groups/${gid}`));
+        } else {
+            await step(`group ${gid}`, () => rtdb.del(`groups/${gid}/members/${uid}`));
+        }
+    }
+    // The public profile's address, then everything under coach/<uid>.
+    if (coach && coach.handle) {
+        const map = await rtdb.get(`coach/_handles/${coach.handle}`).catch(() => null);
+        if (map && map.uid === uid) await step('handle', () => rtdb.del(`coach/_handles/${coach.handle}`));
+    }
+    await step('coach', () => rtdb.del(`coach/${uid}`));
+    await step('fight_history', () => rtdb.del(`fight_history/${safeKey(uid)}`));
+    await step('fight_stats', () => rtdb.del(`fight_stats/${safeKey(uid)}`));
+    if (account && account.wcaId) {
+        const link = await rtdb.get(`wca_links/${account.wcaId}`).catch(() => null);
+        if (link === uid) await step('wca_links', () => rtdb.del(`wca_links/${account.wcaId}`));
+    }
+    // The record last: while it exists, a retry can find what is left.
+    if (!failed.length) await step('account', () => rtdb.del(`accounts/${uid}`));
+    return { failed, done };
+}
+
+/**
+ * Before writing for a signed-in person: an email account whose record
+ * is gone was deleted (its token is signed, not stored, so it still
+ * verifies), and nothing may be written for it again. A WCA sign-in
+ * gets its record made, as friends and groups already do.
+ */
+async function requireAccount(identity, accounts) {
+    if (String(identity.uid).startsWith('acct_')) {
+        const createdAt = await rtdb.get(`accounts/${identity.uid}/createdAt`);
+        if (!createdAt) {
+            const e = new Error('This account no longer exists. Sign in again.');
+            e.status = 401; e.code = 'account_gone';
+            throw e;
+        }
+        return;
+    }
+    await accounts.ensureAccount(identity);
+}
+
+module.exports = { collect, erase, requireAccount };
