@@ -1592,6 +1592,29 @@
         return !!solveTimer.externalStop(ms);
     }
 
+    // ---- the daily challenge (daily.js) ------------------------------
+    // Its own 3x3 session (made the first time), with the day's scramble
+    // on screen: the next solve is the attempt.
+    async function startDaily(scramble, name) {
+        let id = TSTATE.sessionOrder.find(sid => TSTATE.sessions[sid] && TSTATE.sessions[sid].daily);
+        if (!id) {
+            const sess = await newSession(String(name || 'Daily challenge').slice(0, 24), '333');
+            sess.daily = true;
+            id = sess.id;
+        }
+        TSTATE.activeSession = id;
+        TSTATE.sessions[id].event = '333';
+        // A random scramble still on its way (a new session asks for one)
+        // must not land on top of the day's.
+        ++_scrambleToken;
+        saveState();
+        renderAll();
+        TSTATE.currentScramble = scramble;
+        renderScramble();
+        renderTwisty();
+        return id;
+    }
+
     // ---- the account sync (sync.js) ---------------------------------
     // The sessions as they are now, read and written back synchronously.
     function getSyncData() {
@@ -1642,6 +1665,7 @@
         getSyncData,
         applySyncData,
         isBusy,
+        startDaily,
         getPhase: () => TSTATE.phase,
         getCurrentScramble: () => TSTATE.currentScramble,
         getCurrentEvent: () => getSession()?.event || DEFAULT_EVENT,

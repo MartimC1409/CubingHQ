@@ -19,6 +19,7 @@
      POST /api/auth/report          (someone or something, to us)
      GET  /api/auth/alerts          (and POST: competition alerts)
      GET  /api/auth/alerts-cron     (the daily run: Vercel cron only)
+     GET  /api/auth/daily           (and POST: the daily challenge)
 
    See _lib/dispatch.js for why this shape exists at all.
    ============================================================ */
@@ -45,4 +46,5 @@ module.exports = makeDispatcher('action', {
     report: require('./_report.js'),
     alerts: require('./_alerts.js').settings,
     'alerts-cron': require('./_alerts.js').cron,
+    daily: require('./_daily.js'),
 });

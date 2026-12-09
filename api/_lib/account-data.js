@@ -15,6 +15,8 @@
                                       retired AI Coach kept
      coach/_handles/<handle>          the profile's address
      coach/_alerts/<uid>              competition alerts
+     coach/_daily/<date>/<uid>        daily challenge results (found
+                                      through coach/<uid>/daily)
      friends/<uid>, and <uid> in each friend's list
      friend_requests/<uid>, and <uid> in each request sent
      groups/<id>                      owned: deleted; a member: left
@@ -31,6 +33,15 @@
 const rtdb = require('./rtdb.js');
 
 const safeKey = s => String(s).replace(/[.$#[\]/\x00-\x1f\x7f]/g, '_').slice(0, 128);
+
+/** The account's daily challenge results, by date. */
+async function dailyEntries(uid, coach) {
+    const out = {};
+    for (const date of Object.keys((coach && coach.daily) || {})) {
+        try { const e = await rtdb.get(`coach/_daily/${date}/${uid}`); if (e) out[date] = e; } catch (err) { /* skip one */ }
+    }
+    return out;
+}
 
 /** A copy of everything held for `uid`, as one object. */
 async function collect(uid) {
@@ -69,7 +80,7 @@ async function collect(uid) {
         };
     }
     const otherCoach = coach ? Object.assign({}, coach) : null;
-    if (otherCoach) { delete otherCoach.sync; delete otherCoach.profile; }
+    if (otherCoach) { delete otherCoach.sync; delete otherCoach.profile; delete otherCoach.daily; }
     return {
         about: 'Everything CubingHQ holds for this account, as of the date below. Times kept only on your devices are not included: export them from the timer.',
         exportedAt: new Date().toISOString(),
@@ -82,6 +93,7 @@ async function collect(uid) {
         groups,
         cubeFights: { history: fightHistory || {}, record: fightStats || null },
         competitionAlerts: alerts || null,
+        dailyChallenge: await dailyEntries(uid, coach),
         retiredAiCoach: otherCoach && Object.keys(otherCoach).length ? otherCoach : null,
     };
 }
@@ -128,6 +140,8 @@ async function erase(uid) {
         const map = await rtdb.get(`coach/_handles/${coach.handle}`).catch(() => null);
         if (map && map.uid === uid) await step('handle', () => rtdb.del(`coach/_handles/${coach.handle}`));
     }
+    const days = (await rtdb.get(`coach/${uid}/daily`).catch(() => null)) || {};
+    for (const date of Object.keys(days)) await step(`daily ${date}`, () => rtdb.del(`coach/_daily/${date}/${uid}`));
     await step('coach', () => rtdb.del(`coach/${uid}`));
     await step('alerts', () => rtdb.del(`coach/_alerts/${uid}`));
     await step('fight_history', () => rtdb.del(`fight_history/${safeKey(uid)}`));
