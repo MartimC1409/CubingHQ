@@ -240,6 +240,27 @@
                 return true;
             },
 
+            /**
+             * Started by an external timer (a Stackmat, a GAN Smart Timer):
+             * from idle, or out of inspection keeping its penalty. `t` is
+             * when it started, which can be a little in the past (the
+             * external timer's own reading arrives after the fact).
+             */
+            externalStart(t = now()) {
+                if (checkInspection(t)) return false;
+                if (s.phase === 'idle') return api.forceStart(t);
+                if (['inspecting', 'holding', 'ready'].includes(s.phase)) { clearHold(); startRun(t); return true; }
+                return false;
+            },
+
+            /** Stopped by an external timer, with its own reading of the time. */
+            externalStop(ms) {
+                if (s.phase !== 'running') return null;
+                s.result = { ms: Math.max(0, Math.round(Number(ms) || 0)), penalty: s.startPenalty };
+                set('stopped', s.result);
+                return s.result;
+            },
+
             reset() {
                 clearHold();
                 s.inspectionStart = null;

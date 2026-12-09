@@ -610,6 +610,8 @@
                     <div id="cs-sq1-diagram" class="cs-twisty" style="display:none;"></div>
 
                     <div class="cs-timer-display-area" id="cs-timer-display-area">
+                        <!-- A Stackmat or GAN Smart Timer as the input (ext-timers.js). -->
+                        <div class="cs-ext-status" id="cs-ext-status" aria-live="polite" hidden></div>
                         <div class="cs-status-text" id="cs-status-text">Hold Space / Tap</div>
                         <div class="cs-timer-display" id="timer-display-text">0.00</div>
                         <!-- "New PB!" when a solve beats a record of every session (timer-pbs.js). -->
@@ -702,6 +704,14 @@
                                     <option value="sq1">Square-1</option>
                                     <option value="minx">Megaminx</option>
                                     <option value="clock">Clock</option>
+                                </select>
+                            </div>
+                            <div class="cs-setting-row">
+                                <label for="cs-setting-input" data-i18n="timer.set.input">Start and stop with</label>
+                                <select id="cs-setting-input" class="cs-input">
+                                    <option value="keyboard" data-i18n="timer.input.keyboard">Keyboard / touch</option>
+                                    <option value="stackmat" data-i18n="timer.input.stackmat">Stackmat (cable)</option>
+                                    <option value="gan" data-i18n="timer.input.gan">GAN Smart Timer</option>
                                 </select>
                             </div>
                             <div class="cs-setting-row">
@@ -3012,7 +3022,7 @@
     <div class="toast-container" id="toast-container">    </div>
     
     
-    <script src="i18n.js?v=aab527ff"></script>
+    <script src="i18n.js?v=b4b2c93c"></script>
     <!-- Before app.js: it checks for window.AppTheme to avoid double-binding
          the theme button. -->
     <script src="theme.js?v=4e3864f5"></script>
@@ -3024,12 +3034,13 @@
     <script src="square1-drawer.js?v=ee28d843"></script>
     <script src="algorithms.js?v=9d642932"></script>
     <script src="algorithms-extra.js?v=3b7f7147"></script>
-    <link rel="stylesheet" href="timer.css?v=5effc636">
+    <link rel="stylesheet" href="timer.css?v=9ab37f24">
     <script src="cube-stats.js?v=d26d0705"></script>
-    <script src="timer-core.js?v=3873ec9c"></script>
+    <script src="timer-core.js?v=f82534cb"></script>
     <script src="timer-pbs.js?v=b529d15a"></script>
     <script src="cstimer-import.js?v=566f425b"></script>
-    <script src="timer.js?v=b9eaa7e2"></script>
+    <script src="timer.js?v=0530f0ca"></script>
+    <script src="ext-timers.js?v=8626c30b"></script>
     <script src="timer-mobile.js?v=51e8e43d"></script>
     <script src="solve-analysis.js?v=b4c9c90e"></script>
     <script src="smartcube.js?v=f4c0f850"></script>

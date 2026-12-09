@@ -1142,3 +1142,38 @@
 .cs-pb-item small { opacity: .75; }
 @keyframes cs-pb-in { from { opacity: 0; transform: translateY(6px) scale(.92); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .cs-pb-toast { animation: none; } }
+
+/* ---- A Stackmat or GAN Smart Timer as the input (ext-timers.js) ---- */
+.cs-ext-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    max-width: min(92vw, 560px);
+    margin-bottom: 8px;
+    padding: 5px 6px 5px 12px;
+    border: 1px solid var(--clr-border);
+    border-radius: 999px;
+    background: var(--clr-bg-elevated, var(--clr-surface));
+    font-size: 0.8rem;
+    color: var(--clr-text-secondary);
+    cursor: default;
+}
+.cs-ext-status[hidden] { display: none; }
+.cs-ext-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-ext-text b { color: var(--clr-text); font-weight: 700; }
+.cs-ext-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--clr-text-muted); }
+.cs-ext-dot.is-live { background: var(--clr-success, #10b981); box-shadow: 0 0 0 3px color-mix(in srgb, var(--clr-success, #10b981) 25%, transparent); }
+.cs-ext-status[data-state="running"] .cs-ext-dot { background: #f2c94c; box-shadow: 0 0 0 3px rgba(242, 201, 76, .25); }
+.cs-ext-status[data-state="nosignal"], .cs-ext-status[data-state="error"] { border-color: color-mix(in srgb, #ef4444 45%, var(--clr-border)); }
+.cs-ext-btn {
+    flex: none;
+    padding: 4px 12px;
+    border: 1px solid var(--clr-border);
+    border-radius: 999px;
+    background: var(--clr-surface);
+    color: var(--clr-text);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+.cs-ext-btn:hover, .cs-ext-btn:focus-visible { border-color: var(--clr-primary); color: var(--clr-primary); }

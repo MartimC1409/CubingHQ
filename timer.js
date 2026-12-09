@@ -1554,6 +1554,22 @@
         return solveTimer.forceStart(performance.now());
     }
 
+    // A competition timer (ext-timers.js: a Stackmat, a GAN Smart Timer)
+    // started: `t` is when, a little in the past. Out of inspection the
+    // inspection penalty is kept.
+    function externalStart(t) {
+        if (!['idle', 'inspecting', 'holding', 'ready'].includes(TSTATE.phase)) return false;
+        hideSolveActions();
+        hidePBToast();
+        return solveTimer.externalStart(typeof t === 'number' ? t : performance.now());
+    }
+
+    // ...and stopped, with its own reading of the time, which is the one kept.
+    function externalStop(ms) {
+        if (TSTATE.phase !== 'running') return false;
+        return !!solveTimer.externalStop(ms);
+    }
+
     // Stop the timer — the physical cube reached the solved state.
     function smartStop() {
         if (TSTATE.phase !== 'running') return false;
@@ -1579,6 +1595,8 @@
         // Smart cube integration
         smartStart,
         smartStop,
+        externalStart,
+        externalStop,
         getPhase: () => TSTATE.phase,
         getCurrentScramble: () => TSTATE.currentScramble,
         getCurrentEvent: () => getSession()?.event || DEFAULT_EVENT,
