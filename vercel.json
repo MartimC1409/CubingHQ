@@ -41,5 +41,11 @@
       "destination": "/",
       "permanent": false
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/auth/alerts-cron",
+      "schedule": "23 7 * * *"
+    }
   ]
 }

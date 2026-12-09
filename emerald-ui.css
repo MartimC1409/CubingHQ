@@ -4881,3 +4881,24 @@ button.vs-time:hover, button.vs-time:focus-visible { color: var(--clr-primary); 
 .pf-report-btn { border: 0; background: none; color: var(--vg-ink3); font: 500 .82rem var(--font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .pf-report-btn:hover, .pf-report-btn:focus-visible { color: #ff8a7a; }
 .battle-chat-muted { margin: 6px 0 0; font-size: .78rem; color: var(--vg-ink3); }
+
+/* ---- Competition alerts (comp-alerts.js) ---- */
+.comp-alerts { width: 100%; max-width: 760px; margin: 0 auto var(--space-lg, 24px); padding: 1.6rem 1.8rem; text-align: left; box-sizing: border-box; }
+.ca-title { margin: 0 0 6px; font-size: 1.1rem; font-weight: 750; }
+.ca-desc { margin: 0 0 12px; font-size: .92rem; line-height: 1.55; color: var(--vg-ink2); }
+.ca-note { margin: 0; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, .04); border: 1px solid var(--vg-line); font-size: .9rem; color: var(--vg-ink2); }
+.ca-switch, .ca-opt { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-weight: 600; cursor: pointer; }
+.ca-opt { font-weight: 500; font-size: .92rem; }
+.ca-switch input, .ca-opt input { width: 18px; height: 18px; accent-color: var(--vg-a); }
+.ca-fields[hidden] { display: none; }
+.ca-countries { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 8px; }
+.ca-chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px 4px 12px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--vg-a2) 40%, var(--vg-line)); background: color-mix(in srgb, var(--vg-a) 10%, transparent); font-size: .86rem; font-weight: 600; }
+.ca-chip-x { width: 22px; height: 22px; border: 0; border-radius: 50%; background: none; color: var(--vg-ink3); font-size: 1rem; line-height: 1; cursor: pointer; }
+.ca-chip-x:hover, .ca-chip-x:focus-visible { color: var(--vg-ink); background: rgba(255, 255, 255, .08); }
+.ca-none { font-size: .86rem; color: var(--vg-ink3); }
+.ca-add select { max-width: 280px; }
+.ca-actions { margin-top: 12px; }
+.ca-msg { min-height: 1.1em; margin: 8px 0 0; font-size: .86rem; color: var(--vg-a2); }
+.ca-msg.is-bad { color: #ff8a7a; }
+[data-theme="light"] .ca-msg { color: var(--vg-btn-3); }
+[data-theme="light"] .ca-msg.is-bad { color: #a8231a; }

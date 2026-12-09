@@ -17,6 +17,8 @@
      POST /api/auth/verify-email    (the link in the welcome email)
      POST /api/auth/resend-verification
      POST /api/auth/report          (someone or something, to us)
+     GET  /api/auth/alerts          (and POST: competition alerts)
+     GET  /api/auth/alerts-cron     (the daily run: Vercel cron only)
 
    See _lib/dispatch.js for why this shape exists at all.
    ============================================================ */
@@ -41,4 +43,6 @@ module.exports = makeDispatcher('action', {
     'verify-email': require('./_verify-email.js').verify,
     'resend-verification': require('./_verify-email.js').resend,
     report: require('./_report.js'),
+    alerts: require('./_alerts.js').settings,
+    'alerts-cron': require('./_alerts.js').cron,
 });

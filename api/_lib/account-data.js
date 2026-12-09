@@ -14,6 +14,7 @@
                                       the public profile, and what the
                                       retired AI Coach kept
      coach/_handles/<handle>          the profile's address
+     coach/_alerts/<uid>              competition alerts
      friends/<uid>, and <uid> in each friend's list
      friend_requests/<uid>, and <uid> in each request sent
      groups/<id>                      owned: deleted; a member: left
@@ -35,11 +36,12 @@ const safeKey = s => String(s).replace(/[.$#[\]/\x00-\x1f\x7f]/g, '_').slice(0, 
 async function collect(uid) {
     const account = (await rtdb.get(`accounts/${uid}`)) || null;
     const coach = (await rtdb.get(`coach/${uid}`)) || null;
-    const [friends, requestsIn, fightHistory, fightStats] = await Promise.all([
+    const [friends, requestsIn, fightHistory, fightStats, alerts] = await Promise.all([
         rtdb.get(`friends/${uid}`),
         rtdb.get(`friend_requests/${uid}`),
         rtdb.get(`fight_history/${safeKey(uid)}`),
         rtdb.get(`fight_stats/${safeKey(uid)}`),
+        rtdb.get(`coach/_alerts/${uid}`),
     ]);
     const groups = {};
     for (const gid of Object.keys((account && account.group_ids) || {})) {
@@ -79,6 +81,7 @@ async function collect(uid) {
         friendRequestsReceived: requestsIn || {},
         groups,
         cubeFights: { history: fightHistory || {}, record: fightStats || null },
+        competitionAlerts: alerts || null,
         retiredAiCoach: otherCoach && Object.keys(otherCoach).length ? otherCoach : null,
     };
 }
@@ -126,6 +129,7 @@ async function erase(uid) {
         if (map && map.uid === uid) await step('handle', () => rtdb.del(`coach/_handles/${coach.handle}`));
     }
     await step('coach', () => rtdb.del(`coach/${uid}`));
+    await step('alerts', () => rtdb.del(`coach/_alerts/${uid}`));
     await step('fight_history', () => rtdb.del(`fight_history/${safeKey(uid)}`));
     await step('fight_stats', () => rtdb.del(`fight_stats/${safeKey(uid)}`));
     if (account && account.wcaId) {
