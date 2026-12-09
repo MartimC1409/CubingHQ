@@ -369,7 +369,9 @@
 .cs-timer-display {
     font-family: var(--font-mono);
     font-weight: 800;
-    font-size: clamp(5rem, 14vw, 12rem);
+    /* By height too: on a wide but short window (a laptop at 125-150%
+       scaling) width alone made the digits taller than the room left. */
+    font-size: clamp(4rem, min(14vw, 21vh), 12rem);
     line-height: 1;
     letter-spacing: -3px;
     color: var(--clr-text);

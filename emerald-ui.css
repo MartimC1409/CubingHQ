@@ -847,9 +847,21 @@ a.vg-solid { position: relative; isolation: isolate; overflow: hidden; }
 }
 /* …and sizes the timer to the viewport minus that header (timer.html
    only: the spacer is what marks it). Above the width where timer.css
-   lets the layout grow to its content. */
+   lets the layout grow to its content.
+   At least the viewport, not exactly it: on a short window (a laptop at
+   125-150% scaling, or with the browser's bars showing) the timer column
+   is taller than that, and with a fixed height it spilled out of the
+   layout and the footer drew over the timer and its buttons. The side
+   columns are size-contained, so only the timer column can make the row
+   taller; their lists keep scrolling inside the row as before. */
 @media (min-width: 1101px) {
-    html .cs-navbar-spacer ~ #app-main .cstimer-layout { height: calc(100vh - var(--vg-nav-h)); }
+    html .cs-navbar-spacer ~ #app-main .cstimer-layout {
+        height: auto;
+        min-height: calc(100vh - var(--vg-nav-h));
+        grid-template-rows: 1fr;
+    }
+    html .cs-navbar-spacer ~ #app-main .cstimer-left,
+    html .cs-navbar-spacer ~ #app-main .cstimer-right { contain: size; }
 }
 
 /* ---- 6c. Menus: Train, Compete, Data (nav-menus.js) ----
