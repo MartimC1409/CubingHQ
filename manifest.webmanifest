@@ -49,6 +49,30 @@
       ]
     },
     {
+      "name": "Daily challenge",
+      "short_name": "Daily",
+      "url": "/timer.html#daily",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Virtual cube",
+      "short_name": "Virtual cube",
+      "url": "/index.html#vcube",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
       "name": "World records",
       "short_name": "Records",
       "url": "/index.html#records",

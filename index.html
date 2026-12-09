@@ -115,7 +115,7 @@
     <link rel="stylesheet" href="style.css?v=a707cb3e">
     <link rel="stylesheet" href="launch-ui.css?v=ef07f5b5">
     <link rel="stylesheet" href="fight.css?v=e77b8e7b">
-    <link rel="stylesheet" href="emerald-ui.css?v=3f24b969">
+    <link rel="stylesheet" href="emerald-ui.css?v=0b18e107">
     <script src="emerald-ui.js?v=54b7f35a" defer></script>
     <!-- TwistyPlayer for native algorithm rendering -->
     <script src="https://cdn.cubing.net/v0/js/cubing/twisty" type="module"></script>
@@ -3116,6 +3116,9 @@
 
     </main>
 
+    <!-- "Install the app", from the second visit (install.js). -->
+    <div class="install-band" id="install-band" role="region" aria-label="Install the app" data-i18n-aria="install.link" hidden></div>
+
     <footer class="site-footer" id="site-footer">
         <div class="site-footer-inner">
             <nav class="site-footer-nav" aria-label="Footer" data-i18n-aria="aria.footerNav">
@@ -3127,6 +3130,7 @@
                 <a href="/terms.html" data-i18n="footer.terms">Terms</a>
                 <a href="/refunds.html" data-i18n="footer.refunds">Refunds</a>
                 <button type="button" class="site-footer-linkbtn" data-i18n="footer.cookieSettings" onclick="window.CubingConsent &amp;&amp; window.CubingConsent.reopen()">Cookie settings</button>
+                <button type="button" class="site-footer-linkbtn" id="install-link" data-i18n="install.link" hidden>Install the app</button>
             </nav>
             <div class="site-footer-legal">
                 <span data-i18n-html="footer.about"><strong>CubingHQ</strong> — an unofficial fan project, not affiliated with the <a href="https://www.worldcubeassociation.org" target="_blank" rel="noopener noreferrer">WCA</a>. "Rubik's Cube" is a trademark of Spin Master.</span>
@@ -3140,7 +3144,7 @@
     <div class="toast-container" id="toast-container">    </div>
     
     
-    <script src="i18n.js?v=51fc7d12"></script>
+    <script src="i18n.js?v=29a959d5"></script>
     <!-- Before app.js: it checks for window.AppTheme to avoid double-binding
          the theme button. -->
     <script src="theme.js?v=4e3864f5"></script>
@@ -3198,6 +3202,7 @@
     <script src="vcube-replay.js?v=c11f65b6"></script>
     <script src="vcube-times.js?v=bec1030b"></script>
     <script src="sync.js?v=0e9a3e75"></script>
+    <script src="install.js?v=3983e38b"></script>
     <script src="profile.js?v=17502c0e"></script>
     <script src="account-tools.js?v=3ffdb92c"></script>
     <script src="safety.js?v=a2bf619b"></script>
