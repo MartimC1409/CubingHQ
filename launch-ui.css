@@ -2817,3 +2817,8 @@ select.form-select {
     text-decoration: underline;
     text-underline-offset: 2px;
 }
+
+/* Visual effects in the Theme menu (theme.js, emerald-ui.js § 0) */
+.theme-fx-group { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.theme-fx-group .theme-mode-btn { min-width: 0; padding: 9px 2px; font-size: .72rem; letter-spacing: -.01em; }
+.theme-fx-hint { margin: 8px 2px 0; font-size: .76rem; line-height: 1.45; color: var(--clr-text-muted); }

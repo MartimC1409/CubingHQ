@@ -8,6 +8,8 @@
                  every page that loads this file.
    2. Spotlight  solid buttons light up under the pointer
                  (--mx / --my, read by emerald-ui.css).
+   0. Effects    full or reduced (html[data-effects]), chosen in
+                 the Theme menu or automatically; see below.
    3. Cubes      home view only: WebGL Rubik's cubes float in
                  the corners, follow the pointer, and every few
                  seconds turn one of their layers — real quarter
@@ -34,6 +36,90 @@
     const reduced = mq('(prefers-reduced-motion: reduce)');
     const coarse = mq('(pointer: coarse)');
     const THREE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+
+    /* ---------------------------------------------------------
+       0. Effects: full or reduced
+       html[data-effects="full" | "lite"]. The Theme menu offers
+       Automatic, Reduced and Full (sc-effects). Automatic picks
+       reduced for a modest computer — four threads or fewer, 4 GB
+       of memory or less, reduced motion, Save-Data — and for one
+       that was measured not keeping up (below, sc-effects-auto,
+       remembered for two weeks). Reduced keeps the look and drops
+       what the graphics card pays for every frame: the moving,
+       blurred light behind the page, the grain, the particles,
+       frosted glass and the WebGL cubes (emerald-ui.css § 11b).
+       --------------------------------------------------------- */
+    const FX_KEY = 'sc-effects';
+    const FX_AUTO_KEY = 'sc-effects-auto';
+    const FX_CHOICES = ['auto', 'lite', 'full'];
+    const FX_REMEMBER = 14 * 24 * 60 * 60 * 1000;
+    const store = {
+        get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+        set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } },
+    };
+    function fxChoice() {
+        const v = store.get(FX_KEY);
+        return FX_CHOICES.indexOf(v) !== -1 ? v : 'auto';
+    }
+    function modestDevice() {
+        const c = navigator.connection || {};
+        if (reduced || c.saveData) return true;
+        if (navigator.deviceMemory && navigator.deviceMemory <= 4) return true;
+        if (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) return true;
+        const slowAt = Number(store.get(FX_AUTO_KEY)) || 0;
+        return Date.now() - slowAt < FX_REMEMBER;
+    }
+    function fxEffective() {
+        const c = fxChoice();
+        return c === 'auto' ? (modestDevice() ? 'lite' : 'full') : c;
+    }
+    function fxApply() {
+        const fx = fxEffective();
+        if (root.getAttribute('data-effects') !== fx) {
+            root.setAttribute('data-effects', fx);
+            doc.dispatchEvent(new CustomEvent('app-effects-changed', { detail: { effects: fx, choice: fxChoice() } }));
+        }
+        return fx;
+    }
+    fxApply();
+    window.ChqEffects = {
+        choice: fxChoice,
+        effective: () => root.getAttribute('data-effects') || fxEffective(),
+        set(choice) {
+            if (FX_CHOICES.indexOf(choice) === -1) return;
+            store.set(FX_KEY, choice);
+            fxApply();
+        },
+    };
+
+    // Automatic, still full: watch a few seconds of frames once the page
+    // has settled. If the typical frame misses the 50 fps mark, this
+    // computer pays too much for the effects; reduce them now and on the
+    // next visits.
+    function watchFrames() {
+        if (fxChoice() !== 'auto' || fxEffective() !== 'full' || !window.requestAnimationFrame) return;
+        const gaps = [];
+        let last = 0, until = 0;
+        const step = (t) => {
+            if (fxChoice() !== 'auto' || root.getAttribute('data-effects') !== 'full') return;
+            if (doc.hidden) { last = 0; requestAnimationFrame(step); return; }
+            if (!until) until = t + 3000;
+            if (last) gaps.push(t - last);
+            last = t;
+            if (t < until) { requestAnimationFrame(step); return; }
+            if (gaps.length < 30) return;
+            gaps.sort((a, b) => a - b);
+            const median = gaps[Math.floor(gaps.length / 2)];
+            const slow = gaps.filter(g => g > 34).length / gaps.length;
+            if (median > 20 || slow > 0.2) {
+                store.set(FX_AUTO_KEY, String(Date.now()));
+                fxApply();
+            }
+        };
+        const start = () => setTimeout(() => requestAnimationFrame(step), 1500);
+        if (doc.readyState === 'complete') start();
+        else window.addEventListener('load', start, { once: true });
+    }
 
     /* ---------------------------------------------------------
        1. Backdrop
@@ -191,8 +277,14 @@
     function webglOk() {
         try {
             const c = doc.createElement('canvas');
-            return !!(window.WebGLRenderingContext &&
-                (c.getContext('webgl') || c.getContext('experimental-webgl')));
+            const gl = window.WebGLRenderingContext && (c.getContext('webgl') || c.getContext('experimental-webgl'));
+            if (!gl) return false;
+            // Drawn by the processor, not a graphics card: far too dear for decoration.
+            const info = gl.getExtension('WEBGL_debug_renderer_info');
+            const name = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL) || '') : '';
+            const lose = gl.getExtension('WEBGL_lose_context');
+            if (lose) lose.loseContext();
+            return !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
         } catch (e) { return false; }
     }
 
@@ -234,12 +326,14 @@
 
         let rn;
         try {
-            rn = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
+            rn = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
         } catch (e) {
             canvas.remove();
             return;
         }
-        rn.setPixelRatio(Math.min(window.devicePixelRatio || 1, coarse ? 1.5 : 2));
+        // Decoration behind the page: 1.5x is sharp enough, and a 2x canvas
+        // costs the graphics card four times the pixels of 1x.
+        rn.setPixelRatio(Math.min(window.devicePixelRatio || 1, coarse ? 1 : 1.5));
         rn.toneMapping = THREE.ACESFilmicToneMapping;
         rn.toneMappingExposure = 0.86;
         rn.outputEncoding = THREE.sRGBEncoding;
@@ -549,8 +643,12 @@
         window.addEventListener('scroll', onScroll, { passive: true });
         onScroll();
 
-        const homeActive = () => homeView.classList.contains('active') &&
-            getComputedStyle(homeView).display !== 'none';
+        // Drawn only while the home view shows, its hero is on screen and
+        // effects are full: scrolled down to the tools, nothing is drawn.
+        const hero = homeView.querySelector('.vg-hero') || homeView;
+        let heroSeen = true;
+        const homeActive = () => heroSeen && root.getAttribute('data-effects') !== 'lite' &&
+            homeView.classList.contains('active') && getComputedStyle(homeView).display !== 'none';
         let running = false;
         function setActive(on) {
             canvas.classList.toggle('vg-off', !on);
@@ -559,18 +657,51 @@
         }
         new MutationObserver(() => setActive(homeActive()))
             .observe(homeView, { attributes: true, attributeFilter: ['class', 'style'] });
+        if (window.IntersectionObserver) {
+            new IntersectionObserver((entries) => {
+                heroSeen = entries[entries.length - 1].isIntersecting;
+                setActive(homeActive());
+            }).observe(hero);
+        }
+        doc.addEventListener('app-effects-changed', () => {
+            if (dead) return;
+            if (root.getAttribute('data-effects') !== 'lite') { setActive(homeActive()); return; }
+            // Reduced: let the graphics card go entirely.
+            setActive(false);
+            dead = true;
+            try { rn.dispose(); rn.forceContextLoss(); } catch (e) { /* already gone */ }
+            canvas.remove();
+            root.classList.remove('vg-gl');
+            // Full again later: build them afresh (three.js is already here).
+            const again = () => {
+                if (root.getAttribute('data-effects') === 'lite') return;
+                doc.removeEventListener('app-effects-changed', again);
+                initCubes();
+            };
+            doc.addEventListener('app-effects-changed', again);
+        });
 
         /* ---- the loop ---- */
         const back = (x) => { const c = 1.70158, k = c + 1; return 1 + k * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
-        const STEP = coarse ? 33 : 0;
+        // 30 frames a second: the cubes sway and turn slowly, and a
+        // 120 or 144 Hz screen would otherwise draw them four times over.
+        const STEP = 33;
         let last = 0;
 
+        // Automatic effects: the cubes ask for 30 frames a second. If this
+        // computer manages fewer than 20 once they settle, or drawing one
+        // costs more than ~6 ms of its processor, they cost more than they
+        // give here: reduce the effects, and remember it (§ 0).
+        let costSum = 0, costN = 0, firstMs = 0;
         function loop(ms) {
             if (!running || dead) return;
             requestAnimationFrame(loop);
+            // A hidden tab or a long gap is not this computer being slow.
+            if (doc.hidden || ms - last > 1000) { costN = 0; costSum = 0; }
             if (doc.hidden) return;
-            if (STEP && ms - last < STEP) return;
+            if (ms - last < STEP - 2) return;
             last = ms;
+            const t0 = performance.now();
             const t = now();
             px += (tx - px) * 0.045;
             py += (ty - py) * 0.045;
@@ -602,6 +733,14 @@
                 }
             }
             rn.render(scene, cam);
+            if (introDone && costN < 60 && fxChoice() === 'auto') {
+                if (!costN) firstMs = ms;
+                costSum += performance.now() - t0;
+                if (++costN === 60 && (costSum / costN > 6 || (ms - firstMs) / 59 > 50)) {
+                    store.set(FX_AUTO_KEY, String(Date.now()));
+                    fxApply();
+                }
+            }
         }
 
         setActive(homeActive());
@@ -630,7 +769,18 @@
 
     function initCubes() {
         const homeView = doc.getElementById('home-view');
-        if (!homeView || reduced || !cubesWelcome() || !webglOk()) return;
+        if (!homeView || reduced || !cubesWelcome()) return;
+        if (root.getAttribute('data-effects') === 'lite') {
+            // Switched to full later (the Theme menu): start them then.
+            const later = () => {
+                if (root.getAttribute('data-effects') === 'lite') return;
+                doc.removeEventListener('app-effects-changed', later);
+                initCubes();
+            };
+            doc.addEventListener('app-effects-changed', later);
+            return;
+        }
+        if (!webglOk()) return;
         let started = false;
         const begin = () => {
             if (started) return;
@@ -690,6 +840,7 @@
         try { labelPageTables(); } catch (e) { /* the cards just lose their labels */ }
         try { initIntroStaging(); } catch (e) { /* the inline failsafe still clears it */ }
         try { initCubes(); } catch (e) { /* decoration only */ }
+        try { watchFrames(); } catch (e) { /* effects stay as they are */ }
     }
 
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init);
