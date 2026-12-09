@@ -1197,6 +1197,10 @@
             if (input) input.click();
         });
         on('cs-import-file', 'change', importJSON);
+        on('cs-btn-import-cstimer', 'click', () => {
+            const input = $('#cs-import-file');
+            if (input) input.click();
+        });
         on('cs-btn-rename-session', 'click', () => {
             const sess = getSession();
             if (!sess) return;
@@ -1281,6 +1285,116 @@
         URL.revokeObjectURL(url);
     }
 
+    // ---- importing from csTimer ----------------------------------------
+    // csTimer's "Export to file" (cstimer-import.js reads it). Its sessions
+    // are added beside the ones here, never in their place. A session
+    // imported before (the same csTimer session, known by its first solve)
+    // only gets the solves it did not have, so importing again later just
+    // brings the new times over.
+    function writeNow() {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                sessions: TSTATE.sessions,
+                sessionOrder: TSTATE.sessionOrder,
+                settings: TSTATE.settings,
+                activeSession: TSTATE.activeSession,
+            }));
+            return true;
+        } catch (e) { return false; }
+    }
+
+    function importCsTimer(data) {
+        const CI = window.CsTimerImport;
+        let res;
+        try { res = CI.parse(data); } catch (err) { alert(T('timer.cst.bad', 'This is not a csTimer export.')); return; }
+        const fmtN = n => Number(n).toLocaleString(window.AppI18N && window.AppI18N.getLang() === 'pt' ? 'pt-PT' : 'en');
+        const skippedText = res.skipped.length
+            ? '\n\n' + T('timer.cst.skipped', 'Not imported (the timer does not have these events):') + '\n'
+                + res.skipped.map(k => `• ${k.name} (${k.label}): ${fmtN(k.count)}`).join('\n')
+            : '';
+        if (!res.sessions.length) { alert(T('timer.cst.none', 'There are no solves to import in this file.') + skippedText); return; }
+
+        // What is new: whole sessions, and new solves of sessions imported before.
+        const byKey = {};
+        for (const id of TSTATE.sessionOrder) { const s = TSTATE.sessions[id]; if (s && s.importKey) byKey[s.importKey] = s; }
+        const plan = res.sessions.map(cs => {
+            const have = byKey[cs.key];
+            if (!have) return { cs, have: null, solves: cs.solves };
+            const last = have.solves.reduce((m, x) => Math.max(m, x.timestamp || 0), 0);
+            return { cs, have, solves: cs.solves.filter(x => (x.timestamp || 0) > last) };
+        }).filter(p => p.solves.length);
+        if (!plan.length) { alert(T('timer.cst.already', 'These csTimer sessions are already here, with all their solves.') + skippedText); return; }
+
+        const nSess = plan.filter(p => !p.have).length;
+        const nSolves = plan.reduce((a, p) => a + p.solves.length, 0);
+        const msg = (nSess
+            ? T('timer.cst.confirm', 'Import {s} sessions and {n} solves from csTimer? They are added next to your sessions: nothing of yours is replaced.')
+            : T('timer.cst.confirmNew', 'Bring {n} new solves from csTimer into the sessions imported before?'))
+            .replace('{s}', fmtN(nSess)).replace('{n}', fmtN(nSolves));
+        if (!confirm(msg)) return;
+
+        const before = JSON.stringify({ sessions: TSTATE.sessions, sessionOrder: TSTATE.sessionOrder, activeSession: TSTATE.activeSession });
+        const added = [];
+        let firstNew = null;
+        for (const p of plan) {
+            const solves = p.solves.map(x => ({
+                id: uid(),
+                time: x.time,
+                scramble: x.scramble,
+                event: p.cs.event,
+                penalty: x.penalty,
+                timestamp: x.timestamp || Date.now(),
+                ...(x.comment && x.comment.trim() ? { comment: x.comment.trim() } : {}),
+            }));
+            if (p.have) {
+                p.have.solves.push(...solves);
+                added.push(solves);
+            } else {
+                const id = 'sess_' + uid();
+                const name = /^\d+$/.test(p.cs.name) ? `csTimer ${p.cs.name}` : p.cs.name;
+                TSTATE.sessions[id] = {
+                    id,
+                    name: name.slice(0, 24),
+                    event: p.cs.event,
+                    createdAt: solves[0].timestamp,
+                    importKey: p.cs.key,
+                    solves,
+                };
+                TSTATE.sessionOrder.push(id);
+                added.push(solves);
+                if (!firstNew) firstNew = id;
+            }
+        }
+        if (firstNew) TSTATE.activeSession = firstNew;
+
+        // This browser's storage has a limit. If it is full, the older
+        // imported solves give up their scrambles (the times stay); if even
+        // that is not enough, nothing is imported.
+        let ok = writeNow();
+        if (!ok) {
+            for (const list of added) for (let i = 0; i < list.length - 200; i++) delete list[i].scramble;
+            ok = writeNow();
+        }
+        if (!ok) {
+            for (const list of added) for (const x of list) delete x.scramble;
+            ok = writeNow();
+        }
+        if (!ok) {
+            const b = JSON.parse(before);
+            TSTATE.sessions = b.sessions; TSTATE.sessionOrder = b.sessionOrder; TSTATE.activeSession = b.activeSession;
+            writeNow();
+            alert(T('timer.cst.full', "There is not enough room in this browser's storage for these solves. Nothing was imported."));
+            renderAll();
+            return;
+        }
+        rollScramble(getSession().event);
+        renderAll();
+        alert((nSess
+            ? T('timer.cst.done', 'Imported from csTimer: {s} new sessions and {n} solves.')
+            : T('timer.cst.doneNew', 'Imported from csTimer: {n} new solves.'))
+            .replace('{s}', fmtN(nSess)).replace('{n}', fmtN(nSolves)) + skippedText);
+    }
+
     async function importJSON(e) {
         const file = e.target.files?.[0];
         if (!file) return;
@@ -1288,7 +1402,9 @@
         reader.onload = async () => {
             try {
                 const data = JSON.parse(reader.result);
-                if (data.sessions) {
+                if (window.CsTimerImport && window.CsTimerImport.isCsTimer(data)) {
+                    importCsTimer(data);
+                } else if (data.sessions) {
                     if (confirm(T('confirm.replaceData', 'Replace all current data with imported data?'))) {
                         TSTATE.sessions = data.sessions;
                         TSTATE.sessionOrder = data.sessionOrder || Object.keys(data.sessions);
@@ -1300,7 +1416,7 @@
                         alert(T('alert.importOk', 'Import successful!'));
                     }
                 } else {
-                    alert(T('alert.importBad', 'Invalid file: missing sessions data.'));
+                    alert(T('alert.importBad', 'This file is neither a CubingHQ backup nor a csTimer export.'));
                 }
             } catch (err) {
                 alert(T('alert.importParse', 'Failed to parse JSON:') + ' ' + err.message);
