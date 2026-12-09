@@ -1183,3 +1183,49 @@
 .cs-sync-status[data-state="idle"]::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--clr-success, #10b981); vertical-align: 1px; }
 .cs-sync-status[data-state="error"] { color: #f2994a; }
 [data-theme="light"] .cs-sync-status[data-state="error"] { color: #8a4b00; }
+
+/* ---- The shortest cross of the scramble (cross-solver.js) ---- */
+.cs-btn-cross[aria-pressed="true"] { border-color: var(--clr-primary); color: var(--clr-primary); }
+.cs-cross {
+    width: 100%;
+    max-width: 720px;
+    margin: 8px auto 0;
+    padding: 10px 14px;
+    box-sizing: border-box;
+    border: 1px solid var(--clr-border);
+    border-radius: 14px;
+    background: var(--clr-bg-elevated, var(--clr-surface));
+    transition: opacity .2s;
+}
+.cs-cross[hidden] { display: none; }
+.cs-cross.is-solving { opacity: 0; pointer-events: none; }
+.cs-cross-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.cs-cross-title { margin: 0; font-size: .82rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--clr-text-secondary); }
+.cs-cross-pick select { padding: 3px 8px; font-size: .8rem; }
+.cs-cross-hide { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: .78rem; color: var(--clr-text-secondary); cursor: pointer; }
+.cs-cross-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.cs-cross-row {
+    display: grid;
+    grid-template-columns: 14px 84px max-content minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    padding: 5px 4px;
+    border-top: 1px solid var(--clr-border);
+    font-size: .85rem;
+}
+.cs-cross-row:first-child { border-top: 0; }
+.cs-cross-dot { width: 12px; height: 12px; border-radius: 3px; background: var(--c); box-shadow: 0 0 0 1px rgba(0, 0, 0, .45); }
+.cs-cross-name { font-weight: 650; color: var(--clr-text); }
+.cs-cross-len { font-family: var(--font-mono); color: var(--clr-text-secondary); font-variant-numeric: tabular-nums; }
+.cs-cross-moves { font: 600 .9rem var(--font-mono); color: var(--clr-text); overflow-wrap: anywhere; }
+.cs-cross-moves i { font-style: normal; color: var(--clr-primary); }
+.cs-cross-moves small { display: block; margin-top: 2px; font: 500 .74rem var(--font-mono); color: var(--clr-text-muted); }
+.cs-cross-show { justify-self: start; padding: 2px 12px; border: 1px solid var(--clr-border); border-radius: 999px; background: none; color: var(--clr-text); font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer; }
+.cs-cross-show:hover, .cs-cross-show:focus-visible { border-color: var(--clr-primary); color: var(--clr-primary); }
+.cs-cross-note { margin: 8px 0 0; font-size: .76rem; color: var(--clr-text-muted); }
+@media (max-width: 600px) {
+    .cs-cross { padding: 8px 10px; }
+    .cs-cross-hide { margin-left: 0; }
+    .cs-cross-row { grid-template-columns: 12px minmax(0, 1fr) auto; }
+    .cs-cross-moves, .cs-cross-show { grid-column: 2 / -1; }
+}

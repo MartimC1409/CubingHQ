@@ -336,6 +336,7 @@
     }
 
     function onPhaseChange(phase, prev, info) {
+        document.dispatchEvent(new CustomEvent('cs-phase', { detail: { phase } }));
         switch (phase) {
             case 'inspecting':
                 hideSolveActions();
@@ -938,6 +939,8 @@
         const disp = $('#cs-scramble-text');
         if (!disp) return;
         disp.textContent = TSTATE.currentScramble || T('timer.generating', 'Generating scramble…');
+        // The cross panel (cross-solver.js) follows the scramble.
+        document.dispatchEvent(new CustomEvent('cs-scramble-changed', { detail: { scramble: TSTATE.currentScramble, event: (getSession() || {}).event } }));
         // With a smart cube connected, the module re-renders the scramble
         // as per-move tokens so progress can be highlighted.
         if (window.SmartCube && window.SmartCube.decorateScramble) window.SmartCube.decorateScramble();

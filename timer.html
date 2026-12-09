@@ -47,7 +47,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css?v=a707cb3e">
-    <link rel="stylesheet" href="timer.css?v=07c9a017">
+    <link rel="stylesheet" href="timer.css?v=8901da96">
     <link rel="stylesheet" href="launch-ui.css?v=ef07f5b5">
     <link rel="stylesheet" href="emerald-ui.css?v=b67277e0">
     <script src="emerald-ui.js?v=54b7f35a" defer></script>
@@ -295,12 +295,16 @@
                     <div class="cs-scramble-bar">
                         <div class="cs-scramble-text" id="cs-scramble-text">—</div>
                         <div class="cs-scramble-actions">
+                            <button type="button" id="cs-btn-cross" class="cs-btn-secondary cs-btn-cross" aria-pressed="false" aria-controls="cs-cross" data-i18n-title="cross.tip" title="The shortest cross of this scramble"><span data-i18n="cross.btn">Cross</span></button>
                             <button id="cs-btn-new-scramble" class="cs-btn-secondary" title="New scramble (press space when idle)" data-i18n="timer.newScramble" data-i18n-title="title.newScramble">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
                                 New Scramble
                             </button>
                         </div>
                     </div>
+
+                    <!-- The shortest cross of the scramble, in each colour (cross-solver.js). -->
+                    <section class="cs-cross" id="cs-cross" aria-labelledby="cs-cross-title" hidden></section>
 
                     <twisty-player id="cs-twisty" puzzle="3x3x3" alg="" visualization="2D" background="none" control-panel="none" viewer-link="none" class="cs-twisty"></twisty-player>
                     <div id="cs-sq1-diagram" class="cs-twisty" style="display:none;"></div>
@@ -518,7 +522,7 @@
             return id;
         }
     </script>
-    <script src="i18n.js?v=a123a0ad"></script>
+    <script src="i18n.js?v=9362a071"></script>
     <script src="theme.js?v=4e3864f5"></script>
     <!-- Holds a screen wake lock for as long as the site is open, so a phone
          doesn't dim and lock partway through a solve. Standalone. -->
@@ -527,9 +531,11 @@
     <script src="square1-drawer.js?v=ee28d843"></script>
     <script src="cube-stats.js?v=2f85d0bf"></script>
     <script src="timer-core.js?v=f82534cb"></script>
+    <script src="vcube-model.js?v=2a476c02"></script>
+    <script src="cross-solver.js?v=377f19b8"></script>
     <script src="timer-pbs.js?v=b529d15a"></script>
     <script src="cstimer-import.js?v=566f425b"></script>
-    <script src="timer.js?v=e60fa7d6"></script>
+    <script src="timer.js?v=232ff085"></script>
     <script src="ext-timers.js?v=8626c30b"></script>
     <script src="sync.js?v=0e9a3e75"></script>
     <script src="profile.js?v=ed61dab1"></script>
