@@ -329,7 +329,8 @@
             setMsg(on ? T('pf.set.saved', 'Saved. Your profile is public.') : T('pf.set.off', 'Saved. You have no public profile.'));
             if (view.handle && r.profile && view.handle === r.profile.handle) show(view.handle);
         } catch (e) {
-            setMsg(e.code === 'handle_taken' ? T('pf.set.taken', 'That address is taken. Try another.')
+            setMsg(e.code === 'email_unverified' ? T('verify.needed', 'Confirm your email address first: follow the link we sent you (you can ask for a new one from your account).')
+                : e.code === 'handle_taken' ? T('pf.set.taken', 'That address is taken. Try another.')
                 : e.status === 401 ? T('pf.set.signin', 'Sign in to have a public profile.')
                     : T('pf.set.failed', 'Your profile settings could not be saved. Try again shortly.'), true);
         }

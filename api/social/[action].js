@@ -59,6 +59,7 @@ function groupIdOf(req) {
 }
 
 const GET_ACTIONS = new Set(['list', 'list-groups', 'group']);
+const REACHES_OTHERS = new Set(['request', 'accept', 'create-group', 'add-to-group']);
 
 async function handler(req, res) {
     const action = paramOf(req);
@@ -81,6 +82,8 @@ async function handler(req, res) {
         }
 
         await accounts.ensureAccount(identity);
+        // What reaches other people waits for a confirmed email address.
+        if (REACHES_OTHERS.has(action)) await accounts.requireVerifiedEmail(identity.uid);
         const me = { uid: identity.uid };
 
         const body = isGet ? {} : await readBody(req);

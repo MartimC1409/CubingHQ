@@ -53,6 +53,11 @@ async function call(req) {
     const bruno = await accounts.create({ email: 'bruno@example.com', password: 'a good password', name: 'Bruno' });
     const A = { authorization: `Bearer ${session.issue(ana)}` };
     const B = { authorization: `Bearer ${session.issue(bruno)}` };
+    // An unconfirmed email cannot have a public page yet.
+    let u = await call({ url: '/api/auth/profile', method: 'POST', headers: A, body: { enabled: true, handle: 'ana_s' } });
+    check('an unconfirmed email cannot switch a profile on', u.status === 403 && u.body.error.code === 'email_unverified');
+    await accounts.verifyEmailWithoutMail(ana.uid);
+    await accounts.verifyEmailWithoutMail(bruno.uid);
     const stats = {
         timer: { '333': { single: 8120, ao5: 9800, ao12: 10200, ao100: null, solves: 340, junk: 'x' }, 'fake': { single: 1 }, '222': { single: 2000, solves: 0 } },
         vcube: { best: 20000, ao5: 24000, ao12: null, solves: 12 },

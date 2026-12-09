@@ -58,6 +58,7 @@ module.exports = async function handler(req, res) {
         const profile = account ? {
             uid: user.uid, email: account.email || null, name: account.name || 'Cuber',
             wcaId: account.wcaId || null, avatar: account.avatar || null,
+            emailVerified: accounts.isEmailVerified(account),
         } : null;
 
         sendJson(res, 200, { user: profile || user });

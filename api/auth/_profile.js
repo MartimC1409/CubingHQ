@@ -143,6 +143,7 @@ module.exports = async function handler(req, res) {
             return sendJson(res, 200, { profile: null });
         }
 
+        await accounts.requireVerifiedEmail(me.uid);
         const handle = cleanHandle(body.handle);
         const taken = await rtdb.get(`coach/_handles/${handle}`);
         if (taken && taken.uid !== me.uid) throw bad(409, 'handle_taken', 'That handle is taken. Try another.');

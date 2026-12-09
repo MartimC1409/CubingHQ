@@ -14,6 +14,8 @@
      GET  /api/auth/profile?u=<h>   (and GET/POST: a public profile)
      GET  /api/auth/export          (a copy of everything held)
      POST /api/auth/delete-account  (erase everything held)
+     POST /api/auth/verify-email    (the link in the welcome email)
+     POST /api/auth/resend-verification
 
    See _lib/dispatch.js for why this shape exists at all.
    ============================================================ */
@@ -35,4 +37,6 @@ module.exports = makeDispatcher('action', {
     profile: require('./_profile.js'),
     export: require('./_export.js'),
     'delete-account': require('./_delete-account.js'),
+    'verify-email': require('./_verify-email.js').verify,
+    'resend-verification': require('./_verify-email.js').resend,
 });

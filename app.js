@@ -436,8 +436,65 @@
             // that matters — stats, records, and the battle identity.
             wca_id: user.wcaId || null,
             avatarUrl: user.avatar || null,
+            // An email account that has not followed its confirmation
+            // link yet (accounts made before confirmation existed have).
+            emailVerified: user.emailVerified !== false,
             source: 'email',
         }, extra || {});
+    }
+
+    // ----- Confirming the email address, from the welcome email -----
+    // #verify_uid=...&verify_token=..., a fragment like the reset link,
+    // so the token never reaches a server log.
+    function accountNotice(text, bad) {
+        const note = document.createElement('div');
+        note.className = 'acct-gone' + (bad ? ' is-bad' : '');
+        note.setAttribute('role', 'status');
+        note.textContent = text;
+        document.body.appendChild(note);
+        setTimeout(() => note.remove(), 8000);
+    }
+    async function checkEmailVerifyLink() {
+        const hash = window.location.hash;
+        if (!hash.includes('verify_uid=') || !hash.includes('verify_token=')) return false;
+        const params = new URLSearchParams(hash.substring(1));
+        const uid = params.get('verify_uid');
+        const token = params.get('verify_token');
+        window.history.replaceState(null, null, window.location.pathname + '#home');
+        if (!uid || !token) return false;
+        try {
+            const res = await fetch('/api/auth/verify-email', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ uid, token }),
+            });
+            if (!res.ok) throw new Error(String(res.status));
+            accountNotice(i18nT('verify.done', 'Your email is confirmed. Friends, groups and a public profile are open to you.'));
+            if (state.userProfile && state.userProfile.uid === uid) {
+                state.userProfile.emailVerified = true;
+                renderAccountModal();
+            }
+        } catch (e) {
+            accountNotice(i18nT('verify.bad', 'That confirmation link is invalid or has expired. Ask for a new one from your account.'), true);
+        }
+        return true;
+    }
+
+    async function resendVerification() {
+        const btn = $('#account-verify-resend');
+        const msg = $('#account-verify-msg');
+        if (btn) btn.disabled = true;
+        try {
+            const res = await fetch('/api/auth/resend-verification', { method: 'POST', headers: { Authorization: `Bearer ${storedAuthToken()}` } });
+            let body = null;
+            try { body = await res.json(); } catch (e) { /* none */ }
+            if (body && body.verified) { state.userProfile.emailVerified = true; renderAccountModal(); return; }
+            if (msg) msg.textContent = res.ok ? i18nT('verify.sent', 'Sent. Check your inbox (and the spam folder).')
+                : res.status === 429 ? i18nT('verify.wait', 'A few links were sent already. Check your inbox, or try again in an hour.')
+                    : i18nT('verify.failed', 'The email could not be sent just now. Try again shortly.');
+        } catch (e) {
+            if (msg) msg.textContent = i18nT('verify.failed', 'The email could not be sent just now. Try again shortly.');
+        }
+        if (btn) btn.disabled = false;
     }
 
     /** Turns a stored token back into a signed-in state on page load. */
@@ -733,7 +790,17 @@
 
         const err = $('#account-avatar-error');
         if (err) { err.textContent = ''; err.style.display = 'none'; }
+
+        const verify = $('#account-verify');
+        if (verify) {
+            const pending = p.source === 'email' && p.emailVerified === false;
+            verify.hidden = !pending;
+            const t = $('#account-verify-text');
+            if (t && pending) t.textContent = i18nT('verify.pending', 'Confirm your email address: we sent a link to {email}. Until then, friends, groups and a public profile wait.').replace('{email}', p.email || '');
+        }
     }
+
+    document.addEventListener('click', (e) => { if (e.target && e.target.closest && e.target.closest('#account-verify-resend')) resendVerification(); });
 
     function openAccountModal() {
         const modal = $('#account-modal');
@@ -1197,6 +1264,7 @@
         // below, and opening it does not depend on — or block —
         // whatever else this page load turns out to be.
         checkPasswordResetLink();
+        checkEmailVerifyLink();
 
         const returnedFromWca = checkOAuthCallback();
         let linkIntent = false;
@@ -1372,6 +1440,8 @@
     }
 
     function handleHashRoute() {
+        // A confirmation link pasted into a tab already open on the site.
+        if (/verify_uid=/.test(window.location.hash)) { checkEmailVerifyLink().then(() => handleHashRoute()); return; }
         const hash = window.location.hash || '#home';
         // An invite link: #fight/K7P4QX opens Cube Fights and joins that room.
         const invite = /^#fight\/([A-Za-z0-9]{4,8})$/.exec(hash);

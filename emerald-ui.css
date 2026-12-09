@@ -4858,3 +4858,9 @@ button.vs-time:hover, button.vs-time:focus-visible { color: var(--clr-primary); 
 .acct-gone { position: fixed; left: 50%; bottom: 96px; z-index: 9999; transform: translateX(-50%); max-width: min(92vw, 460px); padding: 12px 18px; border-radius: 14px; background: var(--vg-bg-2); border: 1px solid var(--vg-line); color: var(--vg-ink); box-shadow: 0 18px 40px -16px rgba(0, 0, 0, .7); text-align: center; }
 .del-dialog .del-what, .del-dialog .del-row, .del-dialog .del-local, .del-dialog .pf-msg, .del-dialog .pf-dialog-actions,
 .pf-dialog .pf-switch, .pf-dialog .pf-fields, .pf-dialog .pf-msg, .pf-dialog .pf-dialog-actions { align-self: stretch; }
+
+/* ---- An email not confirmed yet (app.js) ---- */
+.account-verify { align-self: stretch; margin: 12px 0 4px; padding: 10px 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, #f2c94c 45%, var(--vg-line)); background: color-mix(in srgb, #f2c94c 8%, transparent); text-align: center; }
+.account-verify[hidden] { display: none; }
+.account-verify p { margin: 0 0 6px; font-size: .86rem; line-height: 1.5; color: var(--vg-ink2); overflow-wrap: anywhere; }
+.acct-gone.is-bad { border-color: color-mix(in srgb, #ff8a7a 50%, var(--vg-line)); }
