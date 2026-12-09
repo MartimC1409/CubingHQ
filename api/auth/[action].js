@@ -18,6 +18,7 @@
      POST /api/auth/resend-verification
      POST /api/auth/report          (someone or something, to us)
      GET  /api/auth/alerts          (and POST: competition alerts)
+     POST /api/auth/errors          (script errors from errlog.js)
      GET  /api/auth/alerts-cron     (the daily run: Vercel cron only)
      GET  /api/auth/daily           (and POST: the daily challenge)
 
@@ -44,6 +45,7 @@ module.exports = makeDispatcher('action', {
     'verify-email': require('./_verify-email.js').verify,
     'resend-verification': require('./_verify-email.js').resend,
     report: require('./_report.js'),
+    errors: require('./_errors.js'),
     alerts: require('./_alerts.js').settings,
     'alerts-cron': require('./_alerts.js').cron,
     daily: require('./_daily.js'),

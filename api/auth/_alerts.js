@@ -4,7 +4,8 @@
      POST  (signed in)     { on, countries: ["PT", ...], newComps, registration, lang }
      POST  { off: "<uid>.<sig>" }   the one-click link in every email
    /api/auth/alerts-cron   — the daily run (a Vercel cron; needs
-                             CRON_SECRET, which Vercel sends itself)
+                             CRON_SECRET, which Vercel sends itself);
+                             it also sends the script-error summary
 
    See _lib/comp-alerts.js for what is sent and when. Alerts are by
    email, so they need an account with a confirmed email address.
@@ -19,6 +20,7 @@ const rtdb = require('../_lib/rtdb.js');
 const mailer = require('../_lib/mailer.js');
 const rate = require('../_lib/ratelimit.js');
 const alerts = require('../_lib/comp-alerts.js');
+const errorLog = require('../_lib/error-log.js');
 
 const SITE_URL = (process.env.COACH_SITE_URL || 'https://www.cubinghq.online').replace(/\/$/, '');
 const WRITE = { max: 30, windowMs: 60 * 60 * 1000 };
@@ -114,7 +116,10 @@ async function cron(req, res) {
         for (const [id, d] of Object.entries(seenNext)) if (d < cutoff && !comps.some(c => c.id === id)) delete seenNext[id];
         await rtdb.set('coach/_alerts_seen', seenNext);
         await rtdb.set('coach/_alerts_meta', { lastRun: now, comps: comps.length, emails: p.emails.length, sent, failed, bootstrap: p.bootstrap });
-        sendJson(res, 200, { comps: comps.length, emails: p.emails.length, sent, failed, bootstrap: p.bootstrap });
+        // The same daily run sends the script-error summary (api/_lib/error-log.js).
+        let errors = null;
+        try { errors = await errorLog.daily(rtdb, mailer, now); } catch (e) { console.error('[errors] daily run failed:', e.message); }
+        sendJson(res, 200, { comps: comps.length, emails: p.emails.length, sent, failed, bootstrap: p.bootstrap, errors });
     } catch (err) { sendError(res, err); }
 }
 
