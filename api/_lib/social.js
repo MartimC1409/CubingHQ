@@ -124,6 +124,11 @@ async function sendRequest(me, identifier) {
         }
         return { sent: true };   // silent: no account at that email
     }
+    // Blocked by them: the same silent success, so blocking someone does
+    // not tell them so. Blocked by me: say it, it is my own doing.
+    if (target.blocked && target.blocked[me.uid]) return { sent: true };
+    const mine = await rtdb.get(`accounts/${me.uid}/blocked/${toUid}`);
+    if (mine) throw new SocialError(409, 'you_blocked', 'You blocked this person. Unblock them first.');
 
     // Already friends, or already asked: both are successful no-ops, so
     // a client that retries — or two people who click at once — is
@@ -160,6 +165,40 @@ async function sendRequest(me, identifier) {
         throw storageFailed();
     }
     return { sent: true };
+}
+
+/* ---- blocking ---------------------------------------------------------
+   accounts/<uid>/blocked/<otherUid> = { at, name }. Someone I block
+   cannot send me friend requests (they are dropped in silence, as for
+   an address with no account) nor add me to a group; a friendship
+   between us ends, and requests either way are withdrawn. In Battle
+   chat the browser hides what they write (app.js). */
+async function block(me, otherUid) {
+    if (!rtdb.isConfigured()) throw notConfigured();
+    if (!otherUid || otherUid === me.uid || !/^[A-Za-z0-9_-]+$/.test(otherUid)) throw new SocialError(400, 'bad_uid', 'That is not someone to block.');
+    const other = await accounts.findByUid(otherUid);
+    try {
+        await rtdb.set(`accounts/${me.uid}/blocked/${otherUid}`, { at: Date.now(), name: (other && other.name) || 'Cuber' });
+        await Promise.all([
+            rtdb.del(`friends/${me.uid}/${otherUid}`), rtdb.del(`friends/${otherUid}/${me.uid}`),
+            rtdb.del(`friend_requests/${me.uid}/${otherUid}`), rtdb.del(`friend_requests/${otherUid}/${me.uid}`),
+            rtdb.del(`accounts/${me.uid}/outgoing_requests/${otherUid}`), rtdb.del(`accounts/${otherUid}/outgoing_requests/${me.uid}`),
+        ]);
+    } catch (e) { throw storageFailed(); }
+    return { blocked: true, uid: otherUid };
+}
+
+async function unblock(me, otherUid) {
+    if (!rtdb.isConfigured()) throw notConfigured();
+    if (!otherUid || !/^[A-Za-z0-9_-]+$/.test(otherUid)) throw new SocialError(400, 'bad_uid', 'Not a person.');
+    try { await rtdb.del(`accounts/${me.uid}/blocked/${otherUid}`); } catch (e) { throw storageFailed(); }
+    return { blocked: false, uid: otherUid };
+}
+
+async function listBlocked(me) {
+    if (!rtdb.isConfigured()) throw notConfigured();
+    const map = (await rtdb.get(`accounts/${me.uid}/blocked`)) || {};
+    return { blocked: Object.entries(map).map(([uid, v]) => ({ uid, name: (v && v.name) || 'Cuber', at: (v && v.at) || 0 })) };
 }
 
 /** Writes both sides of a friendship and clears any request between them. */
@@ -404,5 +443,6 @@ async function deleteGroup(me, groupId) {
 module.exports = {
     sendRequest, acceptRequest, declineRequest, removeFriend, listFriends,
     createGroup, listGroups, getGroup, addToGroup, removeFromGroup, deleteGroup,
+    block, unblock, listBlocked,
     SocialError, GROUP_NAME_MIN, GROUP_NAME_MAX, GROUP_MEMBERS_MAX,
 };

@@ -155,6 +155,30 @@ eq('reset returns to idle', h.t.phase, 'idle');
 h.t.press();
 eq('after a reset, inspection again', h.t.phase, 'inspecting');
 
+/* ---- an external timer (Stackmat, GAN) --------------------------- */
+h = harness({ inspection: false });
+ok('external start from idle', h.t.externalStart(1000));
+eq('...runs', h.t.phase, 'running');
+h.at(9000);
+eq('external stop keeps its own reading, not the clock', h.t.externalStop(7654).ms, 7654);
+eq('...and stops', h.t.phase, 'stopped');
+eq('a second stop does nothing', h.t.externalStop(1), null);
+h = harness({ inspection: true, inspectionRule: 'wca' });
+h.at(0); h.t.press();
+eq('inspection by the keyboard', h.t.phase, 'inspecting');
+h.at(16000);
+ok('external start out of inspection', h.t.externalStart(16000));
+eq('...a start after 15s is +2 (WCA)', h.t.startPenalty, '+2');
+eq('...carried to the result', h.t.externalStop(9000).penalty, '+2');
+h = harness({ inspection: true, inspectionRule: 'strict' });
+h.at(0); h.t.press();
+h.at(15500);
+ok('strict: no external start after 15s', !h.t.externalStart(15500));
+eq('...it is a DNF', h.t.phase, 'inspection_dnf');
+h = harness({ inspection: false });
+h.t.forceStart(0);
+ok('no external start while running', !h.t.externalStart(10));
+
 /* ---- the solo timer uses it ------------------------------------- */
 const TIMER = fs.readFileSync(path.join(__dirname, '..', 'timer.js'), 'utf8');
 ok('timer.js builds on TimerCore', /Core\.createSolveTimer\(/.test(TIMER));

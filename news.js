@@ -42,8 +42,8 @@
     };
 
     const t = (key, fallback) => (window.AppI18N ? window.AppI18N.t(key, fallback) : fallback);
-    const lang = () => (document.documentElement.lang === 'pt' ? 'pt' : 'en');
-    const locale = () => (lang() === 'pt' ? 'pt-PT' : 'en-GB');
+    const lang = () => (window.AppI18N && window.AppI18N.getLang ? window.AppI18N.getLang() : 'en');
+    const locale = () => (window.AppI18N && window.AppI18N.locale ? window.AppI18N.locale() : 'en-GB');
     const fill = (s, vars) => String(s).replace(/\{(\w+)\}/g, (m, k) => (vars[k] !== undefined ? vars[k] : m));
     const $ = (id) => document.getElementById(id);
     const RF = () => window.RecordFormat;
@@ -80,7 +80,7 @@
             const m = /^[a-z]{2,3}-([A-Za-z]{2})\b/.exec(l || '');
             if (m && countryExists(m[1].toUpperCase())) return m[1].toUpperCase();
         }
-        return lang() === 'pt' ? 'PT' : '';
+        return ({ pt: 'PT', 'pt-BR': 'BR' })[lang()] || '';
     }
 
     function countryName(iso2) {

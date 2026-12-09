@@ -26,6 +26,8 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
 
+    <!-- Script errors, reported automatically (errlog.js): loaded first so it sees the rest. -->
+    <script src="errlog.js?v=605c57a1"></script>
     <!-- Apply the saved theme before first paint (see index.html). -->
     <script>
         (function () {
@@ -47,9 +49,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css?v=a707cb3e">
-    <link rel="stylesheet" href="timer.css?v=76fa219b">
+    <link rel="stylesheet" href="timer.css?v=bcb64c30">
     <link rel="stylesheet" href="launch-ui.css?v=ef07f5b5">
-    <link rel="stylesheet" href="emerald-ui.css?v=e65fbb17">
+    <link rel="stylesheet" href="emerald-ui.css?v=802c6f45">
     <script src="emerald-ui.js?v=54b7f35a" defer></script>
     <script src="https://cdn.cubing.net/v0/js/cubing/twisty" type="module"></script>
     <style>
@@ -132,6 +134,9 @@
          above — which covers AdSense and GA4, both of which do set cookies. -->
     <script defer src="/_vercel/insights/script.js"></script>
     <script defer src="/_vercel/speed-insights/script.js"></script>
+    <!-- Spanish and Brazilian Portuguese, fetched by i18n.js only when chosen. -->
+    <link rel="x-chq-dict" hreflang="es" href="i18n-es.js?v=ab793124">
+    <link rel="x-chq-dict" hreflang="pt-BR" href="i18n-pt-br.js?v=faf5745b">
 </head>
 <body>
     <div class="cs-fixed-navbar">
@@ -295,6 +300,8 @@
                     <div class="cs-scramble-bar">
                         <div class="cs-scramble-text" id="cs-scramble-text">—</div>
                         <div class="cs-scramble-actions">
+                            <button type="button" id="cs-btn-daily" class="cs-btn-secondary cs-btn-cross" aria-pressed="false" aria-controls="cs-daily" data-i18n-title="daily.tip" title="The same scramble for everyone today"><span data-i18n="daily.btn">Daily</span></button>
+                            <button type="button" id="cs-btn-cross" class="cs-btn-secondary cs-btn-cross" aria-pressed="false" aria-controls="cs-cross" data-i18n-title="cross.tip" title="The shortest cross of this scramble"><span data-i18n="cross.btn">Cross</span></button>
                             <button id="cs-btn-new-scramble" class="cs-btn-secondary" title="New scramble (press space when idle)" data-i18n="timer.newScramble" data-i18n-title="title.newScramble">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
                                 New Scramble
@@ -302,12 +309,21 @@
                         </div>
                     </div>
 
+                    <!-- The shortest cross of the scramble, in each colour (cross-solver.js). -->
+                    <section class="cs-cross" id="cs-cross" aria-labelledby="cs-cross-title" hidden></section>
+                    <!-- The daily challenge: today's scramble and ranking (daily.js). -->
+                    <section class="cs-cross cs-daily" id="cs-daily" aria-labelledby="cs-daily-title" hidden></section>
+
                     <twisty-player id="cs-twisty" puzzle="3x3x3" alg="" visualization="2D" background="none" control-panel="none" viewer-link="none" class="cs-twisty"></twisty-player>
                     <div id="cs-sq1-diagram" class="cs-twisty" style="display:none;"></div>
 
                     <div class="cs-timer-display-area" id="cs-timer-display-area">
+                        <!-- A Stackmat or GAN Smart Timer as the input (ext-timers.js). -->
+                        <div class="cs-ext-status" id="cs-ext-status" aria-live="polite" hidden></div>
                         <div class="cs-status-text" id="cs-status-text">Hold Space / Tap</div>
                         <div class="cs-timer-display" id="timer-display-text">0.00</div>
+                        <!-- "New PB!" when a solve beats a record of every session (timer-pbs.js). -->
+                        <div class="cs-pb-toast" id="cs-pb-toast" role="status" aria-live="polite" hidden></div>
                         <!-- Post-solve actions. The solve is already recorded with
                              no penalty; these are here only for the times a +2 or a
                              DNF is needed. Nothing blocks, nothing to dismiss. -->
@@ -353,7 +369,7 @@
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                             Import
                         </button>
-                        <input type="file" id="cs-import-file" accept="application/json" aria-label="Choose a session file to import" data-i18n-aria="aria.importFile" style="display:none">
+                        <input type="file" id="cs-import-file" accept=".json,.txt,application/json,text/plain" aria-label="Choose a session file to import" data-i18n-aria="aria.importFile" style="display:none">
                         <button id="cs-btn-fullscreen" class="cs-btn-ghost" title="Fullscreen" data-i18n-title="title.fullscreen">
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
                         </button>
@@ -399,6 +415,14 @@
                                 </select>
                             </div>
                             <div class="cs-setting-row">
+                                <label for="cs-setting-input" data-i18n="timer.set.input">Start and stop with</label>
+                                <select id="cs-setting-input" class="cs-input">
+                                    <option value="keyboard" data-i18n="timer.input.keyboard">Keyboard / touch</option>
+                                    <option value="stackmat" data-i18n="timer.input.stackmat">Stackmat (cable)</option>
+                                    <option value="gan" data-i18n="timer.input.gan">GAN Smart Timer</option>
+                                </select>
+                            </div>
+                            <div class="cs-setting-row">
                                 <label for="cs-setting-hold-delay" data-i18n="timer.set.hold">Hold (ms)</label>
                                 <input type="number" id="cs-setting-hold-delay" value="300" min="0" max="1000" step="50" class="cs-input cs-input-num">
                             </div>
@@ -415,6 +439,13 @@
                                     <option value="off" data-i18n="timer.opt.off">Off</option>
                                     <option value="on" data-i18n="timer.opt.on812">On (8s, 12s)</option>
                                 </select>
+                            </div>
+                            <div class="cs-setting-row">
+                                <label for="cs-setting-pb-notice" data-i18n="timer.set.pbNotice">Tell me about a new PB</label>
+                                <label class="cs-toggle">
+                                    <input type="checkbox" id="cs-setting-pb-notice" checked>
+                                    <span class="cs-toggle-slider"></span>
+                                </label>
                             </div>
                             <div class="cs-setting-row">
                                 <label for="cs-setting-manual-mode" data-i18n="timer.set.manual">Manual entry</label>
@@ -455,7 +486,11 @@
 
                         <details class="cs-settings-group">
                             <summary data-i18n="timer.group.data">Data</summary>
-                            <div class="cs-setting-desc" data-i18n="timer.data.desc">Auto-saves locally and syncs to cloud when signed in.</div>
+                            <!-- Where the times are kept (sync.js writes this). -->
+                            <div class="cs-setting-desc cs-sync-status" id="cs-sync-status" aria-live="polite">Kept on this device.</div>
+                            <button class="cs-btn-block cs-btn-secondary" id="cs-sync-now" data-i18n="sync.now" hidden>Sync now</button>
+                            <button class="cs-btn-block cs-btn-secondary" id="cs-btn-import-cstimer" data-i18n="timer.cst.btn">Import from csTimer</button>
+                            <div class="cs-setting-desc" data-i18n="timer.cst.how">In csTimer press EXPORT, then "Export to file", and choose that file here. Your sessions are added next to these; importing again later only brings the new solves.</div>
                             <button class="cs-btn-block cs-btn-secondary" onclick="window.TimerModule && TimerModule.exportCSV && TimerModule.exportCSV()" data-i18n="timer.data.exportCsv">Export current session as CSV</button>
                             <button class="cs-btn-block cs-btn-warn" id="cs-btn-clear-session-2" data-i18n="timer.data.clear">Clear current session data</button>
                         </details>
@@ -495,16 +530,26 @@
             return id;
         }
     </script>
-    <script src="i18n.js?v=fffcb1ac"></script>
+    <script src="i18n.js?v=5f7248d8"></script>
     <script src="theme.js?v=4e3864f5"></script>
     <!-- Holds a screen wake lock for as long as the site is open, so a phone
          doesn't dim and lock partway through a solve. Standalone. -->
     <script src="wake-lock.js?v=88cc357d"></script>
     <script src="scramble-engine.js?v=233b2568"></script>
     <script src="square1-drawer.js?v=ee28d843"></script>
-    <script src="cube-stats.js?v=d26d0705"></script>
-    <script src="timer-core.js?v=3873ec9c"></script>
-    <script src="timer.js?v=ea5f41d3"></script>
+    <script src="cube-stats.js?v=2f85d0bf"></script>
+    <script src="timer-core.js?v=f82534cb"></script>
+    <script src="vcube-model.js?v=2a476c02"></script>
+    <script src="cross-solver.js?v=377f19b8"></script>
+    <script src="timer-pbs.js?v=b529d15a"></script>
+    <script src="cstimer-import.js?v=566f425b"></script>
+    <script src="timer.js?v=8268838b"></script>
+    <script src="ext-timers.js?v=8626c30b"></script>
+    <script src="daily.js?v=839a75f3"></script>
+    <script src="sync.js?v=0e9a3e75"></script>
+    <script src="install.js?v=3983e38b"></script>
+    <script src="bug-report.js?v=9d7c1b3a"></script>
+    <script src="profile.js?v=a99e96a3"></script>
     <script src="timer-mobile.js?v=51e8e43d"></script>
     <script src="solve-analysis.js?v=b4c9c90e"></script>
     <script src="smartcube.js?v=f4c0f850"></script>
@@ -585,6 +630,9 @@
 
     <!-- Same footer as every other page. Static markup rather than injected,
          so the About/Contact/Privacy/Terms links are in the served HTML. -->
+    <!-- "Install the app", from the second visit (install.js). -->
+    <div class="install-band" id="install-band" role="region" aria-label="Install the app" data-i18n-aria="install.link" hidden></div>
+
     <footer class="site-footer" id="site-footer">
         <div class="site-footer-inner">
             <nav class="site-footer-nav" aria-label="Footer" data-i18n-aria="aria.footerNav">
@@ -597,6 +645,8 @@
                 <a href="/terms.html" data-i18n="footer.terms">Terms</a>
                 <a href="/refunds.html" data-i18n="footer.refunds">Refunds</a>
                 <button type="button" class="site-footer-linkbtn" data-i18n="footer.cookieSettings" onclick="window.CubingConsent &amp;&amp; window.CubingConsent.reopen()">Cookie settings</button>
+                <button type="button" class="site-footer-linkbtn" id="bug-link" data-bug-report data-i18n="bug.link">Report a problem</button>
+                <button type="button" class="site-footer-linkbtn" id="install-link" data-i18n="install.link" hidden>Install the app</button>
             </nav>
             <div class="site-footer-legal">
                 <span data-i18n-html="footer.about"><strong>CubingHQ</strong> — an unofficial fan project, not affiliated with the <a href="https://www.worldcubeassociation.org" target="_blank" rel="noopener noreferrer">WCA</a>. "Rubik's Cube" is a trademark of Spin Master.</span>

@@ -170,6 +170,9 @@ async function create({ email, password, name }) {
         password: await hashPassword(password),
         createdAt: Date.now(),
         lastLoginAt: Date.now(),
+        // Until the link in the welcome email is followed. Accounts made
+        // before this existed have no such field and count as confirmed.
+        emailVerified: false,
     };
     try { await rtdb.set(`accounts/${uid}`, record); } catch (e) {
         throw new AccountError(503, 'storage', 'Your account could not be saved. Try again shortly.');
@@ -514,7 +517,69 @@ async function resetPassword({ uid, token, password }) {
     };
 }
 
+/* ---- confirming the email address ----------------------------------
+   The same shape as a password reset: 32 random bytes in the link, only
+   their hash on the account, good for 48 hours and spent on use.
+   Unconfirmed accounts sign in and use everything that is theirs alone;
+   what reaches other people (friend requests, groups, a public profile)
+   waits for the confirmation, so an address nobody owns cannot be used
+   to bother anyone. */
+const VERIFY_TTL_MS = 48 * 60 * 60 * 1000;
+
+/** Confirmed? Accounts made before confirmation existed, and WCA sign-ins, are. */
+function isEmailVerified(account) {
+    if (!account || !account.password) return true;
+    return account.emailVerified !== false;
+}
+
+/** A new confirmation link for `uid`: the raw token (to email), its hash kept. */
+async function startEmailVerification(uid) {
+    if (!rtdb.isConfigured()) throw notConfigured();
+    const raw = crypto.randomBytes(32).toString('base64url');
+    try {
+        await rtdb.set(`accounts/${uid}/emailVerify`, { hash: hashResetToken(raw), expiresAt: Date.now() + VERIFY_TTL_MS });
+    } catch (e) {
+        throw new AccountError(503, 'storage', 'That could not be saved. Try again shortly.');
+    }
+    return raw;
+}
+
+/** Follows a confirmation link. */
+async function verifyEmail({ uid, token }) {
+    if (!rtdb.isConfigured()) throw notConfigured();
+    const bad = () => new AccountError(400, 'bad_verify_token', 'That confirmation link is invalid or has expired. Ask for a new one from your account.');
+    if (!uid || !token || !/^[A-Za-z0-9_-]+$/.test(String(uid))) throw bad();
+    const account = await findByUid(uid);
+    if (!account) throw bad();
+    if (isEmailVerified(account)) return { uid, verified: true, already: true };
+    const stored = account.emailVerify;
+    if (!stored || !stored.hash || !stored.expiresAt || Date.now() > stored.expiresAt) throw bad();
+    const expected = Buffer.from(stored.hash, 'hex');
+    const got = Buffer.from(hashResetToken(String(token)), 'hex');
+    if (expected.length !== got.length || !crypto.timingSafeEqual(expected, got)) throw bad();
+    try {
+        await rtdb.patch(`accounts/${uid}`, { emailVerified: true, emailVerifiedAt: Date.now(), emailVerify: null });
+    } catch (e) {
+        throw new AccountError(503, 'storage', 'That could not be saved. Try again shortly.');
+    }
+    return { uid, verified: true };
+}
+
+/** A deployment with no mail cannot confirm anything: the account counts as confirmed. */
+async function verifyEmailWithoutMail(uid) {
+    await rtdb.patch(`accounts/${uid}`, { emailVerified: true });
+}
+
+/** For what reaches other people: refuses an unconfirmed email account. */
+async function requireVerifiedEmail(uid) {
+    const account = await findByUid(uid);
+    if (!isEmailVerified(account)) {
+        throw new AccountError(403, 'email_unverified', 'Confirm your email address first: follow the link we sent you (you can ask for a new one from your account).');
+    }
+}
+
 module.exports = {
+    isEmailVerified, startEmailVerification, verifyEmail, requireVerifiedEmail, verifyEmailWithoutMail,
     normalizeEmail, checkPassword, cleanName, uidFor,
     hashPassword, verifyPassword, find, create, authenticate,
     findByUid, accountForWcaId, linkWca, unlinkWca, normalizeWcaId,

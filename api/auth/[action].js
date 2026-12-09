@@ -10,6 +10,17 @@
      POST /api/auth/request-reset
      POST /api/auth/reset-password
      GET  /api/auth/health
+     GET  /api/auth/sync            (and POST: the times on the account)
+     GET  /api/auth/profile?u=<h>   (and GET/POST: a public profile)
+     GET  /api/auth/export          (a copy of everything held)
+     POST /api/auth/delete-account  (erase everything held)
+     POST /api/auth/verify-email    (the link in the welcome email)
+     POST /api/auth/resend-verification
+     POST /api/auth/report          (someone or something, to us)
+     GET  /api/auth/alerts          (and POST: competition alerts)
+     POST /api/auth/errors          (script errors from errlog.js)
+     GET  /api/auth/alerts-cron     (the daily run: Vercel cron only)
+     GET  /api/auth/daily           (and POST: the daily challenge)
 
    See _lib/dispatch.js for why this shape exists at all.
    ============================================================ */
@@ -27,4 +38,15 @@ module.exports = makeDispatcher('action', {
     'request-reset': require('./_request-reset.js'),
     'reset-password': require('./_reset-password.js'),
     health: require('./_health.js'),
+    sync: require('./_sync.js'),
+    profile: require('./_profile.js'),
+    export: require('./_export.js'),
+    'delete-account': require('./_delete-account.js'),
+    'verify-email': require('./_verify-email.js').verify,
+    'resend-verification': require('./_verify-email.js').resend,
+    report: require('./_report.js'),
+    errors: require('./_errors.js'),
+    alerts: require('./_alerts.js').settings,
+    'alerts-cron': require('./_alerts.js').cron,
+    daily: require('./_daily.js'),
 });

@@ -436,8 +436,65 @@
             // that matters — stats, records, and the battle identity.
             wca_id: user.wcaId || null,
             avatarUrl: user.avatar || null,
+            // An email account that has not followed its confirmation
+            // link yet (accounts made before confirmation existed have).
+            emailVerified: user.emailVerified !== false,
             source: 'email',
         }, extra || {});
+    }
+
+    // ----- Confirming the email address, from the welcome email -----
+    // #verify_uid=...&verify_token=..., a fragment like the reset link,
+    // so the token never reaches a server log.
+    function accountNotice(text, bad) {
+        const note = document.createElement('div');
+        note.className = 'acct-gone' + (bad ? ' is-bad' : '');
+        note.setAttribute('role', 'status');
+        note.textContent = text;
+        document.body.appendChild(note);
+        setTimeout(() => note.remove(), 8000);
+    }
+    async function checkEmailVerifyLink() {
+        const hash = window.location.hash;
+        if (!hash.includes('verify_uid=') || !hash.includes('verify_token=')) return false;
+        const params = new URLSearchParams(hash.substring(1));
+        const uid = params.get('verify_uid');
+        const token = params.get('verify_token');
+        window.history.replaceState(null, null, window.location.pathname + '#home');
+        if (!uid || !token) return false;
+        try {
+            const res = await fetch('/api/auth/verify-email', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ uid, token }),
+            });
+            if (!res.ok) throw new Error(String(res.status));
+            accountNotice(i18nT('verify.done', 'Your email is confirmed. Friends, groups and a public profile are open to you.'));
+            if (state.userProfile && state.userProfile.uid === uid) {
+                state.userProfile.emailVerified = true;
+                renderAccountModal();
+            }
+        } catch (e) {
+            accountNotice(i18nT('verify.bad', 'That confirmation link is invalid or has expired. Ask for a new one from your account.'), true);
+        }
+        return true;
+    }
+
+    async function resendVerification() {
+        const btn = $('#account-verify-resend');
+        const msg = $('#account-verify-msg');
+        if (btn) btn.disabled = true;
+        try {
+            const res = await fetch('/api/auth/resend-verification', { method: 'POST', headers: { Authorization: `Bearer ${storedAuthToken()}` } });
+            let body = null;
+            try { body = await res.json(); } catch (e) { /* none */ }
+            if (body && body.verified) { state.userProfile.emailVerified = true; renderAccountModal(); return; }
+            if (msg) msg.textContent = res.ok ? i18nT('verify.sent', 'Sent. Check your inbox (and the spam folder).')
+                : res.status === 429 ? i18nT('verify.wait', 'A few links were sent already. Check your inbox, or try again in an hour.')
+                    : i18nT('verify.failed', 'The email could not be sent just now. Try again shortly.');
+        } catch (e) {
+            if (msg) msg.textContent = i18nT('verify.failed', 'The email could not be sent just now. Try again shortly.');
+        }
+        if (btn) btn.disabled = false;
     }
 
     /** Turns a stored token back into a signed-in state on page load. */
@@ -733,7 +790,17 @@
 
         const err = $('#account-avatar-error');
         if (err) { err.textContent = ''; err.style.display = 'none'; }
+
+        const verify = $('#account-verify');
+        if (verify) {
+            const pending = p.source === 'email' && p.emailVerified === false;
+            verify.hidden = !pending;
+            const t = $('#account-verify-text');
+            if (t && pending) t.textContent = i18nT('verify.pending', 'Confirm your email address: we sent a link to {email}. Until then, friends, groups and a public profile wait.').replace('{email}', p.email || '');
+        }
     }
+
+    document.addEventListener('click', (e) => { if (e.target && e.target.closest && e.target.closest('#account-verify-resend')) resendVerification(); });
 
     function openAccountModal() {
         const modal = $('#account-modal');
@@ -1197,6 +1264,7 @@
         // below, and opening it does not depend on — or block —
         // whatever else this page load turns out to be.
         checkPasswordResetLink();
+        checkEmailVerifyLink();
 
         const returnedFromWca = checkOAuthCallback();
         let linkIntent = false;
@@ -1372,6 +1440,8 @@
     }
 
     function handleHashRoute() {
+        // A confirmation link pasted into a tab already open on the site.
+        if (/verify_uid=/.test(window.location.hash)) { checkEmailVerifyLink().then(() => handleHashRoute()); return; }
         const hash = window.location.hash || '#home';
         // An invite link: #fight/K7P4QX opens Cube Fights and joins that room.
         const invite = /^#fight\/([A-Za-z0-9]{4,8})$/.exec(hash);
@@ -1385,6 +1455,13 @@
         if (vduel) {
             switchView('vcube', false);
             if (window.VCubeDuel) window.VCubeDuel.enter({ join: vduel[1].toUpperCase() });
+            return;
+        }
+        // A public profile (profile.js).
+        const prof = /^#u\/([A-Za-z0-9_-]{3,20})$/.exec(hash);
+        if (prof) {
+            switchView('profile', false);
+            if (window.CubingProfile) window.CubingProfile.show(prof[1].toLowerCase());
             return;
         }
         // A solve on the virtual cube sent as a link: its analysis.
@@ -5502,7 +5579,7 @@
         empty.style.display = 'none';
         list.querySelectorAll('.history-item').forEach(el => el.remove());
 
-        const locale = (window.AppI18N && window.AppI18N.getLang() === 'pt') ? 'pt-PT' : 'en-GB';
+        const locale = (window.AppI18N && window.AppI18N.locale ? window.AppI18N.locale() : 'en-GB');
         state.history.forEach(entry => {
             const item = document.createElement('div');
             item.className = 'history-item';
@@ -5579,6 +5656,9 @@
         if (state.playerWcaId) return state.playerWcaId;
         return getGuestId();
     }
+
+    // Muted people shown again (safety.js): the room's chat from the start.
+    window.addEventListener('chq-unmuted', () => { if (battleChatRoomId) loadBattleChat(battleChatRoomId); });
 
     function loadBattleChat(roomId) {
         if (!roomId) return;
@@ -5659,9 +5739,12 @@
         // Avoid full re-render; only append new messages
         const frag = document.createDocumentFragment();
         let appended = false;
+        const me = getBattleChatUserId();
         messages.forEach(msg => {
             if (battleChatSeenIds.has(msg.id)) return;
             battleChatSeenIds.add(msg.id);
+            // Someone muted here (safety.js): not shown.
+            if (window.ChqSafety && msg.userId && window.ChqSafety.isMuted(msg.userId)) return;
             // Cap seen IDs to avoid unbounded growth in long-running chats
             if (battleChatSeenIds.size > 200) {
                 const it = battleChatSeenIds.values();
@@ -5686,6 +5769,31 @@
             div.appendChild(timeSpan);
             div.appendChild(userSpan);
             div.appendChild(textSpan);
+            if (msg.userId) div.dataset.user = msg.userId;
+            // Someone else's message: mute them here, or report it.
+            if (window.ChqSafety && msg.userId && msg.userId !== me) {
+                const acts = document.createElement('span');
+                acts.className = 'chat-acts';
+                const mute = document.createElement('button');
+                mute.type = 'button'; mute.className = 'chat-act';
+                mute.textContent = i18nT('safety.mute', 'Mute');
+                mute.setAttribute('aria-label', i18nT('safety.muteAria', 'Mute {name}').replace('{name}', msg.userName || ''));
+                mute.addEventListener('click', () => {
+                    window.ChqSafety.mute(msg.userId, msg.userName);
+                    container.querySelectorAll('.battle-chat-message').forEach(el => { if (el.dataset.user === msg.userId) el.remove(); });
+                    showToast(i18nT('safety.muted', 'You will not see messages from {name} here.').replace('{name}', filterName(msg.userName, 'Guest')), 'success');
+                });
+                const rep = document.createElement('button');
+                rep.type = 'button'; rep.className = 'chat-act';
+                rep.textContent = i18nT('safety.report', 'Report');
+                rep.setAttribute('aria-label', i18nT('safety.reportAria', 'Report this message'));
+                rep.addEventListener('click', () => window.ChqSafety.report({
+                    kind: 'chat',
+                    target: { uid: msg.userId, name: msg.userName, text: msg.text, messageId: msg.id, room: battleChatRoomId },
+                }));
+                acts.append(mute, rep);
+                div.appendChild(acts);
+            }
             frag.appendChild(div);
             appended = true;
         });
@@ -6090,6 +6198,39 @@
         await Promise.all([reloadFriendsList(), reloadGroupsList()]);
     }
 
+    // ----- Blocking (api/_lib/social.js): someone blocked cannot send
+    // friend requests or add me to a group; a friendship ends. -----
+    function bindBlockButtons(list) {
+        list.querySelectorAll('.friend-block-btn').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                if (!window.confirm(i18nT('safety.confirmBlock', 'Block {name}? They will not be able to send you friend requests or add you to groups, and if you are friends, that ends. They are not told.').replace('{name}', btn.dataset.name || ''))) return;
+                const r = await friendsApi('block', { method: 'POST', body: { uid: btn.dataset.uid } });
+                if (!r.ok) { showToast(i18nT('friends.actionFailed', 'That did not work. Try again.'), 'error'); return; }
+                showToast(i18nT('safety.blocked', '{name} is blocked.').replace('{name}', btn.dataset.name || ''), 'success');
+                const report = window.confirm(i18nT('safety.alsoReport', 'Do you also want to report them to us?'));
+                if (report && window.ChqSafety) window.ChqSafety.report({ kind: 'user', target: { uid: btn.dataset.uid, name: btn.dataset.name } });
+                await reloadFriendsList();
+            });
+        });
+    }
+
+    async function renderBlockedList() {
+        const box = $('#friends-blocked');
+        if (!box) return;
+        const r = await friendsApi('blocked');
+        const list = (r.ok && r.body && r.body.blocked) || [];
+        box.hidden = !list.length;
+        if (!list.length) { box.innerHTML = ''; return; }
+        box.innerHTML = `<details class="friends-blocked"><summary>${esc(i18nT('safety.blockedTitle', 'Blocked ({n})').replace('{n}', list.length))}</summary>
+            ${list.map(b => `<div class="friend-row"><div class="friend-row-info"><div class="friend-row-name">${esc(b.name)}</div></div>
+                <div class="friend-row-actions"><button class="lu-btn lu-btn-ghost friend-unblock-btn" data-uid="${esc(b.uid)}">${esc(i18nT('safety.unblock', 'Unblock'))}</button></div></div>`).join('')}
+            </details>`;
+        box.querySelectorAll('.friend-unblock-btn').forEach(btn => btn.addEventListener('click', async () => {
+            const res = await friendsApi('unblock', { method: 'POST', body: { uid: btn.dataset.uid } });
+            if (res.ok) renderBlockedList();
+        }));
+    }
+
     async function reloadFriendsList() {
         const r = await friendsApi('list');
         if (!r.ok || !r.body) return;
@@ -6104,6 +6245,7 @@
         updateFriendsBadge();
         renderFriendRequests();
         renderFriendsList();
+        renderBlockedList();
     }
 
     async function reloadGroupsList() {
@@ -6135,9 +6277,11 @@
                 <div class="friend-row-actions">
                     <button class="lu-btn lu-btn-default friend-accept-btn" data-uid="${esc(req.uid)}">${esc(i18nT('friends.accept', 'Accept'))}</button>
                     <button class="lu-btn lu-btn-ghost friend-decline-btn" data-uid="${esc(req.uid)}">${esc(i18nT('friends.decline', 'Decline'))}</button>
+                    <button class="lu-btn lu-btn-ghost friend-block-btn" data-uid="${esc(req.uid)}" data-name="${esc(req.name)}">${esc(i18nT('safety.block', 'Block'))}</button>
                 </div>
             </div>
         `).join('');
+        bindBlockButtons(list);
         list.querySelectorAll('.friend-accept-btn').forEach(btn => {
             btn.addEventListener('click', () => respondToRequest(btn.dataset.uid, true));
         });
@@ -6177,9 +6321,11 @@
                 </label>
                 <div class="friend-row-actions">
                     <button class="lu-btn lu-btn-ghost friend-remove-btn" data-uid="${esc(f.uid)}" data-name="${esc(f.name)}">${esc(i18nT('friends.remove', 'Remove'))}</button>
+                    <button class="lu-btn lu-btn-ghost friend-block-btn" data-uid="${esc(f.uid)}" data-name="${esc(f.name)}">${esc(i18nT('safety.block', 'Block'))}</button>
                 </div>
             </div>
         `).join('');
+        bindBlockButtons(list);
         list.querySelectorAll('.friend-compare-check').forEach(box => {
             box.addEventListener('change', () => {
                 if (box.checked) friendsState.selectedCompare.add(box.dataset.uid);
@@ -8255,7 +8401,7 @@
     function renderLatestRecords() {
         const rows = latestRecords;
         if (!rows || !rows.length) return;
-        const locale = document.documentElement.lang === 'pt' ? 'pt-PT' : 'en-GB';
+        const locale = (window.AppI18N && window.AppI18N.locale ? window.AppI18N.locale() : 'en-GB');
         const value = (r) => {
             const shown = wcaRawToDisplay(r.ev, r.rec.value, r.type === 'average');
             return shown ? String(formatRecordValue(shown, r.type === 'average', r.ev)) : '—';
@@ -8300,7 +8446,7 @@
             rankedCount = meta && meta.regions && meta.regions.world && meta.regions.world.single;
         }
         if (typeof rankedCount === 'number') {
-            el.textContent = rankedCount.toLocaleString(document.documentElement.lang === 'pt' ? 'pt-PT' : 'en-GB');
+            el.textContent = rankedCount.toLocaleString((window.AppI18N && window.AppI18N.locale ? window.AppI18N.locale() : 'en-GB'));
         }
     }
 

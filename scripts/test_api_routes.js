@@ -128,7 +128,7 @@ async function call(route, req) {
         r.status, 401, 'a 404 before auth would leak which actions exist to a signed-out caller for free');
 
     eq('the social route lists exactly its own actions',
-        socialRoute._internal.ROUTES.length, 11);
+        socialRoute._internal.ROUTES.length, 14);
 
     check('the parameter is read the same way as the others',
         typeof socialRoute._internal.paramOf === 'function');

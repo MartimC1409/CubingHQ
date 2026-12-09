@@ -44,7 +44,7 @@ function isConfigured() {
  * isConfigured() is true; that check is the caller's job so a missing
  * key reads as "mail not configured" rather than "mail failed".
  */
-async function sendMail({ to, subject, html, text }) {
+async function sendMail({ to, subject, html, text, replyTo }) {
     if (!isConfigured()) {
         throw new MailError('not_configured', 'Email is not set up on this deployment.');
     }
@@ -57,7 +57,7 @@ async function sendMail({ to, subject, html, text }) {
                 Authorization: `Bearer ${apiKey()}`,
                 'Content-Type': 'application/json',
             },
-            body: JSON.stringify({ from: fromAddress(), to: [to], subject, html, text }),
+            body: JSON.stringify(Object.assign({ from: fromAddress(), to: [to], subject, html, text }, replyTo ? { reply_to: replyTo } : {})),
             signal: AbortSignal.timeout(15000),
         });
     } catch (e) {

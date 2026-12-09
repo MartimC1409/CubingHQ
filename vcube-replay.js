@@ -78,6 +78,8 @@
         st.rec = null;
         st.last = { scramble: r.scramble, log: r.log, totalMs: r.log[r.log.length - 1].ms, inspectionMs: r.inspectionMs };
         renderBar();
+        // Kept with the other times (vcube-times.js).
+        document.dispatchEvent(new CustomEvent('vcube-solve-done', { detail: st.last }));
     }
 
     function tick() {

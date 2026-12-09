@@ -12,6 +12,9 @@
      POST /api/social/add-to-group      { groupId, memberUid }
      POST /api/social/remove-from-group { groupId, memberUid }
      POST /api/social/delete-group      { groupId }
+     POST /api/social/block             { uid }
+     POST /api/social/unblock           { uid }
+     GET  /api/social/blocked
 
    One function rather than one file per action, unlike /api/auth:
    every action here shares the same first two steps —
@@ -58,7 +61,8 @@ function groupIdOf(req) {
     return new URLSearchParams(q).get('id') || '';
 }
 
-const GET_ACTIONS = new Set(['list', 'list-groups', 'group']);
+const GET_ACTIONS = new Set(['list', 'list-groups', 'group', 'blocked']);
+const REACHES_OTHERS = new Set(['request', 'accept', 'create-group', 'add-to-group']);
 
 async function handler(req, res) {
     const action = paramOf(req);
@@ -81,6 +85,8 @@ async function handler(req, res) {
         }
 
         await accounts.ensureAccount(identity);
+        // What reaches other people waits for a confirmed email address.
+        if (REACHES_OTHERS.has(action)) await accounts.requireVerifiedEmail(identity.uid);
         const me = { uid: identity.uid };
 
         const body = isGet ? {} : await readBody(req);
@@ -120,6 +126,15 @@ async function handler(req, res) {
             case 'delete-group':
                 result = await social.deleteGroup(me, String(body.groupId || ''));
                 break;
+            case 'block':
+                result = await social.block(me, String(body.uid || ''));
+                break;
+            case 'unblock':
+                result = await social.unblock(me, String(body.uid || ''));
+                break;
+            case 'blocked':
+                result = await social.listBlocked(me);
+                break;
             default:
                 return sendJson(res, 404, { error: { code: 'not_found', message: 'No such endpoint.' } });
         }
@@ -133,5 +148,6 @@ module.exports = handler;
 module.exports._internal = {
     paramOf, groupIdOf,
     ROUTES: ['request', 'accept', 'decline', 'remove-friend', 'list',
-        'create-group', 'list-groups', 'group', 'add-to-group', 'remove-from-group', 'delete-group'],
+        'create-group', 'list-groups', 'group', 'add-to-group', 'remove-from-group', 'delete-group',
+        'block', 'unblock', 'blocked'],
 };

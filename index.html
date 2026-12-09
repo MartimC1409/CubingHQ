@@ -16,6 +16,8 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
 
+    <!-- Script errors, reported automatically (errlog.js): loaded first so it sees the rest. -->
+    <script src="errlog.js?v=605c57a1"></script>
     <!-- Apply the saved theme before first paint, so switching pages never
          flashes the default colours. theme.js owns everything after this. -->
     <script>
@@ -115,7 +117,7 @@
     <link rel="stylesheet" href="style.css?v=a707cb3e">
     <link rel="stylesheet" href="launch-ui.css?v=ef07f5b5">
     <link rel="stylesheet" href="fight.css?v=e77b8e7b">
-    <link rel="stylesheet" href="emerald-ui.css?v=e65fbb17">
+    <link rel="stylesheet" href="emerald-ui.css?v=802c6f45">
     <script src="emerald-ui.js?v=54b7f35a" defer></script>
     <!-- TwistyPlayer for native algorithm rendering -->
     <script src="https://cdn.cubing.net/v0/js/cubing/twisty" type="module"></script>
@@ -138,6 +140,9 @@
          above — which covers AdSense and GA4, both of which do set cookies. -->
     <script defer src="/_vercel/insights/script.js"></script>
     <script defer src="/_vercel/speed-insights/script.js"></script>
+    <!-- Spanish and Brazilian Portuguese, fetched by i18n.js only when chosen. -->
+    <link rel="x-chq-dict" hreflang="es" href="i18n-es.js?v=ab793124">
+    <link rel="x-chq-dict" hreflang="pt-BR" href="i18n-pt-br.js?v=faf5745b">
 </head>
 <body>
     <a href="#app-main" class="skip-link" data-i18n="common.skipToContent">Skip to main content</a>
@@ -445,6 +450,13 @@
             <h2 id="account-title" class="lu-dialog-title account-name">Your account</h2>
             <p id="account-email" class="lu-dialog-sub"></p>
 
+            <!-- Not confirmed yet (app.js): the address, and the link again. -->
+            <div id="account-verify" class="account-verify" hidden>
+                <p id="account-verify-text"></p>
+                <button id="account-verify-resend" class="lu-btn lu-btn-ghost account-inline-btn" data-i18n="verify.resend">Send the link again</button>
+                <p id="account-verify-msg" class="account-data-msg" role="status" aria-live="polite"></p>
+            </div>
+
             <div id="account-wca-linked" class="account-row" style="display:none;">
                 <span data-i18n="account.linkedTo">Linked to WCA</span>
                 <strong id="account-wca-id"></strong>
@@ -453,9 +465,99 @@
 
             <button id="account-link" class="lu-btn lu-btn-default lu-dialog-cta" data-i18n="account.linkWca">Link your WCA account</button>
             <button id="account-stats" class="lu-btn lu-btn-default lu-dialog-cta" style="display:none;" data-i18n="account.viewStats">View my WCA stats</button>
+            <button id="account-profile" class="lu-btn lu-btn-default lu-dialog-cta" data-i18n="pf.set.open">Public profile</button>
             <button id="account-logout" class="lu-btn lu-btn-ghost lu-dialog-skip" data-i18n="account.logout">Log out</button>
+            <!-- Your data (account-tools.js): a copy of it, or its erasure. -->
+            <div class="account-data-row">
+                <button id="account-export" class="lu-btn lu-btn-ghost account-inline-btn" data-i18n="acct.export">Download my data</button>
+                <button id="account-delete" class="lu-btn lu-btn-ghost account-inline-btn account-danger" data-i18n="acct.delete">Delete my account</button>
+            </div>
+            <p id="account-data-msg" class="account-data-msg" role="status" aria-live="polite"></p>
 
             <p id="account-avatar-error" class="lu-auth-error" role="alert" style="display:none;"></p>
+        </div>
+    </div>
+
+    <!-- ========== REPORT SOMEONE OR SOMETHING (safety.js) ========== -->
+    <div id="report-modal" class="modal auth-modal" style="display:none;">
+        <div class="lu-dialog lu-appear-zoom del-dialog" role="dialog" aria-modal="true" aria-labelledby="report-title" tabindex="-1">
+            <button id="report-close" class="lu-dialog-close" aria-label="Close" data-i18n-aria="aria.close">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+            <h2 id="report-title" class="lu-dialog-title" data-i18n="safety.reportTitle">Report</h2>
+            <p id="report-what" class="report-what"></p>
+            <fieldset class="pf-show report-reasons">
+                <legend data-i18n="safety.whatsWrong">What is wrong?</legend>
+                <label><input type="radio" name="report-reason" value="abuse"> <span data-i18n="safety.r.abuse">Abuse or harassment</span></label>
+                <label><input type="radio" name="report-reason" value="inappropriate"> <span data-i18n="safety.r.inappropriate">Inappropriate content</span></label>
+                <label><input type="radio" name="report-reason" value="spam"> <span data-i18n="safety.r.spam">Spam</span></label>
+                <label><input type="radio" name="report-reason" value="other"> <span data-i18n="safety.r.other">Something else</span></label>
+            </fieldset>
+            <label class="pf-label" for="report-details" data-i18n="safety.details">Anything to add (optional)</label>
+            <textarea id="report-details" class="pf-input pf-bio-input" maxlength="1000" rows="3"></textarea>
+            <p id="report-msg" class="pf-msg" role="status" aria-live="polite"></p>
+            <div class="pf-dialog-actions">
+                <button id="report-send" class="lu-btn lu-btn-default lu-dialog-cta" data-i18n="safety.send">Send report</button>
+                <button id="report-cancel" class="lu-btn lu-btn-ghost" data-i18n="safety.cancel">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== DELETE THE ACCOUNT (account-tools.js) ========== -->
+    <div id="delete-modal" class="modal auth-modal" style="display:none;">
+        <div class="lu-dialog lu-appear-zoom del-dialog" role="dialog" aria-modal="true" aria-labelledby="del-title" aria-describedby="del-what" tabindex="-1">
+            <button id="delete-close" class="lu-dialog-close" aria-label="Close" data-i18n-aria="aria.close">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+            <h2 id="del-title" class="lu-dialog-title" data-i18n="acct.del.title">Delete your account?</h2>
+            <div id="del-what" class="del-what">
+                <p data-i18n="acct.del.what">This erases, at once and for good: your account, the times kept on it, your public profile, your friends and friend requests, the groups you own (you leave the others) and your Cube Fights history.</p>
+                <p data-i18n="acct.del.copy">Want a copy first? Use "Download my data".</p>
+            </div>
+            <div id="del-password-row" class="del-row">
+                <label class="pf-label" for="del-password" data-i18n="acct.del.password">Your password, to confirm</label>
+                <input id="del-password" class="pf-input" type="password" autocomplete="current-password">
+            </div>
+            <div id="del-confirm-row" class="del-row" hidden>
+                <label class="pf-label" for="del-confirm" data-i18n="acct.del.type">Type DELETE to confirm</label>
+                <input id="del-confirm" class="pf-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false">
+            </div>
+            <label class="pf-switch del-local"><input type="checkbox" id="del-local"> <span data-i18n="acct.del.local">Also delete the times kept on this device</span></label>
+            <p id="del-msg" class="pf-msg" role="alert"></p>
+            <div class="pf-dialog-actions">
+                <button id="del-go" class="lu-btn del-go" data-i18n="acct.del.go">Delete for good</button>
+                <button id="del-cancel" class="lu-btn lu-btn-ghost" data-i18n="acct.del.cancel">Keep my account</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== PUBLIC PROFILE SETTINGS (profile.js) ========== -->
+    <div id="profile-modal" class="modal auth-modal" style="display:none;">
+        <div class="lu-dialog lu-appear-zoom pf-dialog" role="dialog" aria-modal="true" aria-labelledby="pf-set-title" tabindex="-1">
+            <button id="profile-close" class="lu-dialog-close" aria-label="Close" data-i18n-aria="aria.close">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+            <h2 id="pf-set-title" class="lu-dialog-title" data-i18n="pf.set.title">Your public profile</h2>
+            <p class="lu-dialog-sub" data-i18n="pf.set.sub">A page of your own to share: your records on CubingHQ and, with your WCA ID linked, your official results. Off until you switch it on.</p>
+            <label class="pf-switch"><input type="checkbox" id="pf-enabled"> <span data-i18n="pf.set.enable">Have a public profile</span></label>
+            <div id="pf-fields" class="pf-fields" hidden>
+                <label class="pf-label" for="pf-handle" data-i18n="pf.set.handle">Address</label>
+                <input id="pf-handle" class="pf-input" type="text" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="latin" aria-describedby="pf-url">
+                <p class="pf-hint" id="pf-url"></p>
+                <label class="pf-label" for="pf-bio" data-i18n="pf.set.bio">About you</label>
+                <textarea id="pf-bio" class="pf-input pf-bio-input" maxlength="160" rows="2" data-i18n-placeholder="pf.set.bioPlaceholder" placeholder="Sub-15 with CFOP, learning ZBLL."></textarea>
+                <fieldset class="pf-show">
+                    <legend data-i18n="pf.set.show">Show</legend>
+                    <label><input type="checkbox" id="pf-show-timer" checked> <span data-i18n="pf.set.showTimer">My records on the timer</span></label>
+                    <label><input type="checkbox" id="pf-show-vcube" checked> <span data-i18n="pf.set.showVcube">My virtual-cube times</span></label>
+                    <label><input type="checkbox" id="pf-show-wca" checked> <span data-i18n="pf.set.showWca">My WCA ID and official results</span></label>
+                </fieldset>
+            </div>
+            <p id="pf-msg" class="pf-msg" role="status" aria-live="polite"></p>
+            <div class="pf-dialog-actions">
+                <button id="pf-save" class="lu-btn lu-btn-default lu-dialog-cta" data-i18n="pf.set.save">Save</button>
+                <a id="pf-open" class="lu-btn lu-btn-ghost" href="#home" hidden data-i18n="pf.set.view">See my profile</a>
+            </div>
         </div>
     </div>
 
@@ -599,6 +701,8 @@
                     <div class="cs-scramble-bar">
                         <div class="cs-scramble-text" id="cs-scramble-text">—</div>
                         <div class="cs-scramble-actions">
+                            <button type="button" id="cs-btn-daily" class="cs-btn-secondary cs-btn-cross" aria-pressed="false" aria-controls="cs-daily" data-i18n-title="daily.tip" title="The same scramble for everyone today"><span data-i18n="daily.btn">Daily</span></button>
+                            <button type="button" id="cs-btn-cross" class="cs-btn-secondary cs-btn-cross" aria-pressed="false" aria-controls="cs-cross" data-i18n-title="cross.tip" title="The shortest cross of this scramble"><span data-i18n="cross.btn">Cross</span></button>
                             <button id="cs-btn-new-scramble" class="cs-btn-secondary" title="New scramble (press space when idle)" data-i18n="timer.newScramble" data-i18n-title="title.newScramble">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
                                 New Scramble
@@ -606,12 +710,21 @@
                         </div>
                     </div>
 
+                    <!-- The shortest cross of the scramble, in each colour (cross-solver.js). -->
+                    <section class="cs-cross" id="cs-cross" aria-labelledby="cs-cross-title" hidden></section>
+                    <!-- The daily challenge: today's scramble and ranking (daily.js). -->
+                    <section class="cs-cross cs-daily" id="cs-daily" aria-labelledby="cs-daily-title" hidden></section>
+
                     <twisty-player id="cs-twisty" puzzle="3x3x3" alg="" visualization="2D" background="none" control-panel="none" viewer-link="none" class="cs-twisty"></twisty-player>
                     <div id="cs-sq1-diagram" class="cs-twisty" style="display:none;"></div>
 
                     <div class="cs-timer-display-area" id="cs-timer-display-area">
+                        <!-- A Stackmat or GAN Smart Timer as the input (ext-timers.js). -->
+                        <div class="cs-ext-status" id="cs-ext-status" aria-live="polite" hidden></div>
                         <div class="cs-status-text" id="cs-status-text">Hold Space / Tap</div>
                         <div class="cs-timer-display" id="timer-display-text">0.00</div>
+                        <!-- "New PB!" when a solve beats a record of every session (timer-pbs.js). -->
+                        <div class="cs-pb-toast" id="cs-pb-toast" role="status" aria-live="polite" hidden></div>
                         <!-- Post-solve actions. The solve is already recorded with
                              no penalty; these are here only for the times a +2 or a
                              DNF is needed. Nothing blocks, nothing to dismiss. -->
@@ -657,7 +770,7 @@
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                             Import
                         </button>
-                        <input type="file" id="cs-import-file" accept="application/json" aria-label="Choose a session file to import" data-i18n-aria="aria.importFile" style="display:none">
+                        <input type="file" id="cs-import-file" accept=".json,.txt,application/json,text/plain" aria-label="Choose a session file to import" data-i18n-aria="aria.importFile" style="display:none">
                         <button id="cs-btn-fullscreen" class="cs-btn-ghost" title="Fullscreen" data-i18n-title="title.fullscreen">
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
                         </button>
@@ -703,6 +816,14 @@
                                 </select>
                             </div>
                             <div class="cs-setting-row">
+                                <label for="cs-setting-input" data-i18n="timer.set.input">Start and stop with</label>
+                                <select id="cs-setting-input" class="cs-input">
+                                    <option value="keyboard" data-i18n="timer.input.keyboard">Keyboard / touch</option>
+                                    <option value="stackmat" data-i18n="timer.input.stackmat">Stackmat (cable)</option>
+                                    <option value="gan" data-i18n="timer.input.gan">GAN Smart Timer</option>
+                                </select>
+                            </div>
+                            <div class="cs-setting-row">
                                 <label for="cs-setting-hold-delay" data-i18n="timer.set.hold">Hold (ms)</label>
                                 <input type="number" id="cs-setting-hold-delay" value="300" min="0" max="1000" step="50" class="cs-input cs-input-num">
                             </div>
@@ -719,6 +840,13 @@
                                     <option value="off" data-i18n="timer.opt.off">Off</option>
                                     <option value="on" data-i18n="timer.opt.on812">On (8s, 12s)</option>
                                 </select>
+                            </div>
+                            <div class="cs-setting-row">
+                                <label for="cs-setting-pb-notice" data-i18n="timer.set.pbNotice">Tell me about a new PB</label>
+                                <label class="cs-toggle">
+                                    <input type="checkbox" id="cs-setting-pb-notice" checked>
+                                    <span class="cs-toggle-slider"></span>
+                                </label>
                             </div>
                             <div class="cs-setting-row">
                                 <label for="cs-setting-manual-mode" data-i18n="timer.set.manual">Manual entry</label>
@@ -759,7 +887,11 @@
 
                         <details class="cs-settings-group">
                             <summary data-i18n="timer.group.data">Data</summary>
-                            <div class="cs-setting-desc" data-i18n="timer.data.desc">Auto-saves locally and syncs to cloud when signed in.</div>
+                            <!-- Where the times are kept (sync.js writes this). -->
+                            <div class="cs-setting-desc cs-sync-status" id="cs-sync-status" aria-live="polite">Kept on this device.</div>
+                            <button class="cs-btn-block cs-btn-secondary" id="cs-sync-now" data-i18n="sync.now" hidden>Sync now</button>
+                            <button class="cs-btn-block cs-btn-secondary" id="cs-btn-import-cstimer" data-i18n="timer.cst.btn">Import from csTimer</button>
+                            <div class="cs-setting-desc" data-i18n="timer.cst.how">In csTimer press EXPORT, then "Export to file", and choose that file here. Your sessions are added next to these; importing again later only brings the new solves.</div>
                             <button class="cs-btn-block cs-btn-secondary" onclick="window.TimerModule && TimerModule.exportCSV && TimerModule.exportCSV()" data-i18n="timer.data.exportCsv">Export current session as CSV</button>
                             <button class="cs-btn-block cs-btn-warn" id="cs-btn-clear-session-2" data-i18n="timer.data.clear">Clear current session data</button>
                         </details>
@@ -1888,6 +2020,9 @@
                 <!-- A solve analysed and replayed (vcube-replay.js). -->
                 <section class="vt-panel va-panel" id="va-panel" aria-label="Solve analysis" data-i18n-aria="va.title" hidden></section>
                 <div class="vcube-stage">
+                    <!-- Free play's times (vcube-times.js): beside the cube on a
+                         wide screen, over it on a phone (opened from #vs-strip). -->
+                    <section class="vs-panel" id="vs-panel" aria-labelledby="vs-title"></section>
                     <div class="vcube-scene" id="vcube-scene" role="application" aria-roledescription="virtual cube" aria-label="Virtual cube: drag a sticker to turn its layer, drag outside the cube to turn the whole cube" data-i18n-aria="vcube.sceneAria"></div>
                     <div class="vcube-keys-panel" id="vcube-keys-panel" role="dialog" aria-labelledby="vcube-keys-title" hidden>
                         <div class="vcube-keys-head">
@@ -1907,6 +2042,7 @@
                 </div>
                 <p class="vcube-status" id="vcube-status" aria-live="polite"></p>
                 <div class="va-bar" id="va-bar" hidden></div>
+                <div class="vs-strip" id="vs-strip" hidden></div>
                 <p class="vcube-scramble" id="vcube-scramble" hidden></p>
                 <div class="vcube-actions">
                     <button type="button" id="vcube-scramble-btn" class="btn btn-primary" data-i18n="vcube.scramble">Scramble</button>
@@ -1923,6 +2059,11 @@
                 <div class="vt-actions va-actions" id="va-actions" hidden></div>
                 <div class="vt-actions vc-actions" id="vc-actions" hidden></div>
             </div>
+        </section>
+
+        <!-- ====== A PUBLIC PROFILE (profile.js): #u/<handle> ====== -->
+        <section id="profile-view" class="view" aria-labelledby="pf-name">
+            <div class="pf-container" id="pf-root"></div>
         </section>
 
         <!-- ====== LEARN TO SOLVE (guide-data.js + guide-cube.js + guide.js) ======
@@ -2318,6 +2459,9 @@
                 </div><!-- /.competitions-search-grid -->
 
                 <!-- Upcoming Competitions (WCA Live style) -->
+                <!-- Competition alerts by email (comp-alerts.js). -->
+                <section class="setup-card comp-alerts" id="comp-alerts" aria-label="Competition alerts" data-i18n-aria="ca.title"></section>
+
                 <div class="upcoming-comps-section" id="upcoming-comps-section">
                     <div class="upcoming-comps-header">
                         <h3 class="upcoming-comps-title" data-i18n="comps.upcomingTitle">📅 Upcoming Competitions</h3>
@@ -2573,8 +2717,10 @@
                              the room rather than only in the Terms. -->
                         <p class="battle-chat-rules">
                             <span data-i18n="battle.chatRules">Rooms are public. Be decent, and don't share personal details.</span>
-                            <a href="/contact.html" data-i18n="battle.report">Report a problem</a>
+                            <a href="/contact.html" data-bug-report data-i18n="battle.report">Report a problem</a>
                         </p>
+                        <!-- People muted in chat on this device (safety.js). -->
+                        <p class="battle-chat-muted" id="battle-chat-muted" hidden></p>
                     </div>
                 </div>
             </div>
@@ -2620,6 +2766,8 @@
                         </div>
                         <div id="friends-list" class="friends-list"></div>
                         <p id="friends-empty" class="friends-empty-state" style="display:none;" data-i18n="friends.noFriendsYet">No friends yet — add one above.</p>
+                        <!-- The people you blocked (app.js), to unblock. -->
+                        <div id="friends-blocked" hidden></div>
                     </section>
 
                     <section id="friends-compare-section" style="display:none;">
@@ -2973,6 +3121,9 @@
 
     </main>
 
+    <!-- "Install the app", from the second visit (install.js). -->
+    <div class="install-band" id="install-band" role="region" aria-label="Install the app" data-i18n-aria="install.link" hidden></div>
+
     <footer class="site-footer" id="site-footer">
         <div class="site-footer-inner">
             <nav class="site-footer-nav" aria-label="Footer" data-i18n-aria="aria.footerNav">
@@ -2984,6 +3135,8 @@
                 <a href="/terms.html" data-i18n="footer.terms">Terms</a>
                 <a href="/refunds.html" data-i18n="footer.refunds">Refunds</a>
                 <button type="button" class="site-footer-linkbtn" data-i18n="footer.cookieSettings" onclick="window.CubingConsent &amp;&amp; window.CubingConsent.reopen()">Cookie settings</button>
+                <button type="button" class="site-footer-linkbtn" id="bug-link" data-bug-report data-i18n="bug.link">Report a problem</button>
+                <button type="button" class="site-footer-linkbtn" id="install-link" data-i18n="install.link" hidden>Install the app</button>
             </nav>
             <div class="site-footer-legal">
                 <span data-i18n-html="footer.about"><strong>CubingHQ</strong> — an unofficial fan project, not affiliated with the <a href="https://www.worldcubeassociation.org" target="_blank" rel="noopener noreferrer">WCA</a>. "Rubik's Cube" is a trademark of Spin Master.</span>
@@ -2997,7 +3150,7 @@
     <div class="toast-container" id="toast-container">    </div>
     
     
-    <script src="i18n.js?v=fffcb1ac"></script>
+    <script src="i18n.js?v=5f7248d8"></script>
     <!-- Before app.js: it checks for window.AppTheme to avoid double-binding
          the theme button. -->
     <script src="theme.js?v=4e3864f5"></script>
@@ -3009,10 +3162,14 @@
     <script src="square1-drawer.js?v=ee28d843"></script>
     <script src="algorithms.js?v=9d642932"></script>
     <script src="algorithms-extra.js?v=3b7f7147"></script>
-    <link rel="stylesheet" href="timer.css?v=76fa219b">
-    <script src="cube-stats.js?v=d26d0705"></script>
-    <script src="timer-core.js?v=3873ec9c"></script>
-    <script src="timer.js?v=ea5f41d3"></script>
+    <link rel="stylesheet" href="timer.css?v=bcb64c30">
+    <script src="cube-stats.js?v=2f85d0bf"></script>
+    <script src="timer-core.js?v=f82534cb"></script>
+    <script src="timer-pbs.js?v=b529d15a"></script>
+    <script src="cstimer-import.js?v=566f425b"></script>
+    <script src="timer.js?v=8268838b"></script>
+    <script src="ext-timers.js?v=8626c30b"></script>
+    <script src="daily.js?v=839a75f3"></script>
     <script src="timer-mobile.js?v=51e8e43d"></script>
     <script src="solve-analysis.js?v=b4c9c90e"></script>
     <script src="smartcube.js?v=f4c0f850"></script>
@@ -3036,18 +3193,27 @@
     <script src="fight-online.js?v=71109a6b"></script>
     <!-- The news page. Defines window.CubingNews and does nothing else
          until the view is opened. -->
-    <script src="news.js?v=265a3ea7"></script>
+    <script src="news.js?v=754c20d0"></script>
     <!-- Progress on algorithm cases, kept in this browser. Must precede app.js. -->
     <script src="alg-progress.js?v=54455540"></script>
     <!-- The virtual cube: its model, then its view. Nothing runs until #vcube opens. -->
     <script src="vcube-model.js?v=2a476c02"></script>
+    <script src="cross-solver.js?v=377f19b8"></script>
     <script src="vcube-analysis.js?v=403c93a1"></script>
     <script src="vcube-learn.js?v=77ec7e5d"></script>
     <script src="vcube-cases.js?v=c5d2a87d"></script>
     <script src="vcube.js?v=63b7972d"></script>
     <script src="vcube-tutor.js?v=93ed95f6"></script>
     <script src="vcube-duel.js?v=e5a82c60"></script>
-    <script src="vcube-replay.js?v=38f9ff85"></script>
+    <script src="vcube-replay.js?v=c11f65b6"></script>
+    <script src="vcube-times.js?v=bec1030b"></script>
+    <script src="sync.js?v=0e9a3e75"></script>
+    <script src="install.js?v=3983e38b"></script>
+    <script src="bug-report.js?v=9d7c1b3a"></script>
+    <script src="profile.js?v=a99e96a3"></script>
+    <script src="account-tools.js?v=3ffdb92c"></script>
+    <script src="safety.js?v=a2bf619b"></script>
+    <script src="comp-alerts.js?v=e0ba89b1"></script>
     <script src="vcube-trainer.js?v=080c889a"></script>
     <!-- Learn to solve: the guide's pictures (checked states), its 3D cube, the page. -->
     <script src="guide-data.js?v=56834194"></script>
@@ -3057,8 +3223,8 @@
     <script src="gen3d-puzzles.js?v=f9256f0d"></script>
     <script src="gen3d-core.js?v=56d53b55"></script>
     <script src="gen3d-render.js?v=3d69a88f"></script>
-    <script src="gen3d.js?v=db5542da"></script>
-    <script src="app.js?v=b392e86d"></script>
+    <script src="gen3d.js?v=71663ae7"></script>
+    <script src="app.js?v=ddfe956f"></script>
     <!-- Opens and closes the Train / Compete / Data menus on desktop. -->
     <script src="nav-menus.js?v=3878df8e"></script>
     <script src="mobile-nav.js?v=75b54be0"></script>

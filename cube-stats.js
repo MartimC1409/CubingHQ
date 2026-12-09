@@ -49,10 +49,13 @@
         return worst;
     }
 
+    // A +2 counts two seconds more here too: the mean and the spread
+    // used to read the raw time, so a +2 made the mean look faster than
+    // the averages beside it, which do count it.
     function getMean(solves) {
         const filtered = solves.filter(s => s.penalty !== 'DNF');
         if (filtered.length === 0) return null;
-        const sum = filtered.reduce((a, s) => a + s.time, 0);
+        const sum = filtered.reduce((a, s) => a + effectiveMs(s), 0);
         return sum / filtered.length;
     }
 
@@ -113,8 +116,8 @@
     function getStdDev(solves) {
         const filtered = solves.filter(s => s.penalty !== 'DNF');
         if (filtered.length < 2) return null;
-        const mean = filtered.reduce((a, s) => a + s.time, 0) / filtered.length;
-        const sq = filtered.reduce((a, s) => a + Math.pow(s.time - mean, 2), 0);
+        const mean = filtered.reduce((a, s) => a + effectiveMs(s), 0) / filtered.length;
+        const sq = filtered.reduce((a, s) => a + Math.pow(effectiveMs(s) - mean, 2), 0);
         return Math.sqrt(sq / (filtered.length - 1));
     }
 

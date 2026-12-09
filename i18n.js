@@ -1,5 +1,5 @@
 /* ============================================================
-   CubingHQ — Internationalization (English / Português)
+   CubingHQ — Internationalization (English / Português / Español)
    ------------------------------------------------------------
    Lightweight i18n with two mechanisms:
      - Static HTML: elements marked with data-i18n / data-i18n-html /
@@ -8,9 +8,10 @@
      - Dynamic JS: modules call AppI18N.t(key, fallback) and re-render
        on the 'app-language-changed' document event.
 
-   The language toggle button is injected into #nav-links so it works
-   on both index.html and timer.html without markup changes.
-   Choice persists in localStorage ('chq_lang').
+   The language button (and its menu) is injected into #nav-links so it
+   works on both index.html and timer.html without markup changes.
+   Choice persists in localStorage ('chq_lang'). Spanish and Brazilian
+   Portuguese live in i18n-es.js and i18n-pt-br.js, loaded on demand.
    ============================================================ */
 (function () {
     'use strict';
@@ -296,6 +297,25 @@
             'va.title': "Solve analysis",
             'va.who': "{name}'s solve",
             'va.open': "See the analysis",
+            'vs.title': 'Times',
+            'vs.count': '{n} solves',
+            'vs.countOne': '1 solve',
+            'vs.show': 'Times ({n})',
+            'vs.best': 'Best single',
+            'vs.bestAo5': 'Best ao5',
+            'vs.bestAo12': 'Best ao12',
+            'vs.mean': 'Mean',
+            'vs.time': 'Time',
+            'vs.actions': 'Actions',
+            'vs.listAria': 'Your times, newest first',
+            'vs.empty': 'Scramble and solve: each time is kept here, with your ao5 and ao12.',
+            'vs.open': 'See the analysis of {t}',
+            'vs.delete': 'Delete {t}',
+            'vs.clear': 'Delete all',
+            'vs.confirmClear': 'Delete all {n} times? This cannot be undone.',
+            'vs.local': 'Kept on this device.',
+            'vs.penalty': 'Penalty of {t}: {p}. Change it',
+            'vs.penaltyTip': 'OK → +2 → DNF',
             'va.startsOnMove': "The clock starts with your first turn of a layer (turning the whole cube does not start it).",
             'va.tpsShort': "{tps} TPS",
             'va.summary': "{n} moves · {tps} TPS",
@@ -1024,7 +1044,7 @@
             'timer.opt.last10': 'Last 10',
             'timer.opt.last20': 'Last 20',
             'timer.opt.last50': 'Last 50',
-            'timer.data.desc': 'Auto-saves locally and syncs to cloud when signed in.',
+            'timer.data.desc': 'Kept on this device; signed in, on your account too.',
             'timer.data.exportCsv': 'Export current session as CSV',
             'timer.data.clear': 'Clear current session data',
             'timer.clearSession': ' Clear Session',
@@ -1200,8 +1220,243 @@
             'algs.ready': 'Ready!',
 
             // ----- Timer dialogs & voice cues -----
-            'alert.importBad': 'Invalid file: missing sessions data.',
+            'alert.importBad': 'This file is neither a CubingHQ backup nor a csTimer export.',
             'alert.importOk': 'Import successful!',
+            'pf.loading': 'Loading the profile…',
+            'pf.missing': 'This profile does not exist, or is not public.',
+            'pf.failed': 'The profile could not be loaded just now.',
+            'pf.home': 'Back to the start',
+            'pf.since': 'On CubingHQ since {d}',
+            'pf.share': 'Share',
+            'pf.edit': 'Edit profile',
+            'pf.chq': 'Records on CubingHQ',
+            'pf.chqNote': 'From their solves on the CubingHQ timer, over every session: not official results.',
+            'pf.solves': '{n} solves',
+            'pf.vcube': 'Virtual cube',
+            'pf.wca': 'Official WCA results',
+            'pf.wcaLoading': 'Reading the WCA results…',
+            'pf.wcaFailed': 'The WCA could not be reached just now.',
+            'pf.wcaOpen': 'See them on the WCA',
+            'pf.wcaNone': 'No official results yet.',
+            'pf.event': 'Event',
+            'pf.average': 'Average',
+            'pf.nothing': 'Nothing to show yet.',
+            'pf.shareText': '{name} on CubingHQ',
+            'pf.copied': 'Link copied: {url}',
+            'pf.set.open': 'Public profile',
+            'pf.set.title': 'Your public profile',
+            'pf.set.sub': 'A page of your own to share: your records on CubingHQ and, with your WCA ID linked, your official results. Off until you switch it on.',
+            'pf.set.enable': 'Have a public profile',
+            'pf.set.handle': 'Address',
+            'pf.set.bio': 'About you',
+            'pf.set.bioPlaceholder': 'Sub-15 with CFOP, learning ZBLL.',
+            'pf.set.show': 'Show',
+            'pf.set.showTimer': 'My records on the timer',
+            'pf.set.showVcube': 'My virtual-cube times',
+            'pf.set.showWca': 'My WCA ID and official results',
+            'pf.set.save': 'Save',
+            'pf.set.view': 'See my profile',
+            'pf.set.loading': 'Loading…',
+            'pf.set.signin': 'Sign in to have a public profile.',
+            'pf.set.failed': 'Your profile settings could not be saved or loaded. Try again shortly.',
+            'pf.set.badHandle': 'The address is 3 to 20 letters, digits, _ or -.',
+            'pf.set.saving': 'Saving…',
+            'pf.set.saved': 'Saved. Your profile is public.',
+            'pf.set.off': 'Saved. You have no public profile.',
+            'pf.set.taken': 'That address is taken. Try another.',
+            'cross.btn': 'Cross',
+            'cross.tip': 'The shortest cross of this scramble',
+            'cross.title': 'Shortest cross',
+            'cross.colour': 'Colour',
+            'cross.all': 'All colours',
+            'cross.hideOpt': 'Hide the moves until I ask',
+            'cross.only333': 'The cross is worked out for 3x3 only.',
+            'cross.waiting': 'Waiting for the scramble…',
+            'cross.moves': '{n} moves',
+            'cross.others': 'also',
+            'cross.show': 'Show',
+            'cross.showAria': 'Show the {c} cross',
+            'cross.held': 'Held with the cross on the bottom; the first moves turn the cube there.',
+            'cross.c.white': 'White',
+            'cross.c.yellow': 'Yellow',
+            'cross.c.green': 'Green',
+            'cross.c.blue': 'Blue',
+            'cross.c.red': 'Red',
+            'cross.c.orange': 'Orange',
+            'acct.export': 'Download my data',
+            'acct.delete': 'Delete my account',
+            'acct.exporting': 'Preparing your file…',
+            'acct.exported': 'Your data was downloaded.',
+            'acct.exportFailed': 'Your data could not be downloaded just now. Try again shortly.',
+            'acct.del.title': 'Delete your account?',
+            'acct.del.what': 'This erases, at once and for good: your account, the times kept on it, your public profile, your friends and friend requests, the groups you own (you leave the others) and your Cube Fights history.',
+            'acct.del.copy': 'Want a copy first? Use "Download my data".',
+            'acct.del.password': 'Your password, to confirm',
+            'acct.del.type': 'Type DELETE to confirm',
+            'acct.del.word': 'DELETE',
+            'acct.del.local': 'Also delete the times kept on this device',
+            'acct.del.go': 'Delete for good',
+            'acct.del.cancel': 'Keep my account',
+            'acct.del.needPassword': 'Type your password to confirm.',
+            'acct.del.needWord': 'Type DELETE to confirm.',
+            'acct.del.working': 'Deleting…',
+            'acct.del.badPassword': 'That password is not right.',
+            'acct.del.partial': 'Part of your data could not be deleted just now. Try again: what is left will go.',
+            'acct.del.failed': 'Your account could not be deleted just now. Nothing was deleted; try again shortly.',
+            'acct.del.done': 'Your account was deleted. Thank you for cubing with us.',
+            'verify.done': 'Your email is confirmed. Friends, groups and a public profile are open to you.',
+            'verify.bad': 'That confirmation link is invalid or has expired. Ask for a new one from your account.',
+            'verify.pending': 'Confirm your email address: we sent a link to {email}. Until then, friends, groups and a public profile wait.',
+            'verify.resend': 'Send the link again',
+            'verify.sent': 'Sent. Check your inbox (and the spam folder).',
+            'verify.wait': 'A few links were sent already. Check your inbox, or try again in an hour.',
+            'verify.failed': 'The email could not be sent just now. Try again shortly.',
+            'verify.needed': 'Confirm your email address first: follow the link we sent you (you can ask for a new one from your account).',
+            'safety.block': 'Block',
+            'safety.unblock': 'Unblock',
+            'safety.confirmBlock': 'Block {name}? They will not be able to send you friend requests or add you to groups, and if you are friends, that ends. They are not told.',
+            'safety.blocked': '{name} is blocked.',
+            'safety.alsoReport': 'Do you also want to report them to us?',
+            'safety.blockedTitle': 'Blocked ({n})',
+            'safety.mute': 'Mute',
+            'safety.muteAria': 'Mute {name}',
+            'safety.muted': 'You will not see messages from {name} here.',
+            'safety.report': 'Report',
+            'safety.reportAria': 'Report this message',
+            'safety.reportProfile': 'Report this profile',
+            'safety.reportTitle': 'Report',
+            'safety.whatsWrong': 'What is wrong?',
+            'safety.r.abuse': 'Abuse or harassment',
+            'safety.r.inappropriate': 'Inappropriate content',
+            'safety.r.spam': 'Spam',
+            'safety.r.other': 'Something else',
+            'safety.details': 'Anything to add (optional)',
+            'safety.send': 'Send report',
+            'safety.cancel': 'Cancel',
+            'safety.chooseReason': 'Choose what is wrong.',
+            'safety.sending': 'Sending…',
+            'safety.thanks': 'Thank you. We will look at it.',
+            'safety.failed': 'The report could not be sent just now. Try again, or write to us from the contact page.',
+            'safety.what.chat': 'A message from {name}: "{text}"',
+            'safety.what.profile': 'The profile @{handle}',
+            'safety.what.user': '{name}',
+            'safety.mutedOne': 'You muted 1 person here.',
+            'safety.mutedN': 'You muted {n} people here.',
+            'safety.unmuteAll': 'Show them again',
+            'ca.title': 'Competition alerts',
+            'ca.desc': 'An email when a competition is announced in your countries, and the day before its registration opens. One email a day at most.',
+            'ca.signin': 'Sign in with an email account to get them.',
+            'ca.noEmail': 'They are sent by email, and this account has none (it signs in with the WCA). Make an account with an email address to get them.',
+            'ca.verify': 'Confirm your email address first: follow the link we sent you (your account can send it again).',
+            'ca.on': 'Email me about competitions',
+            'ca.countries': 'Countries',
+            'ca.noneYet': 'No country yet',
+            'ca.add': 'Add a country',
+            'ca.remove': 'Remove {c}',
+            'ca.new': 'When a competition is announced',
+            'ca.reg': 'The day before registration opens',
+            'ca.save': 'Save',
+            'ca.saving': 'Saving…',
+            'ca.saved': 'Saved. You will get an email when there is something to tell.',
+            'ca.off': 'Saved. Alerts are off.',
+            'ca.failed': 'That could not be saved just now. Try again shortly.',
+            'ca.needCountry': 'Choose at least one country.',
+            'ca.offDone': 'Competition alerts are off. You can switch them on again on this page.',
+            'ca.offBad': 'That link did not work. Sign in and switch the alerts off on the Competitions page.',
+            'daily.btn': 'Daily',
+            'daily.tip': 'The same scramble for everyone today',
+            'daily.title': 'Daily challenge',
+            'daily.session': 'Daily challenge',
+            'daily.rules': 'The same 3x3 scramble for everyone today. One attempt: your first solve counts.',
+            'daily.go': "Do today's challenge",
+            'daily.armed': "Ready: today's scramble is loaded. Your next solve is your attempt.",
+            'daily.yours': 'Your time today',
+            'daily.rank': '#{n} of {m}',
+            'daily.signin': 'Sign in to be in the ranking.',
+            'daily.signinToRank': "Done! Sign in to be in the day's ranking next time.",
+            'daily.sent': 'In the ranking!',
+            'daily.already': "You already did today's challenge. Your first attempt is the one that counts.",
+            'daily.failed': 'Your time could not be sent just now.',
+            'daily.loading': 'Loading the ranking…',
+            'daily.count': '{n} people today',
+            'daily.first': 'Nobody yet today: be the first.',
+            'bug.link': 'Report a problem',
+            'bug.title': 'Report a problem',
+            'bug.intro': 'Something broken, wrong or missing? Tell us: it goes straight to the people who run CubingHQ.',
+            'bug.kind': 'What kind of problem?',
+            'bug.k.broken': 'Something does not work',
+            'bug.k.wrong': 'Wrong information or translation',
+            'bug.k.idea': 'An idea or suggestion',
+            'bug.k.other': 'Something else',
+            'bug.details': 'What happened? What did you do, and what did you expect?',
+            'bug.email': 'Your email, if you would like a reply (optional)',
+            'bug.ctx': 'Also sent, to help us find it',
+            'bug.ctx.page': 'Page',
+            'bug.ctx.browser': 'Browser',
+            'bug.ctx.screen': 'Screen and window',
+            'bug.ctx.lang': 'Language and theme',
+            'bug.ctx.errors': 'Recent errors on this page',
+            'bug.ctx.none': 'none',
+            'bug.send': 'Send',
+            'bug.needKind': 'Choose what kind of problem it is.',
+            'bug.needDetails': 'Tell us what happened.',
+            'bug.badEmail': 'That email does not look right.',
+            'bug.thanks': 'Thank you! We got it.',
+            'bug.failed': 'It could not be sent just now. Try again, or write to us from the contact page.',
+            'lang.title': 'Language',
+            'install.link': 'Install the app',
+            'install.text': 'Install CubingHQ: it opens like an app, full screen, and the timer works offline.',
+            'install.ios': 'To install: tap Share, then "Add to Home Screen".',
+            'install.go': 'Install',
+            'install.dismiss': 'Not now',
+            'sync.now': 'Sync now',
+            'sync.signedOut': 'Kept on this device. Sign in to keep your times on your account too, and see them on your other devices.',
+            'sync.on': 'Kept on this device and on your account.',
+            'sync.syncing': 'Syncing with your account…',
+            'sync.synced': 'Kept on this device and on your account · synced at {t}',
+            'sync.signin': 'Sign in again to keep syncing. Your times are safe on this device.',
+            'sync.unavailable': 'Your account cannot be reached just now. Your times are safe on this device.',
+            'sync.failed': 'Could not sync just now; it will try again.',
+            'vs.account': 'Kept on this device and on your account.',
+            'timer.set.input': 'Start and stop with',
+            'timer.input.keyboard': 'Keyboard / touch',
+            'timer.input.stackmat': 'Stackmat (cable)',
+            'timer.input.gan': 'GAN Smart Timer',
+            'ext.off': 'not connected',
+            'ext.tapToListen': 'press Connect to listen to the cable',
+            'ext.tapToPair': 'press Connect to pair it',
+            'ext.listening': 'listening… plug in the cable and switch the timer on',
+            'ext.nosignal': 'no signal: check the cable and the volume',
+            'ext.connected': 'connected',
+            'ext.ready': 'ready',
+            'ext.hands': 'hands on the pads',
+            'ext.running': 'running',
+            'ext.stopped': 'stopped',
+            'ext.error': 'could not connect',
+            'ext.connect': 'Connect',
+            'ext.disconnect': 'Disconnect',
+            'ext.noMic': 'this browser cannot use the microphone',
+            'ext.micDenied': 'the microphone was not allowed',
+            'ext.noBt': 'this browser has no Bluetooth (try Chrome or Edge)',
+            'ext.noBtShort': 'not in this browser',
+            'pb.title': 'Personal bests',
+            'pb.new': 'New PB!',
+            'pb.single': 'Single',
+            'pb.before': 'was {t}',
+            'pb.sessions': 'all {n} sessions',
+            'pb.oneSession': '1 session',
+            'timer.set.pbNotice': 'Tell me about a new PB',
+            'timer.cst.btn': 'Import from csTimer',
+            'timer.cst.how': 'In csTimer press EXPORT, then "Export to file", and choose that file here. Your sessions are added next to these; importing again later only brings the new solves.',
+            'timer.cst.bad': 'This is not a csTimer export.',
+            'timer.cst.none': 'There are no solves to import in this file.',
+            'timer.cst.already': 'These csTimer sessions are already here, with all their solves.',
+            'timer.cst.skipped': 'Not imported (the timer does not have these events):',
+            'timer.cst.confirm': 'Import {s} sessions and {n} solves from csTimer? They are added next to your sessions: nothing of yours is replaced.',
+            'timer.cst.full': "There is not enough room in this browser's storage for these solves. Nothing was imported.",
+            'timer.cst.done': 'Imported from csTimer: {s} new sessions and {n} solves.',
+            'timer.cst.confirmNew': 'Bring {n} new solves from csTimer into the sessions imported before?',
+            'timer.cst.doneNew': 'Imported from csTimer: {n} new solves.',
             'alert.importParse': 'Failed to parse JSON:',
             'alert.lastSession': 'Cannot delete the only session.',
             'confirm.clearSolves': 'Clear all {n} solves in "{name}"?',
@@ -1870,6 +2125,25 @@
             'va.title': "Análise da resolução",
             'va.who': "Resolução de {name}",
             'va.open': "Ver análise",
+            'vs.title': 'Tempos',
+            'vs.count': '{n} solves',
+            'vs.countOne': '1 solve',
+            'vs.show': 'Tempos ({n})',
+            'vs.best': 'Melhor single',
+            'vs.bestAo5': 'Melhor ao5',
+            'vs.bestAo12': 'Melhor ao12',
+            'vs.mean': 'Média',
+            'vs.time': 'Tempo',
+            'vs.actions': 'Ações',
+            'vs.listAria': 'Os teus tempos, do mais recente para o mais antigo',
+            'vs.empty': 'Baralha e resolve: cada tempo fica guardado aqui, com a tua ao5 e ao12.',
+            'vs.open': 'Ver a análise de {t}',
+            'vs.delete': 'Apagar {t}',
+            'vs.clear': 'Apagar todos',
+            'vs.confirmClear': 'Apagar os {n} tempos? Não dá para desfazer.',
+            'vs.local': 'Guardados neste dispositivo.',
+            'vs.penalty': 'Penalização de {t}: {p}. Mudar',
+            'vs.penaltyTip': 'OK → +2 → DNF',
             'va.startsOnMove': "O relógio começa no teu primeiro movimento de uma camada (rodar o cubo inteiro não o inicia).",
             'va.tpsShort': "{tps} TPS",
             'va.summary': "{n} movimentos · {tps} TPS",
@@ -2594,7 +2868,7 @@
             'timer.opt.last10': 'Últimos 10',
             'timer.opt.last20': 'Últimos 20',
             'timer.opt.last50': 'Últimos 50',
-            'timer.data.desc': 'Guarda automaticamente no dispositivo e sincroniza com a nuvem quando tens sessão iniciada.',
+            'timer.data.desc': 'Guardado neste dispositivo; com sessão iniciada, também na tua conta.',
             'timer.data.exportCsv': 'Exportar sessão atual em CSV',
             'timer.data.clear': 'Apagar dados da sessão atual',
             'timer.clearSession': ' Limpar Sessão',
@@ -2770,8 +3044,243 @@
             'algs.ready': 'Pronto!',
 
             // ----- Diálogos e avisos de voz do cronómetro -----
-            'alert.importBad': 'Ficheiro inválido: faltam os dados das sessões.',
+            'alert.importBad': 'Este ficheiro não é uma cópia do CubingHQ nem uma exportação do csTimer.',
             'alert.importOk': 'Importação concluída!',
+            'pf.loading': 'A carregar o perfil…',
+            'pf.missing': 'Este perfil não existe ou não é público.',
+            'pf.failed': 'Não foi possível carregar o perfil agora.',
+            'pf.home': 'Voltar ao início',
+            'pf.since': 'No CubingHQ desde {d}',
+            'pf.share': 'Partilhar',
+            'pf.edit': 'Editar perfil',
+            'pf.chq': 'Recordes no CubingHQ',
+            'pf.chqNote': 'Dos tempos no cronómetro do CubingHQ, em todas as sessões: não são resultados oficiais.',
+            'pf.solves': '{n} solves',
+            'pf.vcube': 'Cubo virtual',
+            'pf.wca': 'Resultados oficiais da WCA',
+            'pf.wcaLoading': 'A ler os resultados da WCA…',
+            'pf.wcaFailed': 'Não foi possível chegar à WCA agora.',
+            'pf.wcaOpen': 'Ver na WCA',
+            'pf.wcaNone': 'Ainda sem resultados oficiais.',
+            'pf.event': 'Evento',
+            'pf.average': 'Média',
+            'pf.nothing': 'Ainda não há nada para mostrar.',
+            'pf.shareText': '{name} no CubingHQ',
+            'pf.copied': 'Link copiado: {url}',
+            'pf.set.open': 'Perfil público',
+            'pf.set.title': 'O teu perfil público',
+            'pf.set.sub': 'Uma página tua para partilhar: os teus recordes no CubingHQ e, com o ID da WCA ligado, os teus resultados oficiais. Desligado até o ligares.',
+            'pf.set.enable': 'Ter um perfil público',
+            'pf.set.handle': 'Endereço',
+            'pf.set.bio': 'Sobre ti',
+            'pf.set.bioPlaceholder': 'Sub-15 com CFOP, a aprender ZBLL.',
+            'pf.set.show': 'Mostrar',
+            'pf.set.showTimer': 'Os meus recordes no cronómetro',
+            'pf.set.showVcube': 'Os meus tempos no cubo virtual',
+            'pf.set.showWca': 'O meu ID e resultados da WCA',
+            'pf.set.save': 'Guardar',
+            'pf.set.view': 'Ver o meu perfil',
+            'pf.set.loading': 'A carregar…',
+            'pf.set.signin': 'Inicia sessão para teres um perfil público.',
+            'pf.set.failed': 'Não foi possível guardar ou carregar as definições do perfil. Tenta daqui a pouco.',
+            'pf.set.badHandle': 'O endereço tem de ter 3 a 20 letras, números, _ ou -.',
+            'pf.set.saving': 'A guardar…',
+            'pf.set.saved': 'Guardado. O teu perfil é público.',
+            'pf.set.off': 'Guardado. Não tens perfil público.',
+            'pf.set.taken': 'Esse endereço já está ocupado. Experimenta outro.',
+            'cross.btn': 'Cruz',
+            'cross.tip': 'A cruz mais curta deste scramble',
+            'cross.title': 'Cruz mais curta',
+            'cross.colour': 'Cor',
+            'cross.all': 'Todas as cores',
+            'cross.hideOpt': 'Esconder os movimentos até eu pedir',
+            'cross.only333': 'A cruz só é calculada no 3x3.',
+            'cross.waiting': 'À espera do scramble…',
+            'cross.moves': '{n} movimentos',
+            'cross.others': 'também',
+            'cross.show': 'Mostrar',
+            'cross.showAria': 'Mostrar a cruz {c}',
+            'cross.held': 'Com a cruz em baixo; os primeiros movimentos rodam o cubo para lá.',
+            'cross.c.white': 'Branco',
+            'cross.c.yellow': 'Amarelo',
+            'cross.c.green': 'Verde',
+            'cross.c.blue': 'Azul',
+            'cross.c.red': 'Vermelho',
+            'cross.c.orange': 'Laranja',
+            'acct.export': 'Descarregar os meus dados',
+            'acct.delete': 'Apagar a minha conta',
+            'acct.exporting': 'A preparar o ficheiro…',
+            'acct.exported': 'Os teus dados foram descarregados.',
+            'acct.exportFailed': 'Não foi possível descarregar os teus dados agora. Tenta daqui a pouco.',
+            'acct.del.title': 'Apagar a tua conta?',
+            'acct.del.what': 'Isto apaga, de uma vez e para sempre: a tua conta, os tempos guardados nela, o teu perfil público, os teus amigos e pedidos de amizade, os grupos que criaste (sais dos outros) e o teu histórico de Cube Fights.',
+            'acct.del.copy': 'Queres uma cópia antes? Usa «Descarregar os meus dados».',
+            'acct.del.password': 'A tua palavra-passe, para confirmar',
+            'acct.del.type': 'Escreve APAGAR para confirmar',
+            'acct.del.word': 'APAGAR',
+            'acct.del.local': 'Apagar também os tempos guardados neste dispositivo',
+            'acct.del.go': 'Apagar para sempre',
+            'acct.del.cancel': 'Manter a minha conta',
+            'acct.del.needPassword': 'Escreve a tua palavra-passe para confirmar.',
+            'acct.del.needWord': 'Escreve APAGAR para confirmar.',
+            'acct.del.working': 'A apagar…',
+            'acct.del.badPassword': 'Essa palavra-passe não está certa.',
+            'acct.del.partial': 'Parte dos teus dados não pôde ser apagada agora. Tenta outra vez: o que falta vai sair.',
+            'acct.del.failed': 'Não foi possível apagar a conta agora. Nada foi apagado; tenta daqui a pouco.',
+            'acct.del.done': 'A tua conta foi apagada. Obrigado por teres cubado connosco.',
+            'verify.done': 'O teu email está confirmado. Já podes ter amigos, grupos e um perfil público.',
+            'verify.bad': 'Esse link de confirmação não é válido ou já expirou. Pede um novo na tua conta.',
+            'verify.pending': 'Confirma o teu email: enviámos um link para {email}. Até lá, amigos, grupos e perfil público ficam à espera.',
+            'verify.resend': 'Enviar o link outra vez',
+            'verify.sent': 'Enviado. Vê a tua caixa de correio (e a pasta de spam).',
+            'verify.wait': 'Já foram enviados alguns links. Vê a tua caixa de correio ou tenta daqui a uma hora.',
+            'verify.failed': 'Não foi possível enviar o email agora. Tenta daqui a pouco.',
+            'verify.needed': 'Confirma primeiro o teu email: segue o link que te enviámos (podes pedir um novo na tua conta).',
+            'safety.block': 'Bloquear',
+            'safety.unblock': 'Desbloquear',
+            'safety.confirmBlock': 'Bloquear {name}? Deixa de te poder enviar pedidos de amizade ou adicionar-te a grupos e, se forem amigos, a amizade termina. Essa pessoa não é avisada.',
+            'safety.blocked': '{name} está bloqueado/a.',
+            'safety.alsoReport': 'Queres também denunciar esta pessoa?',
+            'safety.blockedTitle': 'Bloqueados ({n})',
+            'safety.mute': 'Silenciar',
+            'safety.muteAria': 'Silenciar {name}',
+            'safety.muted': 'Deixas de ver as mensagens de {name} aqui.',
+            'safety.report': 'Denunciar',
+            'safety.reportAria': 'Denunciar esta mensagem',
+            'safety.reportProfile': 'Denunciar este perfil',
+            'safety.reportTitle': 'Denunciar',
+            'safety.whatsWrong': 'O que se passa?',
+            'safety.r.abuse': 'Abuso ou assédio',
+            'safety.r.inappropriate': 'Conteúdo impróprio',
+            'safety.r.spam': 'Spam',
+            'safety.r.other': 'Outra coisa',
+            'safety.details': 'Algo a acrescentar (opcional)',
+            'safety.send': 'Enviar denúncia',
+            'safety.cancel': 'Cancelar',
+            'safety.chooseReason': 'Escolhe o que se passa.',
+            'safety.sending': 'A enviar…',
+            'safety.thanks': 'Obrigado. Vamos analisar.',
+            'safety.failed': 'Não foi possível enviar a denúncia agora. Tenta outra vez ou escreve-nos pela página de contacto.',
+            'safety.what.chat': 'Uma mensagem de {name}: «{text}»',
+            'safety.what.profile': 'O perfil @{handle}',
+            'safety.mutedOne': 'Silenciaste 1 pessoa aqui.',
+            'safety.mutedN': 'Silenciaste {n} pessoas aqui.',
+            'safety.unmuteAll': 'Voltar a mostrar',
+            'safety.what.user': '{name}',
+            'ca.title': 'Alertas de competições',
+            'ca.desc': 'Um email quando é anunciada uma competição nos teus países, e no dia antes de abrirem as inscrições. No máximo um email por dia.',
+            'ca.signin': 'Inicia sessão com uma conta de email para os receberes.',
+            'ca.noEmail': 'São enviados por email, e esta conta não tem (entra com a WCA). Cria uma conta com email para os receberes.',
+            'ca.verify': 'Confirma primeiro o teu email: segue o link que te enviámos (podes pedir outro na tua conta).',
+            'ca.on': 'Enviar-me emails sobre competições',
+            'ca.countries': 'Países',
+            'ca.noneYet': 'Ainda sem país',
+            'ca.add': 'Juntar um país',
+            'ca.remove': 'Tirar {c}',
+            'ca.new': 'Quando é anunciada uma competição',
+            'ca.reg': 'No dia antes de abrirem as inscrições',
+            'ca.save': 'Guardar',
+            'ca.saving': 'A guardar…',
+            'ca.saved': 'Guardado. Vais receber um email quando houver novidades.',
+            'ca.off': 'Guardado. Os alertas estão desligados.',
+            'ca.failed': 'Não foi possível guardar agora. Tenta daqui a pouco.',
+            'ca.needCountry': 'Escolhe pelo menos um país.',
+            'ca.offDone': 'Os alertas de competições estão desligados. Podes voltar a ligá-los nesta página.',
+            'ca.offBad': 'Esse link não funcionou. Inicia sessão e desliga os alertas na página de Competições.',
+            'daily.btn': 'Desafio',
+            'daily.tip': 'O mesmo scramble para toda a gente hoje',
+            'daily.title': 'Desafio diário',
+            'daily.session': 'Desafio diário',
+            'daily.rules': 'O mesmo scramble de 3x3 para toda a gente hoje. Uma tentativa: conta o teu primeiro solve.',
+            'daily.go': 'Fazer o desafio de hoje',
+            'daily.armed': 'Pronto: o scramble de hoje está carregado. O teu próximo solve é a tua tentativa.',
+            'daily.yours': 'O teu tempo hoje',
+            'daily.rank': '{n}.º de {m}',
+            'daily.signin': 'Inicia sessão para entrares na classificação.',
+            'daily.signinToRank': 'Feito! Inicia sessão para entrares na classificação da próxima vez.',
+            'daily.sent': 'Já estás na classificação!',
+            'daily.already': 'Já fizeste o desafio de hoje. Conta a tua primeira tentativa.',
+            'daily.failed': 'Não foi possível enviar o teu tempo agora.',
+            'daily.loading': 'A carregar a classificação…',
+            'daily.count': '{n} pessoas hoje',
+            'daily.first': 'Ainda ninguém hoje: sê o primeiro.',
+            'bug.link': 'Reportar um problema',
+            'bug.title': 'Reportar um problema',
+            'bug.intro': 'Algo avariado, errado ou em falta? Conta-nos: vai diretamente para quem gere o CubingHQ.',
+            'bug.kind': 'Que tipo de problema?',
+            'bug.k.broken': 'Algo não funciona',
+            'bug.k.wrong': 'Informação ou tradução errada',
+            'bug.k.idea': 'Uma ideia ou sugestão',
+            'bug.k.other': 'Outra coisa',
+            'bug.details': 'O que aconteceu? O que fizeste e o que esperavas?',
+            'bug.email': 'O teu email, se quiseres resposta (opcional)',
+            'bug.ctx': 'Também enviado, para nos ajudar a encontrá-lo',
+            'bug.ctx.page': 'Página',
+            'bug.ctx.browser': 'Browser',
+            'bug.ctx.screen': 'Ecrã e janela',
+            'bug.ctx.lang': 'Idioma e tema',
+            'bug.ctx.errors': 'Erros recentes nesta página',
+            'bug.ctx.none': 'nenhum',
+            'bug.send': 'Enviar',
+            'bug.needKind': 'Escolhe o tipo de problema.',
+            'bug.needDetails': 'Conta-nos o que aconteceu.',
+            'bug.badEmail': 'Esse email não parece estar certo.',
+            'bug.thanks': 'Obrigado! Recebemos.',
+            'bug.failed': 'Não foi possível enviar agora. Tenta outra vez ou escreve-nos pela página de contacto.',
+            'lang.title': 'Idioma',
+            'install.link': 'Instalar a app',
+            'install.text': 'Instala o CubingHQ: abre como uma app, em ecrã inteiro, e o cronómetro funciona sem internet.',
+            'install.ios': 'Para instalar: toca em Partilhar e depois em «Adicionar ao ecrã principal».',
+            'install.go': 'Instalar',
+            'install.dismiss': 'Agora não',
+            'sync.now': 'Sincronizar agora',
+            'sync.signedOut': 'Guardado neste dispositivo. Inicia sessão para guardares os tempos também na tua conta e os veres nos teus outros dispositivos.',
+            'sync.on': 'Guardado neste dispositivo e na tua conta.',
+            'sync.syncing': 'A sincronizar com a tua conta…',
+            'sync.synced': 'Guardado neste dispositivo e na tua conta · sincronizado às {t}',
+            'sync.signin': 'Inicia sessão outra vez para continuar a sincronizar. Os teus tempos estão seguros neste dispositivo.',
+            'sync.unavailable': 'Não é possível chegar à tua conta agora. Os teus tempos estão seguros neste dispositivo.',
+            'sync.failed': 'Não foi possível sincronizar agora; volta a tentar sozinho.',
+            'vs.account': 'Guardados neste dispositivo e na tua conta.',
+            'timer.set.input': 'Iniciar e parar com',
+            'timer.input.keyboard': 'Teclado / toque',
+            'timer.input.stackmat': 'Stackmat (cabo)',
+            'timer.input.gan': 'GAN Smart Timer',
+            'ext.off': 'desligado',
+            'ext.tapToListen': 'carrega em Ligar para ouvir o cabo',
+            'ext.tapToPair': 'carrega em Ligar para o emparelhar',
+            'ext.listening': 'à escuta… liga o cabo e acende o timer',
+            'ext.nosignal': 'sem sinal: verifica o cabo e o volume',
+            'ext.connected': 'ligado',
+            'ext.ready': 'pronto',
+            'ext.hands': 'mãos nos sensores',
+            'ext.running': 'a contar',
+            'ext.stopped': 'parado',
+            'ext.error': 'não foi possível ligar',
+            'ext.connect': 'Ligar',
+            'ext.disconnect': 'Desligar',
+            'ext.noMic': 'este navegador não pode usar o microfone',
+            'ext.micDenied': 'o microfone não foi autorizado',
+            'ext.noBt': 'este navegador não tem Bluetooth (experimenta o Chrome ou o Edge)',
+            'ext.noBtShort': 'não disponível neste navegador',
+            'pb.title': 'Recordes pessoais',
+            'pb.new': 'Novo PB!',
+            'pb.single': 'Single',
+            'pb.before': 'era {t}',
+            'pb.sessions': 'as {n} sessões',
+            'pb.oneSession': '1 sessão',
+            'timer.set.pbNotice': 'Avisar quando bato um PB',
+            'timer.cst.btn': 'Importar do csTimer',
+            'timer.cst.how': 'No csTimer carrega em EXPORTAR e depois em «Exportar para ficheiro», e escolhe aqui esse ficheiro. As sessões ficam ao lado destas; se voltares a importar mais tarde, só entram os tempos novos.',
+            'timer.cst.bad': 'Este ficheiro não é uma exportação do csTimer.',
+            'timer.cst.none': 'Este ficheiro não tem tempos para importar.',
+            'timer.cst.already': 'Estas sessões do csTimer já estão cá, com todos os tempos.',
+            'timer.cst.skipped': 'Não importadas (o timer não tem estes eventos):',
+            'timer.cst.confirm': 'Importar {s} sessões e {n} tempos do csTimer? Ficam ao lado das tuas sessões: nada do que tens é substituído.',
+            'timer.cst.full': 'Não há espaço suficiente no armazenamento deste navegador para estes tempos. Não foi importado nada.',
+            'timer.cst.done': 'Importado do csTimer: {s} sessões novas e {n} tempos.',
+            'timer.cst.confirmNew': 'Trazer {n} tempos novos do csTimer para as sessões já importadas?',
+            'timer.cst.doneNew': 'Importado do csTimer: {n} tempos novos.',
             'alert.importParse': 'Não foi possível ler o JSON:',
             'alert.lastSession': 'Não podes apagar a única sessão.',
             'confirm.clearSolves': 'Apagar todos os {n} solves de "{name}"?',
@@ -3163,20 +3672,70 @@
         },
     };
 
-    function detectLang() {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved === 'pt' || saved === 'en') return saved;
-        const nav = (navigator.language || '').toLowerCase();
-        return nav.startsWith('pt') ? 'pt' : 'en';
+    // The four languages the site speaks. English and European Portuguese
+    // live in DICT above; Spanish and Brazilian Portuguese are separate
+    // files, fetched only by the people who pick them. Brazilian
+    // Portuguese holds just the strings that differ from European
+    // Portuguese and falls back to it; everything falls back to English.
+    const LANGS = [
+        { code: 'en', short: 'EN', name: 'English', locale: 'en-GB', file: null, parent: null },
+        { code: 'pt', short: 'PT', name: 'Português (Portugal)', locale: 'pt-PT', file: null, parent: 'en' },
+        { code: 'pt-BR', short: 'BR', name: 'Português (Brasil)', locale: 'pt-BR', file: 'i18n-pt-br.js', parent: 'pt' },
+        { code: 'es', short: 'ES', name: 'Español', locale: 'es-ES', file: 'i18n-es.js', parent: 'en' },
+    ];
+    const byCode = c => LANGS.find(l => l.code === c) || null;
+
+    function readSaved() { try { return localStorage.getItem(STORAGE_KEY); } catch (e) { return null; } }
+
+    /** A saved choice, or the browser's first language the site speaks. */
+    function detectLang(saved, prefs) {
+        if (byCode(saved)) return saved;
+        for (const raw of prefs || []) {
+            const l = String(raw || '').toLowerCase();
+            if (l === 'pt-br') return 'pt-BR';
+            if (l.startsWith('pt')) return 'pt';
+            if (l.startsWith('es')) return 'es';
+            if (l.startsWith('en')) return 'en';
+        }
+        return 'en';
     }
 
-    let currentLang = detectLang();
+    let currentLang = detectLang(readSaved(), (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language]);
 
     function t(key, fallback) {
-        const langDict = DICT[currentLang] || DICT.en;
-        if (key in langDict) return langDict[key];
+        for (let l = byCode(currentLang); l; l = byCode(l.parent)) {
+            const d = DICT[l.code];
+            if (d && key in d) return d[key];
+        }
         if (key in DICT.en) return DICT.en[key];
         return fallback !== undefined ? fallback : key;
+    }
+
+    // ---- language files --------------------------------------------------
+    // The page names each file with its content hash, as a <link> nothing
+    // fetches (rel="x-chq-dict"), so scripts/version_assets.js keeps the
+    // version current and a new deploy never serves a stale dictionary.
+    const loading = {};
+    function fileUrl(lang) {
+        const link = document.querySelector(`link[rel="x-chq-dict"][hreflang="${lang.code}"]`);
+        return (link && link.getAttribute('href')) || '/' + lang.file;
+    }
+    function ensureDict(code) {
+        const lang = byCode(code);
+        if (!lang || !lang.file || DICT[code]) return Promise.resolve(true);
+        if (!loading[code]) {
+            loading[code] = new Promise((resolve) => {
+                const s = document.createElement('script');
+                s.src = fileUrl(lang);
+                s.onload = () => resolve(!!DICT[code]);
+                s.onerror = () => { delete loading[code]; resolve(false); };
+                document.head.appendChild(s);
+            });
+        }
+        return loading[code];
+    }
+    function addDict(code, strings) {
+        if (byCode(code) && strings && typeof strings === 'object') DICT[code] = strings;
     }
 
     // Replace only the text content of an element, preserving child
@@ -3204,35 +3763,111 @@
         scope.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
         scope.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
         document.documentElement.lang = currentLang;
-        const toggle = document.getElementById('lang-toggle-label');
-        if (toggle) toggle.textContent = currentLang.toUpperCase();
+        const label = document.getElementById('lang-toggle-label');
+        if (label) label.textContent = byCode(currentLang).short;
+        const btn = document.getElementById('lang-toggle');
+        if (btn) btn.setAttribute('aria-label', `${t('lang.title', 'Language')}: ${byCode(currentLang).name}`);
+        document.querySelectorAll('#lang-menu [data-lang]').forEach(o => o.setAttribute('aria-checked', String(o.dataset.lang === currentLang)));
+    }
+
+    function changed() {
+        applyTranslations();
+        document.dispatchEvent(new CustomEvent('app-language-changed', { detail: { lang: currentLang } }));
     }
 
     function setLang(lang) {
-        if (lang !== 'pt' && lang !== 'en') return;
-        currentLang = lang;
+        if (!byCode(lang)) return Promise.resolve(false);
         try { localStorage.setItem(STORAGE_KEY, lang); } catch (e) { /* private mode */ }
-        applyTranslations();
-        document.dispatchEvent(new CustomEvent('app-language-changed', { detail: { lang } }));
+        // Switch once the words are here, so the page never shows half of each.
+        return ensureDict(lang).then((ok) => {
+            currentLang = ok ? lang : (byCode(lang).parent || 'en');
+            changed();
+            return ok;
+        });
     }
 
+    /** Cycles through the languages (kept for older callers). */
     function toggleLang() {
-        setLang(currentLang === 'en' ? 'pt' : 'en');
+        const i = LANGS.findIndex(l => l.code === currentLang);
+        return setLang(LANGS[(i + 1) % LANGS.length].code);
     }
 
-    // Inject the language toggle into the nav bar (both pages have #nav-links).
+    // ---- the language menu in the nav bar ----------------------------------
+    function closeMenu(focusBtn) {
+        const menu = document.getElementById('lang-menu');
+        const btn = document.getElementById('lang-toggle');
+        if (!menu || menu.hidden) return;
+        menu.hidden = true;
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+        if (focusBtn && btn) btn.focus();
+    }
+    function openMenu() {
+        const menu = document.getElementById('lang-menu');
+        const btn = document.getElementById('lang-toggle');
+        if (!menu || !btn) return;
+        const r = btn.getBoundingClientRect();
+        menu.hidden = false;
+        btn.setAttribute('aria-expanded', 'true');
+        // Under the button, kept inside the screen; above it when the
+        // button sits low (the phone's bottom bar).
+        const w = menu.offsetWidth, h = menu.offsetHeight;
+        const left = Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8));
+        const below = r.bottom + 6 + h <= window.innerHeight;
+        menu.style.left = left + 'px';
+        menu.style.top = (below ? r.bottom + 6 : Math.max(8, r.top - h - 6)) + 'px';
+        const cur = menu.querySelector(`[data-lang="${currentLang}"]`) || menu.querySelector('[data-lang]');
+        if (cur) cur.focus();
+    }
+
+    // Inject the language button and its menu into the nav bar (both pages
+    // have #nav-links).
     function injectToggle() {
         const navLinks = document.getElementById('nav-links');
         if (!navLinks || document.getElementById('lang-toggle')) return;
         const btn = document.createElement('button');
+        btn.type = 'button';
         btn.id = 'lang-toggle';
         btn.className = 'nav-btn';
-        btn.title = 'Português / English';
-        btn.setAttribute('aria-label', 'Mudar idioma / Change language');
+        btn.title = LANGS.map(l => l.name).join(' · ');
+        btn.setAttribute('aria-haspopup', 'menu');
+        btn.setAttribute('aria-expanded', 'false');
+        btn.setAttribute('aria-controls', 'lang-menu');
         btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg><span id="lang-toggle-label"></span>';
-        btn.addEventListener('click', toggleLang);
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const menu = document.getElementById('lang-menu');
+            if (menu && menu.hidden) openMenu(); else closeMenu(false);
+        });
         const themeToggle = navLinks.querySelector('.theme-toggle');
         navLinks.insertBefore(btn, themeToggle || null);
+
+        const menu = document.createElement('div');
+        menu.id = 'lang-menu';
+        menu.className = 'lang-menu';
+        menu.setAttribute('role', 'menu');
+        menu.hidden = true;
+        for (const l of LANGS) {
+            const o = document.createElement('button');
+            o.type = 'button';
+            o.setAttribute('role', 'menuitemradio');
+            o.dataset.lang = l.code;
+            o.lang = l.code;
+            o.innerHTML = `<span class="lang-menu-short" aria-hidden="true">${l.short}</span><span>${l.name}</span>`;
+            o.addEventListener('click', () => { closeMenu(true); if (l.code !== currentLang) setLang(l.code); });
+            menu.appendChild(o);
+        }
+        menu.addEventListener('keydown', (e) => {
+            const items = [...menu.querySelectorAll('[data-lang]')];
+            const i = items.indexOf(document.activeElement);
+            if (e.key === 'Escape') { e.preventDefault(); closeMenu(true); }
+            else if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+            else if (e.key === 'Tab') closeMenu(false);
+        });
+        document.body.appendChild(menu);
+        document.addEventListener('click', (e) => { if (!menu.contains(e.target)) closeMenu(false); });
+        window.addEventListener('resize', () => closeMenu(false));
+        window.addEventListener('scroll', () => closeMenu(false), { passive: true });
     }
 
     function init() {
@@ -3246,5 +3881,22 @@
         init();
     }
 
-    window.AppI18N = { t, setLang, toggleLang, getLang: () => currentLang, apply: applyTranslations };
+    // Spanish or Brazilian Portuguese chosen: fetch the words straight
+    // away, while the page is still loading, and redraw when they arrive.
+    if (byCode(currentLang).file) ensureDict(currentLang).then((ok) => {
+        if (!ok) currentLang = byCode(currentLang).parent;
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', changed); else changed();
+    });
+
+    window.AppI18N = {
+        t, setLang, toggleLang, addDict,
+        getLang: () => currentLang,
+        /** The family: 'pt' for both kinds of Portuguese. */
+        base: () => currentLang.split('-')[0],
+        /** A BCP 47 locale for Intl and number formatting. */
+        locale: () => byCode(currentLang).locale,
+        languages: () => LANGS.map(l => ({ code: l.code, name: l.name, short: l.short })),
+        apply: applyTranslations,
+        _detect: detectLang,
+    };
 })();

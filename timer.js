@@ -119,6 +119,7 @@
             showAllSolves: 0,         // 0 = all; >0 = last N
             manualAvgInBg: false,
             timerFont: 'normal',      // 'normal' | 'large' | 'huge'
+            pbNotice: true,           // "New PB!" when a solve beats a record
             // Theme is handled by body[data-theme] attribute (shared with app)
         },
         // Live runtime. `phase` is read from the solve timer below:
@@ -180,6 +181,8 @@
                 };
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
             } catch (e) { console.warn('Failed to save timer data', e); }
+            // The account sync (sync.js) takes it from here.
+            document.dispatchEvent(new CustomEvent('cs-timer-saved'));
         }, debouncedMs);
     }
 
@@ -217,6 +220,7 @@
     async function deleteSession(id) {
         if (TSTATE.sessionOrder.length <= 1) return;
         delete TSTATE.sessions[id];
+        pbsChanged();
         TSTATE.sessionOrder = TSTATE.sessionOrder.filter(sid => sid !== id);
         if (TSTATE.activeSession === id) {
             TSTATE.activeSession = TSTATE.sessionOrder[0];
@@ -229,6 +233,7 @@
     function renameSession(id, name) {
         if (!TSTATE.sessions[id] || !name.trim()) return;
         TSTATE.sessions[id].name = name.trim().slice(0, 24);
+        TSTATE.sessions[id].updatedAt = Date.now();
         saveState();
         renderSessionTabs();
     }
@@ -254,6 +259,35 @@
     const getTotalSolves  = _stats ? _stats.getTotalSolves  : (s => (s ? s.length : 0));
 
     if (!_stats) console.error('[Timer] cube-stats.js did not load — statistics disabled.');
+
+    // ========== PERSONAL BESTS (every session) ==========
+    // timer-pbs.js: the best single, ao5, ao12 and ao100 of an event over
+    // all its sessions. Worked out once, then kept up to date one solve at
+    // a time; anything else that changes solves starts it again.
+    const isMo3Event = ev => (EVENT_INFO[ev] || {}).format === 'mo3';
+    const pbCache = window.TimerPBs
+        ? window.TimerPBs.createCache(() => TSTATE.sessionOrder.map(id => TSTATE.sessions[id]).filter(Boolean), isMo3Event)
+        : null;
+    function pbsChanged() { if (pbCache) pbCache.invalidate(); hidePBToast(); }
+
+    let _pbToastTimer = null;
+    function hidePBToast() {
+        clearTimeout(_pbToastTimer);
+        const el = document.getElementById('cs-pb-toast');
+        if (el) el.hidden = true;
+    }
+    function showNewPB(gained) {
+        const el = document.getElementById('cs-pb-toast');
+        if (!el || !gained.length || TSTATE.settings.pbNotice === false) return;
+        const name = { single: T('pb.single', 'Single'), ao5: 'Ao5', ao12: 'Ao12', ao100: 'Ao100' };
+        const show = (k, v) => (k === 'single' ? fmt(v) : fmtMean(v));
+        const parts = gained.map(g => `<span class="cs-pb-item"><b>${esc(name[g.kind])} ${esc(show(g.kind, g.value))}</b> <small>${esc(T('pb.before', 'was {t}').replace('{t}', show(g.kind, g.before)))}</small></span>`);
+        el.innerHTML = `<svg class="cs-pb-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a4 4 0 0 1-4 4M7 5H4v2a4 4 0 0 0 4 4"/></svg>`
+            + `<span class="cs-pb-title">${esc(T('pb.new', 'New PB!'))}</span>${parts.join('')}`;
+        el.hidden = false;
+        clearTimeout(_pbToastTimer);
+        _pbToastTimer = setTimeout(hidePBToast, 7000);
+    }
 
     // ========== PHASE / TIMER LOGIC ==========
     // The transitions themselves (inspection, hold delay, start, stop) are
@@ -302,9 +336,11 @@
     }
 
     function onPhaseChange(phase, prev, info) {
+        document.dispatchEvent(new CustomEvent('cs-phase', { detail: { phase } }));
         switch (phase) {
             case 'inspecting':
                 hideSolveActions();
+                hidePBToast();
                 setDisplayClass(null);
                 if (prev === 'idle') {
                     TSTATE.inspectionRemaining = 15;
@@ -315,6 +351,7 @@
                 break;
             case 'holding': {
                 hideSolveActions();
+                hidePBToast();
                 // The previous solve's time has been on screen until now; this
                 // is the moment the next solve begins, so clear it.
                 const display = setDisplayClass('cs-holding');
@@ -470,7 +507,9 @@
                 penalty: penalty || '',
                 timestamp: Date.now(),
             };
+            if (pbCache) pbCache.get(sess.event);        // the records before this solve
             sess.solves.push(solve);
+            if (pbCache) showNewPB(pbCache.solveAdded(sess));
             // Let listeners (the AI Coach's drill runner) react to a finished
             // solve without polling the session array.
             document.dispatchEvent(new CustomEvent('cs-solve-recorded', {
@@ -509,7 +548,7 @@
                 u.rate = 1.1;
                 // The inspection cues are translated, so the voice has to
                 // match — an English voice reading "8 segundos" is unusable.
-                u.lang = (window.AppI18N && window.AppI18N.getLang() === 'pt') ? 'pt-PT' : 'en-US';
+                u.lang = (window.AppI18N && window.AppI18N.locale) ? window.AppI18N.locale() : 'en-US';
                 window.speechSynthesis.cancel();
                 window.speechSynthesis.speak(u);
             }
@@ -522,6 +561,8 @@
         if (confirm(T('confirm.clearSolves', 'Clear all {n} solves in "{name}"?')
             .replace('{n}', sess.solves.length).replace('{name}', sessionLabel(sess)))) {
             sess.solves = [];
+            sess.clearedAt = Date.now();
+            pbsChanged();
             saveState();
             renderSolveList();
             renderStatsPanel();
@@ -656,6 +697,13 @@
     }
 
     // ========== SOLVE MUTATIONS ==========
+    // What the account sync needs to carry a change to other devices: when
+    // a solve was edited, and which ones were deleted (sync.js).
+    function tombstone(sess, id) {
+        if (!id) return;
+        sess.deletedIds = (sess.deletedIds || []).concat(id).slice(-2000);
+    }
+
     function markLastSolvePenalty(penalty) {
         const sess = getSession();
         if (!sess || sess.solves.length === 0) return;
@@ -665,7 +713,9 @@
         } else {
             last.penalty = penalty;
         }
+        last.editedAt = Date.now();
         hideSolveActions();
+        pbsChanged();
         saveState(50);
         renderSolveList();
         renderStatsPanel();
@@ -675,7 +725,8 @@
         const sess = getSession();
         if (!sess || sess.solves.length === 0) return;
         if (TSTATE.phase !== 'idle') return;
-        sess.solves.pop();
+        tombstone(sess, sess.solves.pop().id);
+        pbsChanged();
         saveState(50);
         renderSolveList();
         renderStatsPanel();
@@ -685,6 +736,8 @@
         const sess = getSession();
         if (!sess) return;
         sess.solves = sess.solves.filter(s => s.id !== solveId);
+        tombstone(sess, solveId);
+        pbsChanged();
         saveState(50);
         renderSolveList();
         renderStatsPanel();
@@ -696,6 +749,8 @@
         const s = sess.solves.find(x => x.id === solveId);
         if (!s) return;
         s.time = Math.max(0, Math.round(newTimeMs));
+        s.editedAt = Date.now();
+        pbsChanged();
         saveState(50);
         renderSolveList();
         renderStatsPanel();
@@ -707,6 +762,8 @@
         const s = sess.solves.find(x => x.id === solveId);
         if (!s) return;
         s.penalty = penalty;
+        s.editedAt = Date.now();
+        pbsChanged();
         saveState(50);
         renderSolveList();
         renderStatsPanel();
@@ -756,6 +813,7 @@
         }
         const sess = getSession();
         if (!sess) return;
+        if (pbCache) pbCache.get(sess.event);
         sess.solves.push({
             id: uid(),
             time: ms,
@@ -764,6 +822,7 @@
             penalty: '',
             timestamp: Date.now(),
         });
+        if (pbCache) showNewPB(pbCache.solveAdded(sess));
         input.value = '';
         rollScramble(sess.event);
         saveState(50);
@@ -880,6 +939,8 @@
         const disp = $('#cs-scramble-text');
         if (!disp) return;
         disp.textContent = TSTATE.currentScramble || T('timer.generating', 'Generating scramble…');
+        // The cross panel (cross-solver.js) follows the scramble.
+        document.dispatchEvent(new CustomEvent('cs-scramble-changed', { detail: { scramble: TSTATE.currentScramble, event: (getSession() || {}).event } }));
         // With a smart cube connected, the module re-renders the scramble
         // as per-move tokens so progress can be highlighted.
         if (window.SmartCube && window.SmartCube.decorateScramble) window.SmartCube.decorateScramble();
@@ -941,6 +1002,7 @@
 
         const bestSingle = getBestSingle(sess.solves);
         const worstSingle = getWorstSingle(sess.solves);
+        const pbSingle = pbCache ? pbCache.get(sess.event).single : null;
 
         // Per-solve status: PB, session best, worst
         list.innerHTML = '';
@@ -954,6 +1016,7 @@
             const classes = ['cs-solve'];
             if (ms === Infinity) classes.push('cs-solve-dnf');
             if (ms !== Infinity && ms === bestSingle) classes.push('cs-solve-best');
+            if (ms !== Infinity && pbSingle !== null && ms === pbSingle) classes.push('cs-solve-pb');
             if (ms !== Infinity && ms === worstSingle && sess.solves.length > 1) classes.push('cs-solve-worst');
             div.className = classes.join(' ');
             div.dataset.solveId = solve.id;
@@ -1116,7 +1179,24 @@
                 <tbody>${avgRow(avgLabel, curAo5, bestAo5)}${avgRow('Ao12', curAo12, bestAo12)}${avgRow('Ao100', curAo100, bestAo100)}
                 </tbody>
             </table>
+            ${pbBlock(sess.event, avgLabel)}
         `;
+    }
+
+    // The records of this event over every session (timer-pbs.js).
+    function pbBlock(event, avgLabel) {
+        if (!pbCache) return '';
+        const pb = pbCache.get(event);
+        const nSess = TSTATE.sessionOrder.filter(id => TSTATE.sessions[id] && TSTATE.sessions[id].event === event).length;
+        const cell = (label, v, f) => `<div><dt>${esc(label)}</dt><dd class="${v === null ? 'is-empty' : ''}">${v === null ? '—' : esc(f(v))}</dd></div>`;
+        const evName = (EVENT_INFO[event] || {}).name || event;
+        return `
+            <div class="cs-pbs">
+                <div class="cs-pbs-head"><span>${esc(T('pb.title', 'Personal bests'))}</span><small>${esc(evName)} · ${esc((nSess === 1 ? T('pb.oneSession', '1 session') : T('pb.sessions', '{n} sessions')).replace('{n}', nSess))}</small></div>
+                <dl class="cs-pbs-grid">
+                    ${cell(T('pb.single', 'Single'), pb.single, fmt)}${cell(avgLabel, pb.ao5, fmtMean)}${cell('Ao12', pb.ao12, fmtMean)}${cell('Ao100', pb.ao100, fmtMean)}
+                </dl>
+            </div>`;
     }
 
     function renderSettings() {
@@ -1128,6 +1208,7 @@
         if ($('#cs-setting-hide-time')) $('#cs-setting-hide-time').checked = s.hideTimeDuring;
         if ($('#cs-setting-hide-scramble')) $('#cs-setting-hide-scramble').checked = s.hideScrambleDuring;
         if ($('#cs-setting-manual-mode')) $('#cs-setting-manual-mode').checked = s.useManualEntry;
+        if ($('#cs-setting-pb-notice')) $('#cs-setting-pb-notice').checked = s.pbNotice !== false;
         if ($('#cs-setting-show-last')) $('#cs-setting-show-last').value = s.showAllSolves;
         if ($('#cs-setting-event')) {
             const sess = getSession();
@@ -1162,6 +1243,11 @@
             applyOverlayStates();
             saveState();
         });
+        on('cs-setting-pb-notice', 'change', e => {
+            TSTATE.settings.pbNotice = e.target.checked;
+            if (!e.target.checked) hidePBToast();
+            saveState();
+        });
         on('cs-setting-manual-mode', 'change', e => {
             TSTATE.settings.useManualEntry = e.target.checked;
             toggleManualMode();
@@ -1176,6 +1262,8 @@
             const sess = getSession();
             if (!sess) return;
             sess.event = e.target.value;
+            sess.updatedAt = Date.now();
+            pbsChanged();
             rollScramble(sess.event);
             saveState();
             renderAll();
@@ -1197,6 +1285,10 @@
             if (input) input.click();
         });
         on('cs-import-file', 'change', importJSON);
+        on('cs-btn-import-cstimer', 'click', () => {
+            const input = $('#cs-import-file');
+            if (input) input.click();
+        });
         on('cs-btn-rename-session', 'click', () => {
             const sess = getSession();
             if (!sess) return;
@@ -1281,6 +1373,120 @@
         URL.revokeObjectURL(url);
     }
 
+    // ---- importing from csTimer ----------------------------------------
+    // csTimer's "Export to file" (cstimer-import.js reads it). Its sessions
+    // are added beside the ones here, never in their place. A session
+    // imported before (the same csTimer session, known by its first solve)
+    // only gets the solves it did not have, so importing again later just
+    // brings the new times over.
+    function writeNow() {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                sessions: TSTATE.sessions,
+                sessionOrder: TSTATE.sessionOrder,
+                settings: TSTATE.settings,
+                activeSession: TSTATE.activeSession,
+            }));
+            return true;
+        } catch (e) { return false; }
+    }
+
+    function importCsTimer(data) {
+        const CI = window.CsTimerImport;
+        let res;
+        try { res = CI.parse(data); } catch (err) { alert(T('timer.cst.bad', 'This is not a csTimer export.')); return; }
+        const fmtN = n => Number(n).toLocaleString(window.AppI18N && window.AppI18N.locale ? window.AppI18N.locale() : 'en');
+        const skippedText = res.skipped.length
+            ? '\n\n' + T('timer.cst.skipped', 'Not imported (the timer does not have these events):') + '\n'
+                + res.skipped.map(k => `• ${k.name} (${k.label}): ${fmtN(k.count)}`).join('\n')
+            : '';
+        if (!res.sessions.length) { alert(T('timer.cst.none', 'There are no solves to import in this file.') + skippedText); return; }
+
+        // What is new: whole sessions, and new solves of sessions imported before.
+        const byKey = {};
+        for (const id of TSTATE.sessionOrder) { const s = TSTATE.sessions[id]; if (s && s.importKey) byKey[s.importKey] = s; }
+        const plan = res.sessions.map(cs => {
+            const have = byKey[cs.key];
+            if (!have) return { cs, have: null, solves: cs.solves };
+            const last = have.solves.reduce((m, x) => Math.max(m, x.timestamp || 0), 0);
+            return { cs, have, solves: cs.solves.filter(x => (x.timestamp || 0) > last) };
+        }).filter(p => p.solves.length);
+        if (!plan.length) { alert(T('timer.cst.already', 'These csTimer sessions are already here, with all their solves.') + skippedText); return; }
+
+        const nSess = plan.filter(p => !p.have).length;
+        const nSolves = plan.reduce((a, p) => a + p.solves.length, 0);
+        const msg = (nSess
+            ? T('timer.cst.confirm', 'Import {s} sessions and {n} solves from csTimer? They are added next to your sessions: nothing of yours is replaced.')
+            : T('timer.cst.confirmNew', 'Bring {n} new solves from csTimer into the sessions imported before?'))
+            .replace('{s}', fmtN(nSess)).replace('{n}', fmtN(nSolves));
+        if (!confirm(msg)) return;
+
+        const before = JSON.stringify({ sessions: TSTATE.sessions, sessionOrder: TSTATE.sessionOrder, activeSession: TSTATE.activeSession });
+        const added = [];
+        let firstNew = null;
+        for (const p of plan) {
+            const solves = p.solves.map(x => ({
+                id: uid(),
+                time: x.time,
+                scramble: x.scramble,
+                event: p.cs.event,
+                penalty: x.penalty,
+                timestamp: x.timestamp || Date.now(),
+                ...(x.comment && x.comment.trim() ? { comment: x.comment.trim() } : {}),
+            }));
+            if (p.have) {
+                // Brought back on purpose: an earlier "clear session" must
+                // not take them away again when the account sync merges.
+                delete p.have.clearedAt;
+                p.have.solves.push(...solves);
+                added.push(solves);
+            } else {
+                const id = 'sess_' + uid();
+                const name = /^\d+$/.test(p.cs.name) ? `csTimer ${p.cs.name}` : p.cs.name;
+                TSTATE.sessions[id] = {
+                    id,
+                    name: name.slice(0, 24),
+                    event: p.cs.event,
+                    createdAt: solves[0].timestamp,
+                    importKey: p.cs.key,
+                    solves,
+                };
+                TSTATE.sessionOrder.push(id);
+                added.push(solves);
+                if (!firstNew) firstNew = id;
+            }
+        }
+        if (firstNew) TSTATE.activeSession = firstNew;
+
+        // This browser's storage has a limit. If it is full, the older
+        // imported solves give up their scrambles (the times stay); if even
+        // that is not enough, nothing is imported.
+        let ok = writeNow();
+        if (!ok) {
+            for (const list of added) for (let i = 0; i < list.length - 200; i++) delete list[i].scramble;
+            ok = writeNow();
+        }
+        if (!ok) {
+            for (const list of added) for (const x of list) delete x.scramble;
+            ok = writeNow();
+        }
+        if (!ok) {
+            const b = JSON.parse(before);
+            TSTATE.sessions = b.sessions; TSTATE.sessionOrder = b.sessionOrder; TSTATE.activeSession = b.activeSession;
+            writeNow();
+            alert(T('timer.cst.full', "There is not enough room in this browser's storage for these solves. Nothing was imported."));
+            renderAll();
+            return;
+        }
+        pbsChanged();
+        rollScramble(getSession().event);
+        renderAll();
+        alert((nSess
+            ? T('timer.cst.done', 'Imported from csTimer: {s} new sessions and {n} solves.')
+            : T('timer.cst.doneNew', 'Imported from csTimer: {n} new solves.'))
+            .replace('{s}', fmtN(nSess)).replace('{n}', fmtN(nSolves)) + skippedText);
+    }
+
     async function importJSON(e) {
         const file = e.target.files?.[0];
         if (!file) return;
@@ -1288,19 +1494,22 @@
         reader.onload = async () => {
             try {
                 const data = JSON.parse(reader.result);
-                if (data.sessions) {
+                if (window.CsTimerImport && window.CsTimerImport.isCsTimer(data)) {
+                    importCsTimer(data);
+                } else if (data.sessions) {
                     if (confirm(T('confirm.replaceData', 'Replace all current data with imported data?'))) {
                         TSTATE.sessions = data.sessions;
                         TSTATE.sessionOrder = data.sessionOrder || Object.keys(data.sessions);
                         TSTATE.activeSession = data.activeSession || TSTATE.sessionOrder[0];
                         if (data.settings) Object.assign(TSTATE.settings, data.settings);
+                        pbsChanged();
                         saveState();
                         rollScramble(TSTATE.sessions[TSTATE.activeSession].event);
                         renderAll();
                         alert(T('alert.importOk', 'Import successful!'));
                     }
                 } else {
-                    alert(T('alert.importBad', 'Invalid file: missing sessions data.'));
+                    alert(T('alert.importBad', 'This file is neither a CubingHQ backup nor a csTimer export.'));
                 }
             } catch (err) {
                 alert(T('alert.importParse', 'Failed to parse JSON:') + ' ' + err.message);
@@ -1367,6 +1576,65 @@
         return solveTimer.forceStart(performance.now());
     }
 
+    // A competition timer (ext-timers.js: a Stackmat, a GAN Smart Timer)
+    // started: `t` is when, a little in the past. Out of inspection the
+    // inspection penalty is kept.
+    function externalStart(t) {
+        if (!['idle', 'inspecting', 'holding', 'ready'].includes(TSTATE.phase)) return false;
+        hideSolveActions();
+        hidePBToast();
+        return solveTimer.externalStart(typeof t === 'number' ? t : performance.now());
+    }
+
+    // ...and stopped, with its own reading of the time, which is the one kept.
+    function externalStop(ms) {
+        if (TSTATE.phase !== 'running') return false;
+        return !!solveTimer.externalStop(ms);
+    }
+
+    // ---- the daily challenge (daily.js) ------------------------------
+    // Its own 3x3 session (made the first time), with the day's scramble
+    // on screen: the next solve is the attempt.
+    async function startDaily(scramble, name) {
+        let id = TSTATE.sessionOrder.find(sid => TSTATE.sessions[sid] && TSTATE.sessions[sid].daily);
+        if (!id) {
+            const sess = await newSession(String(name || 'Daily challenge').slice(0, 24), '333');
+            sess.daily = true;
+            id = sess.id;
+        }
+        TSTATE.activeSession = id;
+        TSTATE.sessions[id].event = '333';
+        // A random scramble still on its way (a new session asks for one)
+        // must not land on top of the day's.
+        ++_scrambleToken;
+        saveState();
+        renderAll();
+        TSTATE.currentScramble = scramble;
+        renderScramble();
+        renderTwisty();
+        return id;
+    }
+
+    // ---- the account sync (sync.js) ---------------------------------
+    // The sessions as they are now, read and written back synchronously.
+    function getSyncData() {
+        return { sessions: TSTATE.sessions, sessionOrder: TSTATE.sessionOrder };
+    }
+    async function applySyncData(data) {
+        TSTATE.sessions = data.sessions;
+        TSTATE.sessionOrder = data.sessionOrder.filter(id => data.sessions[id]);
+        if (!TSTATE.sessionOrder.length) {
+            await newSession(T('timer.sessionN', 'Session {n}').replace('{n}', 1), DEFAULT_EVENT);
+        }
+        if (!TSTATE.sessions[TSTATE.activeSession]) TSTATE.activeSession = TSTATE.sessionOrder[0];
+        pbsChanged();
+        writeNow();
+        renderAll();
+    }
+    function isBusy() {
+        return !['idle', 'stopped', 'inspection_dnf'].includes(TSTATE.phase);
+    }
+
     // Stop the timer — the physical cube reached the solved state.
     function smartStop() {
         if (TSTATE.phase !== 'running') return false;
@@ -1392,6 +1660,12 @@
         // Smart cube integration
         smartStart,
         smartStop,
+        externalStart,
+        externalStop,
+        getSyncData,
+        applySyncData,
+        isBusy,
+        startDaily,
         getPhase: () => TSTATE.phase,
         getCurrentScramble: () => TSTATE.currentScramble,
         getCurrentEvent: () => getSession()?.event || DEFAULT_EVENT,

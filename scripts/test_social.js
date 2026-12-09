@@ -127,6 +127,8 @@ async function makeUser(handler, email, name) {
     const accounts = require('../api/_lib/accounts.js');
     const session = require('../api/_lib/session.js');
     const user = await accounts.create({ email, password: 'a good password', name });
+    // Confirmed, as anyone who has followed the welcome link is.
+    await accounts.verifyEmailWithoutMail(user.uid);
     const token = session.issue(user);
     return { uid: user.uid, name: user.name, headers: { authorization: `Bearer ${token}` } };
 }
@@ -144,6 +146,21 @@ async function get(handler, url, user) {
     const ana = await makeUser(h, 'ana@example.com', 'Ana Silva');
     const bruno = await makeUser(h, 'bruno@example.com', 'Bruno Costa');
     const carla = await makeUser(h, 'carla@example.com', 'Carla Dias');
+
+    /* ---- an unconfirmed email waits ---------------------------------- */
+    {
+        const accounts = require('../api/_lib/accounts.js');
+        const session = require('../api/_lib/session.js');
+        const u = await accounts.create({ email: 'new@example.com', password: 'a good password', name: 'New' });
+        const fresh = { uid: u.uid, headers: { authorization: `Bearer ${session.issue(u)}` } };
+        let q = await post(h, '/api/social/request', fresh, { identifier: 'ana@example.com' });
+        eq('an unconfirmed email cannot send a friend request', q.status, 403);
+        eq('...and is told why', q.body.error.code, 'email_unverified');
+        q = await post(h, '/api/social/create-group', fresh, { name: 'Group', memberUids: [] });
+        eq('...nor make a group', q.status, 403);
+        q = await get(h, '/api/social/list', fresh);
+        eq('...but sees its own list', q.status, 200);
+    }
 
     /* ---- sending a request: anti-enumeration ------------------------ */
 
