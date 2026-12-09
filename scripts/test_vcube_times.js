@@ -112,9 +112,37 @@ const fromTimes = ms => ms.map((t, i) => ({ id: String(i), time: t }));
     check('the deletion is saved', VT.createStore(mem).list().length === 2);
     check('get by id', again.get(c.id).time === 8730 && again.get(b.id) === null);
 
-    again.clear();
+    again.clear(5000);
     check('delete all', again.list().length === 0);
-    check('...and nothing left in the storage', mem.getItem(VT.STORAGE_KEY) === null && VT.createStore(mem).list().length === 0);
+    check('...and nothing left after a reload', VT.createStore(mem).list().length === 0);
+    check('...but when it happened is kept, for the account sync', JSON.parse(mem.getItem(VT.STORAGE_KEY)).clearedAt === 5000);
+}
+
+/* ---- penalties ------------------------------------------------------ */
+{
+    const mem = memory();
+    const st = VT.createStore(mem);
+    const ids = [9000, 10000, 11000, 12000, 13000].map((t, i) => st.add(solve(t), 1000 + i).id);
+    check('+2', st.setPenalty(ids[0], '+2') && st.get(ids[0]).penalty === '+2' && st.get(ids[0]).editedAt > 0);
+    check('a +2 counts two seconds more', VT.effective(st.get(ids[0])) === 11000);
+    check('written as "11.00+"', VT.fmtSolve(st.get(ids[0])) === '11.00+');
+    st.setPenalty(ids[1], 'DNF');
+    check('a DNF is written DNF', VT.fmtSolve(st.get(ids[1])) === 'DNF');
+    const s = VT.summary(st.list());
+    check('a DNF is out of the best single', s.best === 11000, s.best);
+    check('...and out of the mean', s.mean === (11000 + 11000 + 12000 + 13000) / 4, s.mean);
+    check('one DNF in an ao5 is left out', s.ao5 === 12000, s.ao5);
+    st.setPenalty(ids[2], 'DNF');
+    check('two DNFs make the ao5 a DNF', VT.summary(st.list()).ao5 === Infinity && VT.fmtAvg(Infinity) === 'DNF');
+    check('the rolling ao5 too', VT.rolling(st.list())[4].ao5 === Infinity);
+    st.setPenalty(ids[2], '');
+    check('back to OK', !st.get(ids[2]).penalty);
+    check('a made-up penalty is refused', st.setPenalty(ids[3], '+4') === false);
+    check('penalties survive a reload', VT.createStore(mem).get(ids[0]).penalty === '+2' && VT.createStore(mem).get(ids[1]).penalty === 'DNF');
+    st.remove(ids[4]);
+    check('a deletion is remembered for the sync', st.snapshot().deleted.includes(ids[4]));
+    st.replace({ solves: st.snapshot().solves.concat([{ id: 'other', time: 8000, at: 999 }]), deleted: ['x'], clearedAt: 7 });
+    check('replace puts back a merged list, oldest first', st.list()[0].id === 'other' && st.snapshot().clearedAt === 7);
 }
 {
     // What is not a solve is not kept

@@ -65,6 +65,8 @@ eq('bestAverage ao5', S.getBestAverage(run, 5), 11000);
 // --- mean / stddev / success rate --------------------------------
 eq('mean skips DNF', S.getMean([ok(10000), ok(20000), dnf(99000)]), 15000);
 eq('mean empty', S.getMean([]), null);
+eq('mean counts a +2', S.getMean([ok(10000), { time: 10000, penalty: '+2' }]), 11000);
+eq('stddev counts a +2', S.getStdDev([ok(10000), { time: 8000, penalty: '+2' }]), 0);
 eq('stddev needs 2', S.getStdDev([ok(10000)]), null);
 eq('stddev sample', S.getStdDev([ok(10000), ok(20000)]), Math.sqrt(50000000));
 eq('successRate', S.getSuccessRate([ok(1), ok(1), dnf(1), ok(1)]), 0.75);

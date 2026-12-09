@@ -59,8 +59,12 @@
             if (log.length === s.log.length) out.log = log;
         }
         if (isFinite(Number(s.inspectionMs)) && Number(s.inspectionMs) >= 0) out.inspectionMs = Math.round(Number(s.inspectionMs));
+        if (s.penalty === '+2' || s.penalty === 'DNF') out.penalty = s.penalty;
+        if (Number(s.editedAt) > 0) out.editedAt = Number(s.editedAt);
         return out;
     }
+    const PENALTIES = ['', '+2', 'DNF'];
+    const MAX_TOMBSTONES = 2000;
 
     /** The store: the list in the given storage (localStorage by default). */
     function createStore(storage) {
@@ -70,6 +74,10 @@
         }
         if (!store) store = memoryStorage();
         let list = null;
+        // What was deleted, for the account sync (sync.js): the ids of
+        // deleted solves, and when everything was last deleted.
+        let deleted = [];
+        let clearedAt = 0;
         let seq = 0;
 
         function load() {
@@ -78,17 +86,26 @@
             try { raw = JSON.parse(store.getItem(STORAGE_KEY) || 'null'); } catch (e) { raw = null; }
             const arr = raw && Array.isArray(raw.solves) ? raw.solves : [];
             list = arr.map(clean).filter(Boolean);
+            deleted = raw && Array.isArray(raw.deleted) ? raw.deleted.filter(x => typeof x === 'string').slice(-MAX_TOMBSTONES) : [];
+            clearedAt = raw && Number(raw.clearedAt) > 0 ? Number(raw.clearedAt) : 0;
             return list;
+        }
+        function write() {
+            store.setItem(STORAGE_KEY, JSON.stringify({ v: 1, solves: list, deleted, clearedAt }));
         }
         function save() {
             // Older solves give up their moves first, then their place.
             if (list.length > MAX_SOLVES) list.splice(0, list.length - MAX_SOLVES);
             for (let i = 0; i < list.length - MAX_LOGS; i++) delete list[i].log;
-            try { store.setItem(STORAGE_KEY, JSON.stringify({ v: 1, solves: list })); }
+            if (deleted.length > MAX_TOMBSTONES) deleted = deleted.slice(-MAX_TOMBSTONES);
+            try { write(); }
             catch (e) {
                 // Full: keep the times, drop the moves, try once more.
                 list.forEach(s => { delete s.log; });
-                try { store.setItem(STORAGE_KEY, JSON.stringify({ v: 1, solves: list })); } catch (e2) { /* nothing more to drop */ }
+                try { write(); } catch (e2) { /* nothing more to drop */ }
+            }
+            if (typeof root.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+                root.dispatchEvent(new CustomEvent('vcube-times-changed'));
             }
         }
 
@@ -119,31 +136,63 @@
                 const i = list.findIndex(s => s.id === id);
                 if (i < 0) return false;
                 list.splice(i, 1);
+                deleted.push(id);
                 save();
                 return true;
             },
-            clear() {
+            /** OK, +2 or DNF. */
+            setPenalty(id, penalty) {
+                load();
+                const s = list.find(x => x.id === id);
+                if (!s || !PENALTIES.includes(penalty)) return false;
+                if (penalty) s.penalty = penalty; else delete s.penalty;
+                s.editedAt = Date.now();
+                save();
+                return true;
+            },
+            clear(now) {
+                load();
                 list = [];
-                try { store.removeItem(STORAGE_KEY); } catch (e) { /* private mode */ }
+                deleted = [];
+                clearedAt = now || Date.now();
+                save();
             },
             get(id) { return load().find(s => s.id === id) || null; },
+            /** Everything, for the sync. */
+            snapshot() { load(); return { solves: list.map(x => Object.assign({}, x)), deleted: deleted.slice(), clearedAt }; },
+            /** Put back what the sync merged. */
+            replace(data) {
+                list = (data.solves || []).map(clean).filter(Boolean).sort((a, b) => a.at - b.at);
+                deleted = (data.deleted || []).filter(x => typeof x === 'string');
+                clearedAt = Number(data.clearedAt) || 0;
+                save();
+            },
         };
     }
 
     // ---- the numbers, as the timer computes them -------------------------
-    const asSolves = list => list.map(s => ({ time: s.time, penalty: '' }));
+    // Penalties as the timer has them: +2 adds two seconds, a DNF is out
+    // of the best single and the mean, and an average with more DNFs
+    // than it leaves out is a DNF.
+    const asSolves = list => list.map(s => ({ time: s.time, penalty: s.penalty || '' }));
+    /** What a solve counts for: ms, Infinity for a DNF. */
+    const effective = s => (s.penalty === 'DNF' ? Infinity : s.time + (s.penalty === '+2' ? 2000 : 0));
 
-    /** ao5, ao12, best, mean, best ao5 and ao12, count: ms, or null when there are not enough solves. */
+    /**
+     * ao5, ao12, best, mean, best ao5 and ao12, count: ms, null when there
+     * are not enough solves, Infinity for a DNF average.
+     */
     function summary(list) {
         const solves = asSolves(list);
         const n = solves.length;
-        const num = v => (v === null || v === undefined || !isFinite(v) ? null : v);
+        const num = v => (v === null || v === undefined || Number.isNaN(v) ? null : v);
+        const best = Stats.getBestSingle(solves);
         return {
             count: n,
             ao5: num(Stats.getAverage(solves, 5)),
             ao12: num(Stats.getAverage(solves, 12)),
-            best: num(Stats.getBestSingle(solves)),
-            mean: n ? solves.reduce((a, s) => a + s.time, 0) / n : null,
+            best: best === null || !isFinite(best) ? null : best,
+            mean: num(Stats.getMean(solves)),
             bestAo5: num(Stats.getBestAverage(solves, 5)),
             bestAo12: num(Stats.getBestAverage(solves, 12)),
         };
@@ -155,9 +204,7 @@
         const out = [];
         for (let i = 0; i < solves.length; i++) {
             const upTo = solves.slice(Math.max(0, i - 11), i + 1);
-            const a5 = Stats.getAverage(upTo, 5);
-            const a12 = Stats.getAverage(upTo, 12);
-            out.push({ ao5: a5 === null || !isFinite(a5) ? null : a5, ao12: a12 === null || !isFinite(a12) ? null : a12 });
+            out.push({ ao5: Stats.getAverage(upTo, 5), ao12: Stats.getAverage(upTo, 12) });
         }
         return out;
     }
@@ -165,12 +212,19 @@
     /** A single, as the clock shows it: cut to the hundredth. */
     function fmtSingle(ms) {
         if (ms === null || ms === undefined) return '—';
+        if (ms === Infinity) return 'DNF';
         const cs = Math.floor(Math.max(0, ms) / 10);
         return clockCs(cs);
+    }
+    /** A solve with its penalty: "9.12", "11.12+" (a +2), "DNF". */
+    function fmtSolve(s) {
+        if (s.penalty === 'DNF') return 'DNF';
+        return fmtSingle(effective(s)) + (s.penalty === '+2' ? '+' : '');
     }
     /** An average: rounded to the hundredth, as the WCA does. */
     function fmtAvg(ms) {
         if (ms === null || ms === undefined) return '—';
+        if (ms === Infinity) return 'DNF';
         return clockCs(Math.round(Math.max(0, ms) / 10));
     }
     function clockCs(cs) {
@@ -179,7 +233,7 @@
         return s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}.${c}` : `${s}.${c}`;
     }
 
-    const api = { STORAGE_KEY, MAX_SOLVES, MAX_LOGS, createStore, summary, rolling, fmtSingle, fmtAvg };
+    const api = { STORAGE_KEY, MAX_SOLVES, MAX_LOGS, PENALTIES, createStore, summary, rolling, effective, fmtSingle, fmtSolve, fmtAvg };
     if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
 
     // ======================================================================
@@ -231,8 +285,9 @@
                 <thead><tr><th scope="col">#</th><th scope="col">${esc(T('vs.time', 'Time'))}</th><th scope="col">ao5</th><th scope="col">ao12</th><th scope="col"><span class="cs-sr">${esc(T('vs.actions', 'Actions'))}</span></th></tr></thead><tbody>`;
             for (let i = list.length - 1; i >= 0; i--) {
                 const x = list[i];
-                const t = fmtSingle(x.time);
-                const isBest = s.best !== null && x.time === s.best;
+                const t = fmtSolve(x);
+                const isBest = s.best !== null && effective(x) === s.best;
+                const pen = x.penalty || 'OK';
                 const timeCell = x.log
                     ? `<button type="button" class="vs-time" data-vs-open="${esc(x.id)}" title="${esc(fill(T('vs.open', 'See the analysis of {t}'), { t }))}">${t}</button>`
                     : `<span class="vs-time vs-time-plain">${t}</span>`;
@@ -241,7 +296,7 @@
                     <td>${timeCell}</td>
                     <td class="vs-ao">${fmtAvg(roll[i].ao5)}</td>
                     <td class="vs-ao">${fmtAvg(roll[i].ao12)}</td>
-                    <td class="vs-act"><button type="button" class="vs-del" data-vs-del="${esc(x.id)}" aria-label="${esc(fill(T('vs.delete', 'Delete {t}'), { t }))}" title="${esc(fill(T('vs.delete', 'Delete {t}'), { t }))}">&times;</button></td>
+                    <td class="vs-act"><button type="button" class="vs-pen" data-vs-pen="${esc(x.id)}" data-pen="${esc(pen)}" aria-label="${esc(fill(T('vs.penalty', 'Penalty of {t}: {p}. Change it'), { t, p: pen }))}" title="${esc(T('vs.penaltyTip', 'OK → +2 → DNF'))}">${esc(pen)}</button><button type="button" class="vs-del" data-vs-del="${esc(x.id)}" aria-label="${esc(fill(T('vs.delete', 'Delete {t}'), { t }))}" title="${esc(fill(T('vs.delete', 'Delete {t}'), { t }))}">&times;</button></td>
                 </tr>`;
             }
             h += '</tbody></table></div>';
@@ -295,6 +350,17 @@
             if (f && f.offsetParent) f.focus({ preventScroll: true });
             return;
         }
+        const pb = e.target.closest('[data-vs-pen]');
+        if (pb) {
+            const cur = store.get(pb.dataset.vsPen);
+            if (!cur) return;
+            const next = { '': '+2', '+2': 'DNF', 'DNF': '' }[cur.penalty || ''];
+            store.setPenalty(cur.id, next);
+            render();
+            const again = document.querySelector(`#vs-panel [data-vs-pen="${CSS.escape(cur.id)}"]`);
+            if (again) again.focus({ preventScroll: true });
+            return;
+        }
         const op = e.target.closest('[data-vs-open]');
         if (op) {
             const s = store.get(op.dataset.vsOpen);
@@ -320,6 +386,8 @@
     }
 
     document.addEventListener('vcube-solve-done', onDone);
+    // The account sync (sync.js) merged times from another device.
+    root.addEventListener('vcube-times-synced', render);
     document.addEventListener('vcube-mode', () => { if (open) { open = false; render(); } });
     document.addEventListener('app-language-changed', render);
     document.addEventListener('keydown', (e) => {

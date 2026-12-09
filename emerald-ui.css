@@ -4051,6 +4051,23 @@ button.vs-time:hover, button.vs-time:focus-visible { color: var(--clr-primary); 
     line-height: 1;
     cursor: pointer;
 }
+.vs-pen {
+    min-width: 34px;
+    height: 24px;
+    margin-right: 2px;
+    padding: 0 5px;
+    border: 1px solid var(--clr-border);
+    border-radius: 6px;
+    background: none;
+    color: var(--clr-text-muted);
+    font: 600 .7rem var(--font-mono);
+    cursor: pointer;
+}
+.vs-pen[data-pen="+2"] { color: #f2c94c; border-color: color-mix(in srgb, #f2c94c 45%, var(--clr-border)); }
+.vs-pen[data-pen="DNF"] { color: #ff6b6b; border-color: color-mix(in srgb, #ff6b6b 45%, var(--clr-border)); }
+:root[data-theme="light"] .vs-pen[data-pen="+2"] { color: #7a5400; }
+:root[data-theme="light"] .vs-pen[data-pen="DNF"] { color: #b3261e; }
+.vs-pen:hover, .vs-pen:focus-visible { border-color: var(--clr-primary); }
 .vs-del:hover, .vs-del:focus-visible { color: #ff6b6b; border-color: color-mix(in srgb, #ff6b6b 45%, transparent); background: color-mix(in srgb, #ff6b6b 10%, transparent); }
 :root[data-theme="light"] .vs-del:hover, :root[data-theme="light"] .vs-del:focus-visible { color: #b3261e; border-color: color-mix(in srgb, #b3261e 40%, transparent); background: color-mix(in srgb, #b3261e 8%, transparent); }
 .vs-fresh td { animation: vs-fresh 1.6s ease-out; }
