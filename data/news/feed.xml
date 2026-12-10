@@ -5,7 +5,15 @@
     <link>https://cubinghq.online/#news</link>
     <description>New WCA world and continental records, championships, WCA announcements and community videos. Headlines link to their original source; CubingHQ is not affiliated with the WCA.</description>
     <language>en</language>
-    <lastBuildDate>Wed, 09 Dec 2026 10:32:03 GMT</lastBuildDate>
+    <lastBuildDate>Wed, 09 Dec 2026 22:25:37 GMT</lastBuildDate>
+    <item>
+      <title>GAN WCA African Championships - Day 4</title>
+      <link>https://www.youtube.com/watch?v=mai_8FWZDik</link>
+      <guid isPermaLink="false">cubinghq-news-2aef72e6aff082f9</guid>
+      <pubDate>Wed, 09 Dec 2026 22:25:37 GMT</pubDate>
+      <category>community</category>
+      <source url="https://cubinghq.online/data/news/feed.xml">World Cube Association</source>
+    </item>
     <item>
       <title>GAN WCA Oceanic Championship 2026 - Day 1</title>
       <link>https://www.youtube.com/watch?v=x06pQXiysRo</link>
@@ -395,14 +403,6 @@
       <link>https://www.worldcubeassociation.org/posts</link>
       <guid isPermaLink="false">cubinghq-news-c18e678d0c30ba2f</guid>
       <pubDate>Sun, 18 Oct 2026 13:00:00 GMT</pubDate>
-      <category>wca</category>
-      <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
-    </item>
-    <item>
-      <title>WCAT Leader Announcement (October 2026)</title>
-      <link>https://www.worldcubeassociation.org/posts</link>
-      <guid isPermaLink="false">cubinghq-news-022e7fad1475e9fe</guid>
-      <pubDate>Mon, 12 Oct 2026 23:05:56 GMT</pubDate>
       <category>wca</category>
       <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
     </item>
