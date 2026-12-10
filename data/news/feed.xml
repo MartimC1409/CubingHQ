@@ -5,7 +5,15 @@
     <link>https://cubinghq.online/#news</link>
     <description>New WCA world and continental records, championships, WCA announcements and community videos. Headlines link to their original source; CubingHQ is not affiliated with the WCA.</description>
     <language>en</language>
-    <lastBuildDate>Wed, 09 Dec 2026 22:25:37 GMT</lastBuildDate>
+    <lastBuildDate>Thu, 10 Dec 2026 19:21:02 GMT</lastBuildDate>
+    <item>
+      <title>GAN WCA Oceanic Championship 2026 - Day 2</title>
+      <link>https://www.youtube.com/watch?v=tZVGlqH71UU</link>
+      <guid isPermaLink="false">cubinghq-news-8ba99c1897d9f87f</guid>
+      <pubDate>Thu, 10 Dec 2026 19:21:02 GMT</pubDate>
+      <category>community</category>
+      <source url="https://cubinghq.online/data/news/feed.xml">World Cube Association</source>
+    </item>
     <item>
       <title>GAN WCA African Championships - Day 4</title>
       <link>https://www.youtube.com/watch?v=mai_8FWZDik</link>
@@ -395,14 +403,6 @@
       <link>https://www.worldcubeassociation.org/posts</link>
       <guid isPermaLink="false">cubinghq-news-ec7cc4ddbd69ac69</guid>
       <pubDate>Mon, 19 Oct 2026 21:33:47 GMT</pubDate>
-      <category>wca</category>
-      <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
-    </item>
-    <item>
-      <title>Announcing the MoYu WCA World Championship 2027</title>
-      <link>https://www.worldcubeassociation.org/posts</link>
-      <guid isPermaLink="false">cubinghq-news-c18e678d0c30ba2f</guid>
-      <pubDate>Sun, 18 Oct 2026 13:00:00 GMT</pubDate>
       <category>wca</category>
       <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
     </item>
