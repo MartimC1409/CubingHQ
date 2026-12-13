@@ -84,6 +84,18 @@
         };
     }
 
+    /** Stats block for timed trainers. entries: [{ ms, dnf }], newest first. */
+    function statsHtml(entries) {
+        const sum = summary(entries.map(x => (x.dnf ? Infinity : x.ms)));
+        const cell = (k, v) => `<div><span>${esc(t(k))}</span><b>${v == null ? '—' : (Number.isFinite(v) ? fmt(v) : 'DNF')}</b></div>`;
+        return `<div class="tr-stats">${cell('tr.mean', sum.mean)}${cell('tr.best', sum.best)}${cell('tr.ao5', sum.ao5)}${cell('tr.ao12', sum.ao12)}${cell('tr.ao100', sum.ao100)}</div>`;
+    }
+    text({
+        en: { 'tr.mean': 'Mean', 'tr.best': 'Best', 'tr.ao5': 'ao5', 'tr.ao12': 'ao12', 'tr.ao100': 'ao100' },
+        pt: { 'tr.mean': 'Média', 'tr.best': 'Melhor', 'tr.ao5': 'ao5', 'tr.ao12': 'ao12', 'tr.ao100': 'ao100' },
+        es: { 'tr.mean': 'Media', 'tr.best': 'Mejor', 'tr.ao5': 'ao5', 'tr.ao12': 'ao12', 'tr.ao100': 'ao100' },
+    });
+
     // ---- randomness ---------------------------------------------------------
     let rand = Math.random;
     function seed(fn) { rand = fn || Math.random; }
@@ -255,8 +267,8 @@
     function register(def) { trainers.push(def); }
 
     const api = {
-        text, t, lang, esc, mean, best, aoN, bestAoN, sd, fmt, summary, seed, pick, shuffle,
-        clone, wcaSolved, scrambled, faces, randomMoves, simplify, netSvg, isoSvg, HEX,
+        text, t, lang, esc, mean, best, aoN, bestAoN, sd, fmt, summary, statsHtml, seed, pick, shuffle,
+        clone, wcaSolved, scrambled, faces, FACE_READ, randomMoves, simplify, netSvg, isoSvg, HEX,
         timer, load, save, register, trainers, visible, Core,
     };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;

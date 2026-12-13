@@ -93,3 +93,35 @@
     display: inline-block; min-width: 1.4em; padding: 0 5px; border-radius: 5px; background: var(--clr-surface, #222);
     font: 700 .72rem var(--vg-mono, monospace); text-align: center; line-height: 1.6; margin-right: 4px;
 }
+
+/* ---- shared bits of the later trainers ---- */
+.tr-label { margin: 10px 0 2px; color: var(--clr-text-muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; }
+.tr-details { margin-top: 14px; text-align: left; }
+.tr-details > summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+.tr-details[open] > summary { margin-bottom: 10px; }
+.tr-details .tr-opt { margin-bottom: 8px; }
+.tr-center .tr-strip { justify-content: center; }
+.tr-memo { font-size: 1.3rem; letter-spacing: .08em; }
+.tr-letters .btn { min-width: 42px; padding-inline: 8px; }
+.tr-run { font-size: 1.25rem; line-height: 1.8; }
+.tr-mv { padding: 0 2px; border-radius: 4px; transition: background-color .1s; }
+.tr-mv.is-done { color: var(--clr-text-muted); }
+.tr-mv.is-now { background: color-mix(in srgb, var(--vg-a, var(--clr-primary)) 35%, transparent); }
+.tr-trig { display: inline-block; padding: 2px 8px; margin: 2px; border: 1px solid var(--trn-line); border-radius: 999px; font-size: .95rem; }
+/* time attack */
+.tr-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--tr-card-w, 120px), 1fr)); gap: 8px; margin: 12px 0; }
+.tr-cardc { position: relative; border: 1px solid var(--trn-line); border-radius: 10px; padding: 6px; background: var(--trn-card); text-align: center; font-size: .78rem; }
+.tr-cardc .zb-svg, .tr-cardc .tr-svg { width: 100%; height: auto; max-width: 140px; margin: 0 auto; display: block; }
+.tr-cardc.is-now { border-color: var(--vg-a, var(--clr-primary)); box-shadow: 0 0 0 2px var(--vg-a, var(--clr-primary)); }
+.tr-cardc.is-past { opacity: .45; }
+.tr-cardc .tr-card-tools { display: flex; justify-content: center; gap: 4px; margin-top: 4px; }
+.tr-cardc .tr-card-tools button { font-size: .72rem; padding: 1px 6px; }
+.tr-cardc input { width: 4.2em; font-size: .75rem; padding: 2px 4px; }
+.tr-casechips { display: flex; flex-wrap: wrap; gap: 4px; max-height: 260px; overflow: auto; padding: 2px; }
+.tr-casechips .tr-chip { font-size: .76rem; padding: 3px 8px; }
+.tr-chip[data-status="learning"] { border-style: dashed; }
+.tr-chip[data-status="known"]::after { content: " ✓"; color: var(--trn-ok); }
+.tr-case { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.tr-ll { width: min(190px, 52vw); height: auto; }
+.tr-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; margin: 12px 0; }
+.tr-choices .btn { justify-content: center; }
