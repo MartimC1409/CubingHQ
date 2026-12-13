@@ -368,6 +368,8 @@
         'vc.session': "Esta sesión: {n} casos · media {m} s",
         'vc.sessionOne': "Esta sesión: 1 caso · {m} s",
         'nav.gen3d': "Generar 3D",
+        'nav.trainers': "Entrenamientos",
+        'trn.navTitle': "Entrenamientos: algoritmos, inspección, reconocimiento y más",
         'gen3d.navTitle': "Generar 3D: una resolución real en un vídeo vertical",
         'nav.tutorial': "Aprender",
         'tut.navTitle': "Aprende a resolver el cubo: guía para principiantes con cubos 3D",

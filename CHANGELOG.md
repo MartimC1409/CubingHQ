@@ -2,6 +2,16 @@
 
 ## 13 de dezembro de 2026
 
+### Treinos (nova página no menu Treinar)
+- **Página Treinos:** uma página nova com pequenos treinos, cada um para uma coisa, organizados por categoria. Abre em `#trainers`, e o último treino usado aparece em "Continuar".
+- **Sets de algoritmos:** OLL, PLL, ZBLL, os sets de 2x2 e COLL (tirado dos ZBLL e verificado no modelo do cubo), com cinco modos: Aprender (flashcards com sequência de certas para saber), Treinar (aleatório, ponderado com força e probabilidade de casos novos, ou cada caso uma vez), Reconhecer (nome do caso entre 2 a 10 opções, ou o AUF antes do algoritmo, com imagem que pode desaparecer), Prever (que PLL vem depois do OLL, ou que PLL de arestas depois do COLL) e Revisão. O estado e os tempos de cada caso são os mesmos da página Algoritmos e do Aprender ZB. Seleção de casos por estado e por grupo, com predefinições.
+- **Inspeção da cruz:** scrambles cuja cruz mais curta tem exatamente 1 a 8 jogadas, numa cor ou em várias. Cronómetro de inspeção e execução, revelar a solução de uma vez ou jogada a jogada, modo prova (escreves a cruz e é verificada), lote para copiar e revisão por número de jogadas.
+- **Seguir a peça** e **Que cor está escondida?:** look-ahead e leitura de cores.
+- **Orientação das arestas:** contar as arestas más em F/B, U/D, R/L ou nos três, ou escrever EOs contra o relógio (com NISS).
+- **Letras e execução às cegas:** reconhecer a letra de um sticker (esquema Speffz editável, as letras falhadas aparecem mais) e executar pares ou a memo inteira de um scramble, com buffers UFR/UF ou UBL/UR, paridade e DNF.
+- **Seguir as jogadas:** triggers a acender ao teu melhor TPS ou a um TPS alvo, com contagem 3-2-1 e triggers editáveis.
+- **Contra-relógio:** uma fila de casos num só cronómetro, com tempo alvo por caso e o cartão em que devias estar aceso.
+
 ### Aprender
 - **Aprender ZB:** um novo separador na página Aprender com os 472 ZBLL, por subset e por grupo COLL. Cada caso é desenhado a partir do seu algoritmo (o mais votado no SpeedCubeDB) e diz que dois lados olhar para o reconhecer, que casos parecidos tem, e que casos resolvem o seu inverso e o seu espelho.
 - **O meu algoritmo e notas:** em cada caso podes guardar o teu próprio algoritmo (só é usado se resolver mesmo o caso) e uma mnemónica.
