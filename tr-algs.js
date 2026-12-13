@@ -223,7 +223,7 @@
         const p = Object.assign({ set: '3x3/OLL', mode: 'learn', sub: 'weighted', strength: 2, newChance: 50, auf: true, picture: true, hideAlg: true,
             repeat: 2, rec: 'name', options: 6, flash: 0 }, TR.load('algs', {}));
         const save = () => TR.save('algs', p);
-        const S = { sel: null, learn: null, drill: null, rec: null, pred: null, sort: 'avg', timer: null, flashT: 0 };
+        const S = { sel: null, learn: null, drill: null, rec: null, pred: null, sort: 'avg', timer: null, flashT: 0, open: {} };
 
         const set = () => sets.find(s => s.id === p.set) || sets[0];
         const key = c => (Prog() ? Prog().key(set().event, set().set, c.name) : set().id + '|' + c.name);
@@ -243,7 +243,7 @@
             const groups = {};
             st.cases.forEach(c => { (groups[c.group] = groups[c.group] || []).push(c); });
             const presets = TR.load('algs_presets_' + st.id, {});
-            return `<details class="tr-panel tr-details"${S.sel.size === 0 ? ' open' : ''}><summary>${esc(t('alg.cases'))} · ${esc(t('alg.selected', { n: S.sel.size, t: st.cases.length }))}</summary>
+            return `<details class="tr-panel tr-details" data-keepopen="sel"${(S.open.sel !== undefined ? S.open.sel : S.sel.size === 0) ? ' open' : ''}><summary>${esc(t('alg.cases'))} · ${esc(t('alg.selected', { n: S.sel.size, t: st.cases.length }))}</summary>
                 <div class="tr-strip">
                     <button type="button" class="tr-chip" data-sel="all">${esc(t('alg.all'))}</button>
                     <button type="button" class="tr-chip" data-sel="none">${esc(t('alg.none'))}</button>
@@ -539,6 +539,7 @@
                 if (Prog() && keys.length && (!root.confirm || root.confirm(t('alg.resetAsk', { n: keys.length })))) { Prog().reset(keys); render(); }
             }
         });
+        el.addEventListener('toggle', e => { const k = e.target.dataset && e.target.dataset.keepopen; if (k) S.open[k] = e.target.open; }, true);
         el.addEventListener('change', e => {
             const x = e.target, d = x.dataset;
             if (d.pick === 'set') { p.set = x.value; save(); loadSel(); resetModes(); render(); return; }
