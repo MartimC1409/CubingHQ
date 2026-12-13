@@ -8,9 +8,11 @@
        recognise it, whether two sides are enough, the cases its
        inverse and mirror solve, and room for the visitor's own
        algorithm (checked on the model) and a note.
-     - Train: recognition flashcards on spaced repetition. A case is
-       shown in a random AUF; the visitor says to themself what it is
-       and the algorithm, then rates the answer.
+     - Train, in two modes. Recognise: flashcards on spaced repetition;
+       a case is shown in a random AUF, the visitor says to themself what
+       it is and the algorithm, then rates the answer. Execute: the
+       Algorithms page's timed trainer, for these cases: a scramble, a
+       timer, the times kept with the case.
      - Method: how to learn and keep 472 algorithms.
 
    Progress is the one the Algorithms page uses (alg-progress.js), so
@@ -89,7 +91,12 @@
             tAhead: 'Train ahead',
             tAuf: 'AUF first: {auf}', tNoAuf: 'No AUF',
             tHow: 'Look at the case, say its name and algorithm to yourself, then show the answer and be honest. "Knew it" moves the case on (1, 3, 7, 14, 30, 60 days); a case known three times in a row is marked known.',
-            tDrill: 'Drill execution with the timer on the Algorithms page',
+            modeAria: 'Training mode', mRecog: 'Recognise', mExec: 'Execute (timer)',
+            xHow: 'Execution with a timer, like the trainer on the Algorithms page: set up the scramble (yellow on top, green in front), press Space to start, any key to stop. The cases you are learning and the slow ones come up more. Times are kept with the case, also on the Algorithms page.',
+            xScramble: 'Scramble', xReady: 'Press Space to start', xRunning: 'Solving…', xDone: 'Space for the next case',
+            xTap: 'or tap the timer', xAnswer: 'The case was', xMark: 'Mark it', xKeys: 'Keys 1 · 2 · 3 mark it',
+            xMean: 'Mean', xBest: 'Best', xCount: 'Solves', xCaseAvg: 'Average of this case: {avg} s ({n}×)',
+            xTimes: 'This session', xNone: 'No solves yet.', xClear: 'Clear', xNext: 'Next case',
             // method
             m1t: 'A plan that holds over months',
             m1: [
@@ -174,7 +181,12 @@
             tAhead: 'Treinar adiantado',
             tAuf: 'Primeiro o AUF: {auf}', tNoAuf: 'Sem AUF',
             tHow: 'Olha para o caso, diz para ti o nome e o algoritmo, e depois mostra a resposta e sê honesto. "Sabia" adia o caso (1, 3, 7, 14, 30, 60 dias); um caso que sabes três vezes seguidas fica marcado como "sei".',
-            tDrill: 'Treinar a execução com o cronómetro na página Algoritmos',
+            modeAria: 'Modo de treino', mRecog: 'Reconhecer', mExec: 'Executar (cronómetro)',
+            xHow: 'Execução com cronómetro, como o treino da página Algoritmos: monta o scramble (amarelo em cima, verde à frente), carrega no Espaço para começar e em qualquer tecla para parar. Os casos que estás a aprender e os mais lentos aparecem mais vezes. Os tempos ficam guardados no caso, também na página Algoritmos.',
+            xScramble: 'Scramble', xReady: 'Carrega no Espaço para começar', xRunning: 'A resolver…', xDone: 'Espaço para o próximo caso',
+            xTap: 'ou toca no cronómetro', xAnswer: 'O caso era', xMark: 'Marcar como', xKeys: 'Teclas 1 · 2 · 3 marcam o caso',
+            xMean: 'Média', xBest: 'Melhor', xCount: 'Solves', xCaseAvg: 'Média deste caso: {avg} s ({n}×)',
+            xTimes: 'Nesta sessão', xNone: 'Ainda sem solves.', xClear: 'Limpar', xNext: 'Próximo caso',
             m1t: 'Um plano que aguenta meses',
             m1: [
                 'Aprende por grupo COLL, doze casos de cada vez. Os doze partilham os cantos, por isso depois de reconheceres o grupo só falta ler as arestas.',
@@ -225,7 +237,7 @@
         store = s && s.v === 1 ? s : { v: 1 };
         store.srs = store.srs || {};
         store.mine = store.mine || {};
-        store.prefs = Object.assign({ tab: 'cases', set: 'T', filter: 'all', tSet: 'T', tGroup: 'all', tWhich: 'notKnown', newLimit: 12 }, store.prefs || {});
+        store.prefs = Object.assign({ tab: 'cases', set: 'T', filter: 'all', tSet: 'T', tGroup: 'all', tWhich: 'notKnown', newLimit: 12, tMode: 'recog' }, store.prefs || {});
         return store;
     }
     function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) { /* full or private: keeps working for this visit */ } }
@@ -499,11 +511,21 @@
             ${sel('zb-t-set', 'tSubset', sets, p.tSet)}
             ${sel('zb-t-group', 'tGroup', groups, p.tGroup)}
             ${sel('zb-t-which', 'tWhich', which, p.tWhich)}
-            <label class="zb-opt">${esc(t('tNewLimit'))}<input type="number" class="form-input" id="zb-t-new" min="0" max="72" value="${p.newLimit}"></label>
+            ${p.tMode === 'exec' ? '' : `<label class="zb-opt">${esc(t('tNewLimit'))}<input type="number" class="form-input" id="zb-t-new" min="0" max="72" value="${p.newLimit}"></label>`}
+        </div>`;
+    }
+
+    function modeHtml() {
+        const m = load().prefs.tMode;
+        return `<div class="zb-modes" role="group" aria-label="${esc(t('modeAria'))}">
+            <button type="button" class="zb-filter" data-mode="recog" aria-pressed="${m !== 'exec'}">${esc(t('mRecog'))}</button>
+            <button type="button" class="zb-filter" data-mode="exec" aria-pressed="${m === 'exec'}">${esc(t('mExec'))}</button>
         </div>`;
     }
 
     function renderTrain() {
+        if (load().prefs.tMode === 'exec') { renderExec(); return; }
+        stopExecClock();
         const list = pool();
         const srs = load().srs;
         const due = dueCount(list);
@@ -541,13 +563,135 @@
                     </div>` : `<button type="button" class="btn btn-primary zb-reveal" data-reveal="1">${esc(t('tShow'))} <kbd>${esc(t('tShowKey'))}</kbd></button>`}`;
         }
         els.train.innerHTML = `
+            ${modeHtml()}
             ${trainOptions()}
             <p class="zb-muted zb-how">${esc(t('tHow'))}</p>
             <div class="zb-train-card">
                 <p class="zb-train-meta"><span>${esc(t('tDue', { n: due }))}</span> · <span>${esc(t('tNewLeft', { n: fresh }))}</span> · <span>${esc(t('tSession', { n: trainer.seen, p: pct }))}</span></p>
                 ${body}
-            </div>
-            <p><a href="#algorithms" class="zb-drill">${esc(t('tDrill'))}</a></p>`;
+            </div>`;
+    }
+
+    // ---- Train: execution with a timer (the Algorithms page's trainer, here) ----
+    // The case is set up from a scramble (its algorithm undone, then a random
+    // AUF) and timed. Times go to AlgProgress, like the Algorithms trainer, so
+    // a case's average is the same on both pages; the cases being learnt and
+    // the slow ones are dealt more often (AlgProgress.pick).
+    const exec = { current: null, auf: 0, phase: 'ready', start: 0, raf: 0, times: [], last: null };
+    const secs = ms => (ms / 1000).toFixed(2);
+
+    function execPick() {
+        const list = pool();
+        if (!list.length) return null;
+        if (!Prog) return list[Math.floor(Math.random() * list.length)];
+        const keys = list.map(pkey);
+        const j = Prog.pick(keys, { weighted: true, avoid: exec.last ? pkey(exec.last) : null });
+        return list[j < 0 ? 0 : j];
+    }
+    function execNext() {
+        stopExecClock();
+        exec.current = execPick();
+        exec.auf = Math.floor(Math.random() * 4);
+        exec.phase = 'ready';
+        renderExec();
+    }
+    function stopExecClock() { cancelAnimationFrame(exec.raf); exec.raf = 0; if (exec.phase === 'running') exec.phase = 'ready'; }
+
+    function renderExec() {
+        const list = pool();
+        // A case just timed stays on screen until "next", even if marking it
+        // took it out of the selection (e.g. marked known while training the
+        // ones not known yet).
+        if (exec.current && exec.phase !== 'done' && !list.includes(exec.current)) exec.current = null;
+        if (!exec.current && list.length) { exec.current = execPick(); exec.auf = Math.floor(Math.random() * 4); exec.phase = 'ready'; }
+        const c = exec.current;
+        const times = exec.times;
+        const mean = times.length ? secs(times.reduce((a, x) => a + x.ms, 0) / times.length) : '—';
+        const best = times.length ? secs(Math.min(...times.map(x => x.ms))) : '—';
+        let body;
+        if (!c) body = `<p class="zb-empty">${esc(t('tEmpty'))}</p>`;
+        else {
+            const aufMove = ['', 'U', 'U2', "U'"][exec.auf];
+            const scramble = Core.invert(algFor(c)) + (aufMove ? ' ' + aufMove : '');
+            const status = { ready: 'xReady', running: 'xRunning', done: 'xDone' }[exec.phase];
+            const st = statusOf(c);
+            const stats = Prog ? Prog.stats(pkey(c)) : null;
+            const answer = exec.phase === 'done' ? `
+                <div class="zb-answer">
+                    <h3><span class="zb-muted">${esc(t('xAnswer'))}</span> ${esc(short(c.name))} <span class="zb-muted">· ${esc(c.set)} ${esc(t('group', { n: c.groupN }))}</span></h3>
+                    <p class="zb-auf">${esc(exec.auf ? t('tAuf', { auf: ['', "U'", 'U2', 'U'][exec.auf] }) : t('tNoAuf'))}</p>
+                    <code class="zb-alg zb-alg-big">${esc(algFor(c))}</code>
+                    ${stats && stats.count && stats.average !== null ? `<p class="zb-muted">${esc(t('xCaseAvg', { avg: secs(stats.average), n: stats.count }))}</p>` : ''}
+                    <div class="zb-mark" role="group" aria-label="${esc(t('xMark'))}">
+                        <span class="zb-muted">${esc(t('xMark'))}:</span>
+                        ${['new', 'learning', 'known'].map((k, i) => `<button type="button" class="zb-filter" data-xmark="${k}" aria-pressed="${st === k}"><kbd>${i + 1}</kbd> ${esc(t('st_' + k))}</button>`).join('')}
+                    </div>
+                    <p class="zb-muted">${esc(t('xKeys'))}</p>
+                    ${recogHtml(c)}
+                    <button type="button" class="btn btn-primary" data-xnext="1">${esc(t('xNext'))} <kbd>${esc(t('tShowKey'))}</kbd></button>
+                </div>` : '';
+            body = `
+                <div class="zb-x-scramble"><span class="zb-muted">${esc(t('xScramble'))}</span><code class="zb-alg">${esc(scramble)}</code></div>
+                <div class="zb-train-diagram">${diagram(Core.aufLayer(c.ll, exec.auf), '?')}</div>
+                <button type="button" class="zb-x-clock" id="zb-x-clock" data-xclock="1" data-phase="${exec.phase}">
+                    <span class="zb-x-time" id="zb-x-time">${exec.phase === 'done' && times.length ? secs(times[0].ms) : '0.00'}</span>
+                    <span class="zb-x-status">${esc(t(status))} <span class="zb-muted">· ${esc(t('xTap'))}</span></span>
+                </button>
+                ${answer}`;
+        }
+        const timeList = times.length
+            ? `<ol class="zb-x-times" reversed>${times.slice(0, 50).map(x => `<li><span>${esc(short(x.name))}</span><b>${secs(x.ms)}</b></li>`).join('')}</ol>`
+            : `<p class="zb-muted">${esc(t('xNone'))}</p>`;
+        els.train.innerHTML = `
+            ${modeHtml()}
+            ${trainOptions()}
+            <p class="zb-muted zb-how">${esc(t('xHow'))}</p>
+            <div class="zb-x-layout">
+                <div class="zb-train-card">${body}</div>
+                <aside class="zb-x-side">
+                    <div class="zb-x-stats">
+                        <div><span class="zb-muted">${esc(t('xMean'))}</span><b>${mean}</b></div>
+                        <div><span class="zb-muted">${esc(t('xBest'))}</span><b>${best}</b></div>
+                        <div><span class="zb-muted">${esc(t('xCount'))}</span><b>${times.length}</b></div>
+                    </div>
+                    <div class="zb-x-head"><span>${esc(t('xTimes'))}</span>${times.length ? `<button type="button" class="zb-goto" data-xclear="1">${esc(t('xClear'))}</button>` : ''}</div>
+                    ${timeList}
+                </aside>
+            </div>`;
+    }
+
+    function execToggle() {
+        const c = exec.current;
+        if (!c) return;
+        if (exec.phase === 'ready') {
+            exec.phase = 'running';
+            exec.start = performance.now();
+            renderExec();
+            const tick = () => {
+                const el = document.getElementById('zb-x-time');
+                if (el && exec.phase === 'running') { el.textContent = secs(performance.now() - exec.start); exec.raf = requestAnimationFrame(tick); }
+            };
+            exec.raf = requestAnimationFrame(tick);
+        } else if (exec.phase === 'running') {
+            const ms = performance.now() - exec.start;
+            cancelAnimationFrame(exec.raf);
+            exec.phase = 'done';
+            exec.times.unshift({ name: c.name, ms });
+            exec.last = c;
+            if (Prog) Prog.record(pkey(c), ms);
+            if (statusOf(c) === 'new') setStatus(c, 'learning');
+            renderExec();
+            renderFacts();
+            const next = els.train.querySelector('[data-xnext]');
+            if (next) next.focus();
+        } else execNext();
+    }
+
+    function execMark(status) {
+        if (!exec.current || exec.phase !== 'done') return;
+        setStatus(exec.current, status);
+        renderExec();
+        renderFacts();
     }
 
     function rate(kind) {
@@ -621,6 +765,11 @@
         else if (ds.reveal) reveal();
         else if (ds.rate) rate(ds.rate);
         else if (ds.ahead) { trainer.ahead = true; trainer.current = null; renderTrain(); }
+        else if (ds.mode) { load().prefs.tMode = ds.mode === 'exec' ? 'exec' : 'recog'; save(); trainer.current = null; exec.current = null; renderTrain(); }
+        else if (ds.xclock) execToggle();
+        else if (ds.xnext) execNext();
+        else if (ds.xmark) execMark(ds.xmark);
+        else if (ds.xclear) { exec.times = []; renderExec(); }
     }
 
     function onChange(e) {
@@ -633,6 +782,7 @@
         else return;
         save();
         trainer.current = null; trainer.ahead = false; trainer.newShown = 0;
+        exec.current = null; stopExecClock();
         renderTrain();
         const again = els.train.querySelector('#' + id);
         if (again) again.focus();
@@ -669,6 +819,16 @@
         if (view && !view.classList.contains('active')) return;
         if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
         if (e.ctrlKey || e.metaKey || e.altKey) return;
+        if (load().prefs.tMode === 'exec') {
+            if (e.repeat) { if (e.key === ' ') e.preventDefault(); return; }
+            if (exec.phase === 'running') { e.preventDefault(); execToggle(); return; }
+            if (e.key === ' ') { e.preventDefault(); execToggle(); }
+            else if (exec.phase === 'done' && (e.key === '1' || e.key === '2' || e.key === '3')) {
+                e.preventDefault();
+                execMark({ 1: 'new', 2: 'learning', 3: 'known' }[e.key]);
+            }
+            return;
+        }
         if (e.key === ' ' && trainer.current && !trainer.revealed) { e.preventDefault(); reveal(); }
         else if (trainer.revealed && (e.key === '1' || e.key === '2' || e.key === '3')) {
             e.preventDefault();
@@ -721,7 +881,7 @@
         if (!built) build();
         else { renderFacts(); if (load().prefs.tab === 'cases') renderCases(); }
     }
-    function leave() { /* nothing runs in the background */ }
+    function leave() { stopExecClock(); }
 
     // The page opens on the tab used last; the ZB tab is built only when shown.
     if (savedTab === 'zb') learnTab('zb');

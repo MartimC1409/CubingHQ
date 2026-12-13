@@ -188,7 +188,37 @@
 .zb-rate .btn { flex: 1 1 140px; justify-content: center; }
 .zb-again { background: transparent; border: 1px solid var(--tut-danger); color: var(--tut-danger); }
 .zb-empty { color: var(--clr-text-secondary); }
-.zb-drill { color: var(--clr-text-secondary); font-size: .86rem; }
+
+/* ---- Train: execute (timer) ---- */
+.zb-modes { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.zb-x-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
+@media (min-width: 900px) { .zb-x-layout { grid-template-columns: minmax(0, 1fr) 260px; } }
+.zb-x-layout .zb-train-card { margin: 12px 0; max-width: none; }
+.zb-x-scramble { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+.zb-x-scramble .zb-alg { font-size: 1rem; }
+.zb-x-clock {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    width: 100%; margin: 4px 0 12px; padding: 14px 10px;
+    border: 1px solid var(--tut-line); border-radius: var(--radius-lg, 14px);
+    background: transparent; color: var(--clr-text); font: inherit; cursor: pointer;
+    touch-action: manipulation;
+}
+.zb-x-time { font: 700 clamp(2.4rem, 8vw, 3.6rem)/1 var(--vg-mono, monospace); font-variant-numeric: tabular-nums; }
+.zb-x-clock[data-phase="running"] .zb-x-time { color: var(--vg-a, var(--clr-primary)); }
+.zb-x-status { font-size: .86rem; color: var(--clr-text-secondary); }
+.zb-mark { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 2px; }
+.zb-x-side {
+    margin-top: 12px; padding: 14px;
+    border: 1px solid var(--tut-line); border-radius: var(--radius-lg, 14px); background: var(--tut-card);
+}
+.zb-x-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; text-align: center; }
+.zb-x-stats div { display: flex; flex-direction: column; gap: 2px; }
+.zb-x-stats b { font: 700 1.05rem var(--vg-mono, monospace); }
+.zb-x-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-weight: 600; font-size: .86rem; }
+.zb-x-times { margin: 0; padding-left: 2.2em; max-height: 360px; overflow: auto; font-size: .86rem; }
+.zb-x-times li { padding: 2px 0; }
+.zb-x-times li span { color: var(--clr-text-secondary); }
+.zb-x-times li b { float: right; font-family: var(--vg-mono, monospace); }
 
 /* ---- Method ---- */
 .zb-method { max-width: 760px; line-height: 1.6; }
