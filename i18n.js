@@ -389,6 +389,8 @@
             'vc.sessionOne': "This session: 1 case · {m} s",
             // ----- Generate 3D (gen3d.js) -----
             'nav.gen3d': "Generate 3D",
+            'nav.trainers': "Trainers",
+            'trn.navTitle': "Trainers: algorithms, inspection, recognition and more",
             'gen3d.navTitle': "Generate 3D: a real solve as a vertical video",
             // ----- Learn to solve (guide.js) -----
             'nav.tutorial': "Learn",
@@ -2227,6 +2229,8 @@
             'vc.sessionOne': "Esta sessão: 1 caso · {m} s",
             // ----- Gerar 3D (gen3d.js) -----
             'nav.gen3d': "Gerar 3D",
+            'nav.trainers': "Treinos",
+            'trn.navTitle': "Treinos: algoritmos, inspeção, reconhecimento e mais",
             'gen3d.navTitle': "Gerar 3D: uma resolução real num vídeo vertical",
             // ----- Aprender a resolver (guide.js) -----
             'nav.tutorial': "Aprender",

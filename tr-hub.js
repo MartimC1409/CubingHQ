@@ -1,0 +1,110 @@
+/* ============================================================
+   CubingHQ — the Trainers page (#trainers)
+   ------------------------------------------------------------
+   A list of cards, by category, one per trainer registered with
+   TR.register() by the tr-*.js modules. A card opens its trainer in
+   place; "back" returns to the list and stops it. The last trainer
+   used is remembered and offered first.
+
+   A trainer is { id, cat, title, desc (text keys), mount(el) → { leave() } }.
+   Exposes window.TRHub (open / leave).
+   ============================================================ */
+(function () {
+    'use strict';
+
+    const TR = window.TR;
+    const root = document.getElementById('trn-root');
+    if (!TR || !root) return;
+    const { t, esc } = TR;
+
+    TR.text({
+        en: {
+            'hub.kicker': 'Train · 3x3 and more',
+            'hub.headA': 'Train', 'hub.headB': 'smarter',
+            'hub.lede': 'Small trainers for one skill each: algorithms, inspection, recognition, execution, blindfolded. Everything stays in this browser; case progress is shared with the Algorithms page.',
+            'hub.back': 'All trainers', 'hub.last': 'Continue: {name}',
+            'cat.algs': 'Algorithms', 'cat.inspection': 'Inspection', 'cat.vision': 'Recognition and look-ahead',
+            'cat.execution': 'Execution', 'cat.bld': 'Blindfolded', 'cat.fmc': 'Fewest moves',
+        },
+        pt: {
+            'hub.kicker': 'Treinar · 3x3 e mais',
+            'hub.headA': 'Treinar', 'hub.headB': 'melhor',
+            'hub.lede': 'Pequenos treinos, cada um para uma coisa: algoritmos, inspeção, reconhecimento, execução, blind. Tudo fica neste browser; o progresso dos casos é o mesmo da página Algoritmos.',
+            'hub.back': 'Todos os treinos', 'hub.last': 'Continuar: {name}',
+            'cat.algs': 'Algoritmos', 'cat.inspection': 'Inspeção', 'cat.vision': 'Reconhecimento e look-ahead',
+            'cat.execution': 'Execução', 'cat.bld': 'Blind', 'cat.fmc': 'Fewest moves',
+        },
+        es: {
+            'hub.kicker': 'Entrenar · 3x3 y más',
+            'hub.headA': 'Entrena', 'hub.headB': 'mejor',
+            'hub.lede': 'Pequeños entrenamientos, cada uno para una habilidad: algoritmos, inspección, reconocimiento, ejecución, a ciegas. Todo se queda en este navegador; el progreso de los casos es el mismo de la página Algoritmos.',
+            'hub.back': 'Todos los entrenamientos', 'hub.last': 'Continuar: {name}',
+            'cat.algs': 'Algoritmos', 'cat.inspection': 'Inspección', 'cat.vision': 'Reconocimiento y look-ahead',
+            'cat.execution': 'Ejecución', 'cat.bld': 'A ciegas', 'cat.fmc': 'Menos movimientos',
+        },
+    });
+
+    const CATS = ['algs', 'inspection', 'vision', 'execution', 'bld', 'fmc'];
+    let current = null;   // { def, handle }
+    let built = false;
+
+    function list() {
+        const last = TR.trainers.find(d => d.id === TR.load('hub_last', ''));
+        const cats = CATS.map(cat => {
+            const defs = TR.trainers.filter(d => d.cat === cat);
+            if (!defs.length) return '';
+            return `<section class="trn-cat"><h2>${esc(t('cat.' + cat))}</h2><div class="trn-cards">${defs.map(d => `
+                <button type="button" class="trn-card" data-open="${esc(d.id)}">
+                    <span class="trn-card-title">${esc(t(d.title))}</span>
+                    <span class="trn-card-desc">${esc(t(d.desc))}</span>
+                </button>`).join('')}</div></section>`;
+        }).join('');
+        root.innerHTML = `
+            <header class="trn-hero">
+                <p class="trn-kicker">${esc(t('hub.kicker'))}</p>
+                <h1 class="trn-title" id="trn-title">${esc(t('hub.headA'))} <span class="gradient-text">${esc(t('hub.headB'))}</span></h1>
+                <p class="trn-lede">${esc(t('hub.lede'))}</p>
+                ${last ? `<button type="button" class="btn btn-primary" data-open="${esc(last.id)}">${esc(t('hub.last', { name: t(last.title) }))}</button>` : ''}
+            </header>
+            ${cats}`;
+    }
+
+    function openTrainer(id) {
+        const def = TR.trainers.find(d => d.id === id);
+        if (!def) return;
+        close();
+        TR.save('hub_last', id);
+        root.innerHTML = `
+            <div class="trn-bar">
+                <button type="button" class="btn btn-secondary trn-back" data-back="1">‹ ${esc(t('hub.back'))}</button>
+                <h1 class="trn-name" id="trn-title">${esc(t(def.title))}</h1>
+            </div>
+            <p class="trn-sub">${esc(t(def.desc))}</p>
+            <div class="trn-body"></div>`;
+        current = { def, handle: def.mount(root.querySelector('.trn-body')) || {} };
+        window.scrollTo({ top: 0 });
+    }
+
+    function close() {
+        if (current && current.handle.leave) current.handle.leave();
+        current = null;
+    }
+
+    root.addEventListener('click', e => {
+        const b = e.target.closest('[data-open], [data-back]');
+        if (!b || !root.contains(b)) return;
+        if (b.dataset.open) openTrainer(b.dataset.open);
+        else { close(); list(); const f = root.querySelector('.trn-card'); if (f) f.focus(); }
+    });
+
+    document.addEventListener('app-language-changed', () => {
+        if (!built) return;
+        if (current) openTrainer(current.def.id); else list();
+    });
+
+    function open() { if (!built) { built = true; list(); } }
+    // Leaving the page pauses a trainer (its timer stops); coming back finds it as it was.
+    function leave() { if (current && current.handle.pause) current.handle.pause(); }
+
+    window.TRHub = { open, leave, openTrainer };
+})();
