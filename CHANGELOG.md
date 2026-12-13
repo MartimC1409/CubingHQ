@@ -1,5 +1,12 @@
 # Changelog do CubingHQ
 
+## 13 de dezembro de 2026
+
+### Aprender
+- **Aprender ZB:** um novo separador na página Aprender com os 472 ZBLL, por subset e por grupo COLL. Cada caso é desenhado a partir do seu algoritmo (o mais votado no SpeedCubeDB) e diz que dois lados olhar para o reconhecer, que casos parecidos tem, e que casos resolvem o seu inverso e o seu espelho.
+- **O meu algoritmo e notas:** em cada caso podes guardar o teu próprio algoritmo (só é usado se resolver mesmo o caso) e uma mnemónica.
+- **Treino com repetição espaçada:** flashcards de reconhecimento com AUF aleatório; "Não sabia", "Hesitei" ou "Sabia" decide quando o caso volta. O progresso é o mesmo da página Algoritmos.
+
 ## 9 de dezembro de 2026
 
 ### Cronómetro
