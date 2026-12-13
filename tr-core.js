@@ -208,6 +208,21 @@
         return `<svg class="tr-svg tr-iso" viewBox="0 0 150 150" role="img" aria-label="${esc(label || '')}">${out}</svg>`;
     }
 
+    /** The last layer from above, sides folded out ({ top[9], sides {F,R,B,L}[3] } as zb-core gives it). */
+    function llSvg(ll, label, mask) {
+        const col = (c, part, i) => (mask && mask(part, i) ? 'X' : c);
+        const cell = (x, y, w, h, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${HEX[c] || HEX.X}"/>`;
+        let out = '';
+        ll.top.forEach((c, i) => { out += cell(12 + (i % 3) * 29, 12 + Math.floor(i / 3) * 29, 28, 28, col(c, 'top', i)); });
+        for (let i = 0; i < 3; i++) {
+            out += cell(12 + i * 29, 101, 28, 7, col(ll.sides.F[i], 'side', i));
+            out += cell(101, 12 + (2 - i) * 29, 7, 28, col(ll.sides.R[i], 'side', i));
+            out += cell(12 + (2 - i) * 29, 2, 28, 7, col(ll.sides.B[i], 'side', i));
+            out += cell(2, 12 + i * 29, 7, 28, col(ll.sides.L[i], 'side', i));
+        }
+        return `<svg class="tr-svg tr-ll" viewBox="0 0 110 110" role="img" aria-label="${esc(label || '')}">${out}</svg>`;
+    }
+
     // ---- timer ----------------------------------------------------------------
     /**
      * A Space / tap timer. opts: { el (shows the time), onStart, onStop(ms),
@@ -268,7 +283,7 @@
 
     const api = {
         text, t, lang, esc, mean, best, aoN, bestAoN, sd, fmt, summary, statsHtml, seed, pick, shuffle,
-        clone, wcaSolved, scrambled, faces, FACE_READ, randomMoves, simplify, netSvg, isoSvg, HEX,
+        clone, wcaSolved, scrambled, faces, FACE_READ, randomMoves, simplify, netSvg, isoSvg, llSvg, HEX,
         timer, load, save, register, trainers, visible, Core,
     };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
