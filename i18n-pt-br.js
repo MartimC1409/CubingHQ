@@ -158,6 +158,8 @@
         'vc.markLearning': "Marcar como aprendendo",
         'tut.navTitle': "Aprenda a resolver o cubo: guia para iniciantes com cubos 3D",
         'tut.kicker': "Método para iniciantes · 3x3",
+        'tut.tab.guide': "Aprenda a resolver",
+        'tut.tab.zb': "Aprenda ZB",
         'tut.headA': "Aprenda a resolver o",
         'tut.lede': "Oito passos, explicados com cubos 3D que mostram cada movimento. Você não precisa saber nada: só de um cubo e de um pouco de paciência.",
         'tut.toc.yplace': "Cantos amarelos no lugar",

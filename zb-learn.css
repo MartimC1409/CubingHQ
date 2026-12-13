@@ -1,0 +1,204 @@
+/* ============================================================
+   CubingHQ — the tabs of #tutorial, and Learn ZB (zb-learn.js)
+   Uses the tutorial's own variables (--tut-card, --tut-line…),
+   defined on #tutorial-view in emerald-ui.css.
+   ============================================================ */
+
+/* ---- Learn to solve | Learn ZB ---- */
+.tut-tabs {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin: 0 auto var(--space-lg);
+    padding: 5px;
+    width: fit-content;
+    max-width: 100%;
+    border: 1px solid var(--tut-line);
+    border-radius: 999px;
+    background: var(--tut-card);
+}
+.tut-tab, .zb-tab {
+    appearance: none;
+    border: 0;
+    border-radius: 999px;
+    padding: 8px 18px;
+    background: transparent;
+    color: var(--clr-text-secondary);
+    font: inherit;
+    font-weight: 600;
+    font-size: .92rem;
+    cursor: pointer;
+}
+.tut-tab:hover, .zb-tab:hover { color: var(--clr-text); }
+.tut-tab[aria-selected="true"], .zb-tab[aria-selected="true"] {
+    background: var(--vg-a, var(--clr-primary));
+    color: var(--vg-hero-ink, #000);
+}
+.tut-tab:focus-visible, .zb-tab:focus-visible { outline: 2px solid var(--clr-text); outline-offset: 2px; }
+
+/* ---- Learn ZB ---- */
+.zb-root [hidden] { display: none !important; }
+.zb-tabs {
+    display: flex;
+    gap: 4px;
+    margin: 0 0 var(--space-md);
+    border-bottom: 1px solid var(--tut-line);
+    padding-bottom: 8px;
+    overflow-x: auto;
+}
+.zb-muted { color: var(--clr-text-muted); font-size: .86rem; }
+.zb-root kbd {
+    display: inline-block;
+    min-width: 1.4em;
+    padding: 0 5px;
+    border-radius: 5px;
+    background: var(--tut-kbd-bg);
+    color: var(--tut-kbd-ink);
+    font: 700 .72rem var(--vg-mono, monospace);
+    text-align: center;
+    line-height: 1.6;
+}
+
+.zb-sets, .zb-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.zb-set, .zb-filter, .zb-goto {
+    appearance: none;
+    border: 1px solid var(--tut-line);
+    border-radius: 999px;
+    background: var(--tut-card);
+    color: var(--clr-text);
+    font: inherit;
+    font-weight: 600;
+    padding: 6px 14px;
+    cursor: pointer;
+}
+.zb-set span { font: 600 .75rem var(--vg-mono, monospace); color: var(--clr-text-muted); margin-left: 4px; }
+.zb-filter { font-weight: 500; font-size: .86rem; padding: 4px 12px; }
+.zb-set[aria-pressed="true"], .zb-filter[aria-pressed="true"] {
+    background: color-mix(in srgb, var(--vg-a, var(--clr-primary)) 20%, transparent);
+    border-color: var(--vg-a, var(--clr-primary));
+}
+.zb-set[aria-pressed="true"] span { color: var(--clr-text); }
+
+.zb-setinfo {
+    padding: 14px 16px;
+    margin-bottom: 12px;
+    border: 1px solid var(--tut-line);
+    border-radius: var(--radius-lg, 14px);
+    background: var(--tut-card);
+}
+.zb-setinfo p { margin: 0 0 6px; line-height: 1.5; }
+.zb-setactions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+.zb-group { margin: 22px 0; }
+.zb-group-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-bottom: 10px; }
+.zb-group-head h3 { margin: 0; font-size: 1.1rem; }
+.zb-group-head p { margin: 0; flex: 1 1 260px; }
+.zb-count { font: 600 .8rem var(--vg-mono, monospace); color: var(--clr-text-muted); margin-left: 6px; }
+.zb-small { padding: 5px 12px; font-size: .82rem; }
+
+.zb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; }
+.zb-card {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid var(--tut-line);
+    border-radius: var(--radius-lg, 14px);
+    background: var(--tut-card);
+    transition: box-shadow .3s, border-color .3s;
+}
+.zb-card[data-status="known"] { border-color: color-mix(in srgb, var(--tut-goal) 55%, var(--tut-line)); }
+.zb-card[data-status="learning"] { border-color: color-mix(in srgb, var(--tut-warn) 55%, var(--tut-line)); }
+.zb-card.is-flash { box-shadow: 0 0 0 3px var(--vg-a, var(--clr-primary)); }
+.zb-diagram .zb-svg { display: block; width: 96px; height: 96px; }
+.zb-card-body { min-width: 0; font-size: .86rem; }
+.zb-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.zb-card-head strong { font-size: 1rem; }
+.zb-status {
+    appearance: none;
+    border: 1px solid var(--tut-line);
+    border-radius: 999px;
+    padding: 2px 10px;
+    background: transparent;
+    color: var(--clr-text-secondary);
+    font: inherit;
+    font-size: .75rem;
+    cursor: pointer;
+}
+.zb-status[data-status="learning"] { color: var(--tut-warn); border-color: currentColor; }
+.zb-status[data-status="known"] { color: var(--tut-goal); border-color: currentColor; }
+.zb-alg {
+    display: block;
+    font: 600 .86rem/1.45 var(--vg-mono, monospace);
+    color: var(--clr-text);
+    word-break: break-word;
+}
+.zb-alg-big { font-size: 1.15rem; margin: 6px 0 10px; }
+.zb-mv { display: block; margin: 2px 0 6px; font-size: .75rem; }
+.zb-recog { margin: 4px 0; }
+.zb-badge {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-size: .74rem;
+    font-weight: 600;
+    border: 1px solid currentColor;
+}
+.zb-badge.is-ok { color: var(--tut-goal); }
+.zb-badge.is-warn { color: var(--tut-warn); }
+.zb-sides { margin: 4px 0; padding: 0; list-style: none; color: var(--clr-text-secondary); }
+.zb-sides li { margin: 1px 0; }
+.zb-sides b { color: var(--clr-text); font-weight: 600; margin-right: 2px; }
+.zb-look { margin: 4px 0; color: var(--tut-warn); font-size: .8rem; }
+.zb-rel { margin: 6px 0 4px; color: var(--clr-text-secondary); font-size: .8rem; }
+.zb-goto { padding: 0 8px; font-size: .78rem; font-weight: 600; }
+.zb-mine { margin-top: 6px; }
+.zb-mine summary { cursor: pointer; color: var(--clr-text-secondary); font-size: .8rem; }
+.zb-mine label { display: block; margin-top: 6px; font-size: .78rem; color: var(--clr-text-muted); }
+.zb-mine .form-input { display: block; width: 100%; box-sizing: border-box; margin-top: 3px; font-size: .82rem; }
+.zb-myalg { font-family: var(--vg-mono, monospace); }
+.zb-mystate { margin: 4px 0 0; font-size: .75rem; }
+
+/* ---- Train ---- */
+.zb-train-opts { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; }
+.zb-opt { display: flex; flex-direction: column; gap: 3px; font-size: .78rem; color: var(--clr-text-muted); min-width: 140px; }
+.zb-opt .form-input { font-size: .88rem; }
+.zb-how { max-width: 760px; line-height: 1.5; }
+.zb-train-card {
+    max-width: 620px;
+    margin: 12px auto;
+    padding: 18px;
+    border: 1px solid var(--tut-line);
+    border-radius: var(--radius-lg, 14px);
+    background: var(--tut-card);
+    text-align: center;
+}
+.zb-train-meta { margin: 0 0 12px; color: var(--clr-text-muted); font-size: .82rem; }
+.zb-train-diagram .zb-svg { width: min(240px, 70vw); height: auto; margin: 0 auto 14px; display: block; }
+.zb-reveal { min-width: 220px; justify-content: center; }
+.zb-reveal kbd { margin-left: 6px; }
+.zb-answer { text-align: left; }
+.zb-answer h3 { margin: 0 0 4px; }
+.zb-auf { margin: 0; color: var(--clr-text-secondary); }
+.zb-held { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; }
+.zb-held .zb-svg { width: 64px; height: 64px; }
+.zb-held p { margin: 0; }
+.zb-note-show { margin: 0 0 8px; padding: 6px 10px; border-left: 3px solid var(--tut-tip); color: var(--clr-text-secondary); }
+.zb-rate { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.zb-rate .btn { flex: 1 1 140px; justify-content: center; }
+.zb-again { background: transparent; border: 1px solid var(--tut-danger); color: var(--tut-danger); }
+.zb-empty { color: var(--clr-text-secondary); }
+.zb-drill { color: var(--clr-text-secondary); font-size: .86rem; }
+
+/* ---- Method ---- */
+.zb-method { max-width: 760px; line-height: 1.6; }
+.zb-method h2 { font-size: 1.2rem; margin: 22px 0 8px; }
+.zb-method ul { padding-left: 1.2em; margin: 0; }
+.zb-method li { margin: 6px 0; color: var(--clr-text-secondary); }
+.zb-method .btn { margin-top: 18px; }
+
+@media (max-width: 520px) {
+    .zb-grid { grid-template-columns: minmax(0, 1fr); }
+    .zb-card { grid-template-columns: 80px minmax(0, 1fr); }
+    .zb-diagram .zb-svg { width: 80px; height: 80px; }
+}

@@ -118,6 +118,7 @@
     <link rel="stylesheet" href="launch-ui.css?v=facdfeb6">
     <link rel="stylesheet" href="fight.css?v=e77b8e7b">
     <link rel="stylesheet" href="emerald-ui.css?v=b739f6a2">
+    <link rel="stylesheet" href="zb-learn.css?v=2ae18a00">
     <script src="emerald-ui.js?v=1f743b0e" defer></script>
     <!-- TwistyPlayer for native algorithm rendering -->
     <!-- cubing.js draws the cube previews (<twisty-player>): 1.7 MB, so it
@@ -183,8 +184,8 @@
     <script defer src="/_vercel/insights/script.js"></script>
     <script defer src="/_vercel/speed-insights/script.js"></script>
     <!-- Spanish and Brazilian Portuguese, fetched by i18n.js only when chosen. -->
-    <link rel="x-chq-dict" hreflang="es" href="i18n-es.js?v=f74b9593">
-    <link rel="x-chq-dict" hreflang="pt-BR" href="i18n-pt-br.js?v=93a49dd4">
+    <link rel="x-chq-dict" hreflang="es" href="i18n-es.js?v=7f6ae0f0">
+    <link rel="x-chq-dict" hreflang="pt-BR" href="i18n-pt-br.js?v=99143f55">
 </head>
 <body>
     <a href="#app-main" class="skip-link" data-i18n="common.skipToContent">Skip to main content</a>
@@ -2113,6 +2114,12 @@
              cubes that play its moves. Built the first time it opens. -->
         <section id="tutorial-view" class="view" aria-labelledby="tut-title">
             <div class="tut-container">
+                <!-- Two tabs: the beginner's guide, and Learn ZB (zb-core.js + zb-learn.js). -->
+                <div class="tut-tabs" role="tablist" aria-label="Learn" data-i18n-aria="tut.tabsAria">
+                    <button type="button" role="tab" class="tut-tab" id="tut-tab-guide" aria-controls="tut-pane-guide" aria-selected="true" data-learn-tab="guide" data-i18n="tut.tab.guide">Learn to solve</button>
+                    <button type="button" role="tab" class="tut-tab" id="tut-tab-zb" aria-controls="tut-pane-zb" aria-selected="false" tabindex="-1" data-learn-tab="zb" data-i18n="tut.tab.zb">Learn ZB</button>
+                </div>
+                <div id="tut-pane-guide" role="tabpanel" aria-labelledby="tut-tab-guide">
                 <header class="tut-hero">
                     <p class="tut-kicker" data-i18n="tut.kicker">Beginner's method · 3x3</p>
                     <h1 class="tut-title" id="tut-title"><span data-i18n="tut.headA">Learn to solve the</span> <span class="gradient-text" data-i18n="tut.headB">Rubik's cube</span></h1>
@@ -2127,6 +2134,8 @@
                     <nav class="tut-toc" id="tut-toc" aria-label="Steps" data-i18n-aria="tut.tocAria"></nav>
                     <div class="tut-steps" id="tut-steps"></div>
                 </div>
+                </div>
+                <div id="tut-pane-zb" class="zb-root" role="tabpanel" aria-labelledby="tut-tab-zb" hidden></div>
             </div>
         </section>
 
@@ -3192,7 +3201,7 @@
     <div class="toast-container" id="toast-container">    </div>
     
     
-    <script src="i18n.js?v=6eb893df"></script>
+    <script src="i18n.js?v=0e3d5236"></script>
     <!-- Before app.js: it checks for window.AppTheme to avoid double-binding
          the theme button. -->
     <script src="theme.js?v=03678ae7"></script>
@@ -3261,6 +3270,9 @@
     <script src="guide-data.js?v=56834194"></script>
     <script src="guide-cube.js?v=25d5d040"></script>
     <script src="guide.js?v=f3372e94"></script>
+    <!-- Learn ZB: the ZBLL cases worked out from their algorithms, and the tab. -->
+    <script src="zb-core.js?v=0318b686"></script>
+    <script src="zb-learn.js?v=3848e3bd"></script>
     <!-- Gerar 3D: a solve as a video (its timeline, its drawing, the page). -->
     <script src="gen3d-puzzles.js?v=f9256f0d"></script>
     <script src="gen3d-core.js?v=56d53b55"></script>
