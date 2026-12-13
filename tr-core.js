@@ -284,7 +284,7 @@
     const api = {
         text, t, lang, esc, mean, best, aoN, bestAoN, sd, fmt, summary, statsHtml, seed, pick, shuffle,
         clone, wcaSolved, scrambled, faces, FACE_READ, randomMoves, simplify, netSvg, isoSvg, llSvg, HEX,
-        timer, load, save, register, trainers, visible, Core,
+        timer, load, save, register, trainers, visible, Core, _dict: DICT,
     };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     root.TR = api;

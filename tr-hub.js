@@ -12,9 +12,8 @@
 (function () {
     'use strict';
 
-    const TR = window.TR;
-    const root = document.getElementById('trn-root');
-    if (!TR || !root) return;
+    const TR = typeof window !== 'undefined' ? window.TR : globalThis.TR;
+    if (!TR) return;
     const { t, esc } = TR;
 
     TR.text({
@@ -43,6 +42,10 @@
             'cat.execution': 'Ejecución', 'cat.bld': 'A ciegas', 'cat.fmc': 'Menos movimientos',
         },
     });
+
+    // The texts above are registered even without a page (the tests read them).
+    const root = typeof document !== 'undefined' && document.getElementById('trn-root');
+    if (!root) return;
 
     const CATS = ['algs', 'inspection', 'vision', 'execution', 'bld', 'fmc'];
     let current = null;   // { def, handle }
