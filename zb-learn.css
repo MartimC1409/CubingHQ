@@ -232,3 +232,11 @@
     .zb-card { grid-template-columns: 80px minmax(0, 1fr); }
     .zb-diagram .zb-svg { width: 80px; height: 80px; }
 }
+/* Execute with a smart cube (cube-bt.js) */
+.zb-x-cube { margin: 0 0 12px; }
+.zb-x-cube > .zb-filter { display: inline-flex; align-items: center; gap: 8px; }
+.zb-x-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--clr-text-muted); }
+.zb-x-dot.is-on { background: #58c322; box-shadow: 0 0 0 3px rgba(88, 195, 34, .25); }
+.zb-x-cubepanel { margin-top: 10px; padding: 14px; border: 1px solid var(--clr-border); border-radius: 14px; background: var(--clr-bg-card); }
+.zb-x-cubepanel > .zb-muted { margin: 0 0 10px; }
+.zb-x-bt .is-done { color: #58c322; }

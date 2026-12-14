@@ -55,16 +55,6 @@
             'path.do.solving': 'Solving…', 'path.do.solved': 'Solved in {t} ({m} moves)', 'path.do.resync': 'The cube is solved (re-sync)',
             'path.do.tap': 'Set it up, then tap the timer to start and again when done.', 'path.do.how': 'How did it go?',
             'path.do.hit': 'Got it', 'path.do.miss': 'Missed it', 'path.do.later': 'No cube now', 'path.do.showAlg': 'Show the algorithm',
-            'bt.title': 'Bluetooth cube', 'bt.connect': 'Connect a cube', 'bt.disconnect': 'Disconnect', 'bt.connecting': 'Connecting…',
-            'bt.connected': 'Connected: {name}', 'bt.connectedNoName': 'Cube connected', 'bt.shared': '(the timer\'s cube)', 'bt.off': 'No cube connected',
-            'bt.cubes': 'Works with GAN, GoCube / Rubik\'s Connected, Giiker and other cubes that cubing.js knows.',
-            'bt.unsupported': 'This browser cannot reach Bluetooth devices.', 'bt.cancelled': 'No cube chosen.', 'bt.failed': 'Could not connect: {m}',
-            'bt.insecure': 'Bluetooth needs the page over HTTPS.', 'bt.here': 'Your device',
-            'bt.ios': 'iPhone and iPad', 'bt.iosText': 'Safari, Chrome and every other iOS browser leave Bluetooth out. Install a browser with Web Bluetooth (for example Bluefy, free on the App Store), open this page in it and connect from there.',
-            'bt.copy': 'Copy the link to this page', 'bt.copied': 'Link copied',
-            'bt.android': 'Android', 'bt.androidText': 'Use Chrome (or Edge, Opera, Samsung Internet). Turn Bluetooth on and allow "Nearby devices" (and location on older Android) when asked.',
-            'bt.pc': 'Computer', 'bt.pcText': 'Use Chrome or Edge on Windows, macOS, Linux or ChromeOS. Firefox and Safari do not have Web Bluetooth.',
-            'bt.tip': 'Start with the cube solved, white on top and green in front. If the course loses track, solve the cube and press re-sync.',
         },
         pt: {
             'path.title': 'Curso de algoritmos', 'path.desc': 'Aprende PLL, OLL, COLL e ZBLL em lições curtas, com sequência de dias, corações e meta diária. Funciona com cubo Bluetooth.',
@@ -90,16 +80,6 @@
             'path.do.solving': 'A resolver…', 'path.do.solved': 'Resolvido em {t} ({m} movimentos)', 'path.do.resync': 'O cubo está resolvido (sincronizar)',
             'path.do.tap': 'Faz o setup e toca no tempo para começar e outra vez no fim.', 'path.do.how': 'Como correu?',
             'path.do.hit': 'Saiu bem', 'path.do.miss': 'Falhei', 'path.do.later': 'Agora não tenho cubo', 'path.do.showAlg': 'Mostrar o algoritmo',
-            'bt.title': 'Cubo Bluetooth', 'bt.connect': 'Ligar um cubo', 'bt.disconnect': 'Desligar', 'bt.connecting': 'A ligar…',
-            'bt.connected': 'Ligado: {name}', 'bt.connectedNoName': 'Cubo ligado', 'bt.shared': '(o cubo do cronómetro)', 'bt.off': 'Nenhum cubo ligado',
-            'bt.cubes': 'Funciona com GAN, GoCube / Rubik\'s Connected, Giiker e outros cubos que o cubing.js conhece.',
-            'bt.unsupported': 'Este browser não chega a dispositivos Bluetooth.', 'bt.cancelled': 'Nenhum cubo escolhido.', 'bt.failed': 'Não foi possível ligar: {m}',
-            'bt.insecure': 'O Bluetooth precisa da página em HTTPS.', 'bt.here': 'O teu aparelho',
-            'bt.ios': 'iPhone e iPad', 'bt.iosText': 'O Safari, o Chrome e todos os outros browsers do iOS não têm Bluetooth. Instala um browser com Web Bluetooth (por exemplo o Bluefy, grátis na App Store), abre esta página nele e liga a partir daí.',
-            'bt.copy': 'Copiar o link desta página', 'bt.copied': 'Link copiado',
-            'bt.android': 'Android', 'bt.androidText': 'Usa o Chrome (ou Edge, Opera, Samsung Internet). Liga o Bluetooth e permite "Dispositivos próximos" (e a localização nos Android mais antigos) quando pedir.',
-            'bt.pc': 'Computador', 'bt.pcText': 'Usa o Chrome ou o Edge no Windows, macOS, Linux ou ChromeOS. O Firefox e o Safari não têm Web Bluetooth.',
-            'bt.tip': 'Começa com o cubo resolvido, branco em cima e verde à frente. Se o curso se perder, resolve o cubo e carrega em sincronizar.',
         },
         es: {
             'path.title': 'Curso de algoritmos', 'path.desc': 'Aprende PLL, OLL, COLL y ZBLL en lecciones cortas, con racha de días, corazones y meta diaria. Funciona con cubo Bluetooth.',
@@ -125,16 +105,6 @@
             'path.do.solving': 'Resolviendo…', 'path.do.solved': 'Resuelto en {t} ({m} movimientos)', 'path.do.resync': 'El cubo está resuelto (sincronizar)',
             'path.do.tap': 'Haz el setup y toca el tiempo para empezar y otra vez al terminar.', 'path.do.how': '¿Qué tal ha ido?',
             'path.do.hit': 'Me salió', 'path.do.miss': 'Fallé', 'path.do.later': 'Ahora no tengo cubo', 'path.do.showAlg': 'Mostrar el algoritmo',
-            'bt.title': 'Cubo Bluetooth', 'bt.connect': 'Conectar un cubo', 'bt.disconnect': 'Desconectar', 'bt.connecting': 'Conectando…',
-            'bt.connected': 'Conectado: {name}', 'bt.connectedNoName': 'Cubo conectado', 'bt.shared': '(el cubo del cronómetro)', 'bt.off': 'Ningún cubo conectado',
-            'bt.cubes': 'Funciona con GAN, GoCube / Rubik\'s Connected, Giiker y otros cubos que conoce cubing.js.',
-            'bt.unsupported': 'Este navegador no llega a dispositivos Bluetooth.', 'bt.cancelled': 'No se eligió ningún cubo.', 'bt.failed': 'No se pudo conectar: {m}',
-            'bt.insecure': 'El Bluetooth necesita la página en HTTPS.', 'bt.here': 'Tu dispositivo',
-            'bt.ios': 'iPhone y iPad', 'bt.iosText': 'Safari, Chrome y todos los demás navegadores de iOS no tienen Bluetooth. Instala un navegador con Web Bluetooth (por ejemplo Bluefy, gratis en la App Store), abre esta página en él y conecta desde ahí.',
-            'bt.copy': 'Copiar el enlace de esta página', 'bt.copied': 'Enlace copiado',
-            'bt.android': 'Android', 'bt.androidText': 'Usa Chrome (o Edge, Opera, Samsung Internet). Activa el Bluetooth y permite "Dispositivos cercanos" (y la ubicación en Android antiguos) cuando lo pida.',
-            'bt.pc': 'Ordenador', 'bt.pcText': 'Usa Chrome o Edge en Windows, macOS, Linux o ChromeOS. Firefox y Safari no tienen Web Bluetooth.',
-            'bt.tip': 'Empieza con el cubo resuelto, blanco arriba y verde delante. Si el curso se pierde, resuelve el cubo y pulsa sincronizar.',
         },
     });
 
@@ -468,43 +438,9 @@
 
         // ---- smart cube ----
         function btState() { const b = BT(); return b ? b.state() : { connected: false }; }
-        function btPanel() {
-            const b = BT();
-            const pf = b ? b.platform() : { os: 'desktop', bluetooth: false, secure: true };
-            const st = btState();
-            const block = (os, title, text, extra) => `<details class="tp-bt-os"${pf.os === os ? ' open' : ''}><summary>${esc(t(title))}${pf.os === os ? ` <span class="tp-here">${esc(t('bt.here'))}</span>` : ''}</summary><p>${esc(t(text))}</p>${extra || ''}</details>`;
-            const msg = st.connected ? '' : !pf.secure ? t('bt.insecure') : !pf.bluetooth ? t('bt.unsupported') : '';
-            return `<div class="tp-bt">
-                <div class="tp-bt-row"><span class="tp-bt-dot${st.connected ? ' is-on' : ''}"></span>
-                    <strong>${esc(st.connected ? (st.name ? t('bt.connected', { name: st.name }) : t('bt.connectedNoName')) : st.connecting ? t('bt.connecting') : t('bt.off'))}</strong>
-                    ${st.shared ? `<span class="tr-muted">${esc(t('bt.shared'))}</span>` : ''}</div>
-                <div class="tp-bt-row">
-                    ${st.connected ? `<button type="button" class="btn btn-secondary" data-bt="off">${esc(t('bt.disconnect'))}</button><button type="button" class="btn btn-secondary" data-bt="sync">${esc(t('path.do.resync'))}</button>`
-                        : `<button type="button" class="btn btn-primary" data-bt="on"${pf.bluetooth && !st.connecting ? '' : ' disabled'}>${esc(t('bt.connect'))}</button>`}
-                </div>
-                ${msg ? `<p class="tp-bt-msg">${esc(msg)}</p>` : ''}<p class="tp-bt-msg" data-bt-err hidden></p>
-                ${block('ios', 'bt.ios', 'bt.iosText', `<button type="button" class="btn btn-secondary" data-bt="copy">${esc(t('bt.copy'))}</button>`)}
-                ${block('android', 'bt.android', 'bt.androidText')}
-                ${block('desktop', 'bt.pc', 'bt.pcText')}
-                <p class="tr-muted">${esc(t('bt.cubes'))} ${esc(t('bt.tip'))}</p>
-            </div>`;
-        }
-        async function btAction(kind, scope) {
-            const b = BT();
-            if (!b) return;
-            const err = scope.querySelector('[data-bt-err]');
-            if (kind === 'on') {
-                try { await b.connect(); } catch (e) {
-                    if (err) { err.hidden = false; err.textContent = e.code === 'unsupported' ? t('bt.unsupported') : e.code === 'cancelled' ? t('bt.cancelled') : t('bt.failed', { m: e.message || '' }); }
-                    return;
-                }
-            } else if (kind === 'off') b.disconnect();
-            else if (kind === 'sync') { if (S.L && S.L.tracker) S.L.tracker.markSolved(); if (S.L) renderEx(); }
-            else if (kind === 'copy') {
-                const done = () => { const x = scope.querySelector('[data-bt="copy"]'); if (x) x.textContent = t('bt.copied'); };
-                try { navigator.clipboard.writeText(location.href).then(done, () => {}); } catch (e) { /* no clipboard */ }
-            }
-        }
+        // the connect panel and its buttons come from cube-bt.js (shared with Learn ZB and the sets)
+        function btPanel() { const b = BT(); return b ? b.panelHtml() : ''; }
+        function btAction(kind, scope) { const b = BT(); return b ? b.panelAction(kind, scope) : Promise.resolve(); }
 
         // ---- the path ----
         function render() {
@@ -551,7 +487,7 @@
                         <span class="tp-stat tp-streak${streak(P, now) ? ' is-on' : ''}" title="${esc(streakText(streak(P, now)))}">${I.flame}${streak(P, now)}</span>
                         <span class="tp-stat tp-xp" title="${esc(t('path.xpToday', { x: today, g: P.goal }))}">${I.bolt}<span class="tp-goal"><i style="width:${goalPct}%"></i></span>${today}/${P.goal}</span>
                         <span class="tp-stat tp-heart" title="${esc(P.unlimited ? t('path.heartsInf') : h.n < MAX_HEARTS ? t('path.nextHeart', { m: Math.ceil(h.next / 60000) }) : t('path.hearts', { n: h.n }))}">${I.heart}${P.unlimited ? '∞' : h.n}</span>
-                        <button type="button" class="tp-stat tp-btbtn${st.connected ? ' is-on' : ''}" data-panel="bt" aria-pressed="${S.panel === 'bt'}" aria-label="${esc(t('bt.title'))}" title="${esc(t('bt.title'))}">${I.bt}</button>
+                        <button type="button" class="tp-stat tp-btbtn${st.connected ? ' is-on' : ''}" data-panel="bt" aria-pressed="${S.panel === 'bt'}" aria-label="${esc(BT() ? BT().text('bt.title') : '')}" title="${esc(BT() ? BT().text('bt.title') : '')}">${I.bt}</button>
                         <button type="button" class="tp-stat" data-panel="set" aria-pressed="${S.panel === 'set'}" aria-label="${esc(t('path.settings'))}" title="${esc(t('path.settings'))}">${I.gear}</button>
                     </div>
                 </div>
@@ -580,7 +516,7 @@
             const C = course();
             if (b.dataset.course) { P.course = b.dataset.course; save(); S.scrolled = false; render(); return; }
             if (b.dataset.panel) { S.panel = S.panel === b.dataset.panel ? '' : b.dataset.panel; render(); return; }
-            if (b.dataset.bt) { btAction(b.dataset.bt, el); return; }
+            if (b.dataset.cbt) { btAction(b.dataset.cbt, el).then(() => { if (!S.L) render(); }); return; }
             if (b.dataset.set === 'reset') {
                 if (!root.confirm || root.confirm(t('path.resetAsk'))) { flat(C).forEach(l => { delete P.done[l.id]; }); save(); render(); }
                 return;
@@ -654,7 +590,7 @@
             S.keyFn = onKey;
             document.addEventListener('keydown', S.keyFn);
             const b = BT();
-            if (b) S.unsub.push(b.onMove(onCubeMove), b.onStatus(() => { if (S.L && S.L.ex && S.L.ex.type === 'do') renderEx(); }));
+            if (b) S.unsub.push(b.onMove(onCubeMove), b.onStatus(() => { if (S.L && S.L.ex && S.L.ex.type === 'do') renderEx(); }), b.onResync(() => { if (S.L && S.L.tracker) { S.L.tracker.markSolved(); renderEx(); } }));
         }
         function closeOverlay() {
             stopTimers();
@@ -720,7 +656,7 @@
                         : tr.phase === 'solving' ? `<p>${esc(t('path.do.solving'))}</p>`
                             : `<p class="tp-ready">${esc(t('path.do.solved', { t: TR.fmt(L.result || 0), m: tr.solveMoves }))}</p>`;
                 return `<div class="tp-do">${phase}<div class="tp-clock" data-clock>${TR.fmt(L.timing ? performance.now() - L.timing : L.result || 0)}</div>${tr.phase === 'done' ? '' : showAlg}
-                    <div class="tp-do-row"${tr.phase === 'done' ? ' hidden' : ''}><button type="button" class="tp-link" data-bt="sync">${esc(t('path.do.resync'))}</button><button type="button" class="tp-link" data-l="later">${esc(t('path.do.later'))}</button></div></div>`;
+                    <div class="tp-do-row"${tr.phase === 'done' ? ' hidden' : ''}><button type="button" class="tp-link" data-cbt="sync">${esc(t('path.do.resync'))}</button><button type="button" class="tp-link" data-l="later">${esc(t('path.do.later'))}</button></div></div>`;
             }
             const timing = L.state === 'timing';
             const after = L.state === 'judge';
@@ -728,7 +664,7 @@
                 <button type="button" class="tp-clock tp-pad${timing ? ' is-on' : ''}" data-l="pad" data-clock>${TR.fmt(timing ? performance.now() - L.timing : L.result || 0)}</button>
                 ${showAlg}
                 ${after ? `<p>${esc(t('path.do.how'))}</p>` : ''}
-                <div class="tp-do-row"><button type="button" class="tp-link" data-l="bt">${I.bt} ${esc(t('bt.connect'))}</button><button type="button" class="tp-link" data-l="later">${esc(t('path.do.later'))}</button></div>
+                <div class="tp-do-row"><button type="button" class="tp-link" data-l="bt">${I.bt} ${esc(BT() ? BT().text('bt.connect') : '')}</button><button type="button" class="tp-link" data-l="later">${esc(t('path.do.later'))}</button></div>
                 ${L.btOpen ? btPanel() : ''}</div>`;
         }
         function renderFoot() {
@@ -838,7 +774,7 @@
                 L.doneN++;
                 return nextEx();
             }
-            if (b.dataset.bt) { btAction(b.dataset.bt, S.overlay).then(() => renderEx()); return; }
+            if (b.dataset.cbt) { btAction(b.dataset.cbt, S.overlay).then(() => renderEx()); return; }
             if (L.state !== 'ask') return;
             if (b.dataset.opt) { L.sel = b.dataset.opt; renderEx(); return; }
             if (b.dataset.build) { L.built.push(+b.dataset.build); renderEx(); return; }

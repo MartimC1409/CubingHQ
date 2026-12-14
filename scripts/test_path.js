@@ -115,6 +115,19 @@ const setOf = id => sets.find(s => s.id === id);
     check('platform: Bluefy on iPhone has Bluetooth', bluefy.os === 'ios' && bluefy.bluetooth && bluefy.bluefy);
 }
 
+{
+    const D = BT._dict;
+    const en = Object.keys(D.en);
+    check('panel texts: pt and es have every en key', en.every(k => k in D.pt && k in D.es), en.filter(k => !(k in D.pt && k in D.es)).join());
+    const html = BT.panelHtml();
+    check('panel: connect button and help for iOS, Android and computers', /data-cbt="on"/.test(html) && /data-cbt="copy"/.test(html) && (html.match(/class="cbt-os"/g) || []).length === 3);
+    let synced = 0;
+    const off = BT.onResync(() => { synced++; });
+    BT.panelAction('sync', null).then(() => { check('panel: re-sync reaches the trainers listening', synced === 1); off(); });
+    const zb = fs.readFileSync(path.join(ROOT, 'zb-learn.js'), 'utf8');
+    check('Learn ZB: Execute follows the smart cube (texts in en and pt)', (zb.match(/xCube: '/g) || []).length === 2 && zb.includes('onCubeMove') && zb.includes('panelHtml()'));
+}
+
 /* ---- courses ------------------------------------------------------------------------ */
 const courses = PA.buildCourses(sets);
 const courseOf = id => courses.find(c => c.id === id);
@@ -266,5 +279,7 @@ check('chunk: 10 by 4 → 4,3,3', PA.chunk([...Array(10).keys()], 4).map(x => x.
     check('css: the lesson screen is styled', css.includes('.tp-lesson') && css.includes('.tp-node'));
 }
 
-console.log(`\n${pass} passed, ${fail} failed`);
-process.exit(fail ? 1 : 0);
+setTimeout(() => {
+    console.log(`\n${pass} passed, ${fail} failed`);
+    process.exit(fail ? 1 : 0);
+}, 0);

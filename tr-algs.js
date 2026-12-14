@@ -398,7 +398,8 @@
         function bindCube() {
             const D = S.drill;
             if (!btOn() || !D.bt) return;
-            S.btOff = root.CubeBT.onMove(m => {
+            const offSync = root.CubeBT.onResync(() => { D.bt.markSolved(); const line = el.querySelector('[data-bt-line]'); if (line) line.outerHTML = btLine(); });
+            const offMove = root.CubeBT.onMove(m => {
                 if (!TR.visible(el) || !S.timer) return;
                 const r = D.bt.feed(m);
                 if (r === 'start') S.timer.start();
@@ -408,6 +409,7 @@
                     if (line) line.outerHTML = btLine();
                 }
             });
+            S.btOff = () => { offMove(); offSync(); };
         }
         function bindTimer() {
             const D = S.drill;

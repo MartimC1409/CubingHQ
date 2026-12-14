@@ -9,6 +9,9 @@
 - **Cubo Bluetooth para aprender:** liga um cubo inteligente (GAN, GoCube / Rubik's Connected, Giiker e outros que o cubing.js conhece) e o exercício "Faz no cubo" segue o setup jogada a jogada, começa o tempo no primeiro movimento e para quando o cubo fica resolvido, com botão para sincronizar. Se o cronómetro já tiver um cubo ligado, é esse que é usado. Ajuda por aparelho: no Android Chrome com Bluetooth e "Dispositivos próximos"; no computador Chrome ou Edge; no iPhone e iPad, onde nenhum browser tem Bluetooth, abrir a página num browser com Web Bluetooth (por exemplo o Bluefy), com botão para copiar o link.
 - **Sets de algoritmos com cubo Bluetooth:** no modo Treinar, com um cubo ligado, o setup aparece a acender e o tempo começa e para sozinho.
 
+### Aprender
+- **Aprender ZB com cubo inteligente:** no Treinar → Executar há um botão "Cubo inteligente" para ligar um cubo Bluetooth (com a mesma ajuda para iPhone, Android e computador). Com o cubo ligado, o scramble acende jogada a jogada, o tempo começa com o primeiro movimento depois dele, para quando o cubo fica resolvido e o tempo fica guardado no caso; o próximo caso aparece quando voltas a rodar o cubo. O botão "O cubo está resolvido" volta a sincronizar.
+
 ## 13 de dezembro de 2026
 
 ### Treinos (nova página no menu Treinar)

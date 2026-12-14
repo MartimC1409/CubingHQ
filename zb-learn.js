@@ -97,6 +97,7 @@
             xTap: 'or tap the timer', xAnswer: 'The case was', xMark: 'Mark it', xKeys: 'Keys 1 · 2 · 3 mark it',
             xMean: 'Mean', xBest: 'Best', xCount: 'Solves', xCaseAvg: 'Average of this case: {avg} s ({n}×)',
             xTimes: 'This session', xNone: 'No solves yet.', xClear: 'Clear', xNext: 'Next case',
+            xCube: 'Smart cube', xDoneCube: 'Turn the cube or press Space for the next case', xCubeHow: 'With a Bluetooth smart cube connected the scramble lights up move by move, the timer starts with your first move after it and stops when the cube is solved; the next scramble starts when you turn the cube again.',
             // method
             m1t: 'A plan that holds over months',
             m1: [
@@ -187,6 +188,7 @@
             xTap: 'ou toca no cronómetro', xAnswer: 'O caso era', xMark: 'Marcar como', xKeys: 'Teclas 1 · 2 · 3 marcam o caso',
             xMean: 'Média', xBest: 'Melhor', xCount: 'Solves', xCaseAvg: 'Média deste caso: {avg} s ({n}×)',
             xTimes: 'Nesta sessão', xNone: 'Ainda sem solves.', xClear: 'Limpar', xNext: 'Próximo caso',
+            xCube: 'Cubo inteligente', xDoneCube: 'Roda o cubo ou carrega no Espaço para o próximo caso', xCubeHow: 'Com um cubo Bluetooth ligado, o scramble acende jogada a jogada, o tempo começa com o primeiro movimento depois dele e para quando o cubo fica resolvido; o próximo scramble começa quando voltas a rodar o cubo.',
             m1t: 'Um plano que aguenta meses',
             m1: [
                 'Aprende por grupo COLL, doze casos de cada vez. Os doze partilham os cantos, por isso depois de reconheceres o grupo só falta ler as arestas.',
@@ -337,6 +339,7 @@
         root.addEventListener('click', onClick);
         root.addEventListener('change', onChange);
         root.addEventListener('input', onInput);
+        hookCube();
         render();
     }
 
@@ -577,7 +580,8 @@
     // AUF) and timed. Times go to AlgProgress, like the Algorithms trainer, so
     // a case's average is the same on both pages; the cases being learnt and
     // the slow ones are dealt more often (AlgProgress.pick).
-    const exec = { current: null, auf: 0, phase: 'ready', start: 0, raf: 0, times: [], last: null };
+    const exec = { current: null, auf: 0, phase: 'ready', start: 0, raf: 0, times: [], last: null, tracker: null, cubeOpen: false };
+    const scrambleOf = (c, auf) => { const m = ['', 'U', 'U2', "U'"][auf]; return Core.invert(algFor(c)) + (m ? ' ' + m : ''); };
     const secs = ms => (ms / 1000).toFixed(2);
 
     function execPick() {
@@ -611,9 +615,14 @@
         let body;
         if (!c) body = `<p class="zb-empty">${esc(t('tEmpty'))}</p>`;
         else {
-            const aufMove = ['', 'U', 'U2', "U'"][exec.auf];
-            const scramble = Core.invert(algFor(c)) + (aufMove ? ' ' + aufMove : '');
+            const scramble = scrambleOf(c, exec.auf);
+            const tr = cubeTracker(scramble);
             const status = { ready: 'xReady', running: 'xRunning', done: 'xDone' }[exec.phase];
+            // with a smart cube: the scramble lights up as it is done, and the clock says what the cube waits for
+            const cubeStatus = tr ? (exec.phase === 'running' ? Bt().text('bt.solving') : exec.phase === 'ready' ? Bt().text(tr.phase === 'setup' ? 'bt.setup' : 'bt.ready') : t('xDoneCube')) : '';
+            const scrambleHtml = tr && exec.phase === 'ready'
+                ? scramble.split(/\s+/).map((m, i) => `<span class="${i < tr.progress ? 'is-done' : ''}">${esc(m)}</span>`).join(' ')
+                : esc(scramble);
             const st = statusOf(c);
             const stats = Prog ? Prog.stats(pkey(c)) : null;
             const answer = exec.phase === 'done' ? `
@@ -631,11 +640,11 @@
                     <button type="button" class="btn btn-primary" data-xnext="1">${esc(t('xNext'))} <kbd>${esc(t('tShowKey'))}</kbd></button>
                 </div>` : '';
             body = `
-                <div class="zb-x-scramble"><span class="zb-muted">${esc(t('xScramble'))}</span><code class="zb-alg">${esc(scramble)}</code></div>
+                <div class="zb-x-scramble"><span class="zb-muted">${esc(t('xScramble'))}</span><code class="zb-alg${tr ? ' zb-x-bt' : ''}">${scrambleHtml}</code></div>
                 <div class="zb-train-diagram">${diagram(Core.aufLayer(c.ll, exec.auf), '?')}</div>
                 <button type="button" class="zb-x-clock" id="zb-x-clock" data-xclock="1" data-phase="${exec.phase}">
                     <span class="zb-x-time" id="zb-x-time">${exec.phase === 'done' && times.length ? secs(times[0].ms) : '0.00'}</span>
-                    <span class="zb-x-status">${esc(t(status))} <span class="zb-muted">· ${esc(t('xTap'))}</span></span>
+                    <span class="zb-x-status">${cubeStatus ? esc(cubeStatus) : `${esc(t(status))} <span class="zb-muted">· ${esc(t('xTap'))}</span>`}</span>
                 </button>
                 ${answer}`;
         }
@@ -646,6 +655,7 @@
             ${modeHtml()}
             ${trainOptions()}
             <p class="zb-muted zb-how">${esc(t('xHow'))}</p>
+            ${cubeBarHtml()}
             <div class="zb-x-layout">
                 <div class="zb-train-card">${body}</div>
                 <aside class="zb-x-side">
@@ -658,6 +668,46 @@
                     ${timeList}
                 </aside>
             </div>`;
+    }
+
+    // ---- Train / Execute with a smart cube (cube-bt.js) ----------------------------
+    // The tracker follows the cube from solved: the scramble is the setup; its
+    // first move after starts the clock, a solved cube stops it, and a move
+    // while a solve is shown deals the next case (the cube is solved then).
+    const Bt = () => window.CubeBT || null;
+    const cubeOn = () => !!(Bt() && Bt().state().connected);
+    function cubeTracker(scramble) {
+        if (!cubeOn()) { exec.tracker = null; return null; }
+        if (!exec.tracker || exec.tracker.setup !== scramble) exec.tracker = new (Bt().Tracker)(scramble);
+        return exec.tracker;
+    }
+    function cubeBarHtml() {
+        if (!Bt()) return '';
+        const on = cubeOn();
+        return `<div class="zb-x-cube">
+            <button type="button" class="zb-filter" data-xcube="1" aria-expanded="${exec.cubeOpen}"><span class="zb-x-dot${on ? ' is-on' : ''}"></span>${esc(t('xCube'))}: ${esc(Bt().statusText())}</button>
+            ${exec.cubeOpen ? `<div class="zb-x-cubepanel"><p class="zb-muted">${esc(t('xCubeHow'))}</p>${Bt().panelHtml()}</div>` : ''}
+        </div>`;
+    }
+    const trainingExec = () => built && !root.hidden && load().prefs.tab === 'train' && load().prefs.tMode === 'exec'
+        && (() => { const v = document.getElementById('tutorial-view'); return !v || v.classList.contains('active'); })();
+    function onCubeMove(m) {
+        if (!trainingExec() || !exec.current) return;
+        if (exec.phase === 'done') { execNext(); if (!exec.tracker) return; }
+        const tr = exec.tracker || cubeTracker(scrambleOf(exec.current, exec.auf));
+        if (!tr) return;
+        const r = tr.feed(m);
+        if (r === 'start' && exec.phase === 'ready') execToggle();
+        else if (r === 'solved') { if (exec.phase === 'ready') execToggle(); if (exec.phase === 'running') execToggle(); }
+        else if ((r === 'setup' || r === 'ready') && exec.phase === 'ready') renderExec();
+    }
+    function hookCube() {
+        const b = Bt();
+        if (!b || hookCube.done) return;
+        hookCube.done = true;
+        b.onMove(onCubeMove);
+        b.onStatus(() => { if (trainingExec()) renderExec(); });
+        b.onResync(() => { if (exec.tracker) { exec.tracker.markSolved(); if (trainingExec() && exec.phase === 'ready') renderExec(); } });
     }
 
     function execToggle() {
@@ -770,6 +820,8 @@
         else if (ds.xnext) execNext();
         else if (ds.xmark) execMark(ds.xmark);
         else if (ds.xclear) { exec.times = []; renderExec(); }
+        else if (ds.xcube) { exec.cubeOpen = !exec.cubeOpen; renderExec(); }
+        else if (ds.cbt && Bt()) Bt().panelAction(ds.cbt, els.train).then(() => { if (load().prefs.tMode === 'exec') renderExec(); });
     }
 
     function onChange(e) {
