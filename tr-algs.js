@@ -54,7 +54,7 @@
             'alg.col.case': 'Case', 'alg.col.status': 'Status', 'alg.col.count': 'Times', 'alg.col.avg': 'Average', 'alg.col.best': 'Best',
             'alg.st.new': 'Not learnt', 'alg.st.learning': 'Learning', 'alg.st.known': 'Known', 'alg.sort': 'Sort by',
             'alg.resetTimes': 'Clear the times of the chosen cases', 'alg.resetAsk': 'Clear status and times of {n} cases?',
-            'alg.presets': 'Presets', 'alg.savePreset': 'Save choice as…', 'alg.presetName': 'Preset name',
+            'alg.presets': 'Presets', 'alg.savePreset': 'Save choice as…', 'alg.presetName': 'Preset name', 'alg.btReady': 'Set up: the timer starts with your first move.', 'alg.btGo': 'Solving: it stops when the cube is solved.',
         },
         pt: {
             'alg.title': 'Sets de algoritmos', 'alg.desc': 'Aprende, treina, reconhece e prevê OLL, PLL, COLL, ZBLL e os sets de 2x2, com o progresso partilhado com a página Algoritmos.',
@@ -79,7 +79,7 @@
             'alg.col.case': 'Caso', 'alg.col.status': 'Estado', 'alg.col.count': 'Vezes', 'alg.col.avg': 'Média', 'alg.col.best': 'Melhor',
             'alg.st.new': 'Por aprender', 'alg.st.learning': 'A aprender', 'alg.st.known': 'Sei', 'alg.sort': 'Ordenar por',
             'alg.resetTimes': 'Apagar os tempos dos casos escolhidos', 'alg.resetAsk': 'Apagar o estado e os tempos de {n} casos?',
-            'alg.presets': 'Predefinições', 'alg.savePreset': 'Guardar escolha como…', 'alg.presetName': 'Nome da predefinição',
+            'alg.presets': 'Predefinições', 'alg.savePreset': 'Guardar escolha como…', 'alg.presetName': 'Nome da predefinição', 'alg.btReady': 'Setup feito: o tempo começa com o primeiro movimento.', 'alg.btGo': 'A resolver: para quando o cubo ficar resolvido.',
         },
         es: {
             'alg.title': 'Sets de algoritmos', 'alg.desc': 'Aprende, entrena, reconoce y predice OLL, PLL, COLL, ZBLL y los sets de 2x2, con el progreso compartido con la página Algoritmos.',
@@ -104,7 +104,7 @@
             'alg.col.case': 'Caso', 'alg.col.status': 'Estado', 'alg.col.count': 'Veces', 'alg.col.avg': 'Media', 'alg.col.best': 'Mejor',
             'alg.st.new': 'Por aprender', 'alg.st.learning': 'Aprendiendo', 'alg.st.known': 'Lo sé', 'alg.sort': 'Ordenar por',
             'alg.resetTimes': 'Borrar los tiempos de los casos elegidos', 'alg.resetAsk': '¿Borrar el estado y los tiempos de {n} casos?',
-            'alg.presets': 'Preajustes', 'alg.savePreset': 'Guardar selección como…', 'alg.presetName': 'Nombre del preajuste',
+            'alg.presets': 'Preajustes', 'alg.savePreset': 'Guardar selección como…', 'alg.presetName': 'Nombre del preajuste', 'alg.btReady': 'Setup hecho: el tiempo empieza con tu primer movimiento.', 'alg.btGo': 'Resolviendo: se para cuando el cubo quede resuelto.',
         },
     });
 
@@ -264,6 +264,7 @@
 
         function render() {
             if (S.timer) { S.timer.destroy(); S.timer = null; }
+            if (S.btOff) { S.btOff(); S.btOff = null; }
             clearTimeout(S.flashT);
             const modes = [['learn', 'alg.m.learn'], ['drill', 'alg.m.drill'], ['recog', 'alg.m.recog'], ['predict', 'alg.m.predict'], ['review', 'alg.m.review']];
             el.innerHTML = `
@@ -376,15 +377,42 @@
                 <p class="tr-scramble">${esc(D.scr)}</p>
                 ${p.picture ? picture(set(), { name: c.name, alg: Core.invert(D.scr) }) : ''}
                 ${p.hideAlg ? '' : `<p class="tr-alg">${esc(c.name)}: ${esc(c.alg)}</p>`}
+                ${btLine()}
                 <button type="button" class="tr-clock" data-pad="1"><span class="tr-time" id="tr-alg-time">${last ? TR.fmt(last.ms) : '0.00'}</span></button>
                 <p class="tr-muted">${esc(t('alg.pad'))}</p>
                 ${last ? `<p>${esc(t('alg.last', { name: last.c.name, time: TR.fmt(last.ms) }))}${lastStats && lastStats.average ? ` · ${esc(t('alg.avg', { avg: TR.fmt(lastStats.average), n: lastStats.count }))}` : ''}</p><p class="tr-alg tr-muted">${esc(last.c.alg)}</p>` : ''}
             </div>
             <aside class="tr-panel">${TR.statsHtml((D.times || []).map(ms => ({ ms })))}</aside></div>`;
         }
+        // A smart cube (cube-bt.js) runs the drill on its own: set up the scramble,
+        // the timer starts with the first move after it and stops when solved.
+        const btOn = () => !!(root.CubeBT && root.CubeBT.state().connected && set().event === '3x3');
+        function btLine() {
+            if (!btOn()) return '';
+            const D = S.drill;
+            if (!D.bt || D.bt.setup !== D.scr) D.bt = new root.CubeBT.Tracker(D.scr);
+            const b = D.bt;
+            const toks = D.scr.split(/\s+/).filter(Boolean);
+            return `<p class="tr-bt" data-bt-line>${b.phase === 'setup' ? toks.map((m, i) => `<span class="${i < b.progress ? 'is-done' : ''}">${esc(m)}</span>`).join(' ') : esc(t(b.phase === 'ready' ? 'alg.btReady' : 'alg.btGo'))}</p>`;
+        }
+        function bindCube() {
+            const D = S.drill;
+            if (!btOn() || !D.bt) return;
+            S.btOff = root.CubeBT.onMove(m => {
+                if (!TR.visible(el) || !S.timer) return;
+                const r = D.bt.feed(m);
+                if (r === 'start') S.timer.start();
+                else if (r === 'solved') S.timer.end();
+                else if (r === 'setup' || r === 'ready') {
+                    const line = el.querySelector('[data-bt-line]');
+                    if (line) line.outerHTML = btLine();
+                }
+            });
+        }
         function bindTimer() {
             const D = S.drill;
             if (!D || !D.cur) return;
+            bindCube();
             S.timer = TR.timer({
                 el: el.querySelector('#tr-alg-time'), pad: el.querySelector('[data-pad]'), active: () => TR.visible(el),
                 onStop: ms => {
@@ -568,7 +596,7 @@
         loadSel(); render();
         return {
             pause() { if (S.timer) S.timer.stop(); },
-            leave() { if (S.timer) S.timer.destroy(); clearTimeout(S.flashT); document.removeEventListener('keydown', onKey); },
+            leave() { if (S.timer) S.timer.destroy(); if (S.btOff) S.btOff(); clearTimeout(S.flashT); document.removeEventListener('keydown', onKey); },
         };
     }
 

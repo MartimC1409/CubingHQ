@@ -54,10 +54,11 @@
     function list() {
         const last = TR.trainers.find(d => d.id === TR.load('hub_last', ''));
         const cats = CATS.map(cat => {
-            const defs = TR.trainers.filter(d => d.cat === cat);
+            // a featured trainer goes first in its category, on a wider card
+            const defs = TR.trainers.filter(d => d.cat === cat).sort((x, y) => (y.featured ? 1 : 0) - (x.featured ? 1 : 0));
             if (!defs.length) return '';
             return `<section class="trn-cat"><h2>${esc(t('cat.' + cat))}</h2><div class="trn-cards">${defs.map(d => `
-                <button type="button" class="trn-card" data-open="${esc(d.id)}">
+                <button type="button" class="trn-card${d.featured ? ' trn-card--featured' : ''}" data-open="${esc(d.id)}">
                     <span class="trn-card-title">${esc(t(d.title))}</span>
                     <span class="trn-card-desc">${esc(t(d.desc))}</span>
                 </button>`).join('')}</div></section>`;

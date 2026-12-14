@@ -30,7 +30,7 @@ const ROOT = path.join(__dirname, '..');
 
 const TR = require(path.join(ROOT, 'tr-core.js'));
 globalThis.TR = TR;
-['tr-hub.js', 'tr-track.js', 'tr-color.js', 'tr-eo.js', 'tr-bld.js', 'tr-follow.js', 'tr-algs.js', 'tr-attack.js', 'tr-cross.js']
+['tr-hub.js', 'tr-track.js', 'tr-color.js', 'tr-eo.js', 'tr-bld.js', 'tr-follow.js', 'tr-algs.js', 'tr-path.js', 'tr-attack.js', 'tr-cross.js']
     .forEach(f => require(path.join(ROOT, f)));
 const Core = TR.Core;
 const ALGORITHMS = new Function(
@@ -310,14 +310,14 @@ check('simplify merges turns', TR.simplify("R R U U' F2 F2 L") === 'R2 L');
     const enKeys = Object.keys(D.en);
     const onlyEn = enKeys.filter(k => !(k in D.pt) || !(k in D.es));
     check('texts: pt and es have every en key', onlyEn.length === 0, onlyEn.slice(0, 10).join(', '));
-    check('texts: nine trainers registered', TR.trainers.length >= 9, String(TR.trainers.length));
+    check('texts: ten trainers registered', TR.trainers.length >= 10, String(TR.trainers.length));
     check('texts: trainer ids are unique', new Set(TR.trainers.map(d => d.id)).size === TR.trainers.length);
 }
 
 /* ---- the page ---------------------------------------------------------------------- */
 {
     const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-    const order = ['tr-core.js', 'tr-hub.js', 'tr-track.js', 'tr-color.js', 'tr-eo.js', 'tr-bld.js', 'tr-follow.js', 'tr-algs.js', 'tr-attack.js', 'tr-cross.js']
+    const order = ['tr-core.js', 'tr-hub.js', 'tr-track.js', 'tr-color.js', 'tr-eo.js', 'tr-bld.js', 'tr-follow.js', 'tr-algs.js', 'tr-path.js', 'tr-attack.js', 'tr-cross.js']
         .map(f => html.indexOf(`src="${f}?v=`));
     check('page: every trainer script is loaded', order.every(i => i > 0));
     check('page: in order (core first, algs before attack)', order.every((v, i) => i === 0 || v > order[i - 1]));
