@@ -1,5 +1,14 @@
 # Changelog do CubingHQ
 
+## 14 de dezembro de 2026
+
+### Treinos
+- **Curso de algoritmos (estilo lições curtas, pensado para telemóvel):** o primeiro cartão da página Treinos. PLL, OLL, COLL e ZBLL num caminho de lições: cada lição traz dois casos novos (quatro no ZBLL, agrupados pelo caso de cantos) e passa por eles em exercícios pequenos: conhecer o caso, escolher o algoritmo, reconhecer o caso (pelo nome, ou pela imagem a partir do algoritmo), montar o algoritmo com peças e fazê-lo no cubo. As respostas erradas voltam no fim da lição. Cada unidade fecha com um teste, e "Saltar para aqui" deixa passar à frente o que já sabes.
+- **XP, meta diária, dias seguidos e corações:** 10 XP por lição (+5 sem erros), 20 por teste; meta diária de 10, 20, 30 ou 50 XP; cinco corações, um perdido por erro e um recuperado a cada 30 minutos ou ao praticar (há também corações ilimitados). Cada caso tem uma força de 0 a 5 que marca quando volta (1, 2, 4, 8, 16 dias), e "Praticar" traz primeiro os casos atrasados e os mais fracos. O estado dos casos é o mesmo da página Algoritmos.
+- **Lição em ecrã inteiro no telemóvel:** barra de progresso, botão grande de Verificar/Continuar com a resposta a verde ou a vermelho, teclas 1–4 e Enter no computador.
+- **Cubo Bluetooth para aprender:** liga um cubo inteligente (GAN, GoCube / Rubik's Connected, Giiker e outros que o cubing.js conhece) e o exercício "Faz no cubo" segue o setup jogada a jogada, começa o tempo no primeiro movimento e para quando o cubo fica resolvido, com botão para sincronizar. Se o cronómetro já tiver um cubo ligado, é esse que é usado. Ajuda por aparelho: no Android Chrome com Bluetooth e "Dispositivos próximos"; no computador Chrome ou Edge; no iPhone e iPad, onde nenhum browser tem Bluetooth, abrir a página num browser com Web Bluetooth (por exemplo o Bluefy), com botão para copiar o link.
+- **Sets de algoritmos com cubo Bluetooth:** no modo Treinar, com um cubo ligado, o setup aparece a acender e o tempo começa e para sozinho.
+
 ## 13 de dezembro de 2026
 
 ### Treinos (nova página no menu Treinar)
