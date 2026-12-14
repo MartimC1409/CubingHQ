@@ -227,7 +227,7 @@
     /**
      * A Space / tap timer. opts: { el (shows the time), onStart, onStop(ms),
      * canStart() }. Space or a tap on `pad` starts it; any key or tap stops it.
-     * Returns { running(), stop(), destroy() }.
+     * Returns { running(), start(), end(), stop(), destroy() }.
      */
     function timer(opts) {
         let start = 0, raf = 0, on = false;
@@ -258,6 +258,8 @@
         if (opts.pad) opts.pad.addEventListener('click', tap);
         return {
             running: () => on,
+            // a smart cube starts and stops it on its own
+            start: begin, end,
             stop: () => { on = false; cancelAnimationFrame(raf); },
             destroy: () => { on = false; cancelAnimationFrame(raf); document.removeEventListener('keydown', key); if (opts.pad) opts.pad.removeEventListener('click', tap); },
         };
