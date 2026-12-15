@@ -9,13 +9,17 @@
      - navigations      -> network-first (deploys take effect at once)
      - /data/ (news, records, ranks, meta)
                         -> network-first, the cache only when offline
-     - same-origin GET  -> stale-while-revalidate
+     - same-origin ?v=  -> cache-first on the exact URL: the ?v= is a hash
+                           of the file's bytes (scripts/version_assets.js),
+                           so a cached copy of that URL can never be stale
+     - other same-origin GET
+                        -> stale-while-revalidate
      - cross-origin     -> untouched, straight to the network
 
    Bump CACHE_VERSION to retire every previous cache.
    ============================================================ */
 
-const CACHE_VERSION = 'v23';
+const CACHE_VERSION = 'v24';
 const CACHE_NAME = `cubinghq-${CACHE_VERSION}`;
 
 // Enough to boot the app offline on a first visit. Runtime caching picks up
@@ -95,14 +99,17 @@ async function handleNavigation(request) {
     }
 }
 
-// A URL carrying an explicit ?v= is versioned by hand: the version is
-// bumped precisely because the bytes changed. Serving such a request
-// from cache buys nothing — the whole point of the new URL is that it is
-// new — and it cost real time here. Every asset on this site is
-// versioned that way, so a change reached users a full page-load late:
-// stale-while-revalidate answered from the old copy first and only then
-// refreshed. Debugging by screenshot against code one revision behind is
-// a very expensive way to find nothing.
+// A URL carrying ?v= is versioned by content: scripts/version_assets.js
+// writes the first 8 hex digits of the file's sha1 into every reference,
+// and scripts/test_sw_cache.js fails if any reference is out of date. So
+// the URL names one exact set of bytes, and a cached copy of THAT URL is
+// as good as the network's. New code still arrives at once: the page
+// itself is network-first, so a deploy hands out new ?v= values, and a
+// new value is a new URL that is not in the cache yet.
+//
+// What must never happen is answering one version with ANOTHER version's
+// file (an ignoreSearch match). That used to cost real debugging time —
+// screenshots of code one revision behind what had just shipped.
 function isVersioned(url) {
     return url.searchParams.has('v');
 }
@@ -127,26 +134,46 @@ async function handleDailyData(request) {
     }
 }
 
+// Once a new version of a file is stored, the older ones are dead weight:
+// no page will ask for them again (the page is network-first). Runs in
+// the background; a failure only leaves an unused entry behind.
+function dropOtherVersions(cache, url) {
+    const v = url.searchParams.get('v');
+    return cache.keys().then((requests) => Promise.all(requests.map((req) => {
+        const other = new URL(req.url);
+        if (other.origin === url.origin && other.pathname === url.pathname
+            && other.searchParams.has('v') && other.searchParams.get('v') !== v) {
+            return cache.delete(req);
+        }
+        return null;
+    }))).catch(() => { });
+}
+
 /**
  * Static assets.
  *
- * Versioned URLs go to the network first and fall back to cache only
- * when offline. Everything else keeps stale-while-revalidate, which is
+ * Versioned URLs are cache-first on the exact URL (see isVersioned): a
+ * returning visit opens without asking the server about every script
+ * and stylesheet. Everything else keeps stale-while-revalidate, which is
  * the right trade for a URL that never changes its name.
  */
 async function handleStatic(request, url) {
     const cache = await caches.open(CACHE_NAME);
 
     if (isVersioned(url)) {
+        // An exact match only: an ignoreSearch match would hand back a
+        // DIFFERENT version of the file.
+        const cached = await cache.match(request);
+        if (cached) return cached;
         try {
             const fresh = await fetch(request);
-            if (isCacheableResponse(fresh)) cache.put(request, fresh.clone());
+            if (isCacheableResponse(fresh)) {
+                await cache.put(request, fresh.clone());
+                dropOtherVersions(cache, url);
+            }
             return fresh;
         } catch (err) {
-            // Offline. An exact match only: an ignoreSearch match here
-            // would hand back a DIFFERENT version of the file, which is
-            // the bug this function exists to avoid.
-            return (await cache.match(request)) || Response.error();
+            return Response.error();
         }
     }
 

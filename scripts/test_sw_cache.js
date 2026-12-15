@@ -11,6 +11,11 @@
    contents every day. It is network-first, with the cache only for when
    there is no network — else the news page shows yesterday's feed.
 
+   Versioned assets are now cache-first on the EXACT URL: the ?v= is a
+   hash of the file's bytes, so the cached copy of that URL is the file.
+   Answering with another version stays forbidden, and this test also
+   fails if any ?v= in the HTML is not the current hash.
+
    Run: node scripts/test_sw_cache.js */
 
 'use strict';
@@ -58,6 +63,8 @@ function loadWorker({ entries = {}, offline = false, network = {} } = {}) {
             store.set(url, res._body);
         },
         add: async () => { },
+        keys: async () => [...store.keys()].map((url) => ({ url })),
+        delete: async (request) => store.delete(typeof request === 'string' ? request : request.url),
     };
 
     const ctx = {
@@ -132,15 +139,36 @@ const req = (url) => ({ url });
     eq('a bumped version never resolves to the old file', res._body, 'NEW');
     eq('and it went to the network', w.fetches, 1);
 
-    // Even an exact cached copy is bypassed: the version is the contract.
+    // An exact cached copy IS the file: the ?v= is a hash of its bytes.
     w = loadWorker({
-        entries: { 'https://www.cubinghq.online/app.js?v=19': 'CACHED' },
-        network: { 'https://www.cubinghq.online/app.js?v=19': 'FRESH' },
+        entries: { 'https://www.cubinghq.online/app.js?v=1a2b3c4d': 'CACHED' },
+        network: { 'https://www.cubinghq.online/app.js?v=1a2b3c4d': 'FRESH' },
     });
-    res = await w.handleStatic(req('https://www.cubinghq.online/app.js?v=19'),
-        new URL('https://www.cubinghq.online/app.js?v=19'));
-    eq('a versioned asset is network-first', res._body, 'FRESH');
-    check('and the fresh copy is stored', w.puts.includes('https://www.cubinghq.online/app.js?v=19'));
+    res = await w.handleStatic(req('https://www.cubinghq.online/app.js?v=1a2b3c4d'),
+        new URL('https://www.cubinghq.online/app.js?v=1a2b3c4d'));
+    eq('a cached versioned asset is served from cache', res._body, 'CACHED');
+    eq('without asking the network', w.fetches, 0);
+
+    // Not cached yet: fetched once, stored, and older versions dropped.
+    w = loadWorker({
+        entries: {
+            'https://www.cubinghq.online/app.js?v=00000000': 'OLD',
+            'https://www.cubinghq.online/style.css?v=00000000': 'OTHER FILE',
+        },
+        network: { 'https://www.cubinghq.online/app.js?v=1a2b3c4d': 'NEW' },
+    });
+    res = await w.handleStatic(req('https://www.cubinghq.online/app.js?v=1a2b3c4d'),
+        new URL('https://www.cubinghq.online/app.js?v=1a2b3c4d'));
+    eq('an uncached version comes from the network', res._body, 'NEW');
+    check('and is stored', w.puts.includes('https://www.cubinghq.online/app.js?v=1a2b3c4d'));
+    await new Promise((r) => setTimeout(r, 0));
+    check('the older version of the same file is dropped',
+        !w.store.has('https://www.cubinghq.online/app.js?v=00000000'));
+    check('other files are left alone',
+        w.store.has('https://www.cubinghq.online/style.css?v=00000000'));
+    res = await w.handleStatic(req('https://www.cubinghq.online/app.js?v=1a2b3c4d'),
+        new URL('https://www.cubinghq.online/app.js?v=1a2b3c4d'));
+    eq('the second request is answered from cache', w.fetches, 1);
 
     /* ---------- offline still works ---------------------------- */
 
@@ -150,7 +178,7 @@ const req = (url) => ({ url });
     });
     res = await w.handleStatic(req('https://www.cubinghq.online/app.js?v=19'),
         new URL('https://www.cubinghq.online/app.js?v=19'));
-    eq('offline falls back to the cached copy', res._body, 'CACHED');
+    eq('offline serves the cached copy', res._body, 'CACHED');
 
     // But offline must not hand back a DIFFERENT version — that is the
     // original bug wearing a disguise.
@@ -161,6 +189,32 @@ const req = (url) => ({ url });
     res = await w.handleStatic(req('https://www.cubinghq.online/app.js?v=19'),
         new URL('https://www.cubinghq.online/app.js?v=19'));
     check('offline never substitutes another version', res._body !== 'OLD', res._body);
+
+    /* ---------- cache-first is only safe with content hashes ------ */
+
+    // The worker trusts that a ?v= URL names one exact set of bytes. That
+    // holds only while every reference carries the file's current hash;
+    // a forgotten `node scripts/version_assets.js` would leave returning
+    // visitors on the old file until the next change. Fail here instead.
+    const stale = require('./version_assets').scan();
+    check('every ?v= in the HTML is the current content hash', stale.length === 0,
+        stale.slice(0, 3).map((x) => `${x.file}: ${x.asset}`).join(', ') + ' — run node scripts/version_assets.js');
+    const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    const versions = [...html.matchAll(/\?v=([^"'&]+)["'&]/g)].map((m) => m[1]);
+    check('index.html has versioned assets', versions.length > 20, String(versions.length));
+    check('and every version is an 8-digit hash', versions.every((v) => /^[0-9a-f]{8}$/.test(v)),
+        versions.filter((v) => !/^[0-9a-f]{8}$/.test(v)).slice(0, 3).join(', '));
+
+    // The same promise, made to the browser's own cache: a ?v= script or
+    // stylesheet may be kept for a year without asking again. Scoped to
+    // .js/.css with a v query, so pages, data and the API are untouched.
+    const vercel = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'vercel.json'), 'utf8'));
+    const rule = (vercel.headers || []).find((h) => (h.has || []).some((c) => c.type === 'query' && c.key === 'v'));
+    check('vercel.json marks versioned assets immutable', !!rule
+        && rule.headers.some((x) => x.key === 'Cache-Control' && /immutable/.test(x.value) && /max-age=31536000/.test(x.value)));
+    check('only scripts and stylesheets', rule && /\\\.\(js\|css\)$/.test(rule.source), rule && rule.source);
+    const api = (vercel.headers || []).find((h) => h.source === '/api/(.*)');
+    check('the API stays no-store', api && api.headers.some((x) => x.value === 'no-store'));
 
     /* ---------- unversioned assets keep the old strategy -------- */
 

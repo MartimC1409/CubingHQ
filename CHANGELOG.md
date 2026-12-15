@@ -4,6 +4,8 @@
 
 ### Velocidade
 - **Treinos e Gerar 3D carregam só quando são abertos:** o código destas duas páginas (371 KB, ~99 KB comprimidos) deixou de ser carregado e executado em todas as visitas. Na página inicial, num telemóvel médio, a página fica pronta em ~630 ms em vez de ~690 ms e a primeira visita descarrega menos 19%. Com a página carregada e o browser livre, os ficheiros são descarregados em segundo plano (sem correr), para continuarem a funcionar offline.
+- **Quem volta ao site deixa de perguntar ao servidor por cada ficheiro:** os scripts e estilos têm no endereço um `?v=` que é o resumo do próprio conteúdo, por isso o service worker passa a servi-los diretamente da cache quando já os tem (a página continua a ser pedida à rede, e uma versão nova é um endereço novo, por isso as atualizações chegam logo). Numa visita de regresso, os pedidos ao servidor descem de 88 para 4 e o primeiro conteúdo aparece em ~320 ms em vez de ~510 ms (num 4G lento: página pronta em ~850 ms em vez de ~1040 ms). As versões antigas de cada ficheiro são apagadas da cache quando chega a nova. O teste do service worker falha se algum `?v=` não corresponder ao conteúdo atual do ficheiro.
+- **Cabeçalho de cache para o Vercel:** scripts e estilos com `?v=` são marcados como imutáveis durante um ano, para o browser também não os voltar a pedir (ajuda a segunda visita e browsers sem service worker).
 
 ## 14 de dezembro de 2026
 
