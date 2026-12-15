@@ -1357,6 +1357,12 @@
         '#home': 'home', '#simulation': 'setup', '#stats': 'statistics', '#records': 'records', '#history': 'setup', '#competitions': 'competitions', '#algorithms': 'algorithms', '#practice': 'practice', '#battle': 'battle', '#friends': 'friends', '#sor': 'sor', '#fights': 'fights', '#news': 'news', '#vcube': 'vcube', '#gen3d': 'gen3d', '#tutorial': 'tutorial', '#trainers': 'trainers', '': 'home'
     };
 
+    /** Open a view whose scripts load on first use (lazy-views.js); `open` runs once they are in, if the view is still shown. */
+    function openLazyView(name, open) {
+        if (!window.LazyViews) { open(); return; }
+        window.LazyViews.load(name).then(() => { if (state.currentView === name) open(); }, err => console.warn('[lazy]', err));
+    }
+
     function switchView(viewName, updateHash = true) {
         if (viewName !== 'dashboard' && state.rtInterval) {
             clearInterval(state.rtInterval);
@@ -1384,15 +1390,17 @@
         if (viewName === 'setup') { try { renderHistory(); } catch (e) { /* history not loaded yet */ } }
         // The virtual cube is built the first time it is shown, at its size.
         if (viewName === 'vcube' && window.VCube) window.VCube.open();
-        // Gerar 3D: built the first time it is shown; its preview stops when it is left.
-        if (viewName === 'gen3d' && window.Gen3D) window.Gen3D.open();
+        // Gerar 3D: its scripts load the first time it is shown (lazy-views.js),
+        // then it is built; its preview stops when it is left.
+        if (viewName === 'gen3d') openLazyView('gen3d', () => window.Gen3D && window.Gen3D.open());
         else if (state.currentView === 'gen3d' && window.Gen3D) window.Gen3D.leave();
         // The guide: built the first time it is shown; its cubes stop when it is left.
         if (viewName === 'tutorial' && window.Guide) window.Guide.open();
         else if (state.currentView === 'tutorial' && window.Guide) window.Guide.leave();
         if (state.currentView === 'tutorial' && viewName !== 'tutorial' && window.ZBLearn) window.ZBLearn.leave();
-        // Trainers: the list is built the first time; a running trainer stops when left.
-        if (viewName === 'trainers' && window.TRHub) window.TRHub.open();
+        // Trainers: scripts load the first time (lazy-views.js), then the list is
+        // built; a running trainer stops when left.
+        if (viewName === 'trainers') openLazyView('trainers', () => window.TRHub && window.TRHub.open());
         else if (state.currentView === 'trainers' && window.TRHub) window.TRHub.leave();
         state.currentView = viewName;
         

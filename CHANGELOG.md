@@ -1,5 +1,10 @@
 # Changelog do CubingHQ
 
+## 15 de dezembro de 2026
+
+### Velocidade
+- **Treinos e Gerar 3D carregam só quando são abertos:** o código destas duas páginas (371 KB, ~99 KB comprimidos) deixou de ser carregado e executado em todas as visitas. Na página inicial, num telemóvel médio, a página fica pronta em ~630 ms em vez de ~690 ms e a primeira visita descarrega menos 19%. Com a página carregada e o browser livre, os ficheiros são descarregados em segundo plano (sem correr), para continuarem a funcionar offline.
+
 ## 14 de dezembro de 2026
 
 ### Treinos
