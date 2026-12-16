@@ -5,7 +5,31 @@
     <link>https://cubinghq.online/#news</link>
     <description>New WCA world and continental records, championships, WCA announcements and community videos. Headlines link to their original source; CubingHQ is not affiliated with the WCA.</description>
     <language>en</language>
-    <lastBuildDate>Mon, 14 Dec 2026 00:30:25 GMT</lastBuildDate>
+    <lastBuildDate>Tue, 15 Dec 2026 00:30:16 GMT</lastBuildDate>
+    <item>
+      <title>Leandro Martín López sets the Megaminx average South American record: 25.18</title>
+      <link>https://www.worldcubeassociation.org/competitions/NacionalesArgentinasSDE2026</link>
+      <guid isPermaLink="false">cubinghq-news-78a8aab79d797692</guid>
+      <pubDate>Tue, 15 Dec 2026 00:30:16 GMT</pubDate>
+      <category>record</category>
+      <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
+    </item>
+    <item>
+      <title>Daniel Rush sets the 5x5x5 average African record: 40.55</title>
+      <link>https://www.worldcubeassociation.org/competitions/CapeTownWaterfrontWeekend2026</link>
+      <guid isPermaLink="false">cubinghq-news-cf8d17c83683a097</guid>
+      <pubDate>Tue, 15 Dec 2026 00:30:16 GMT</pubDate>
+      <category>record</category>
+      <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
+    </item>
+    <item>
+      <title>Daniel Rush sets the 3x3x3 average African record: 5.81</title>
+      <link>https://www.worldcubeassociation.org/competitions/CapeTownWaterfrontWeekend2026</link>
+      <guid isPermaLink="false">cubinghq-news-f4c89bc51610c1f9</guid>
+      <pubDate>Tue, 15 Dec 2026 00:30:16 GMT</pubDate>
+      <category>record</category>
+      <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
+    </item>
     <item>
       <title>Ziyu Wu (吴子钰) sets the 7x7x7 average Asian record: 1:37.85</title>
       <link>https://www.worldcubeassociation.org/competitions/LishuiOpen2026</link>
@@ -380,30 +404,6 @@
       <guid isPermaLink="false">cubinghq-news-4e7b60b7dbcf8cab</guid>
       <pubDate>Tue, 03 Nov 2026 14:17:38 GMT</pubDate>
       <category>record</category>
-      <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
-    </item>
-    <item>
-      <title>Daniel Rush sets the 6x6x6 single African record: 1:03.89</title>
-      <link>https://www.worldcubeassociation.org/competitions/CubestuffCenturionQ42026</link>
-      <guid isPermaLink="false">cubinghq-news-5a23455271d37656</guid>
-      <pubDate>Tue, 03 Nov 2026 14:17:38 GMT</pubDate>
-      <category>record</category>
-      <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
-    </item>
-    <item>
-      <title>Daniel Rush sets the 6x6x6 average African record: 1:12.75</title>
-      <link>https://www.worldcubeassociation.org/competitions/CubestuffCenturionQ42026</link>
-      <guid isPermaLink="false">cubinghq-news-89a4344bfab3a71a</guid>
-      <pubDate>Tue, 03 Nov 2026 14:17:38 GMT</pubDate>
-      <category>record</category>
-      <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
-    </item>
-    <item>
-      <title>WST Leader Announcement (November 2026)</title>
-      <link>https://www.worldcubeassociation.org/posts</link>
-      <guid isPermaLink="false">cubinghq-news-21e33a2121ebc4b1</guid>
-      <pubDate>Sun, 01 Nov 2026 18:17:54 GMT</pubDate>
-      <category>wca</category>
       <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
     </item>
   </channel>
