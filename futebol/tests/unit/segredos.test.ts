@@ -27,7 +27,8 @@ describe("segredos (regras 5 e secção 13)", () => {
 
   it("nenhuma chave escrita no código, nos testes ou nos documentos", () => {
     const suspicious: string[] = [];
-    const patterns = [/sb_secret_[A-Za-z0-9_-]{10,}/, /eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\./, /(FOOTBALL_DATA_API_KEY|HIGHLIGHTLY_API_KEY|SUPABASE_SECRET_KEY|INGESTAO_SEGREDO|REVALIDACAO_SEGREDO)\s*=\s*\S{8,}/];
+    // O valor tem de estar na mesma linha que o nome ([ \t], não \s): «NOME=» vazio seguido de outra linha não é uma chave.
+    const patterns = [/sb_secret_[A-Za-z0-9_-]{10,}/, /eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\./, /(FOOTBALL_DATA_API_KEY|HIGHLIGHTLY_API_KEY|SUPABASE_SECRET_KEY|INGESTAO_SEGREDO|REVALIDACAO_SEGREDO)[ \t]*=[ \t]*\S{8,}/];
     for (const f of all) {
       const text = readFileSync(f, "utf8");
       for (const p of patterns) if (p.test(text)) suspicious.push(`${relative(root, f)} ~ ${p.source.slice(0, 20)}`);

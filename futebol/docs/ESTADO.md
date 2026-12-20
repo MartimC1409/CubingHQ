@@ -8,8 +8,8 @@
 |---|---|
 | 0 — Descoberta | **Feita**, com a auditoria preparada mas por correr (faltam as chaves) |
 | 1 — Fundações | **Feita** (ver abaixo o que ficou para fases seguintes) |
-| 2 — Liga Portugal de ponta a ponta | **A começar.** A fatia funciona de ponta a ponta em modo demonstração; falta ligar dados reais (precisa de chaves, Supabase e Vercel) |
-| 3 a 7 | Por fazer |
+| 2 — Liga Portugal de ponta a ponta | **Feita no código e testada sem rede.** Falta ligar às chaves reais, publicar e fazer as verificações da secção 13 com dados reais: depende de ti (ver «O que depende de ti») |
+| 3 a 7 | Por fazer. Não avanço para a Fase 3 sem a Fase 2 verificada com dados reais (regra da Fase 2) |
 
 ## Fase 1 — o que existe e foi testado
 
@@ -19,7 +19,7 @@
   - A coluna `source` não aceita «demo»: os dados de demonstração não podem entrar na base de dados.
   - `npm run test:db`: cria um PostgreSQL descartável, aplica um «shim» do Supabase (que dá todas as permissões por omissão, como o Supabase) e as migrações, e corre **21 testes** (RLS, permissões, menores, idempotência, bloqueio de tarefas, quota diária, pesquisa «guimaraes»/«Benfca»).
 - **Modo demonstração** (`src/demo/gerador.ts`): clubes, jogadores e competições inventados, só em memória, com jogos ao vivo simulados em relação à hora atual. Cobre os casos difíceis da secção 9: golo anulado pelo VAR, autogolo, penálti falhado, prolongamento e penáltis numa 2.ª mão com agregado, jogo atribuído na secretaria, adiado sem data, dedução de pontos, equipa B, nomes parecidos («Vitória Serra» e «Vitória Vale»), jogo às 23:30, distritais com os cinco estados de confiança, jogo distrital sem hora e sem marcadores. Níveis de cobertura A, B, C e D.
-- **Repositório** (`src/data/`): interface única; memória (demo) e um repositório vazio para o modo real enquanto a leitura do Supabase não está ligada (mostra «Sem dados disponíveis», nunca inventa).
+- **Repositório** (`src/data/`): interface única para a interface; memória (demonstração) e, desde a Fase 2, base de dados.
 - **Interface** (Next.js 16, App Router, Cache Components):
   - Tokens de design claro e escuro desenhados em separado (`src/app/globals.css`); destaque ocre; magenta só para «ao vivo»; escala de ratings de 5 níveis num só tom, validada para daltonismo e contraste; tipografia do sistema com números tabulares.
   - Barra de navegação inferior (telemóvel), barra lateral com competições (computador), pesquisa no topo, faixa permanente «Dados de demonstração».
@@ -27,7 +27,7 @@
   - **Jogo** (`/jogo/[slug]`): cabeçalho, contagem decrescente, separadores só com dados (Resumo com resumo factual e relato, Estatísticas por período e grupos, Onzes provável/confirmado, Jogadores ordenável com coluna fixa, Remates com xG, Confronto direto, Classificação ao vivo provisória), origem e hora dos dados, nível de cobertura.
   - **Competição**, **Equipa** (com «Seguir»), **Competições**, **Favoritos** (sem conta), **Perfil** (tema, fuso Lisboa/Açores, sem spoilers), **Pesquisa** tolerante a gralhas, **Notícias** (estado vazio honesto: nenhuma fonte ativa).
   - Manifesto PWA e ícone; `noindex` em todo o modo demonstração.
-- **Testes**: 113 unitários, 21 de base de dados, 24 de ponta a ponta (Playwright, telemóvel e computador) com verificação automática de acessibilidade (axe, WCAG 2.2 AA, falha em problemas sérios ou críticos) nos dois temas.
+- **Testes** da Fase 1: unitários, base de dados e ponta a ponta (Playwright, telemóvel e computador) com verificação automática de acessibilidade (axe, WCAG 2.2 AA, falha em problemas sérios ou críticos) nos dois temas. Totais atuais na secção da Fase 2.
 - **Integração contínua**: `.github/workflows/futebol-ci.yml` (tipos, lint, unitários, base de dados, build, ponta a ponta) e `futebol-auditoria.yml` (auditoria de cobertura manual, com segredos do GitHub; publica só o relatório, nunca as respostas brutas).
 
 ## Fase 1 — o que ficou para depois (e porquê)
@@ -41,12 +41,42 @@
 - **Envio de resultados, moderação e backoffice**: Fase 6. As tabelas e as regras RLS já existem.
 - **Política de privacidade e termos**: precisam de revisão jurídica (ver `docs/LEGAL.md`) antes de publicar.
 
-## Fase 2 — o que falta (e o que depende de ti)
+## Fase 2 — o que existe e foi testado
 
-1. **Chaves**: `FOOTBALL_DATA_API_KEY` e `HIGHLIGHTLY_API_KEY` em `.env.local` (ver `README.md`). Depois, `npm run auditar` num computador com internet (ou o workflow «Relvado — auditoria de cobertura» no GitHub, com as chaves nos segredos do repositório).
-2. **Projeto Supabase** (plano gratuito): aplicar `supabase/migrations/` e pôr `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` e `SUPABASE_SECRET_KEY` em `.env.local`.
-3. Do meu lado: o worker de ingestão (fornecedor → validação → normalização → Postgres, idempotente), a leitura do Supabase no repositório, o agendamento com `pg_cron`, e a comparação de 10 jogos reais com uma segunda fonte.
-4. **Publicação**: pergunto-te antes de publicar ao público pela primeira vez.
+- **Ingestão** (`supabase/migrations/20261221000001_ingestao.sql`, `src/ingestion/`):
+  - Funções SQL idempotentes para catálogo, ligação de fontes, equipas, jogos, eventos, onzes e classificações; só o worker (service_role) as executa. Repetir uma sincronização não cria duplicados (testado).
+  - Uma fonte primária por competição (cria) e secundárias (completam). Resolução por grupo de campos, correções manuais que a sincronização não apaga, conflitos de resultado final registados (D26, D27).
+  - Worker (`src/ingestion/worker.ts`): planeamento por minuto (função pura, testada), quota da Highlightly repartida pelos minutos de jogo (D29), respostas finais guardadas e nunca pedidas outra vez, registo de cada tarefa em `sync_jobs` e de cada pedido em `api_usage`, aviso à app no fim (`/api/revalidar`).
+  - Edge Function `supabase/functions/ingestao` (Deno), com o worker empacotado por `npm run build:worker`; protegida por `x-ingestao-segredo`. Agendamento: `supabase/sql/agendamento.sql` (pg_cron + pg_net, segredos no Vault). Alternativa: `npm run ingerir -- --ciclo`.
+  - Cobertura medida por competição e época, guardada na base de dados (D31).
+- **Leitura** (`supabase/migrations/20261221000002_leitura.sql`, `src/data/`):
+  - Funções `api_*` (security invoker, papel anon, RLS) para a lista do dia, jogo, competição, equipa, competições e pesquisa; a app valida tudo com Zod (`src/data/esquemas.ts`).
+  - Cache em memória com etiquetas e prazos curtos (ao vivo 30 s); o worker invalida só as etiquetas que mudaram (D34).
+  - «Atualizado às…» com a hora do dado mais antigo no ecrã e aviso se tiver mais de 3 minutos (D35).
+  - Menores: sem eventos, onzes nem cartões por jogador nas competições de formação; jogadores ocultos aparecem como «Nome removido a pedido».
+- **Correções desta fase na interface**: nada transborda na horizontal a 360 px (havia texto para leitores de ecrã a sair da faixa de datas); nomes de países em português (D38); várias tabelas de classificação por fase ou grupo.
+- **Testes** (todos a passar a 20/12/2026):
+  - 152 unitários (`npm test`);
+  - 53 de base de dados (`npm run test:db`): RLS, permissões, menores, ingestão idempotente, ligação de fontes, resolução, cobertura, worker com fornecedores simulados, leitura como visitante;
+  - 26 de ponta a ponta em demonstração (`npm run e2e`), com axe nos dois temas e verificação a 360 px;
+  - 7 no ensaio com dados reais (`npm run ensaio-real`): PostgreSQL descartável → worker → app em modo real → Playwright (lista, jogo, competição, equipa, axe, golo final que aparece depois do aviso do worker, recusa de `/api/revalidar` sem segredo, 360 px). Corre também na integração contínua.
+  - Capturas a 360 e 1280 px, claro e escuro, revistas à mão no ensaio real.
+
+## Fase 2 — o que falta (dito com franqueza)
+
+- **Nada foi ligado a fornecedores reais nem publicado.** A rede desta sessão bloqueia os fornecedores, o Supabase e a Vercel; tudo foi testado com respostas simuladas com a forma documentada das APIs. A auditoria (`npm run auditar`) tem de correr antes de confiar nos adaptadores.
+- **Verificações da secção 13 que precisam de dados reais**: 10 jogos comparados com uma segunda fonte; classificação igual à oficial em 2 competições; golo em ≤ 90 s num jogo acompanhado ao vivo; Lighthouse em produção; zero erros na consola em produção. Lista em `docs/PUBLICACAO.md`, passo 7.
+- **Classificação calculada por nós e classificação ao vivo provisória** em modo real (hoje: a tabela do fornecedor primário, D37).
+- **Estatísticas de equipa, remates, jogadores e ratings** em modo real: os blocos escondem-se (não há dados inventados). Fase 3.
+- **Agregado das eliminatórias**: só aparece quando a ligação entre as duas mãos existir na base de dados; os fornecedores gratuitos não a dão diretamente.
+- **A verificar na primeira publicação**: se o `.vercelignore` da raiz (que protege o site CubingHQ) afeta o projeto da app; se a invalidação da cache chega a todas as instâncias da Vercel (o prazo de 30 s limita o atraso); se a atividade do worker chega para o Supabase gratuito não pausar o projeto.
+
+## O que depende de ti
+
+1. **Chaves** dos fornecedores e **auditoria** (`docs/PUBLICACAO.md`, passos 1 e 2).
+2. **Projeto Supabase** gratuito, migrações, Edge Function e agendamento (passos 3 a 5).
+3. **Projeto Vercel** com Root Directory `futebol` (passo 6).
+4. **Autorização para publicar ao público pela primeira vez** (secção 14). Os passos 1 a 6 podem fazer-se numa pré-visualização; produção só com o teu «sim».
 
 ## Limitações desta sessão (para quem continua)
 
@@ -60,8 +90,11 @@ npm install
 npm run dev           # http://localhost:3000 (modo demonstração sem .env.local)
 npm run verificar     # tipos + lint + testes unitários
 npm run test:db       # migrações, RLS e regras num PostgreSQL descartável
-npm run build && npm run e2e   # testes de ponta a ponta com axe
+npm run build && npm run e2e   # testes de ponta a ponta com axe (demonstração)
+npm run ensaio-real   # caminho completo com dados reais simulados, sem rede
 npm run auditar       # auditoria de cobertura (precisa das chaves)
+npm run ingerir       # uma execução do worker (-- --ciclo para uma por minuto)
+npm run build:worker  # empacota o worker para a Edge Function
 npm run custos        # regenera docs/CUSTOS.md
 npm run verificar-feeds
 ```

@@ -14,7 +14,7 @@ Decisões importantes e reversíveis tomadas sem perguntar (secção 14). Cada u
 
 **D5 — Convenção do resultado.** `score` é o resultado do jogo **sem** o desempate por penáltis (que fica em `penalties`); autogolos contam para a equipa contrária; penáltis falhados e do desempate não somam. A football-data.org inclui os penáltis em `fullTime` (documentação), por isso o adaptador usa `regularTime + extraTime` nesses jogos.
 
-**D6 — Nível de cobertura calculado, não declarado.** O nível A–D de cada competição e época vem da auditoria, com as regras de `src/ingestion/cobertura.ts`. Uma competição licenciada só com resultados (sem marcadores) usa o nível D («mínimo»): resultado, classificação e origem.
+**D6 — Nível de cobertura calculado, não declarado.** O nível A–D de cada competição e época vem da auditoria, com as regras de `src/ingestion/cobertura.ts`. Uma competição licenciada só com resultados (sem marcadores) usa o nível D («mínimo»): resultado, classificação e origem. *Revista em D31: com fornecedor licenciado, o mínimo é C; D fica para a comunidade.*
 
 **D7 — Quota da Highlightly por prioridades.** Cada tipo de pedido só avança se sobrar um mínimo para os mais importantes (o ao vivo é o último a parar). O dia da quota conta-se em UTC até a auditoria confirmar quando o fornecedor reinicia o contador.
 
@@ -30,7 +30,7 @@ Decisões importantes e reversíveis tomadas sem perguntar (secção 14). Cada u
 
 **D13 — Notícias: feeds desligados até verificação.** A descoberta de feeds lê só as etiquetas `<link rel="alternate">` da página inicial de cada jornal (autodescoberta RSS), nunca o conteúdo. Cada fonte só se liga depois de o feed funcionar e de os termos serem lidos.
 
-**D14 — Classificações calculadas por nós.** A partir dos resultados, com critérios de desempate configuráveis por competição (incluindo confronto direto reaplicado), deduções e pontos transportados. A tabela do fornecedor serve para validar. Casa e fora calculam-se sempre por nós.
+**D14 — Classificações calculadas por nós.** A partir dos resultados, com critérios de desempate configuráveis por competição (incluindo confronto direto reaplicado), deduções e pontos transportados. A tabela do fornecedor serve para validar. Casa e fora calculam-se sempre por nós. *Na Fase 2 ainda não: ver D37.*
 
 **D15 — Worker no Supabase, não na Vercel.** `pg_cron` chama, via `pg_net`, uma Edge Function com o código de ingestão partilhado (TypeScript empacotado com esbuild). Os crons da Vercel Hobby só correm uma vez por dia e não servem para ao vivo.
 
@@ -48,8 +48,37 @@ Decisões importantes e reversíveis tomadas sem perguntar (secção 14). Cada u
 
 **D22 — Cores dos dados.** Ratings: rampa de 5 passos de um só tom (azul), validada com o validador de paletas (monotonia, contraste e daltonismo), em claro e escuro, sempre com o número. Estatísticas: a equipa com o valor mais alto fica com a cor de dado e a outra a cinzento; a identidade vem da posição (casa à esquerda), não da cor. Remates: um campo por equipa, para não pôr duas cores a competir.
 
-**D23 — Modo real sem dados inventados.** Enquanto a leitura do Supabase não está ligada, o modo real usa um repositório vazio: a interface diz «Sem dados disponíveis».
+**D23 — Modo real sem dados inventados.** Enquanto a leitura do Supabase não está ligada, o modo real usa um repositório vazio: a interface diz «Sem dados disponíveis». *Substituída por D33: o modo real lê a base de dados; o repositório vazio fica só para quando não há leitor configurado.*
 
 **D24 — Fuso horário em cookie.** O fuso escolhido no perfil vai num cookie para o servidor desenhar as horas certas (Lisboa ou Açores) sem piscar.
 
 **D25 — Acessibilidade verificada automaticamente.** Os testes de ponta a ponta correm o axe (WCAG 2.2 AA) e falham em problemas sérios ou críticos. Não substitui testar com leitor de ecrã, que fica para a Fase 7.
+
+## 2026-12-20 — Fase 2 (caminho dos dados reais)
+
+**D26 — Uma fonte primária por competição.** Só a fonte primária cria jogos e equipas; as secundárias ligam-se ao que já existe e nunca criam duplicados. O que não se consegue ligar com segurança (dois candidatos parecidos, nomes diferentes, hora diferente) fica registado para revisão em vez de arriscar uma ligação errada. IDs dos fornecedores obtidos sempre das próprias APIs (descoberta), nunca de memória.
+
+**D27 — Resolução por grupo de campos.** Cada fonte guarda a sua última observação de cada jogo; o que se mostra resulta de regras por grupo (`resolve_match`): no resultado, uma fonte que deu o jogo por terminado ganha; senão, a observação fresca mais avançada (estado, depois golos, depois minuto), para uma fonte atrasada nunca fazer o jogo recuar e um golo visto por qualquer fonte aparecer logo. Prioridades numa tabela (ajustáveis sem código). Correções manuais aplicam-se no fim e a sincronização seguinte não as apaga. Resultados finais diferentes entre fontes ficam em `source_conflicts`.
+
+**D28 — Worker protegido por segredo, gravação por funções SQL.** A Edge Function só aceita pedidos com `x-ingestao-segredo` (comparação em tempo constante); grava só através de funções SQL que apenas o `service_role` executa. Um bloqueio na base de dados impede duas execuções ao mesmo tempo. A hora das tarefas vem do relógio do worker, o mesmo com que planeia (testável e coerente).
+
+**D29 — Quota da Highlightly gerida por planeamento.** Em cada minuto o planeamento reserva primeiro os pedidos para onzes, detalhes finais e golos esperados dos jogos de hoje, e reparte o resto pelos minutos de jogo ainda por acompanhar: o intervalo das leituras ao vivo ajusta-se sozinho à quota que sobra. Cada resposta final (detalhe do jogo terminado, onzes confirmados) guarda-se e não se volta a pedir.
+
+**D30 — Eventos e onzes com cuidado.** Um evento cujo minuto foi corrigido pelo fornecedor substitui o anterior (mesmo tipo, lado e jogador, a menos de 5 minutos) em vez de aparecer duas vezes. Onzes só se gravam com as duas equipas. Competições de formação recusam eventos, onzes e estatísticas de jogadores na própria base de dados.
+
+**D31 — Cobertura medida nos jogos com detalhe.** O nível de cada competição e época mede-se nos jogos terminados desde o primeiro jogo com eventos ou onzes (antes disso o fornecedor ainda não estava ligado e baixaria a média sem razão). Com fornecedor licenciado, o nível nunca desce abaixo de C; o nível D é só para competições da comunidade. Revê D6.
+
+**D32 — Leitura só por funções `api_*`, como visitante anónimo.** A app lê através de funções SQL (`security invoker`) com a chave «publishable»: correm com o papel `anon` e as regras RLS, por isso a app não tem forma de ver o que um visitante não pode ver (IDs externos, estado das fontes, filas de moderação). As funções devolvem já a forma do domínio (validada com Zod na app), com origem e hora de cada dado. Regras de menores e de jogadores ocultos aplicadas na própria leitura.
+
+**D33 — Modo real lê a base de dados.** Com `NEXT_PUBLIC_SUPABASE_URL` e a chave publishable (ou `DATABASE_URL`, em desenvolvimento), a app usa o repositório da base de dados. Sem dados, diz «Sem dados disponíveis». Substitui D23.
+
+**D34 — Cache das páginas em memória, com etiquetas e prazos curtos.** `"use cache"` (memória de cada instância, gratuito) com etiquetas (`jogo:<slug>`, `jogos:<dia>`, `classificacao:<slug>`…) e prazos curtos: ao vivo 30 s, páginas 5 min, catálogo 1 h. Não se usa `"use cache: remote"` porque é cobrado por unidade. Depois de gravar, o worker chama `/api/revalidar` (segredo `x-revalidacao-segredo`) com as etiquetas que mudaram, e a página seguinte vem fresca. Se uma instância não receber o aviso, o prazo curto limita o atraso.
+
+**D35 — «Atualizado às…» honesto.** A hora mostrada na lista é a da confirmação mais antiga entre os jogos ao vivo (o dado mais velho que está no ecrã), não a hora a que a página foi desenhada. Se tiver mais de 3 minutos, a lista avisa que os resultados ao vivo podem estar atrasados.
+
+**D36 — Ensaio com dados reais sem rede.** `npm run ensaio-real` (e a integração contínua) cria um PostgreSQL descartável, corre o worker com respostas simuladas dos fornecedores, arranca a app em modo real e verifica com Playwright as páginas, a acessibilidade, a atualização pelo worker e a recusa de `/api/revalidar` sem segredo. Prova o caminho completo; não substitui a verificação com dados reais da secção 13.
+
+**D37 — Classificação: a do fornecedor primário, por agora.** Em modo real mostra-se a tabela gravada da fonte primária (oficial e licenciada), com a hora. O cálculo próprio (`src/domain/standings.ts`), a classificação ao vivo provisória e a comparação com a do fornecedor ficam para quando houver critérios de desempate guardados por competição e época (`standings_rules`), sem nada fixo no código.
+
+**D38 — Nomes de países em português.** Os códigos de área dos fornecedores (PT, ES, GB-ENG, EU…) mostram-se com nomes em português de Portugal (`Intl.DisplayNames` e uma pequena lista para regiões que não são países).
+
