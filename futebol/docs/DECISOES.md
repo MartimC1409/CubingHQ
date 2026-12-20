@@ -39,3 +39,17 @@ Decisões importantes e reversíveis tomadas sem perguntar (secção 14). Cada u
 **D17 — Factos lidos por índice de pesquisa.** A rede desta sessão bloqueia os sites dos fornecedores; a documentação foi lida através de um índice de pesquisa e está datada. A auditoria é obrigatória antes de usar dados reais em produção.
 
 **D18 — Nomes de competições sem patrocinadores.** «Liga Portugal», não o nome comercial (que inclui uma casa de apostas): coerente com a regra de não fazer publicidade a apostas.
+
+**D19 — «Não encontrado» em streaming.** Com Cache Components, a resposta começa em 200 e a página «não encontrado» chega em streaming com `noindex` (documentação do Next.js). Para devolver 404 a sério teria de se validar o endereço no Proxy antes de renderizar; fica para a Fase 7, se fizer falta.
+
+**D20 — Tipografia do sistema.** Sem descarregar fontes: carrega mais depressa (LCP) e todas as fontes de sistema têm números tabulares. Pode mudar-se num só sítio (`--font-sans`).
+
+**D21 — Demonstração relativa à hora atual.** O conjunto demo refaz-se a cada 15 s, para o ao vivo avançar sem fornecedor. É determinístico para a mesma hora (testável).
+
+**D22 — Cores dos dados.** Ratings: rampa de 5 passos de um só tom (azul), validada com o validador de paletas (monotonia, contraste e daltonismo), em claro e escuro, sempre com o número. Estatísticas: a equipa com o valor mais alto fica com a cor de dado e a outra a cinzento; a identidade vem da posição (casa à esquerda), não da cor. Remates: um campo por equipa, para não pôr duas cores a competir.
+
+**D23 — Modo real sem dados inventados.** Enquanto a leitura do Supabase não está ligada, o modo real usa um repositório vazio: a interface diz «Sem dados disponíveis».
+
+**D24 — Fuso horário em cookie.** O fuso escolhido no perfil vai num cookie para o servidor desenhar as horas certas (Lisboa ou Açores) sem piscar.
+
+**D25 — Acessibilidade verificada automaticamente.** Os testes de ponta a ponta correm o axe (WCAG 2.2 AA) e falham em problemas sérios ou críticos. Não substitui testar com leitor de ecrã, que fica para a Fase 7.

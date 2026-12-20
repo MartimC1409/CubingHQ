@@ -1,0 +1,60 @@
+# Integração contínua da app de futebol (pasta futebol/). Não toca no site CubingHQ.
+name: Relvado — verificação
+
+on:
+  push:
+    paths: ["futebol/**", ".github/workflows/futebol-ci.yml"]
+  pull_request:
+    paths: ["futebol/**", ".github/workflows/futebol-ci.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: futebol-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verificar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: futebol
+    env:
+      DEMO_MODE: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: futebol/package-lock.json
+      - run: npm ci
+      - name: Tipos
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Testes unitários
+        run: npm test
+      - name: PostgreSQL local (para os testes da base de dados)
+        run: |
+          if ! ls /usr/lib/postgresql/*/bin/pg_ctl >/dev/null 2>&1; then
+            sudo apt-get update -y && sudo apt-get install -y postgresql postgresql-contrib
+          fi
+      - name: Testes da base de dados (migrações, RLS, regras)
+        run: npm run test:db
+      - name: Build
+        run: npm run build
+      - name: Browser para os testes de ponta a ponta
+        run: npx playwright install --with-deps chromium
+      - name: Testes de ponta a ponta (telemóvel e computador, com axe)
+        run: npm run e2e
+      - name: Relatório dos testes de ponta a ponta
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-relatorio
+          path: futebol/playwright-report
+          retention-days: 7

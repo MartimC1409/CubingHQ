@@ -151,3 +151,8 @@ export const TRUST_LABEL: Record<TrustStatus, string> = {
   em_disputa: "Em disputa",
   oficial: "Oficial",
 };
+
+/** Só resultados confirmados (comunidade, clube ou oficial) contam para a classificação. */
+export function trustCountsForStandings(status: TrustStatus | null): boolean {
+  return status === "oficial" || status === "confirmado_clube" || status === "confirmado_comunidade";
+}

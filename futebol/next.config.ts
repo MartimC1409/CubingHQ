@@ -16,6 +16,9 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // A app vive numa subpasta do repositório (futebol/): a raiz do projeto é esta pasta.
+  turbopack: { root: process.cwd() },
+  outputFileTracingRoot: process.cwd(),
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,

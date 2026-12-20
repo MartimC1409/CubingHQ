@@ -9,6 +9,8 @@ Aplicação web instalável (PWA) de resultados, estatísticas e notícias de fu
 - Node.js 22.12 ou mais recente e npm.
 - Para os testes de base de dados: PostgreSQL 16 instalado localmente (ou Docker).
 
+Para `npm run test:db`: PostgreSQL 15 ou mais recente instalado localmente (com as extensões `pg_trgm` e `unaccent`, que vêm no pacote contrib). O script cria e apaga uma base de dados descartável; não toca em nenhuma base de dados real.
+
 ## Instalar
 
 ```bash
@@ -39,7 +41,7 @@ Nunca escrevas chaves no código nem as coles em conversas: vão só para o `.en
 | `npm run verificar` | Tipos, lint e testes unitários |
 | `npm test` | Testes unitários |
 | `npm run test:db` | Testes da base de dados e das regras RLS (PostgreSQL local) |
-| `npm run e2e` | Testes de ponta a ponta (Playwright) |
+| `npm run e2e` | Testes de ponta a ponta (Playwright, com axe); correr `npm run build` antes |
 | `npm run auditar` | Auditoria de cobertura dos fornecedores → `docs/COBERTURA.md` |
 | `npm run custos` | Conta de pedidos por dia → `docs/CUSTOS.md` |
 | `npm run verificar-feeds` | Verifica as fontes de notícias → `docs/FONTES-NOTICIAS.md` |

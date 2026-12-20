@@ -1,0 +1,47 @@
+# Auditoria de cobertura (secção 3.2), corrida à mão a partir do separador Actions.
+# Precisa dos segredos FOOTBALL_DATA_API_KEY e HIGHLIGHTLY_API_KEY (Settings → Secrets and variables → Actions).
+# Só o relatório (docs/COBERTURA.md e docs/cobertura.json) sai como artefacto: as respostas brutas
+# dos fornecedores nunca são publicadas (os termos não permitem redistribuí-las).
+name: Relvado — auditoria de cobertura
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_hl:
+        description: "Máximo de pedidos à Highlightly (o plano gratuito tem 100 por dia)"
+        default: "40"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  auditar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: futebol
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: futebol/package-lock.json
+      - run: npm ci
+      - name: Auditoria
+        env:
+          FOOTBALL_DATA_API_KEY: ${{ secrets.FOOTBALL_DATA_API_KEY }}
+          HIGHLIGHTLY_API_KEY: ${{ secrets.HIGHLIGHTLY_API_KEY }}
+        run: npx tsx scripts/auditar-cobertura.ts --max-hl=${{ inputs.max_hl }}
+      - name: Fontes de notícias
+        run: npx tsx scripts/verificar-feeds.ts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: relatorio-cobertura
+          path: |
+            futebol/docs/COBERTURA.md
+            futebol/docs/cobertura.json
+            futebol/docs/FONTES-NOTICIAS.md
+          retention-days: 14
