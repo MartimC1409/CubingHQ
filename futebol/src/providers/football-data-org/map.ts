@@ -101,6 +101,63 @@ function seasonLabel(start: string | null | undefined, end: string | null | unde
   return `${y1}/${y2.slice(2)}`;
 }
 
+/**
+ * Fases da football-data.org em português. Os códigos vêm da tabela de consulta v4 lida pelo
+ * índice de pesquisa (POR CONFIRMAR na auditoria, que lista os valores vistos). Um código
+ * desconhecido fica legível («Last 128» → «Last 128») e a auditoria assinala-o.
+ */
+const STAGE_LABEL: Record<string, string> = {
+  REGULAR_SEASON: "Fase regular",
+  LEAGUE_STAGE: "Fase de liga",
+  GROUP_STAGE: "Fase de grupos",
+  PRELIMINARY_ROUND: "Ronda preliminar",
+  PRELIMINARY_SEMI_FINALS: "Meias-finais preliminares",
+  PRELIMINARY_FINAL: "Final preliminar",
+  QUALIFICATION: "Qualificação",
+  QUALIFICATION_ROUND_1: "1.ª pré-eliminatória",
+  QUALIFICATION_ROUND_2: "2.ª pré-eliminatória",
+  QUALIFICATION_ROUND_3: "3.ª pré-eliminatória",
+  PLAYOFF_ROUND: "Play-off",
+  PLAYOFF_ROUND_1: "Play-off (1.ª ronda)",
+  PLAYOFF_ROUND_2: "Play-off (2.ª ronda)",
+  PLAYOFFS: "Play-off",
+  ROUND_1: "1.ª eliminatória",
+  ROUND_2: "2.ª eliminatória",
+  ROUND_3: "3.ª eliminatória",
+  ROUND_4: "4.ª eliminatória",
+  LAST_64: "32 avos de final",
+  LAST_32: "16 avos de final",
+  LAST_16: "Oitavos de final",
+  QUARTER_FINALS: "Quartos de final",
+  SEMI_FINALS: "Meias-finais",
+  THIRD_PLACE: "Jogo do 3.º lugar",
+  FINAL: "Final",
+  CHAMPIONSHIP: "Fase de campeão",
+  RELEGATION: "Fase de manutenção",
+  RELEGATION_ROUND: "Fase de manutenção",
+  APERTURA: "Apertura",
+  CLAUSURA: "Clausura",
+};
+
+/** Fases em que os jogos se organizam por jornadas. */
+const ROUND_ROBIN_STAGES = new Set(["REGULAR_SEASON", "LEAGUE_STAGE", "GROUP_STAGE", "CHAMPIONSHIP", "RELEGATION", "RELEGATION_ROUND", "APERTURA", "CLAUSURA"]);
+
+export function stageLabel(code: string | null | undefined): string | null {
+  if (!code) return null;
+  const known = STAGE_LABEL[code.toUpperCase()];
+  if (known) return known;
+  const words = code.replace(/_/g, " ").toLowerCase().trim();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : null;
+}
+
+/** «GROUP_A» ou «Group A» → «Grupo A». */
+export function groupLabel(code: string | null | undefined): string | null {
+  if (!code) return null;
+  const m = /^group[\s_-]*([a-z0-9]+)$/i.exec(code.trim());
+  if (m) return `Grupo ${m[1]!.toUpperCase()}`;
+  return code.replace(/_/g, " ");
+}
+
 /** Jogo da football-data.org → jogo normalizado. Devolve null se as equipas ainda não forem conhecidas. */
 export function mapMatch(m: FdMatch, competitionFallback?: { id: string; name: string }): IngestMatch | null {
   const home = team(m.homeTeam);
@@ -141,9 +198,12 @@ export function mapMatch(m: FdMatch, competitionFallback?: { id: string; name: s
             ? "extra_time"
             : "regular",
     winner: finished ? winner : null,
-    stage: m.stage ?? null,
-    group: m.group ?? null,
-    round: m.matchday ? `Jornada ${m.matchday}` : null,
+    stage: stageLabel(m.stage),
+    group: groupLabel(m.group),
+    round:
+      m.matchday && (!m.stage || ROUND_ROBIN_STAGES.has(m.stage.toUpperCase()))
+        ? `Jornada ${m.matchday}`
+        : (stageLabel(m.stage) ?? (m.matchday ? `Jornada ${m.matchday}` : null)),
     matchday: m.matchday ?? null,
     venue: m.venue ?? null,
     referee: m.referees?.find((r) => r.type === "REFEREE")?.name ?? null,
@@ -202,8 +262,8 @@ export function mapStandings(res: FdStandingsResponse, competitionId: string): I
   return res.standings.map((s) => ({
     competition: { source: SOURCE, id: competitionId },
     seasonLabel: label,
-    stage: s.stage ?? null,
-    group: s.group ?? null,
+    stage: stageLabel(s.stage),
+    group: groupLabel(s.group),
     type: s.type === "HOME" ? "home" : s.type === "AWAY" ? "away" : "total",
     rows: s.table.flatMap((r) => {
       const t = team(r.team);

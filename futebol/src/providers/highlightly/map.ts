@@ -59,6 +59,37 @@ export function parseEventTime(value: string | number | null | undefined): { min
   return { minute: Number(m[1]), added: m[2] ? Number(m[2]) : null };
 }
 
+/**
+ * Jornada ou eliminatória da Highlightly em português. Os textos vêm em inglês («Regular Season - 15»,
+ * exemplo da documentação); os que não se reconhecem ficam como vieram e a auditoria lista-os.
+ */
+const ROUND_LABEL: [RegExp, (m: RegExpExecArray) => string][] = [
+  [/^regular season\s*-\s*(\d+)$/i, (m) => `Jornada ${m[1]}`],
+  [/^(?:league stage|group stage|group [a-z])\s*-\s*(\d+)$/i, (m) => `Jornada ${m[1]}`],
+  [/^round of 16$|^8th finals$/i, () => "Oitavos de final"],
+  [/^round of 32$|^16th finals$/i, () => "16 avos de final"],
+  [/^round of 64$|^32nd finals$/i, () => "32 avos de final"],
+  [/^quarter-?finals?$/i, () => "Quartos de final"],
+  [/^semi-?finals?$/i, () => "Meias-finais"],
+  [/^3rd place final$|^third place$/i, () => "Jogo do 3.º lugar"],
+  [/^final$/i, () => "Final"],
+  [/^(\d+)(?:st|nd|rd|th) round$/i, (m) => `${m[1]}.ª eliminatória`],
+];
+
+export function roundLabel(value: string | null | undefined): { round: string | null; matchday: number | null } {
+  if (!value) return { round: null, matchday: null };
+  const text = value.trim();
+  for (const [re, label] of ROUND_LABEL) {
+    const m = re.exec(text);
+    if (m) {
+      const round = label(m);
+      const day = /^Jornada (\d+)$/.exec(round);
+      return { round, matchday: day ? Number(day[1]) : null };
+    }
+  }
+  return { round: text, matchday: null };
+}
+
 function team(t: HlMatch["homeTeam"]): IngestTeam {
   return { ref: { source: SOURCE, id: t.id }, name: t.name, shortName: null, tla: null };
 }
@@ -104,8 +135,8 @@ export function mapMatch(m: HlMatch): IngestMatch | null {
     winner,
     stage: null,
     group: null,
-    round: m.round ?? null,
-    matchday: null,
+    round: roundLabel(m.round).round,
+    matchday: roundLabel(m.round).matchday,
     venue: m.venue?.name ?? null,
     referee: m.referee?.name ?? null,
     sourceUpdatedAt: null,

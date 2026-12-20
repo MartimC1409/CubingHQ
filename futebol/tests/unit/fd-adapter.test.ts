@@ -88,3 +88,18 @@ describe("football-data.org: pedidos", () => {
     await expect(provider.standings("9001")).rejects.toBeInstanceOf(ProviderShapeError);
   });
 });
+
+describe("football-data.org: fases, grupos e jornadas em português", () => {
+  it("traduz fases e grupos e só fala em jornada nas fases por pontos", async () => {
+    const { stageLabel, groupLabel } = await import("@/providers/football-data-org/map");
+    expect(stageLabel("REGULAR_SEASON")).toBe("Fase regular");
+    expect(stageLabel("LAST_16")).toBe("Oitavos de final");
+    expect(stageLabel("SOME_NEW_STAGE")).toBe("Some new stage");
+    expect(groupLabel("GROUP_A")).toBe("Grupo A");
+    expect(groupLabel("Group b")).toBe("Grupo B");
+    const ko = mapMatch(parse({ ...fdMatch(20, "2027-03-10T20:00:00Z", FD_TEAMS.ventania, FD_TEAMS.serra, "TIMED"), stage: "QUARTER_FINALS", matchday: null }));
+    expect(ko).toMatchObject({ stage: "Quartos de final", round: "Quartos de final", matchday: null });
+    const group = mapMatch(parse({ ...fdMatch(21, "2026-10-01T19:00:00Z", FD_TEAMS.ventania, FD_TEAMS.serra, "TIMED"), stage: "GROUP_STAGE", group: "GROUP_C", matchday: 2 }));
+    expect(group).toMatchObject({ stage: "Fase de grupos", group: "Grupo C", round: "Jornada 2" });
+  });
+});

@@ -88,3 +88,15 @@ describe("Highlightly: pedidos", () => {
     expect(provider.lastPlanMessage).toContain("FREE tier");
   });
 });
+
+describe("Highlightly: jornadas e eliminatórias em português", () => {
+  it("converte os textos conhecidos e deixa os outros como vieram", async () => {
+    const { roundLabel } = await import("@/providers/highlightly/map");
+    expect(roundLabel("Regular Season - 15")).toEqual({ round: "Jornada 15", matchday: 15 });
+    expect(roundLabel("Quarter-finals")).toEqual({ round: "Quartos de final", matchday: null });
+    expect(roundLabel("Round of 16")).toEqual({ round: "Oitavos de final", matchday: null });
+    expect(roundLabel("Final")).toEqual({ round: "Final", matchday: null });
+    expect(roundLabel("Algo novo")).toEqual({ round: "Algo novo", matchday: null });
+    expect(roundLabel(null)).toEqual({ round: null, matchday: null });
+  });
+});
