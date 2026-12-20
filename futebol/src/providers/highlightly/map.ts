@@ -244,7 +244,8 @@ export function mapLineups(l: HlLineups): IngestLineup[] {
     })),
     coach: null,
   });
-  return [one("home", l.homeTeam), one("away", l.awayTeam)];
+  // Um lado sem titulares ainda não foi publicado: não se guarda (volta a pedir-se mais tarde).
+  return [one("home", l.homeTeam), one("away", l.awayTeam)].filter((x) => x.starters.length > 0);
 }
 
 export function mapStandings(s: HlStandings, leagueId: string, season: string): IngestStandings[] {

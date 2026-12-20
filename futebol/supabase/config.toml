@@ -1,0 +1,7 @@
+# Configuração do Supabase CLI para o Relvado (só o que difere do padrão).
+project_id = "relvado"
+
+# A função de ingestão não usa JWT de utilizador: autentica-se pelo cabeçalho x-ingestao-segredo,
+# que só o pg_cron conhece (guardado no Vault). Sem isto, a plataforma recusaria o pedido do cron.
+[functions.ingestao]
+verify_jwt = false

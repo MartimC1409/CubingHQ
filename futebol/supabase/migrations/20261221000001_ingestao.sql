@@ -11,6 +11,8 @@
 -- - Só o service_role (worker) executa estas funções.
 
 alter table public.competitions add column if not exists area text;
+-- Quando o estado do jogo mudou pela última vez (ex.: terminou): o worker pede a classificação depois disto.
+alter table public.matches add column if not exists status_changed_at timestamptz;
 
 -- ———————————————————————————————————————————————————————————————
 -- Tabelas
@@ -75,10 +77,14 @@ create table public.match_source_state (
   referee_name text,
   source_updated_at timestamptz,
   fetched_at timestamptz not null,
+  -- Quando esta fonte mudou o estado do jogo (ex.: deu-o por terminado).
+  status_changed_at timestamptz,
   -- Planeamento do worker: quando se pediram o detalhe (eventos) e os onzes desta fonte.
   detail_fetched_at timestamptz,
   -- Golos (não anulados) nos eventos do último detalhe: se o resultado subir, falta pedir eventos.
   detail_goals int,
+  -- O detalhe guardado já é o do jogo terminado: não se volta a pedir (regra do plano gratuito).
+  detail_final boolean not null default false,
   lineups_fetched_at timestamptz,
   lineups_confirmed boolean not null default false,
   primary key (match_id, source)
@@ -645,6 +651,7 @@ begin
         home_score = v_home, away_score = v_away, ht_home = v_ht_home, ht_away = v_ht_away,
         pen_home = v_pen_home, pen_away = v_pen_away, decided_by = v_decided, winner = v_winner,
         kickoff = v_kickoff, kickoff_time_known = v_time_known, note = v_note,
+        status_changed_at = case when m.status is distinct from v_status or m.status_changed_at is null then p_now else m.status_changed_at end,
         venue_id = coalesce(public.ingest_venue(v_info.venue_name), m.venue_id),
         referee_id = coalesce(public.ingest_referee(v_info.referee_name), m.referee_id),
         source = v_source::public.data_source,
@@ -679,7 +686,7 @@ begin
   insert into public.match_source_state as s (
     match_id, source, external_id, status, raw_status, minute, added_time,
     home_score, away_score, ht_home, ht_away, pen_home, pen_away, decided_by, winner,
-    kickoff, kickoff_time_known, venue_name, referee_name, source_updated_at, fetched_at
+    kickoff, kickoff_time_known, venue_name, referee_name, source_updated_at, fetched_at, status_changed_at
   ) values (
     p_match_id, p_source::public.data_source, p_match -> 'ref' ->> 'id', coalesce(p_match ->> 'status', 'unknown'), p_match ->> 'rawStatus',
     (p_match ->> 'minute')::int, (p_match ->> 'addedTime')::int,
@@ -688,7 +695,7 @@ begin
     (p_match -> 'penalties' ->> 'home')::int, (p_match -> 'penalties' ->> 'away')::int,
     p_match ->> 'decidedBy', p_match ->> 'winner',
     (p_match ->> 'kickoff')::timestamptz, coalesce((p_match ->> 'kickoffTimeKnown')::boolean, true),
-    p_match ->> 'venue', p_match ->> 'referee', (p_match ->> 'sourceUpdatedAt')::timestamptz, p_fetched_at
+    p_match ->> 'venue', p_match ->> 'referee', (p_match ->> 'sourceUpdatedAt')::timestamptz, p_fetched_at, p_fetched_at
   )
   on conflict (match_id, source) do update set
     external_id = excluded.external_id, status = excluded.status, raw_status = excluded.raw_status,
@@ -698,7 +705,8 @@ begin
     decided_by = excluded.decided_by, winner = excluded.winner,
     kickoff = excluded.kickoff, kickoff_time_known = excluded.kickoff_time_known,
     venue_name = coalesce(excluded.venue_name, s.venue_name), referee_name = coalesce(excluded.referee_name, s.referee_name),
-    source_updated_at = excluded.source_updated_at, fetched_at = excluded.fetched_at
+    source_updated_at = excluded.source_updated_at, fetched_at = excluded.fetched_at,
+    status_changed_at = case when s.status is distinct from excluded.status then excluded.fetched_at else s.status_changed_at end
   -- Uma resposta mais antiga do que a guardada nunca a substitui.
   where s.fetched_at <= excluded.fetched_at;
 end;
@@ -899,7 +907,9 @@ begin
     'created', v_created,
     'changed', (select coalesce(jsonb_agg(jsonb_build_object(
         'id', m.id, 'slug', m.slug, 'kickoff', m.kickoff, 'status', m.status,
-        'homeScore', m.home_score, 'awayScore', m.away_score, 'version', m.version)), '[]'::jsonb)
+        'homeScore', m.home_score, 'awayScore', m.away_score, 'version', m.version,
+        'homeTeam', (select t.slug from public.teams t where t.id = m.home_team_id),
+        'awayTeam', (select t.slug from public.teams t where t.id = m.away_team_id))), '[]'::jsonb)
       from public.matches m where m.id = any (v_changed)),
     'unlinked', v_unlinked,
     'errors', v_errors
@@ -938,8 +948,13 @@ declare
   v_minors boolean;
   v_event jsonb;
   v_keys text[] := '{}';
+  v_existing text[];
+  v_paired text[] := '{}';
+  v_old record;
+  v_pair text;
   v_events int := 0;
   v_cancelled int := 0;
+  v_corrected int := 0;
   v_lineup jsonb;
   v_lineup_id uuid;
   v_player jsonb;
@@ -961,6 +976,9 @@ begin
   end if;
 
   if jsonb_typeof(p_detail -> 'events') = 'array' then
+    select coalesce(array_agg(event_key), '{}') into v_existing
+    from public.match_events where match_id = v_match and source = p_source::public.data_source;
+
     for v_event in select * from jsonb_array_elements(p_detail -> 'events') loop
       v_keys := array_append(v_keys, v_event ->> 'key');
       insert into public.match_events as me (
@@ -992,6 +1010,31 @@ begin
       v_events := v_events + 1;
     end loop;
 
+    -- Correção de minuto: a chave inclui o minuto, por isso um evento corrigido chega com chave nova.
+    -- Se um evento desapareceu e chegou um novo do mesmo tipo, lado e jogador, a menos de 5 minutos,
+    -- é o mesmo evento: apaga-se o antigo em vez de o mostrar como anulado.
+    for v_old in
+      select me.id, me.type, me.side, me.player_name, coalesce(me.minute, 0) + coalesce(me.added_time, 0) as t
+      from public.match_events me
+      where me.match_id = v_match and me.source = p_source::public.data_source and not me.cancelled
+        and not (me.event_key = any (v_keys))
+      order by me.minute, me.added_time
+    loop
+      select n.event_key into v_pair
+      from public.match_events n
+      where n.match_id = v_match and n.source = p_source::public.data_source
+        and n.event_key = any (v_keys) and not (n.event_key = any (v_existing)) and not (n.event_key = any (v_paired))
+        and n.type = v_old.type and n.side = v_old.side and n.player_name is not distinct from v_old.player_name
+        and abs(coalesce(n.minute, 0) + coalesce(n.added_time, 0) - v_old.t) <= 5
+      order by abs(coalesce(n.minute, 0) + coalesce(n.added_time, 0) - v_old.t)
+      limit 1;
+      if found then
+        delete from public.match_events where id = v_old.id;
+        v_paired := array_append(v_paired, v_pair);
+        v_corrected := v_corrected + 1;
+      end if;
+    end loop;
+
     -- Um evento que a fonte deixou de listar (ex.: golo retirado pelo VAR) fica, mas anulado.
     update public.match_events
       set cancelled = true
@@ -1003,7 +1046,8 @@ begin
       and type in ('goal', 'own_goal', 'penalty_goal');
 
     update public.match_source_state
-      set detail_fetched_at = p_fetched_at, detail_goals = v_goals
+      set detail_fetched_at = p_fetched_at, detail_goals = v_goals,
+          detail_final = coalesce(public.status_rank(p_detail -> 'match' ->> 'status') = 9, false)
     where match_id = v_match and source = p_source::public.data_source;
   end if;
 
@@ -1040,13 +1084,13 @@ begin
     end loop;
 
     update public.match_source_state
-      set lineups_fetched_at = p_fetched_at, lineups_confirmed = v_all_confirmed and v_lineups > 0
+      set lineups_fetched_at = p_fetched_at, lineups_confirmed = v_all_confirmed and v_lineups >= 2
     where match_id = v_match and source = p_source::public.data_source;
   end if;
 
   perform public.refresh_coverage(v_season);
 
-  return jsonb_build_object('matchId', v_match, 'events', v_events, 'cancelled', v_cancelled, 'lineups', v_lineups);
+  return jsonb_build_object('matchId', v_match, 'events', v_events, 'cancelled', v_cancelled, 'corrected', v_corrected, 'lineups', v_lineups);
 end;
 $$;
 
@@ -1185,6 +1229,7 @@ as $$
     'competitions', coalesce((
       select jsonb_agg(jsonb_build_object(
         'slug', c.slug,
+        'type', c.type,
         'minors', c.minors,
         'currentSeason', (select s.label from public.seasons s where s.competition_id = c.id and s.is_current),
         'sources', (select jsonb_agg(jsonb_build_object('source', cs.source, 'role', cs.role, 'externalId', cs.external_id, 'seasonParam', cs.season_param) order by cs.role)
@@ -1203,10 +1248,12 @@ as $$
         'homeScore', m.home_score,
         'awayScore', m.away_score,
         'fetchedAt', m.fetched_at,
+        'statusChangedAt', m.status_changed_at,
         'sources', (select jsonb_agg(jsonb_build_object(
             'source', o.source, 'externalId', o.external_id, 'status', o.status, 'fetchedAt', o.fetched_at,
+            'statusChangedAt', o.status_changed_at,
             'homeScore', o.home_score, 'awayScore', o.away_score,
-            'detailFetchedAt', o.detail_fetched_at, 'detailGoals', o.detail_goals,
+            'detailFetchedAt', o.detail_fetched_at, 'detailGoals', o.detail_goals, 'detailFinal', o.detail_final,
             'lineupsFetchedAt', o.lineups_fetched_at, 'lineupsConfirmed', o.lineups_confirmed))
           from public.match_source_state o where o.match_id = m.id)
       ) order by m.kickoff)
@@ -1227,27 +1274,36 @@ as $$
         group by kind
       ) j
     ), '{}'::jsonb),
+    'lastErrors', coalesce((
+      select jsonb_object_agg(j.kind, j.last_error)
+      from (
+        select kind, max(finished_at) as last_error from public.sync_jobs
+        where status = 'error' and started_at > p_now - interval '1 day'
+        group by kind
+      ) j
+    ), '{}'::jsonb),
     'quota', coalesce((
       select jsonb_object_agg(q.source, q.used) from public.api_quota_counters q where q.day = (p_now at time zone 'UTC')::date
     ), '{}'::jsonb)
   )
 $$;
 
-create or replace function public.job_start(p_kind text)
+-- A hora vem do worker (o mesmo relógio que usa para planear); por omissão, a da base de dados.
+create or replace function public.job_start(p_kind text, p_at timestamptz default now())
 returns uuid
 language sql
 set search_path = ''
 as $$
-  insert into public.sync_jobs (kind, status) values (p_kind, 'running') returning id
+  insert into public.sync_jobs (kind, status, started_at) values (p_kind, 'running', p_at) returning id
 $$;
 
-create or replace function public.job_finish(p_id uuid, p_status text, p_details jsonb default null, p_error text default null)
+create or replace function public.job_finish(p_id uuid, p_status text, p_details jsonb default null, p_error text default null, p_at timestamptz default now())
 returns void
 language sql
 set search_path = ''
 as $$
   update public.sync_jobs
-    set status = p_status, details = p_details, error = left(p_error, 2000), finished_at = now()
+    set status = p_status, details = p_details, error = left(p_error, 2000), finished_at = p_at
   where id = p_id
 $$;
 

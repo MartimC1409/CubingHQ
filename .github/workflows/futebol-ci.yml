@@ -38,6 +38,8 @@ jobs:
         run: npm run lint
       - name: Testes unitários
         run: npm test
+      - name: Pacote do worker (Edge Function de ingestão)
+        run: npm run build:worker
       - name: PostgreSQL local (para os testes da base de dados)
         run: |
           if ! ls /usr/lib/postgresql/*/bin/pg_ctl >/dev/null 2>&1; then

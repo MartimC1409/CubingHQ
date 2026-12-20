@@ -21,7 +21,8 @@
     "auditar": "tsx scripts/auditar-cobertura.ts",
     "verificar-feeds": "tsx scripts/verificar-feeds.ts",
     "custos": "tsx scripts/calcular-custos.ts",
-    "build:worker": "tsx scripts/build-worker.ts"
+    "build:worker": "tsx scripts/build-worker.ts",
+    "ingerir": "tsx scripts/ingerir.ts"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",

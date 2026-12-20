@@ -143,6 +143,11 @@ export class HighlightlyProvider implements FootballProvider {
     return { match, events, lineups, teamStats: null, playerStats: null };
   }
 
+  /** Só os onzes (1 pedido). Lista vazia enquanto o fornecedor ainda não os tiver. */
+  async lineups(matchId: string, priority: RequestPriority = "lineups") {
+    return mapLineups(await this.get(hlLineupsSchema, `lineups/${encodeURIComponent(matchId)}`, {}, priority));
+  }
+
   /** Só os eventos (endpoint próprio, pensado para acompanhar um jogo ao vivo). */
   async liveEvents(matchId: string, homeTeamId: string, awayTeamId: string, priority: RequestPriority = "live") {
     const data = await this.get(hlEventListSchema, `events/${encodeURIComponent(matchId)}`, {}, priority);

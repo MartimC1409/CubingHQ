@@ -375,6 +375,35 @@ describe("ingestão: detalhe do jogo", () => {
     });
   });
 
+  it("um evento que só mudou de minuto é corrigido, não aparece como anulado", async () => {
+    await inTx(async (c) => {
+      await linked(c);
+      await ingestDetail(c, detail(), "2026-12-20T10:05:00Z");
+      // A fonte corrige o golo dos 12' para os 13' (a chave do evento inclui o minuto).
+      const moved = HL_EVENTS_7001.map((e, i) => (i === 0 ? { ...e, time: "13" } : e));
+      const r = await ingestDetail(c, detail(moved, null), "2026-12-20T10:06:00Z");
+      expect(r).toMatchObject({ events: 4, cancelled: 0, corrected: 1 });
+      const m = await matchByExternal(c, HL, "7001");
+      const goals = await c.query("select minute, cancelled from public.match_events where match_id = $1 and player_name = 'Rui Inventado'", [m!.id]);
+      expect(goals.rows).toEqual([{ minute: 13, cancelled: false }]);
+    });
+  });
+
+  it("o detalhe de um jogo terminado fica marcado como final e o jogo regista quando mudou de estado", async () => {
+    await inTx(async (c) => {
+      await linked(c);
+      const finalMatch = hlMatches().find((m) => m.ref.id === "7001")!;
+      await ingestDetail(c, { ...detail(), match: finalMatch }, "2026-12-20T10:05:00Z");
+      const m = await matchByExternal(c, HL, "7001");
+      const state = await c.query("select detail_final from public.match_source_state where match_id = $1 and source = 'highlightly'", [m!.id]);
+      expect(state.rows[0].detail_final).toBe(true);
+      const changed = await c.query("select status, status_changed_at from public.matches where id = $1", [m!.id]);
+      // Criado pela fonte primária às 10:00 já terminado.
+      expect(changed.rows[0].status).toBe("finished");
+      expect(new Date(changed.rows[0].status_changed_at).toISOString()).toBe("2026-12-20T10:00:00.000Z");
+    });
+  });
+
   it("a cobertura da época mede-se pelo que chegou nos jogos terminados", async () => {
     await inTx(async (c) => {
       await linked(c);
@@ -441,6 +470,7 @@ describe("ingestão: operação", () => {
       expect(ctx.competitions).toEqual([
         {
           slug: "liga-teste",
+          type: "league",
           minors: false,
           currentSeason: null,
           sources: [

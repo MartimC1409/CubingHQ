@@ -100,3 +100,11 @@ describe("Highlightly: jornadas e eliminatórias em português", () => {
     expect(roundLabel(null)).toEqual({ round: null, matchday: null });
   });
 });
+
+describe("Highlightly: onzes ainda por publicar", () => {
+  it("um lado sem titulares não se devolve (volta a pedir-se mais tarde)", () => {
+    const partial = { ...HL_LINEUPS, awayTeam: { ...HL_LINEUPS.awayTeam, initialLineup: [], substitutes: [] } };
+    const lineups = mapLineups(hlLineupsSchema.parse(partial));
+    expect(lineups.map((l) => l.side)).toEqual(["home"]);
+  });
+});
