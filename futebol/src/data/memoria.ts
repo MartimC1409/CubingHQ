@@ -2,10 +2,11 @@ import { applyLiveResults, computeStandings, type StandingsMatch } from "@/domai
 import { isFinished, isLive } from "@/domain/status";
 import { addDays, dayKey, dayRangeUtc } from "@/domain/time";
 import { trustCountsForStandings } from "@/domain/trust";
-import type { Competition, FormResult, Match, StandingsTable, Team, TeamRef } from "@/domain/types";
+import type { Competition, StandingsTable, Team, TeamRef } from "@/domain/types";
 import type { DemoDataset } from "@/demo/gerador";
 import { matchScore } from "@/lib/pesquisa";
-import type { CompetitionPageData, MatchPageData, Repository, SearchHit, TeamForm, TeamPageData } from "./tipos";
+import { teamForm } from "./forma";
+import type { CompetitionPageData, DayMatches, MatchPageData, Repository, SearchHit, TeamForm, TeamPageData } from "./tipos";
 
 /** Repositório em memória: serve o modo demonstração (e os testes). */
 export class MemoryRepository implements Repository {
@@ -26,16 +27,17 @@ export class MemoryRepository implements Repository {
     return this.ds.associations;
   }
 
-  async matchesForDay(day: string, timeZone: string): Promise<Match[]> {
+  async matchesForDay(day: string, timeZone: string): Promise<DayMatches> {
     const { start, end } = dayRangeUtc(day, timeZone);
     const today = dayKey(this.generatedAt, timeZone);
     const previous = dayRangeUtc(addDays(day, -1), timeZone);
-    return this.ds.matches.filter((m) => {
+    const matches = this.ds.matches.filter((m) => {
       if (!m.kickoff) return false;
       if (m.kickoff >= start && m.kickoff < end) return true;
       // «Hoje» inclui jogos de ontem que ainda estão a decorrer (ex.: começou às 23:30).
       return day === today && isLive(m.status) && m.kickoff >= previous.start && m.kickoff < start;
     });
+    return { matches, updatedAt: this.generatedAt };
   }
 
   async matchPage(slug: string): Promise<MatchPageData | null> {
@@ -69,7 +71,7 @@ export class MemoryRepository implements Repository {
       competition,
       association: this.ds.associations.find((a) => a.slug === competition.associationSlug) ?? null,
       seasonLabel: this.ds.matches.find((m) => m.competition.id === competition.id)?.seasonLabel ?? null,
-      standings: this.standingsFor(competition),
+      standings: [this.standingsFor(competition)].filter((t): t is StandingsTable => t !== null),
       matches: this.ds.matches.filter((m) => m.competition.id === competition.id),
     };
   }
@@ -145,13 +147,7 @@ export class MemoryRepository implements Repository {
   private formOf(teamId: string, before: string | null): TeamForm {
     const matches = this.ds.matches
       .filter((m) => (m.home.id === teamId || m.away.id === teamId) && isFinished(m.status) && m.score && m.kickoff && (!before || m.kickoff < before))
-      .sort((a, b) => (b.kickoff ?? "").localeCompare(a.kickoff ?? ""))
-      .slice(0, 5);
-    const results: FormResult[] = matches.map((m) => {
-      const side = m.home.id === teamId ? "home" : "away";
-      if (m.winner === "draw" || m.winner === null) return "E";
-      return m.winner === side ? "V" : "D";
-    });
-    return { results, matches };
+      .sort((a, b) => (b.kickoff ?? "").localeCompare(a.kickoff ?? ""));
+    return teamForm(teamId, matches);
   }
 }

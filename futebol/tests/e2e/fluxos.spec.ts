@@ -107,3 +107,15 @@ test("página do jogo ao vivo passa no axe, nos dois temas", async ({ page }) =>
     expect(serious.map((v) => `${theme} ${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join(" | ")}`)).toEqual([]);
   }
 });
+
+test("a 360 px nada transborda na horizontal (WCAG 1.4.10)", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 360, height: 780 }, locale: "pt-PT", timezoneId: "Europe/Lisbon" });
+  const page = await context.newPage();
+  for (const url of ["/", "/competicoes", "/competicao/primeira-liga-demo", "/equipa/ventania", "/noticias", "/perfil"]) {
+    await page.goto(url);
+    await page.waitForLoadState("networkidle");
+    const size = await page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, width: document.documentElement.clientWidth }));
+    expect(size.scrollWidth, url).toBe(size.width);
+  }
+  await context.close();
+});

@@ -23,7 +23,7 @@ export function Classificacao({ table, highlight = [], compact = false }: { tabl
           Classificação provisória: inclui jogos a decorrer.
         </p>
       ) : null}
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full min-w-[20rem] border-collapse text-sm">
           <caption className="sr-only">
             Classificação {table.competition.name}

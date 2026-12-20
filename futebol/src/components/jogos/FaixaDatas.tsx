@@ -8,7 +8,8 @@ export function FaixaDatas({ day, today }: { day: string; today: string }) {
   return (
     <nav aria-label="Escolher dia" className="border-b border-linha bg-superficie">
       <div className="flex items-stretch">
-        <ul className="flex min-w-0 flex-1 overflow-x-auto">
+        {/* «relative»: o texto para leitores de ecrã (posição absoluta) fica dentro da faixa, sem alargar a página. */}
+        <ul className="relative flex min-w-0 flex-1 overflow-x-auto">
           {days.map((key) => {
             const label = dayStripLabel(key, today);
             const selected = key === day;

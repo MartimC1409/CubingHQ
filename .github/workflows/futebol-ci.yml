@@ -53,6 +53,10 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Testes de ponta a ponta (telemóvel e computador, com axe)
         run: npm run e2e
+      - name: Ensaio com dados reais (worker → base de dados → app em modo real, sem rede)
+        run: npm run ensaio-real
+        env:
+          DEMO_MODE: "false"
       - name: Relatório dos testes de ponta a ponta
         if: failure()
         uses: actions/upload-artifact@v4

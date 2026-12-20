@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { areaName } from "@/domain/area";
 import { COVERAGE_LABEL } from "@/components/Origem";
 import { getRepository } from "@/data";
 import type { Competition } from "@/domain/types";
@@ -46,7 +47,7 @@ async function Lista() {
                   <Link href={`/competicao/${c.slug}`} className="flex min-h-12 items-center justify-between gap-3 px-3 hover:bg-superficie-2">
                     <span>
                       <span className="block text-sm font-medium">{c.name}</span>
-                      <span className="block text-xs text-texto-2">{c.area}</span>
+                      <span className="block text-xs text-texto-2">{areaName(c.area)}</span>
                     </span>
                     <span className="text-xs text-texto-2">{COVERAGE_LABEL[c.coverage]}</span>
                   </Link>

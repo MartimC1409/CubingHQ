@@ -3,9 +3,10 @@
 import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { areaName } from "@/domain/area";
 import { mergeMatches } from "@/domain/atualizacao";
 import { isLive, statusGroup } from "@/domain/status";
-import { formatTime, relativeTime } from "@/domain/time";
+import { dayKey, formatShortDate, formatTime, relativeTime } from "@/domain/time";
 import type { Competition, Match } from "@/domain/types";
 import { KEYS, useFavorites, usePreference } from "@/lib/preferencias";
 import { LinhaJogo } from "./LinhaJogo";
@@ -27,7 +28,10 @@ export interface ListaJogosProps {
   day: string;
   today: string;
   timeZone: string;
-  generatedAt: string;
+  /** Hora a que o servidor preparou a página (relógio inicial, igual no servidor e no browser). */
+  renderedAt: string;
+  /** Quando o sistema confirmou estes dados pela última vez (nulo sem jogos). */
+  updatedAt: string | null;
   matches: Match[];
   competitions: CompetitionInfo[];
   mode: "demo" | "real";
@@ -39,12 +43,12 @@ const NO_COLLAPSED: string[] = [];
 
 export function ListaJogos(props: ListaJogosProps) {
   const { day, today, timeZone, competitions } = props;
-  const [data, setData] = useState({ matches: props.matches, generatedAt: props.generatedAt });
+  const [data, setData] = useState({ matches: props.matches, updatedAt: props.updatedAt });
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("todos");
   const [scopeFilter, setScopeFilter] = useState<ScopeFilter>("todos");
   const [highlights, setHighlights] = useState<Set<string>>(new Set());
   const [announcement, setAnnouncement] = useState("");
-  const [now, setNow] = useState(() => Date.parse(props.generatedAt));
+  const [now, setNow] = useState(() => Date.parse(props.renderedAt));
   const [collapsed, setCollapsed] = usePreference<string[]>(KEYS.collapsed, NO_COLLAPSED);
   const [noSpoilers] = usePreference<boolean>(KEYS.noSpoilers, false);
   const [revealed, setRevealed] = useState(false);
@@ -57,9 +61,9 @@ export function ListaJogos(props: ListaJogosProps) {
     try {
       const response = await fetch(`/api/jogos?dia=${day}&fuso=${encodeURIComponent(timeZone)}`, { cache: "no-store" });
       if (!response.ok) return;
-      const body = (await response.json()) as { generatedAt: string; matches: Match[] };
+      const body = (await response.json()) as { updatedAt: string | null; matches: Match[] };
       const result = mergeMatches(data.matches, body.matches, announced.current);
-      setData({ matches: result.matches, generatedAt: body.generatedAt });
+      setData({ matches: result.matches, updatedAt: body.updatedAt });
       setNow(Date.now());
       if (result.changed.length > 0) {
         setHighlights(new Set(result.changed));
@@ -123,8 +127,8 @@ export function ListaJogos(props: ListaJogosProps) {
       return (a.comp?.sortOrder ?? 9999) - (b.comp?.sortOrder ?? 9999);
     });
 
-  const ageMs = now - Date.parse(data.generatedAt);
-  const fresh = ageMs <= STALE_AFTER_MS;
+  const updatedAt = data.updatedAt;
+  const fresh = updatedAt === null || now - Date.parse(updatedAt) <= STALE_AFTER_MS;
   const scopes = (["portugal", "distrital", "internacional"] as const).filter((s) => competitions.some((c) => c.scope === s));
 
   const chip = (active: boolean) =>
@@ -136,7 +140,7 @@ export function ListaJogos(props: ListaJogosProps) {
         {announcement}
       </div>
       <div className="space-y-2 px-4 pb-3 pt-1">
-        <div role="group" aria-label="Filtrar por estado" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+        <div role="group" aria-label="Filtrar por estado" className="relative -mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
           {(
             [
               ["todos", "Todos"],
@@ -153,7 +157,7 @@ export function ListaJogos(props: ListaJogosProps) {
           ))}
         </div>
         {scopes.length > 1 ? (
-          <div role="group" aria-label="Filtrar por âmbito" className="-mx-4 flex gap-2 overflow-x-auto px-4">
+          <div role="group" aria-label="Filtrar por âmbito" className="relative -mx-4 flex gap-2 overflow-x-auto px-4">
             {(["todos", ...scopes] as const).map((value) => (
               <button key={value} type="button" aria-pressed={scopeFilter === value} onClick={() => setScopeFilter(value)} className={chip(scopeFilter === value)}>
                 {value === "todos" ? "Tudo" : value === "portugal" ? "Portugal" : value === "distrital" ? "Distritais" : "Internacional"}
@@ -163,12 +167,16 @@ export function ListaJogos(props: ListaJogosProps) {
         ) : null}
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-texto-2">
           <p>
-            {hasLive && !fresh ? (
-              <span className="font-semibold text-alerta">Atualizado {relativeTime(data.generatedAt, now)}: os resultados ao vivo podem estar atrasados.</span>
+            {updatedAt === null ? null : hasLive && !fresh ? (
+              <span className="font-semibold text-alerta">Atualizado {relativeTime(updatedAt, now)}: os resultados ao vivo podem estar atrasados.</span>
+            ) : dayKey(updatedAt, timeZone) === today ? (
+              <>Atualizado às {formatTime(updatedAt, timeZone)}</>
             ) : (
-              <>Atualizado às {formatTime(data.generatedAt, timeZone)}</>
+              <>
+                Atualizado a {formatShortDate(dayKey(updatedAt, timeZone))} às {formatTime(updatedAt, timeZone)}
+              </>
             )}
-            {props.mode === "demo" ? " · dados de demonstração" : null}
+            {props.mode === "demo" ? `${updatedAt === null ? "" : " · "}dados de demonstração` : null}
           </p>
           {noSpoilers ? (
             <button type="button" onClick={() => setRevealed((v) => !v)} className="min-h-9 rounded-full border border-linha px-3 text-texto">
@@ -195,7 +203,7 @@ export function ListaJogos(props: ListaJogosProps) {
                       {comp?.name ?? matches[0]!.competition.name}
                     </Link>
                     <span className="block truncate text-xs text-texto-2">
-                      {comp?.area}
+                      {comp ? areaName(comp.area) : null}
                       {live > 0 ? <span className="font-semibold text-ao-vivo"> · {live} ao vivo</span> : null}
                     </span>
                   </h2>

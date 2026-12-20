@@ -5,78 +5,14 @@ import type pg from "pg";
 import { describe, expect, it } from "vitest";
 import { PgRpcClient } from "@/ingestion/rpc-pg";
 import { LOCK_KEY, runTick, type TickOptions, type TickReport } from "@/ingestion/worker";
-import { FD_COMPETITIONS, FD_SEASON_MATCHES, FD_STANDINGS, FD_TEAMS, HL_EVENTS_7001, HL_LEAGUES_PT, HL_LINEUPS, HL_TEAMS, fdMatch, hlMatch } from "../fixtures/fornecedores";
+import { FD_SEASON_MATCHES, FD_TEAMS, HL_EVENTS_7001, fdMatch } from "../fixtures/fornecedores";
+import { at, json, KICKOFF, router, world, type World } from "../fixtures/mundo";
 import { actAs, inTx } from "./ajuda";
 
 /**
  * O worker inteiro contra o Postgres: adaptadores reais sobre respostas gravadas dos fornecedores,
  * planeamento, orçamento, funções SQL de ingestão e invalidação da cache, ao longo de um dia de jogo.
  */
-
-const KICKOFF = "2026-12-19T20:30:00Z";
-const at = (iso: string) => new Date(iso);
-
-interface World {
-  fd1003: ReturnType<typeof fdMatch>;
-  hl7001: ReturnType<typeof hlMatch>;
-  hlEvents: unknown[];
-  failing: Set<string>;
-  calls: string[];
-  revalidations: { secret: string | null; tags: string[] }[];
-}
-
-function world(): World {
-  return {
-    fd1003: fdMatch(1003, KICKOFF, FD_TEAMS.ventania, FD_TEAMS.serra, "TIMED"),
-    hl7001: hlMatch(7001, "2026-12-19T20:30:00.000Z", HL_TEAMS.ventania, HL_TEAMS.serra, 501, { description: "Not started", clock: null, score: { current: null, penalties: null } }),
-    hlEvents: [],
-    failing: new Set(),
-    calls: [],
-    revalidations: [],
-  };
-}
-
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
-
-/** Fornecedores e app falsos, com o estado do «mundo» naquele momento. */
-function router(w: World) {
-  return async (input: string, init?: RequestInit): Promise<Response> => {
-    const url = new URL(input);
-    const key = `${url.host}${url.pathname}`;
-    w.calls.push(`${key}${url.search}`);
-    if (w.failing.has(key)) return json({ message: "erro do fornecedor" }, 500);
-    const q = url.searchParams;
-    const fdAll = [...FD_SEASON_MATCHES.matches.filter((m) => m.id !== 1003), w.fd1003];
-    switch (key) {
-      case "api.football-data.org/v4/competitions":
-        return json(FD_COMPETITIONS);
-      case "api.football-data.org/v4/competitions/9001/matches":
-        return json({ matches: fdAll });
-      case "api.football-data.org/v4/matches": {
-        const from = q.get("dateFrom")!;
-        const to = q.get("dateTo")!;
-        return json({ matches: fdAll.filter((m) => m.utcDate.slice(0, 10) >= from && m.utcDate.slice(0, 10) < to) });
-      }
-      case "api.football-data.org/v4/competitions/9001/standings":
-        return json(FD_STANDINGS);
-      case "soccer.highlightly.net/leagues":
-        return json(HL_LEAGUES_PT);
-      case "soccer.highlightly.net/matches":
-        return json({ data: q.get("date") === "2026-12-19" && q.get("leagueId") === "501" ? [w.hl7001] : [], pagination: { totalCount: 1, offset: 0, limit: 100 } });
-      case "soccer.highlightly.net/matches/7001":
-        return json([{ ...w.hl7001, events: w.hlEvents }]);
-      case "soccer.highlightly.net/lineups/7001":
-        return json(HL_LINEUPS);
-      case "app.exemplo/api/revalidar": {
-        const headers = new Headers(init?.headers);
-        w.revalidations.push({ secret: headers.get("x-revalidacao-segredo"), tags: (JSON.parse(String(init?.body)) as { tags: string[] }).tags });
-        return json({ ok: true });
-      }
-      default:
-        return json({ message: "não encontrado" }, 404);
-    }
-  };
-}
 
 function tick(c: pg.PoolClient, w: World, now: string, extra: Partial<TickOptions> = {}): Promise<TickReport> {
   return runTick({

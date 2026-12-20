@@ -32,7 +32,10 @@ export function assertRpcName(name: string): void {
 export interface RestRpcOptions {
   /** URL do projeto (ex.: https://<ref>.supabase.co). */
   url: string;
-  /** Chave secreta (sb_secret_…) ou, enquanto existir, a service_role antiga (JWT). Só no servidor. */
+  /**
+   * Chave da API. Worker: a secreta (sb_secret_…, ou a service_role antiga em JWT), só no servidor.
+   * Leitura da app: a publicável (sb_publishable_…, ou a anon antiga), que só lê o que o RLS deixa.
+   */
   apiKey: string;
   fetch?: FetchLike;
   timeoutMs?: number;

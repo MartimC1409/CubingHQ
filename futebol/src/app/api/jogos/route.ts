@@ -15,9 +15,9 @@ export async function GET(request: NextRequest) {
   const repo = await getRepository();
   const dia = params.get("dia") ?? "";
   const day = isDayKey(dia) ? dia : dayKey(Date.now(), timeZone);
-  const matches = await repo.matchesForDay(day, timeZone);
+  const { matches, updatedAt } = await repo.matchesForDay(day, timeZone);
   return NextResponse.json(
-    { generatedAt: repo.generatedAt, mode: repo.mode, day, matches },
+    { renderedAt: repo.generatedAt, updatedAt, mode: repo.mode, day, matches },
     { headers: { "Cache-Control": "public, max-age=0, s-maxage=15, stale-while-revalidate=15" } },
   );
 }

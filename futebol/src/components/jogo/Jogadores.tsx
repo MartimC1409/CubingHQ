@@ -48,7 +48,7 @@ export function Jogadores({ players, homeName, awayName }: { players: PlayerMatc
           </button>
         ))}
       </div>
-      <div className="overflow-x-auto rounded-lg border border-linha bg-superficie">
+      <div className="relative overflow-x-auto rounded-lg border border-linha bg-superficie">
         <table className="w-full border-collapse text-sm">
           <caption className="sr-only">Estatísticas dos jogadores (ordenáveis)</caption>
           <thead className="text-xs text-texto-2">

@@ -20,7 +20,7 @@ async function Jogos({ searchParams }: { searchParams: SearchParams }) {
   const today = dayKey(repo.generatedAt, timeZone);
   const requested = typeof params.dia === "string" ? params.dia : "";
   const day = isDayKey(requested) ? requested : today;
-  const [matches, competitions] = await Promise.all([repo.matchesForDay(day, timeZone), repo.competitions()]);
+  const [{ matches, updatedAt }, competitions] = await Promise.all([repo.matchesForDay(day, timeZone), repo.competitions()]);
   return (
     <>
       <h1 className="sr-only">Jogos de {day === today ? "hoje" : formatLongDate(day)}</h1>
@@ -31,7 +31,8 @@ async function Jogos({ searchParams }: { searchParams: SearchParams }) {
           day={day}
           today={today}
           timeZone={timeZone}
-          generatedAt={repo.generatedAt}
+          renderedAt={repo.generatedAt}
+          updatedAt={updatedAt}
           matches={matches}
           mode={repo.mode}
           competitions={competitions.map((c) => ({ id: c.id, slug: c.slug, name: c.name, area: c.area, scope: c.scope, type: c.type, sortOrder: c.sortOrder }))}

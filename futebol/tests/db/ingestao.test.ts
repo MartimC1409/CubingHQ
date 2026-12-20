@@ -404,13 +404,17 @@ describe("ingestão: detalhe do jogo", () => {
     });
   });
 
-  it("a cobertura da época mede-se pelo que chegou nos jogos terminados", async () => {
+  it("a cobertura da época mede-se nos jogos terminados desde o primeiro com detalhe; com fornecedor nunca desce a D", async () => {
     await inTx(async (c) => {
       await linked(c);
+      const season = await c.query("select s.id from public.seasons s join public.competitions c on c.id = s.competition_id where c.slug = 'liga-teste'");
+      // Só resultados (sem eventos nem onzes): C. O nível D é o dos distritais (comunidade).
+      expect((await c.query("select public.refresh_coverage($1) as l", [season.rows[0].id])).rows[0].l).toBe("C");
       await ingestDetail(c, detail(), "2026-12-20T10:05:00Z");
-      const level = await c.query("select s.coverage_level from public.seasons s join public.competitions c on c.id = s.competition_id where c.slug = 'liga-teste'");
-      // 3 jogos terminados, 1 com eventos e onzes: menos de metade → nível D.
-      expect(level.rows[0].coverage_level).toBe("D");
+      const level = await c.query("select coverage_level from public.seasons where id = $1", [season.rows[0].id]);
+      // 3 jogos terminados; só o último (7001) tem eventos e onzes. Os dois anteriores são de antes
+      // de haver detalhe e não contam: eventos e onzes sem estatísticas → B.
+      expect(level.rows[0].coverage_level).toBe("B");
     });
   });
 
@@ -496,8 +500,19 @@ describe("ingestão: operação", () => {
             [role],
           )
         ).rows.map((r) => r.name);
-      expect(await allowed("anon")).toEqual(["normalize_search", "search_entities"]);
-      expect(await allowed("authenticated")).toEqual(["current_app_role", "is_staff", "normalize_search", "search_entities"]);
+      // Leitura (api_*, migração 20261221000002_leitura.sql) e pesquisa; nada de ingestão nem de operação.
+      const reading = (await allowed("anon")).filter((name) => !name.startsWith("api_"));
+      expect(reading).toEqual(["normalize_search", "search_entities"]);
+      expect((await allowed("anon")).filter((name) => name.startsWith("api_")).length).toBeGreaterThan(10);
+      expect((await allowed("authenticated")).filter((name) => !name.startsWith("api_"))).toEqual([
+        "current_app_role",
+        "is_staff",
+        "normalize_search",
+        "search_entities",
+      ]);
+      // Todas as funções api_* executam com as permissões de quem lê (o RLS aplica-se).
+      const definer = await c.query("select proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'api\\_%' and p.prosecdef");
+      expect(definer.rows).toEqual([]);
       await actAs(c, "anon");
       expect(await expectFailure(c, "select public.ingest_matches('football-data.org', 'x', '[]'::jsonb)")).toMatch(/permission denied/);
       await actAsAdmin(c);

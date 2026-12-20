@@ -1,0 +1,144 @@
+import { execFileSync } from "node:child_process";
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+/**
+ * A app em modo real, a ler o que o worker gravou (ver scripts/ensaio-real.sh).
+ * O dia simulado é 19/12/2026; abre-se por URL (?dia=…) porque «hoje» é a data verdadeira.
+ */
+
+test.describe.configure({ mode: "serial" });
+
+const MATCH = "/jogo/ventania-ac-serra-2026-12-19";
+
+function watchConsole(page: Page): string[] {
+  const errors: string[] = [];
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  page.on("pageerror", (e) => errors.push(String(e)));
+  return errors;
+}
+
+test("lista do dia: jogo ao vivo com resultado da fonte mais adiantada e hora honesta", async ({ page }) => {
+  const errors = watchConsole(page);
+  await page.goto("/?dia=2026-12-19");
+  // Modo real: nenhuma faixa de demonstração.
+  await expect(page.getByText("Dados de demonstração")).toHaveCount(0);
+  const row = page.locator(`a[href="${MATCH}"]`);
+  await expect(row).toBeVisible();
+  await expect(row).toContainText("Ventania");
+  await expect(row).toContainText("AC Serra");
+  // A Highlightly já tem o golo; a football-data.org (com atraso) ainda diz 0-0: mostra-se 1-0.
+  await expect(row).toContainText("1");
+  // Os dados são de 19/12 às 20:45: a página não chama «ao vivo» a um resultado com atraso.
+  await expect(page.getByText(/podem estar atrasados/)).toBeVisible();
+  // Só as competições com fonte aparecem: nenhuma competição inventada nem vazia.
+  await expect(page.getByText(/Demo/)).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("página do jogo: resumo com o golo, onzes e classificação; abre por URL", async ({ page }) => {
+  const errors = watchConsole(page);
+  await page.goto(MATCH);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Clube Desportivo Ventania");
+  await expect(page.getByText("Rui Inventado").first()).toBeVisible();
+  await page.getByRole("tab", { name: "Onzes" }).click();
+  await expect(page.getByText("Guarda Inventado").first()).toBeVisible();
+  await page.getByRole("tab", { name: "Classificação" }).click();
+  await expect(page.getByRole("tabpanel")).toContainText("Ventania");
+  // Origem e hora do dado (regra 6).
+  await expect(page.getByText(/Fonte: /).first()).toBeVisible();
+  const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("competição e equipa com dados reais", async ({ page }) => {
+  const errors = watchConsole(page);
+  await page.goto("/competicao/liga-portugal");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.locator("#classificacao")).toContainText("Ventania");
+  await expect(page.getByText(/Época 2026\/27/)).toBeVisible();
+  await page.goto("/equipa/ventania");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Clube Desportivo Ventania");
+  await page.goto("/competicoes");
+  await expect(page.getByRole("link", { name: /Liga Portugal/ }).first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("o worker grava o fim do jogo e a página mostra-o logo (cache invalidada por etiqueta)", async ({ page, baseURL }) => {
+  // Primeira visita: a página fica em cache com o jogo a decorrer.
+  await page.goto(MATCH);
+  await expect(page.getByText("Nuno Amostra")).toHaveCount(0);
+  // 22:35 — fim do jogo nas duas fontes. O worker grava e chama /api/revalidar com o segredo.
+  const out = execFileSync("npx", ["tsx", "tests/e2e-real/semear.ts", "fim"], {
+    env: { ...process.env, APP_URL: baseURL },
+    encoding: "utf8",
+  });
+  expect(out).toContain("detalhe-final:ventania-ac-serra-2026-12-19=ok");
+  // O worker chegou à app e invalidou as etiquetas do jogo, do dia, da competição e das equipas.
+  expect(out).toMatch(/invalidadas [1-9]/);
+  await page.reload();
+  // Sem esperar pelo prazo da cache: o golo dos 78' e o resultado final aparecem já.
+  await expect(page.getByText("Nuno Amostra").first()).toBeVisible();
+  await page.goto("/?dia=2026-12-19");
+  const row = page.locator(`a[href="${MATCH}"]`);
+  await expect(row).toContainText("Fim");
+  await expect(row).toContainText("2");
+});
+
+test("invalidação da cache recusa pedidos sem o segredo", async ({ request }) => {
+  const res = await request.post("/api/revalidar", { data: { tags: ["dados"] } });
+  expect(res.status()).toBe(401);
+  const bad = await request.post("/api/revalidar", { data: { tags: ["dados"] }, headers: { "x-revalidacao-segredo": "errado" } });
+  expect(bad.status()).toBe(401);
+});
+
+/** Capturas para rever o aspeto com dados reais (só com ENSAIO_CAPTURAS=<pasta>). */
+test("capturas das páginas com dados reais", async ({ browser }) => {
+  const dir = process.env.ENSAIO_CAPTURAS;
+  test.skip(!dir, "Defina ENSAIO_CAPTURAS para guardar capturas.");
+  const pages = [
+    ["jogos", "/?dia=2026-12-19"],
+    ["jogo", MATCH],
+    ["competicao", "/competicao/liga-portugal"],
+    ["equipa", "/equipa/ventania"],
+  ] as const;
+  for (const [width, height] of [
+    [360, 780],
+    [1280, 900],
+  ] as const) {
+    for (const scheme of ["light", "dark"] as const) {
+      const context = await browser.newContext({ viewport: { width, height }, colorScheme: scheme, deviceScaleFactor: 1, locale: "pt-PT", timezoneId: "Europe/Lisbon" });
+      const page = await context.newPage();
+      for (const [name, url] of pages) {
+        await page.goto(url);
+        await page.waitForLoadState("networkidle");
+        await page.screenshot({ path: `${dir}/${name}-${width}-${scheme === "light" ? "claro" : "escuro"}.png`, fullPage: true });
+      }
+      await context.close();
+    }
+  }
+});
+
+test("a 360 px nada transborda na horizontal (WCAG 1.4.10)", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 360, height: 780 }, locale: "pt-PT", timezoneId: "Europe/Lisbon" });
+  const page = await context.newPage();
+  for (const url of ["/?dia=2026-12-19", MATCH, "/competicao/liga-portugal", "/equipa/ventania", "/competicoes"]) {
+    await page.goto(url);
+    await page.waitForLoadState("networkidle");
+    const overflow = await page.evaluate(() => {
+      const width = document.documentElement.clientWidth;
+      // Para o diagnóstico: o que passa da largura do ecrã (inclui elementos dentro de faixas com
+      // deslocação própria, que só alargam a página se escaparem ao contentor, ex.: posição absoluta).
+      const wide = [...document.querySelectorAll("body *")]
+        .filter((el) => el.getBoundingClientRect().right > width + 1)
+        .slice(0, 5)
+        .map((el) => `${el.tagName.toLowerCase()}.${String(el.className).slice(0, 60)} → ${Math.round(el.getBoundingClientRect().right)} (${getComputedStyle(el).position})`);
+      return { scrollWidth: document.documentElement.scrollWidth, width, wide };
+    });
+    expect(overflow, `${url}: ${overflow.wide.join(" | ")}`).toMatchObject({ scrollWidth: overflow.width });
+  }
+  await context.close();
+});

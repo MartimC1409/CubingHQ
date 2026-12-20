@@ -18,11 +18,20 @@ export interface Repository {
   readonly generatedAt: string;
   competitions(): Promise<Competition[]>;
   associations(): Promise<Association[]>;
-  matchesForDay(day: string, timeZone: string): Promise<Match[]>;
+  matchesForDay(day: string, timeZone: string): Promise<DayMatches>;
   matchPage(slug: string): Promise<MatchPageData | null>;
   competitionPage(slug: string): Promise<CompetitionPageData | null>;
   teamPage(slug: string): Promise<TeamPageData | null>;
   search(query: string): Promise<SearchHit[]>;
+}
+
+export interface DayMatches {
+  matches: Match[];
+  /**
+   * Quando o sistema confirmou estes dados pela última vez (UTC). Com jogos ao vivo, a confirmação
+   * mais antiga entre eles: é a hora que a interface mostra em «Atualizado às…». Nulo sem jogos.
+   */
+  updatedAt: string | null;
 }
 
 export interface TeamForm {
@@ -43,7 +52,8 @@ export interface CompetitionPageData {
   competition: Competition;
   association: Association | null;
   seasonLabel: string | null;
-  standings: StandingsTable | null;
+  /** Uma tabela por fase e grupo (ex.: fase de grupos com oito grupos); vazia sem classificação. */
+  standings: StandingsTable[];
   matches: Match[];
 }
 

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { areaName } from "@/domain/area";
 import { Classificacao } from "@/components/Classificacao";
 import { Origem, COVERAGE_LABEL } from "@/components/Origem";
 import { ListaSimplesJogos } from "@/components/listas/ListaSimplesJogos";
@@ -58,7 +59,7 @@ async function Competicao({ params }: { params: Params }) {
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-4">
       <header className="space-y-1">
         <p className="text-xs text-texto-2">
-          {c.area}
+          {areaName(c.area)}
           {data.seasonLabel ? ` · Época ${data.seasonLabel}` : ""}
         </p>
         <h1 className="text-xl font-semibold">{c.name}</h1>
@@ -87,14 +88,23 @@ async function Competicao({ params }: { params: Params }) {
         </aside>
       ) : null}
 
-      {data.standings ? (
-        <section id="classificacao" aria-labelledby="titulo-classificacao" className="scroll-mt-16">
-          <h2 id="titulo-classificacao" className="mb-2 text-base font-semibold">
+      {data.standings.length > 0 ? (
+        <section id="classificacao" aria-labelledby="titulo-classificacao" className="scroll-mt-16 space-y-3">
+          <h2 id="titulo-classificacao" className="text-base font-semibold">
             Classificação
           </h2>
-          <div className="rounded-lg border border-linha bg-superficie p-2">
-            <Classificacao table={data.standings} />
-          </div>
+          {data.standings.map((table) => {
+            // Com várias tabelas (grupos ou fases), cada uma leva o seu título; com uma só, não.
+            const title = data.standings.length > 1 ? [table.stage, table.group].filter(Boolean).join(" · ") : null;
+            return (
+              <div key={`${table.stage ?? ""}|${table.group ?? ""}`}>
+                {title ? <h3 className="mb-1 text-sm font-medium text-texto-2">{title}</h3> : null}
+                <div className="rounded-lg border border-linha bg-superficie p-2">
+                  <Classificacao table={table} />
+                </div>
+              </div>
+            );
+          })}
         </section>
       ) : null}
 

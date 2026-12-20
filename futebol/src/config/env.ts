@@ -32,6 +32,8 @@ const serverEnvSchema = z.object({
   INGESTAO_SEGREDO: optionalSecret,
   REVALIDACAO_SEGREDO: optionalSecret,
   NEXT_PUBLIC_SITE_URL: optionalSecret,
+  /** Ligação direta ao Postgres (desenvolvimento e testes). A app lê com o papel «anon», como o browser. */
+  DATABASE_URL: optionalSecret,
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
@@ -47,6 +49,7 @@ export function readServerEnv(source: Record<string, string | undefined> = proce
     INGESTAO_SEGREDO: source.INGESTAO_SEGREDO,
     REVALIDACAO_SEGREDO: source.REVALIDACAO_SEGREDO,
     NEXT_PUBLIC_SITE_URL: source.NEXT_PUBLIC_SITE_URL,
+    DATABASE_URL: source.DATABASE_URL,
   });
 }
 
@@ -64,6 +67,7 @@ export interface DataMode {
  */
 export function resolveDataMode(env: ServerEnv): DataMode {
   if (env.DEMO_MODE === "true") return { demo: true, reason: "forcado" };
+  if (env.DATABASE_URL) return { demo: false, reason: "dados-reais" };
   if (!env.NEXT_PUBLIC_SUPABASE_URL || !env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) {
     return { demo: true, reason: "sem-base-de-dados" };
   }

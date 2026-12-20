@@ -1,8 +1,8 @@
 import type { Repository } from "./tipos";
 
 /**
- * Modo de dados reais antes de a leitura do Supabase estar ligada (Fase 2).
- * Não inventa nada: devolve listas vazias, e a interface mostra «Sem dados disponíveis».
+ * Repositório sem dados (ex.: em testes da interface). Não inventa nada: devolve listas vazias,
+ * e a interface mostra «Sem dados disponíveis».
  */
 export class EmptyRepository implements Repository {
   readonly mode = "real" as const;
@@ -14,7 +14,7 @@ export class EmptyRepository implements Repository {
     return [];
   }
   async matchesForDay() {
-    return [];
+    return { matches: [], updatedAt: null };
   }
   async matchPage() {
     return null;

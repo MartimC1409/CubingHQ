@@ -29,7 +29,8 @@ describe("Dados de demonstração", () => {
   });
 
   it("hoje há jogos terminados, ao vivo e por começar", async () => {
-    const today = await repo.matchesForDay(dayKey(NOW, TZ), TZ);
+    const { matches: today, updatedAt } = await repo.matchesForDay(dayKey(NOW, TZ), TZ);
+    expect(updatedAt).toBe(repo.generatedAt);
     const groups = new Set(today.map((m) => statusGroup(m.status)));
     expect(groups).toEqual(new Set(["finished", "live", "upcoming"]));
     expect(today.some((m) => m.status === "half_time")).toBe(true);
@@ -81,9 +82,9 @@ describe("Dados de demonstração", () => {
     const trusts = new Set(page!.matches.map((m) => m.trust).filter(Boolean));
     expect(trusts).toEqual(new Set(["nao_confirmado", "confirmado_comunidade", "confirmado_clube", "em_disputa", "oficial"]));
     const counted = page!.matches.filter((m) => m.trust && ["oficial", "confirmado_clube", "confirmado_comunidade"].includes(m.trust));
-    const played = page!.standings!.rows.reduce((sum, r) => sum + r.played, 0);
+    const played = page!.standings[0]!.rows.reduce((sum, r) => sum + r.played, 0);
     expect(played).toBe(counted.length * 2);
-    expect(page!.standings!.computed).toBe(true);
+    expect(page!.standings[0]!.computed).toBe(true);
     expect(page!.matches.some((m) => !m.kickoffTimeKnown)).toBe(true);
   });
 
@@ -112,9 +113,9 @@ describe("Dados de demonstração", () => {
   it("classificação com jogos a decorrer é provisória; dedução de pontos aplicada", async () => {
     const primeira = await repo.competitionPage("primeira-liga-demo");
     const live = primeira!.matches.some((m) => isLive(m.status));
-    expect(primeira!.standings!.provisional).toBe(live);
+    expect(primeira!.standings[0]!.provisional).toBe(live);
     const segunda = await repo.competitionPage("segunda-liga-demo");
-    const brisa = segunda!.standings!.rows.find((r) => r.team.shortName === "Brisa Seixo");
+    const brisa = segunda!.standings[0]!.rows.find((r) => r.team.shortName === "Brisa Seixo");
     expect(brisa?.pointsAdjustment).toBe(-3);
   });
 
