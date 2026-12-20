@@ -1,0 +1,54 @@
+{
+  "name": "relvado",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Resultados, estatísticas e notícias de futebol português e internacional (PWA). O nome é provisório: muda em src/config/app.ts.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --project unit",
+    "test:watch": "vitest --project unit",
+    "test:db": "bash scripts/testar-bd.sh",
+    "e2e": "playwright test --trace off",
+    "verificar": "npm run typecheck && npm run lint && npm run test",
+    "auditar": "tsx scripts/auditar-cobertura.ts",
+    "verificar-feeds": "tsx scripts/verificar-feeds.ts",
+    "custos": "tsx scripts/calcular-custos.ts",
+    "build:worker": "tsx scripts/build-worker.ts"
+  },
+  "dependencies": {
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "2.120.1",
+    "lucide-react": "1.94.0",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "22.20.8",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "esbuild": "0.28.2",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.5.3",
+    "fast-xml-parser": "5.12.1",
+    "pg": "8.23.1",
+    "tailwindcss": "4.3.5",
+    "tsx": "4.23.16",
+    "typescript": "6.0.3",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  }
+}

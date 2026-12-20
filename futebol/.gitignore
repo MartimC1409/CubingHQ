@@ -1,0 +1,23 @@
+# dependências e builds
+node_modules/
+.next/
+out/
+build/
+next-env.d.ts
+*.tsbuildinfo
+
+# segredos: as chaves ficam só em .env.local (nunca no Git)
+.env
+.env.*
+!.env.example
+
+# respostas brutas dos fornecedores guardadas pela auditoria (não se redistribuem)
+.auditoria/
+
+# testes
+playwright-report/
+test-results/
+.pg-teste/
+
+# worker empacotado (gerado por npm run build:worker)
+supabase/functions/ingestao/worker.bundle.js

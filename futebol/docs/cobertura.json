@@ -1,0 +1,256 @@
+{
+  "generatedAt": "2026-12-20T14:42:18.992Z",
+  "mode": "sem_chaves",
+  "competitions": [
+    {
+      "slug": "liga-portugal",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "liga-portugal-2",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "liga-3",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "campeonato-de-portugal",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "taca-de-portugal",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "taca-da-liga",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "supertaca",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "liga-feminina",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "taca-de-portugal-feminina",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "liga-revelacao",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "juniores-sub19",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "liga-dos-campeoes",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "liga-europa",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "liga-conferencia",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "supertaca-europeia",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "youth-league",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "liga-dos-campeoes-feminina",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "liga-das-nacoes",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "europeu",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "europeu-qualificacao",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "premier-league",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "laliga",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "serie-a",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "bundesliga",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "ligue-1",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "championship",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "laliga-2",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "eredivisie",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "liga-belga",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "liga-turca",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "liga-escocesa",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "liga-grega",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "taca-de-inglaterra",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "taca-do-rei",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "taca-de-italia",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "taca-da-alemanha",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "taca-de-franca",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "brasileirao",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "taca-do-brasil",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "liga-argentina",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "mls",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "liga-saudita",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "libertadores",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "sul-americana",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "mundial",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "mundial-qualificacao",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "mundial-de-clubes",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "copa-america",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "can",
+      "level": null,
+      "sources": []
+    },
+    {
+      "slug": "amigaveis-selecoes",
+      "level": null,
+      "sources": []
+    }
+  ]
+}

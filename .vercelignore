@@ -21,3 +21,7 @@ http.log
 # CubingHQ news posts: the source the daily build compiles into
 # data/news/feed.json. The page reads the compiled feed, never these.
 content/
+
+# Football app (Relvado): a separate Next.js project with its own Vercel project
+# (Root Directory = futebol). It must never be served by the CubingHQ static site.
+futebol/
