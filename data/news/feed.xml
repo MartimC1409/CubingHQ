@@ -5,7 +5,15 @@
     <link>https://cubinghq.online/#news</link>
     <description>New WCA world and continental records, championships, WCA announcements and community videos. Headlines link to their original source; CubingHQ is not affiliated with the WCA.</description>
     <language>en</language>
-    <lastBuildDate>Thu, 17 Dec 2026 00:30:33 GMT</lastBuildDate>
+    <lastBuildDate>Sat, 19 Dec 2026 00:30:16 GMT</lastBuildDate>
+    <item>
+      <title>Alessandro Ricci sets the Square-1 average European record: 5.14</title>
+      <link>https://www.worldcubeassociation.org/competitions/ItalianChampionship2026</link>
+      <guid isPermaLink="false">cubinghq-news-4a3090bb82bac631</guid>
+      <pubDate>Sat, 19 Dec 2026 00:30:16 GMT</pubDate>
+      <category>record</category>
+      <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
+    </item>
     <item>
       <title>Alexander Vujcich sets the Megaminx average Oceanian record: 24.58</title>
       <link>https://www.worldcubeassociation.org/competitions/OC2026</link>
@@ -394,14 +402,6 @@
       <title>Simon Praschl sets the 4x4 BLD average European record: 1:07.83</title>
       <link>https://www.worldcubeassociation.org/competitions/AustrianNationals2026</link>
       <guid isPermaLink="false">cubinghq-news-7dd9e3c2b86a13e9</guid>
-      <pubDate>Wed, 11 Nov 2026 14:25:08 GMT</pubDate>
-      <category>record</category>
-      <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
-    </item>
-    <item>
-      <title>Simon Praschl sets the 4x4 BLD single European record: 57.79</title>
-      <link>https://www.worldcubeassociation.org/competitions/AustrianNationals2026</link>
-      <guid isPermaLink="false">cubinghq-news-9ebc416b15d292fd</guid>
       <pubDate>Wed, 11 Nov 2026 14:25:08 GMT</pubDate>
       <category>record</category>
       <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
