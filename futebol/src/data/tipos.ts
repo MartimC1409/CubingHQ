@@ -88,6 +88,8 @@ export interface TeamPositionHistory {
   /** Número de equipas da tabela (limite do eixo). */
   teams: number;
   points: PositionPoint[];
+  /** Sem os critérios de desempate da época guardados: calculada com critérios gerais (a página avisa). */
+  genericRules?: boolean;
 }
 
 export interface TeamPageData {

@@ -354,3 +354,137 @@ export const searchSchema = z.array(
     score: z.number(),
   }),
 );
+
+// ——— Fase 3: ingredientes de uma época, página do jogador, estatísticas de jogadores de um jogo ———
+
+const sourceId = z.enum(["football-data.org", "highlightly", "api-football", "comunidade", "clube", "manual", "demo"]);
+
+const tiebreaker = z.enum([
+  "goal_difference",
+  "goals_for",
+  "wins",
+  "away_goals_for",
+  "fewer_goals_against",
+  "h2h_points",
+  "h2h_goal_difference",
+  "h2h_goals_for",
+  "h2h_away_goals_for",
+]);
+
+/**
+ * Regras da época (seasons.standings_rules). Só servem para recalcular posições se estiverem
+ * completas (pontos e critérios de desempate); senão ficam null e a app diz que usa critérios gerais.
+ */
+const seasonRules = z
+  .unknown()
+  .nullable()
+  .transform((v) => {
+    const parsed = z
+      .object({
+        points: pointsRules,
+        tiebreakers: z.array(tiebreaker).min(1),
+        reapplyHeadToHead: z.boolean().default(false),
+        formLength: z.number().int().positive().default(5),
+      })
+      .safeParse(v);
+    return parsed.success ? parsed.data : null;
+  });
+
+export const seasonDataSchema = z
+  .object({
+    competition: competitionRefSchema,
+    type: z.enum(["league", "cup", "league_cup", "supercup", "friendly"]),
+    seasonId: z.string(),
+    seasonLabel: z.string(),
+    rules: seasonRules,
+    teams: z.array(teamRefSchema),
+    matches: z.array(
+      z.object({
+        id: z.string(),
+        slug: z.string(),
+        kickoff: iso.nullable().default(null),
+        status: z.string(),
+        home: z.string(),
+        away: z.string(),
+        score,
+        round: z.string().nullable().default(null),
+        matchday: z.number().int().nullable().default(null),
+        trust: z.string().nullable().default(null),
+        events: z.boolean(),
+      }),
+    ),
+    teamStats: z.array(z.object({ m: z.number().int(), side, stats: statValues })),
+    goals: z.array(
+      z.object({
+        m: z.number().int(),
+        type: z.enum(["goal", "own_goal", "penalty_goal"]),
+        side,
+        minute: z.number().int().nullable(),
+        period: z.enum(["1H", "2H", "ET", "PEN"]).nullable(),
+      }),
+    ),
+    players: z.array(
+      z.object({
+        id: z.string(),
+        slug: z.string().nullable().default(null),
+        name: z.string(),
+        shortName: z.string().nullable().default(null),
+        position: position.default(null),
+      }),
+    ),
+    keys: z.array(z.string()),
+    rows: z.array(
+      z.object({
+        m: z.number().int(),
+        side,
+        p: z.number().int(),
+        pos: position.default(null),
+        st: z.boolean().nullable().default(null),
+        min: z.number().int().nullable().default(null),
+        r: z.number().nullable().default(null),
+        src: sourceId,
+        x: z.array(z.number().nullable()).nullable().default(null),
+      }),
+    ),
+    adjustments: z.array(z.object({ teamId: z.string(), points: z.number().int(), reason: z.string() })),
+    updatedAt: iso.nullable(),
+  })
+  .nullable();
+export type SeasonData = NonNullable<z.infer<typeof seasonDataSchema>>;
+
+export const playerPageSchema = z
+  .object({
+    player: z.object({
+      id: z.string(),
+      slug: z.string(),
+      name: z.string(),
+      shortName: z.string().nullable(),
+      birthDate: z.string().nullable(),
+      nationality: z.string().nullable(),
+      position,
+      heightCm: z.number().int().nullable(),
+      foot: z.enum(["esquerdo", "direito", "ambos"]).nullable(),
+      photoUrl: z.null(),
+      provenance,
+    }),
+    team: teamRefSchema.nullable(),
+    number: z.number().int().nullable(),
+    seasons: z.array(z.object({ competition: z.string(), seasonLabel: z.string() })),
+  })
+  .nullable();
+
+export const matchPlayersSchema = z
+  .object({
+    players: z.array(
+      z.object({
+        player: playerRef,
+        side,
+        position,
+        rating: z.number().nullable(),
+        source: sourceId,
+        stats: statValues,
+      }),
+    ),
+    updatedAt: iso.nullable(),
+  })
+  .nullable();

@@ -1,21 +1,30 @@
 import { characteristics } from "@/domain/caracteristicas";
 import { seasonLines, type Appearance, type SeasonLine } from "@/domain/epoca";
 import { isFinished } from "@/domain/status";
-import type { Match, MatchDetail, PlayerRef } from "@/domain/types";
+import type { Match, PlayerMatchStats, PlayerRef, Side } from "@/domain/types";
 import type { PlayerSeason } from "./tipos";
 
 /**
  * Jogos de cada jogador a partir das estatísticas de jogador dos jogos terminados.
  * Usado pelo repositório em memória; em modo real a base de dados devolve o mesmo formato.
  */
-export function appearancesByPlayer(matches: Match[], details: Map<string, MatchDetail>): Map<string, { player: PlayerRef; appearances: Appearance[] }> {
+export type AppearanceMatchSource = Pick<Match, "id" | "slug" | "kickoff" | "status" | "competition" | "seasonId" | "seasonLabel" | "round" | "matchday" | "home" | "away" | "score">;
+
+/** O que se usa do detalhe de um jogo: estatísticas de jogadores e, se houver, quem foi titular de cada lado. */
+export interface AppearanceDetail {
+  players: PlayerMatchStats[] | null;
+  lineups: { side: Side; starters: { player: { id: string } }[] }[] | null;
+}
+
+export function appearancesByPlayer(matches: readonly AppearanceMatchSource[], details: Map<string, AppearanceDetail>): Map<string, { player: PlayerRef; appearances: Appearance[] }> {
   const out = new Map<string, { player: PlayerRef; appearances: Appearance[] }>();
   for (const m of matches) {
     if (!isFinished(m.status)) continue;
     const detail = details.get(m.id);
     if (!detail?.players) continue;
-    const starters = new Set((detail.lineups ?? []).flatMap((l) => l.starters.map((p) => p.player.id)));
     for (const p of detail.players) {
+      // Titular: só se sabe quando há onze desse lado.
+      const lineup = detail.lineups?.find((l) => l.side === p.side);
       const team = p.side === "home" ? m.home : m.away;
       const appearance: Appearance = {
         match: { id: m.id, slug: m.slug, kickoff: m.kickoff, competition: m.competition, seasonId: m.seasonId, seasonLabel: m.seasonLabel, round: m.round, matchday: m.matchday },
@@ -23,7 +32,7 @@ export function appearancesByPlayer(matches: Match[], details: Map<string, Match
         opponent: p.side === "home" ? m.away : m.home,
         side: p.side,
         score: m.score,
-        started: detail.lineups ? starters.has(p.player.id) : null,
+        started: lineup ? lineup.starters.some((x) => x.player.id === p.player.id) : null,
         position: p.position,
         rating: p.rating,
         stats: p.stats,

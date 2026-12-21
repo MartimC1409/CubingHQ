@@ -95,6 +95,9 @@ const detailResultSchema = z.union([
 ]);
 export type IngestDetailResult = z.infer<typeof detailResultSchema>;
 
+const statsResultSchema = z.union([z.object({ skipped: z.string() }), z.object({ matchId: z.string(), teams: z.number(), players: z.number() })]);
+export type IngestStatsResult = z.infer<typeof statsResultSchema>;
+
 const standingsResultSchema = z.union([z.object({ skipped: z.string() }), z.object({ tables: z.number(), rows: z.number() })]);
 
 /** Catálogo (config/competicoes.ts) na forma que upsert_catalog espera, com a ordem por omissão. */
@@ -163,6 +166,21 @@ export class IngestionStore {
       p_fetched_at: fetchedAt.toISOString(),
     });
     return detailResultSchema.parse(raw);
+  }
+
+  /**
+   * Estatísticas de equipa e de jogador de um jogo, quando o adaptador as dá (null = não pedidas ou
+   * a fonte não as tem: nada se apaga). Gravadas à parte do resto do detalhe.
+   */
+  async ingestStats(source: SourceId, externalMatchId: string, detail: Pick<IngestMatchDetail, "teamStats" | "playerStats">, fetchedAt: Date): Promise<IngestStatsResult | null> {
+    if (!detail.teamStats && !detail.playerStats) return null;
+    const raw = await this.rpc.call("ingest_match_stats", {
+      p_source: source,
+      p_external_match_id: externalMatchId,
+      p_detail: { teamStats: detail.teamStats, playerStats: detail.playerStats },
+      p_fetched_at: fetchedAt.toISOString(),
+    });
+    return statsResultSchema.parse(raw);
   }
 
   async ingestStandings(source: SourceId, competitionSlug: string, tables: readonly IngestStandings[], fetchedAt: Date) {

@@ -209,6 +209,9 @@ test("página do jogo ao vivo passa no axe, nos dois temas", async ({ page }) =>
   await page.goto("/");
   await page.getByRole("button", { name: /Ao vivo/ }).click();
   await page.locator('a[href^="/jogo/"]').first().click();
+  // Sem esperar, o axe pode correr a meio da navegação, antes de o título da página chegar.
+  await page.waitForURL(/\/jogo\//);
+  await expect(page).toHaveTitle(/–.* · /);
   for (const theme of ["light", "dark"] as const) {
     await page.evaluate((t) => {
       document.documentElement.dataset.theme = t;

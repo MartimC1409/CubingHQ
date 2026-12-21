@@ -8,12 +8,16 @@ import type { CompetitionRef, Match, MatchEvent, Side, StandingRow, TeamMatchSta
  * e golos por intervalo de 15 minutos. Tudo calculado; nada estimado.
  */
 
+/** O que o cálculo usa de um jogo (o modo real lê só isto da base de dados). */
+export type TeamMatch = Pick<Match, "status" | "score" | "home" | "away">;
+export type TeamGoalEvent = Pick<MatchEvent, "type" | "side" | "minute" | "period" | "cancelled">;
+
 export interface TeamMatchInput {
-  match: Match;
+  match: TeamMatch;
   /** Estatísticas do jogo inteiro (período «total»), quando a fonte as dá. */
-  stats: TeamMatchStats | null;
-  /** Eventos, quando a fonte os dá (para os golos por intervalo). */
-  events: MatchEvent[] | null;
+  stats: Pick<TeamMatchStats, "home" | "away"> | null;
+  /** Eventos, quando a fonte os dá (para os golos por intervalo). Basta os golos; [] = jogo sem golos. */
+  events: TeamGoalEvent[] | null;
 }
 
 export interface TeamRecord {
@@ -121,7 +125,7 @@ export function intervalOf(e: Pick<MatchEvent, "minute" | "period">): string | n
 
 const GOAL_TYPES = new Set(["goal", "penalty_goal", "own_goal"]);
 
-function sideOf(teamId: string, m: Match): Side | null {
+function sideOf(teamId: string, m: TeamMatch): Side | null {
   return m.home.id === teamId ? "home" : m.away.id === teamId ? "away" : null;
 }
 

@@ -49,6 +49,7 @@ export function EvolucaoPosicao({ history }: { history: TeamPositionHistory }) {
       </svg>
       <figcaption className="mt-1 text-xs text-texto-2">
         Recalculada no fim de cada jornada com os resultados dessa altura. {teams} equipas.
+        {history.genericRules ? " Desempate por critérios gerais (confronto direto, diferença de golos, golos marcados): a posição oficial pode diferir em caso de empate." : null}
       </figcaption>
     </figure>
   );

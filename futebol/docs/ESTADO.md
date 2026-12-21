@@ -9,7 +9,8 @@
 | 0 — Descoberta | **Feita**, com a auditoria preparada mas por correr (faltam as chaves) |
 | 1 — Fundações | **Feita** (ver abaixo o que ficou para fases seguintes) |
 | 2 — Liga Portugal de ponta a ponta | **Feita no código e testada sem rede.** Falta ligar às chaves reais, publicar e fazer as verificações da secção 13 com dados reais: depende de ti (ver «O que depende de ti») |
-| 3 a 7 | Por fazer. Não avanço para a Fase 3 sem a Fase 2 verificada com dados reais (regra da Fase 2) |
+| 3 — Profundidade | **Feita em demonstração e no caminho real, testada sem rede.** Avancei com a tua autorização a 21/12/2026, antes de a Fase 2 estar verificada com dados reais. Em modo real, estatísticas de jogadores e de equipa por jogo só aparecem quando os adaptadores as lerem (falta confirmar o formato com respostas reais) |
+| 4 a 7 | Por fazer |
 
 ## Fase 1 — o que existe e foi testado
 
@@ -36,7 +37,7 @@
 - **Painel de detalhe à direita no computador**: hoje o jogo abre numa página. Fase 7.
 - **Ícones PNG** para instalação em todos os browsers (hoje só SVG). Fase 7.
 - **CSP com nonces**. Fase 7 (há cabeçalhos de segurança básicos).
-- **Página «Como calculamos»**, comparador, percentis e rating próprio: Fase 3.
+- ~~Página «Como calculamos», comparador, percentis e rating próprio~~: feitos na Fase 3.
 - **Contas, sincronização de favoritos, exportar e apagar conta, notificações**: Fase 5.
 - **Envio de resultados, moderação e backoffice**: Fase 6. As tabelas e as regras RLS já existem.
 - **Política de privacidade e termos**: precisam de revisão jurídica (ver `docs/LEGAL.md`) antes de publicar.
@@ -68,9 +69,36 @@
 - **Nada foi ligado a fornecedores reais nem publicado.** A rede desta sessão bloqueia os fornecedores, o Supabase e a Vercel; tudo foi testado com respostas simuladas com a forma documentada das APIs. A auditoria (`npm run auditar`) tem de correr antes de confiar nos adaptadores.
 - **Verificações da secção 13 que precisam de dados reais**: 10 jogos comparados com uma segunda fonte; classificação igual à oficial em 2 competições; golo em ≤ 90 s num jogo acompanhado ao vivo; Lighthouse em produção; zero erros na consola em produção. Lista em `docs/PUBLICACAO.md`, passo 7.
 - **Classificação calculada por nós** a partir de todos os resultados, para comparar com a do fornecedor (D37). A classificação ao vivo já existe em modo real (D39).
-- **Estatísticas de equipa, remates, jogadores e ratings** em modo real: os blocos escondem-se (não há dados inventados). O adaptador da Highlightly ainda não lê as estatísticas porque o formato não está confirmado: escreve-se a partir das respostas reais guardadas pela auditoria. Jogadores e ratings: Fase 3.
+- **Estatísticas de equipa, remates, jogadores e ratings** em modo real: os blocos escondem-se (não há dados inventados). O adaptador da Highlightly ainda não lê as estatísticas porque o formato não está confirmado: escreve-se a partir das respostas reais guardadas pela auditoria. A Fase 3 já grava e lê estas estatísticas (D53); falta só o adaptador.
 - **Agregado das eliminatórias**: só aparece quando a ligação entre as duas mãos existir na base de dados; os fornecedores gratuitos não a dão diretamente.
 - **A verificar na primeira publicação**: se o `.vercelignore` da raiz (que protege o site CubingHQ) afeta o projeto da app; se a invalidação da cache chega a todas as instâncias da Vercel (o prazo de 30 s limita o atraso); se a atividade do worker chega para o Supabase gratuito não pausar o projeto.
+
+## Fase 3 — o que existe e foi testado
+
+- **Domínio** (`src/domain/`, funções puras com testes):
+  - Rating próprio versionado (`rating.ts`, pesos em `src/config/rating.ts`, v1): base 6,0, pesos por posição, «–» com menos de 15 minutos; nunca misturado com o da fonte (D40, D52).
+  - Época agregada sem números inventados: total só se a fonte deu a estatística em todos os jogos; «por 90» a partir de 90 minutos (D41).
+  - Características por percentis contra a mesma posição, competição e época, com 450 minutos e 20 jogadores no mínimo; eixos próprios para guarda-redes; pontos fortes e fracos com o número que os justifica e a nota da amostra (D42).
+  - Estatísticas de equipa com posição na competição e golos por intervalo de 15 minutos (D46); posição por jornada recalculada com os resultados de cada altura.
+  - Comparador: avisos de comparação pouco justa, percentis por posição para equipas, endereço partilhável (D47, D49).
+- **Páginas**: jogador (`/jogador/[slug]`, D44), equipa com separadores (D45), comparador (`/comparar`, 2 a 4 jogadores ou 2 equipas, radar sobreposto até 3 com cores validadas para daltonismo, D48), «Como calculamos» gerada da configuração (D50). Ligações «Comparar» na equipa e no jogador; secção «Ferramentas» na barra lateral.
+- **Modo real** (`supabase/migrations/20261223000001_profundidade.sql`, `src/data/epoca-real.ts`):
+  - `ingest_match_stats` grava estatísticas de equipa e de jogadores por jogo (só números, rating da fonte identificado, substituição por inteiro, menores recusados) e o worker invalida as etiquetas do jogo e da época (D53).
+  - `api_season_data` dá os ingredientes da época; a app calcula com o mesmo código da demonstração (D51). `api_match_players` e `api_player_page` completam a página do jogo e a do jogador; a pesquisa leva à página do jogador (D54).
+  - Sem plantel registado, o Plantel mostra quem jogou; sem critérios de desempate guardados, a posição por jornada avisa que usa critérios gerais (D55).
+- **Testes** (todos a passar a 21/12/2026):
+  - 207 unitários (`npm test`), com rating, época, percentis, características, estatísticas de equipa, comparador e montagem da época a partir da base de dados;
+  - 61 de base de dados (`npm run test:db`), 7 novos: gravação das estatísticas, página do jogo com ratings da fonte e o nosso, página do jogador, jogador que só aparece num onze, fichas escondidas e da comunidade, página da equipa, formato dos dados da época;
+  - 48 de ponta a ponta em demonstração (telemóvel e computador), com axe nos dois temas e a 360 px (jogador, equipa, comparador, «Como calculamos»);
+  - 7 no ensaio com dados reais (`npm run ensaio-real`, mais as capturas com `ENSAIO_CAPTURAS`), um deles novo (estatísticas da equipa só com o que foi gravado, comparador de equipas, jogador encontrado pela pesquisa sem números inventados, página não encontrada) e capturas revistas à mão a 360 e 1280 px, claro e escuro.
+
+## Fase 3 — o que falta (dito com franqueza)
+
+- **Ler as estatísticas nos adaptadores.** Sem chaves, o formato das estatísticas da Highlightly (equipa e jogadores) e o que a football-data.org dá no plano gratuito não estão confirmados (regra 7). Até lá, em modo real: a equipa mostra registo, médias de golos, posição na competição e golos por intervalo (dos resultados e eventos); posse, remates e afins não aparecem; os jogadores têm página com identidade, equipa, número e posição, mas sem estatísticas, rating nem características.
+- **Quota da Highlightly**: o plano gratuito limita quantos jogos recebem detalhe por dia; os percentis precisam de 20 jogadores com 450 minutos na mesma posição. Em muitas competições as características vão ficar indisponíveis (a página explica porquê). Medir com a auditoria.
+- **Planteis registados**: ainda não se ingere o plantel oficial de nenhuma fonte (a confirmar na auditoria se alguma o dá no plano gratuito). Até lá, o Plantel é de quem jogou.
+- **Transferências, palmarés e notícias da equipa; lesões, seleção e títulos do jogador**: escondidos, porque nenhuma fonte ativa os dá.
+- **Rating próprio afinado só com dados demo** (médias por posição entre 6,6 e 6,9). Rever os pesos com dados reais e, se mudarem, publicar a v2 (a página «Como calculamos» acompanha).
 
 ## O que depende de ti
 

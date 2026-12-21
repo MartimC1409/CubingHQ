@@ -91,6 +91,54 @@ test("o worker grava o fim do jogo e a página mostra-o logo (cache invalidada p
   await expect(row).toContainText("2");
 });
 
+test("profundidade com dados reais: equipa e jogador mostram só o que foi gravado", async ({ page }) => {
+  const errors = watchConsole(page);
+  // Equipa: o registo da época sai dos jogos terminados gravados pelo worker (o de hoje já conta).
+  await page.goto("/equipa/ventania");
+  await page.getByRole("tab", { name: "Estatísticas" }).click();
+  const stats = page.getByRole("tabpanel");
+  await expect(stats).toContainText("Liga Portugal");
+  await expect(stats).toContainText(/Jogos/);
+  // As fontes ainda não trazem estatísticas de equipa por jogo: não aparece posse de bola nenhuma.
+  await expect(stats).not.toContainText("Posse de bola");
+  if (process.env.ENSAIO_CAPTURAS) await page.screenshot({ path: `${process.env.ENSAIO_CAPTURAS}/equipa-estatisticas.png`, fullPage: true });
+  let axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+
+  // Comparador de equipas com o que foi gravado: registo lado a lado, sem métricas que as fontes não deram.
+  await page.goto("/comparar?tipo=equipas&e=ventania&e=ac-serra");
+  const table = page.getByRole("region", { name: /Tabela da comparação de equipas/ });
+  await expect(table).toContainText("Ventania");
+  await expect(table).toContainText("AC Serra");
+  await expect(table).not.toContainText("Posse de bola");
+  axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+
+  // Jogador: a pesquisa leva à página dele; só esteve nos onzes, sem estatísticas gravadas.
+  await page.goto("/pesquisa?q=Rui");
+  await page.getByRole("link", { name: /Rui Inventado/ }).first().click();
+  await page.waitForURL(/\/jogador\/rui-inventado/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Rui Inventado");
+  // Equipa e número vêm do onze mais recente da fonte; estatísticas, nenhuma gravada.
+  await expect(page.locator("header").getByRole("link", { name: "Ventania" })).toBeVisible();
+  await expect(page.getByText("n.º 7")).toBeVisible();
+  await expect(page.locator("header").getByText("Avançado")).toBeVisible();
+  await expect(page.getByText("Sem estatísticas disponíveis para este jogador.")).toBeVisible();
+  // Nenhum rating nem número inventado, e nada para comparar.
+  await expect(page.getByText(/Rating médio/)).toHaveCount(0);
+  await expect(page.locator("#conteudo").getByRole("link", { name: "Comparar" })).toHaveCount(0);
+  await expect(page.getByText(/Fonte: /).first()).toBeVisible();
+  if (process.env.ENSAIO_CAPTURAS) await page.screenshot({ path: `${process.env.ENSAIO_CAPTURAS}/jogador.png`, fullPage: true });
+  axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+
+  // Um jogador que não existe: página não encontrada, fora dos motores de pesquisa (D19), nunca um erro.
+  await page.goto("/jogador/nao-existe");
+  await expect(page.getByRole("heading", { name: "Página não encontrada" })).toBeVisible();
+  await expect(page.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
+  expect(errors.filter((e) => !e.includes("404"))).toEqual([]);
+});
+
 test("invalidação da cache recusa pedidos sem o segredo", async ({ request }) => {
   const res = await request.post("/api/revalidar", { data: { tags: ["dados"] } });
   expect(res.status()).toBe(401);
@@ -107,6 +155,7 @@ test("capturas das páginas com dados reais", async ({ browser }) => {
     ["jogo", MATCH],
     ["competicao", "/competicao/liga-portugal"],
     ["equipa", "/equipa/ventania"],
+    ["jogador", "/jogador/rui-inventado"],
   ] as const;
   for (const [width, height] of [
     [360, 780],
@@ -128,7 +177,7 @@ test("capturas das páginas com dados reais", async ({ browser }) => {
 test("a 360 px nada transborda na horizontal (WCAG 1.4.10)", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 360, height: 780 }, locale: "pt-PT", timezoneId: "Europe/Lisbon" });
   const page = await context.newPage();
-  for (const url of ["/?dia=2026-12-19", MATCH, "/competicao/liga-portugal", "/equipa/ventania", "/competicoes"]) {
+  for (const url of ["/?dia=2026-12-19", MATCH, "/competicao/liga-portugal", "/equipa/ventania", "/jogador/rui-inventado", "/competicoes"]) {
     await page.goto(url);
     await page.waitForLoadState("networkidle");
     const overflow = await page.evaluate(() => {

@@ -13,6 +13,9 @@ import { BUDGET_POLICY, PolicyBudget } from "./orcamento";
 import { FD, HL, plan, type PlanPhase, type Task } from "./planeamento";
 import type { RpcClient } from "./rpc";
 
+/** Estados de jogo terminado (os mesmos de api_finished_status na base de dados). */
+const FINISHED_STATUSES = new Set(["finished", "awarded", "walkover"]);
+
 /**
  * Uma execução do worker de ingestão (chamada a cada minuto pelo pg_cron, ou pelo script
  * scripts/ingerir.ts). Fornecedor → validação (Zod, nos adaptadores) → normalização →
@@ -195,6 +198,8 @@ export async function runTick(options: TickOptions): Promise<TickReport> {
       tags.add(CACHE_TAGS.standings(slug)); // classificação provisória durante os jogos
       for (const m of changed) {
         tags.add(CACHE_TAGS.match(m.slug));
+        // Um jogo que termina (ou um resultado final corrigido) muda os dados da época.
+        if (FINISHED_STATUSES.has(m.status)) tags.add(CACHE_TAGS.season(slug));
         if (m.homeTeam) tags.add(CACHE_TAGS.team(m.homeTeam));
         if (m.awayTeam) tags.add(CACHE_TAGS.team(m.awayTeam));
         if (m.kickoff) for (const tz of TAG_TIME_ZONES) tags.add(CACHE_TAGS.day(dayKey(m.kickoff, tz)));
@@ -251,6 +256,12 @@ export async function runTick(options: TickOptions): Promise<TickReport> {
           const changed = await ingest(HL, task.competition.slug, [detail.match]);
           const result = await store.ingestDetail(HL, task.externalId, detail, fetchedAt);
           if ("matchId" in result) tags.add(CACHE_TAGS.match(slugOf(task.matchId) ?? ""));
+          const stats = await store.ingestStats(HL, task.externalId, detail, fetchedAt);
+          if (stats && "matchId" in stats && stats.teams + stats.players > 0) {
+            // Estatísticas novas mudam a época: páginas de equipas, jogadores e comparações dessa competição.
+            tags.add(CACHE_TAGS.match(slugOf(task.matchId) ?? ""));
+            tags.add(CACHE_TAGS.season(task.competition.slug));
+          }
           return changed;
         }
         case "lineups": {

@@ -1,6 +1,8 @@
 import { z } from "zod";
+import { mainRating, seasonLines, summarize } from "@/domain/epoca";
+import { bestByRating, withRatings } from "@/domain/rating";
 import { addDays, dayKey, dayRangeUtc } from "@/domain/time";
-import type { Association, Competition } from "@/domain/types";
+import type { Association, Competition, Lineup, PlayerMatchStats, PlayerStatKey, Rating } from "@/domain/types";
 import { CACHE_TAGS } from "./etiquetas";
 import {
   associationSchema,
@@ -8,11 +10,17 @@ import {
   competitionSchema,
   dayMatchesSchema,
   matchPageSchema,
+  matchPlayersSchema,
+  playerPageSchema,
   searchSchema,
+  seasonDataSchema,
   teamPageSchema,
+  type SeasonData,
 } from "./esquemas";
+import { seasonIndex, seasonPositionHistory, seasonTeamStats } from "./epoca-real";
 import { enrichLineups, teamForm } from "./forma";
-import type { CompetitionPageData, DayMatches, MatchPageData, Repository, PlayerPageData, SearchHit, TeamPageData } from "./tipos";
+import { lineKey, playerSeasons } from "./jogadores";
+import type { CompetitionPageData, DayMatches, MatchPageData, Repository, PlayerPageData, SearchHit, SquadEntry, TeamPageData, TeamPositionHistory } from "./tipos";
 
 /**
  * Quanto tempo cada leitura pode ficar em cache. As etiquetas invalidam antes disso quando o worker
@@ -58,20 +66,25 @@ export class DatabaseRepository implements Repository {
   }
 
   async matchPage(slug: string): Promise<MatchPageData | null> {
-    const raw = await this.read("api_match_page", { p_slug: slug }, [CACHE_TAGS.all, CACHE_TAGS.match(slug)], "ao-vivo");
+    const tags = [CACHE_TAGS.all, CACHE_TAGS.match(slug)];
+    const [raw, rawPlayers] = await Promise.all([
+      this.read("api_match_page", { p_slug: slug }, tags, "ao-vivo"),
+      this.read("api_match_players", { p_slug: slug }, tags, "ao-vivo"),
+    ]);
     const page = matchPageSchema.parse(raw);
     if (!page) return null;
     const { match } = page;
+    const players = matchPlayers(matchPlayersSchema.parse(rawPlayers));
     return {
       detail: {
         match,
         events: page.events,
-        lineups: enrichLineups(page.lineups, page.events),
+        lineups: withLineupRatings(enrichLineups(page.lineups, page.events), players),
         stats: page.stats,
-        // Estatísticas de jogadores, mapa de remates e jogador do jogo chegam na Fase 3.
-        players: null,
+        players,
+        // Mapa de remates: só quando um adaptador o mapear (nível A, ver docs/COBERTURA.md).
         shots: null,
-        bestPlayer: null,
+        bestPlayer: players ? bestByRating(players) : null,
       },
       competition: page.competition,
       standings: page.standings,
@@ -91,26 +104,70 @@ export class DatabaseRepository implements Repository {
     return { competition, association: page.association, seasonLabel: page.seasonLabel, standings: page.standings, matches: page.matches };
   }
 
+  /** Ingredientes de uma época (por omissão, a mostrada), partilhados por todas as páginas que os usam. */
+  private async seasonData(competition: string, seasonLabel: string | null = null): Promise<SeasonData | null> {
+    const raw = await this.read(
+      "api_season_data",
+      { p_competition_slug: competition, p_season_label: seasonLabel },
+      [CACHE_TAGS.all, CACHE_TAGS.season(competition)],
+      "paginas",
+    );
+    return seasonDataSchema.parse(raw);
+  }
+
   async teamPage(slug: string): Promise<TeamPageData | null> {
     const page = teamPageSchema.parse(await this.read("api_team_page", { p_slug: slug }, [CACHE_TAGS.all, CACHE_TAGS.team(slug)], "paginas"));
     if (!page) return null;
+    const teamId = page.team.id;
+    const seasons = (await Promise.all(page.competitions.map((c) => this.seasonData(c.slug)))).filter((d): d is SeasonData => d !== null);
+    const indexes = seasons.map(seasonIndex);
+    // Jogos da equipa em todas as competições da época mostrada (para o plantel).
+    const appearances = (playerId: string) =>
+      indexes.flatMap((ix) => (ix.appearances.get(playerId)?.appearances ?? []).filter((a) => a.team.id === teamId));
+    const seasonOf = (playerId: string): SquadEntry["season"] => {
+      const apps = appearances(playerId);
+      if (apps.length === 0) return null;
+      const summary = summarize(apps);
+      return { appearances: summary.appearances, minutes: summary.minutes, goals: summary.totals.goals ?? null, assists: summary.totals.assists ?? null, rating: mainRating(summary) };
+    };
+    // Sem plantel registado (a fonte não o dá), o plantel são os jogadores que jogaram pela equipa.
+    const squad: SquadEntry[] =
+      page.squad.length > 0
+        ? page.squad.map((p) => ({ ...p, season: seasonOf(p.player.id) }))
+        : playedFor(indexes, teamId).map((p) => ({ ...p, number: null, birthDate: null, nationality: null, season: seasonOf(p.player.id) }));
     return {
       team: page.team,
       parent: page.parent,
       competitions: page.competitions,
       matches: page.matches,
-      squad: page.squad.map((p) => ({ ...p, season: null })),
+      squad,
       standings: page.standings,
-      form: teamForm(page.team.id, page.form),
-      // Estatísticas da equipa e posição por jornada em modo real: parte 3e da Fase 3.
-      seasonStats: [],
-      positionHistory: [],
+      form: teamForm(teamId, page.form),
+      seasonStats: seasons.map((d) => seasonTeamStats(d).get(teamId)).filter((s) => s !== undefined && s.record.total.played > 0) as TeamPageData["seasonStats"],
+      positionHistory: seasons.map((d) => seasonPositionHistory(d, teamId)).filter((h): h is TeamPositionHistory => h !== null),
     };
   }
 
-  async playerPage(_slug: string): Promise<PlayerPageData | null> {
-    // Leitura real da página do jogador: parte 3e da Fase 3 (api_player_page).
-    return null;
+  async playerPage(slug: string): Promise<PlayerPageData | null> {
+    const page = playerPageSchema.parse(await this.read("api_player_page", { p_slug: slug }, [CACHE_TAGS.all], "paginas"));
+    if (!page) return null;
+    const seasons = (await Promise.all(page.seasons.map((s) => this.seasonData(s.competition, s.seasonLabel)))).filter((d): d is SeasonData => d !== null);
+    const indexes = seasons.map(seasonIndex);
+    const appearances = indexes
+      .flatMap((ix) => ix.appearances.get(page.player.id)?.appearances ?? [])
+      .sort((a, b) => (b.match.kickoff ?? "").localeCompare(a.match.kickoff ?? ""));
+    const groups = new Map(indexes.flatMap((ix) => [...ix.groups]));
+    const ref = { id: page.player.id, slug: page.player.slug, name: page.player.name, shortName: page.player.shortName };
+    const lines = seasonLines(ref, appearances, page.player.position);
+    // Hora dos dados: a mais recente entre a ficha e as estatísticas das épocas.
+    const updatedAt = [page.player.provenance.fetchedAt, ...seasons.map((d) => d.updatedAt)].filter((d): d is string => d !== null).sort().at(-1)!;
+    return {
+      player: { ...page.player, provenance: { ...page.player.provenance, fetchedAt: updatedAt } },
+      team: page.team,
+      number: page.number,
+      appearances,
+      seasons: playerSeasons(lines, groups).filter((s) => groups.has(lineKey(s.line))),
+    };
   }
 
   async search(query: string): Promise<SearchHit[]> {
@@ -119,6 +176,42 @@ export class DatabaseRepository implements Repository {
     const hits = searchSchema.parse(await this.read("api_search", { p_query: q }, [CACHE_TAGS.all], "paginas"));
     return hits.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, "pt")).slice(0, 20);
   }
+}
+
+/** Estatísticas de jogadores de um jogo: rating da fonte ou, sem ele, o nosso (nunca os dois). */
+function matchPlayers(page: z.infer<typeof matchPlayersSchema>): PlayerMatchStats[] | null {
+  if (!page || page.players.length === 0) return null;
+  const players: PlayerMatchStats[] = page.players.map((p) => ({
+    player: p.player,
+    side: p.side,
+    position: p.position,
+    rating: p.rating !== null ? ({ value: p.rating, kind: "fornecedor", source: p.source, formulaVersion: null } satisfies Rating) : null,
+    stats: p.stats as Partial<Record<PlayerStatKey, number | null>>,
+  }));
+  return withRatings(players, page.players[0]!.source);
+}
+
+/** O rating de cada jogador do onze é o da tabela de jogadores do mesmo jogo. */
+function withLineupRatings(lineups: Lineup[] | null, players: PlayerMatchStats[] | null): Lineup[] | null {
+  if (!lineups || !players) return lineups;
+  const byId = new Map(players.map((p) => [p.player.id, p.rating]));
+  const rate = <T extends { player: { id: string }; rating: Rating | null }>(p: T): T => ({ ...p, rating: byId.get(p.player.id) ?? null });
+  return lineups.map((l) => ({ ...l, starters: l.starters.map(rate), substitutes: l.substitutes.map(rate) }));
+}
+
+/** Jogadores que jogaram por uma equipa nas épocas dadas, com a posição mais comum. */
+function playedFor(indexes: ReturnType<typeof seasonIndex>[], teamId: string): Pick<SquadEntry, "player" | "position">[] {
+  const seen = new Map<string, Pick<SquadEntry, "player" | "position">>();
+  for (const ix of indexes) {
+    for (const { player, appearances } of ix.appearances.values()) {
+      const own = appearances.filter((a) => a.team.id === teamId);
+      if (own.length === 0 || seen.has(player.id)) continue;
+      const line = seasonLines(player, own)[0];
+      seen.set(player.id, { player, position: line?.position ?? null });
+    }
+  }
+  const order = { G: 1, D: 2, M: 3, A: 4 } as const;
+  return [...seen.values()].sort((a, b) => (a.position ? order[a.position] : 5) - (b.position ? order[b.position] : 5) || a.player.name.localeCompare(b.player.name, "pt"));
 }
 
 /**
