@@ -4745,6 +4745,13 @@ body {
     width: 100%;
 }
 
+/* The upcoming list below lines up with the two search cards. */
+.upcoming-comps-section {
+    max-width: 1400px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
 @media (max-width: 768px) {
     .competitions-search-grid {
         grid-template-columns: 1fr;
