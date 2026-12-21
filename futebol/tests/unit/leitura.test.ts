@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { withPendingMatches } from "@/data/esquemas";
 import { enrichLineups, resultFor, teamForm } from "@/data/forma";
 import { areaName } from "@/domain/area";
-import type { Lineup, Match, MatchEvent } from "@/domain/types";
+import type { Lineup, Match, MatchEvent, StandingRow, StandingsTable } from "@/domain/types";
 import { checkRevalidation, MAX_TAGS } from "@/lib/revalidacao";
 
 const SECRET = "s".repeat(40);
@@ -106,3 +107,61 @@ describe("nome da área", () => {
     expect(areaName("Portugal")).toBe("Portugal");
   });
 });
+
+describe("classificação ao vivo em modo real (withPendingMatches)", () => {
+  const row = (position: number, id: string, points: number, goalsFor: number, goalsAgainst: number): StandingRow => ({
+    position,
+    team: { id, slug: id, name: id, shortName: id, tla: null, colors: null },
+    played: 10,
+    won: 0,
+    drawn: 0,
+    lost: 0,
+    goalsFor,
+    goalsAgainst,
+    goalDifference: goalsFor - goalsAgainst,
+    points,
+    form: null,
+    pointsAdjustment: 0,
+    note: null,
+  });
+  const base: Omit<StandingsTable, "liveMatches"> = {
+    competition: { id: "c", slug: "c", name: "C", shortName: "C", area: "PT", scope: "portugal", coverage: "B" },
+    seasonLabel: "2026/27",
+    stage: null,
+    group: null,
+    type: "total",
+    rows: [row(1, "a", 20, 15, 5), row(2, "b", 18, 12, 8), row(3, "c", 17, 9, 9)],
+    zones: [],
+    provisional: false,
+    computed: false,
+    provenance: { source: "football-data.org", sourceUpdatedAt: null, fetchedAt: "2026-12-20T10:10:00.000Z" },
+  };
+
+  it("sem jogos depois da tabela, fica a oficial", () => {
+    expect(withPendingMatches(base, [], null)).toEqual({ ...base, liveMatches: 0 });
+  });
+
+  it("soma o jogo a decorrer, reordena e diz que é provisória", () => {
+    const t = withPendingMatches(base, [{ homeId: "c", awayId: "a", score: { home: 2, away: 0 }, live: true }], null);
+    expect(t).toMatchObject({ provisional: true, liveMatches: 1 });
+    expect(t.rows.map((r) => [r.position, r.team.id, r.points, r.played])).toEqual([
+      [1, "a", 20, 11],
+      [2, "c", 20, 11],
+      [3, "b", 18, 10],
+    ]);
+    // A tabela de base não se altera.
+    expect(base.rows[2]!.points).toBe(17);
+  });
+
+  it("um jogo já terminado que a fonte ainda não contou também a torna provisória, sem jogos ao vivo", () => {
+    const t = withPendingMatches(base, [{ homeId: "b", awayId: "c", score: { home: 1, away: 1 }, live: false }], null);
+    expect(t).toMatchObject({ provisional: true, liveMatches: 0 });
+    expect(t.rows.find((r) => r.team.id === "b")!.drawn).toBe(1);
+  });
+
+  it("usa os pontos da época quando a base de dados os tem", () => {
+    const t = withPendingMatches(base, [{ homeId: "c", awayId: "b", score: { home: 1, away: 0 }, live: true }], { win: 2, draw: 1, loss: 0 });
+    expect(t.rows.find((r) => r.team.id === "c")!.points).toBe(19);
+  });
+});
+

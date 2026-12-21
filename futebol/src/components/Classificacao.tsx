@@ -20,7 +20,9 @@ export function Classificacao({ table, highlight = [], compact = false }: { tabl
     <div>
       {table.provisional ? (
         <p className="mb-2 rounded-md bg-ao-vivo-fundo px-3 py-2 text-xs font-medium text-ao-vivo">
-          Classificação provisória: inclui jogos a decorrer.
+          {table.liveMatches > 0
+            ? "Classificação provisória: inclui jogos a decorrer."
+            : "Classificação provisória: inclui resultados que ainda não estão na tabela oficial."}
         </p>
       ) : null}
       <div className="relative overflow-x-auto">

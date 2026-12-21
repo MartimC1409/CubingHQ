@@ -15,10 +15,12 @@ import type {
   TeamMatchStats,
   TeamRef,
 } from "@/domain/types";
+import { GENERIC_RULES, applyLiveResults } from "@/domain/standings";
 
 /**
  * Validação do que as funções de leitura (supabase/migrations/20261221000002_leitura.sql) devolvem.
- * O SQL já produz o formato do domínio; aqui confirma-se antes de chegar à interface.
+ * O SQL já produz o formato do domínio; aqui confirma-se antes de chegar à interface
+ * (a única conversão é a classificação ao vivo, em withPendingMatches).
  * Uma resposta fora do formato falha alto (é um erro nosso), em vez de mostrar dados trocados.
  */
 
@@ -248,18 +250,50 @@ const standingRow: z.ZodType<StandingRow> = z.object({
   note: z.string().nullable(),
 });
 
-export const standingsTableSchema: z.ZodType<StandingsTable> = z.object({
-  competition: competitionRefSchema,
-  seasonLabel: z.string().nullable(),
-  stage: z.string().nullable(),
-  group: z.string().nullable(),
-  type: z.enum(["total", "home", "away"]),
-  rows: z.array(standingRow),
-  zones: z.array(z.never()),
-  provisional: z.boolean(),
-  computed: z.boolean(),
-  provenance,
+const pendingMatch = z.object({
+  homeId: z.string(),
+  awayId: z.string(),
+  score: z.object({ home: z.number().int().min(0), away: z.number().int().min(0) }),
+  live: z.boolean(),
 });
+
+const pointsRules = z.object({ win: z.number().int(), draw: z.number().int(), loss: z.number().int() });
+
+/**
+ * Tabela da base de dados → tabela do domínio. Os jogos que começaram depois de a tabela
+ * oficial ser lida («pending», ver 20261222000001_classificacao_viva.sql) somam-se a ela:
+ * a tabela fica provisória e diz quantos desses jogos estão a decorrer.
+ */
+export function withPendingMatches(
+  table: Omit<StandingsTable, "liveMatches">,
+  pending: readonly z.infer<typeof pendingMatch>[],
+  rules: z.infer<typeof pointsRules> | null,
+): StandingsTable {
+  if (pending.length === 0) return { ...table, liveMatches: 0 };
+  return {
+    ...table,
+    rows: applyLiveResults(table.rows, pending, { points: rules ?? GENERIC_RULES.points }),
+    provisional: true,
+    liveMatches: pending.filter((m) => m.live).length,
+  };
+}
+
+export const standingsTableSchema: z.ZodType<StandingsTable> = z
+  .object({
+    competition: competitionRefSchema,
+    seasonLabel: z.string().nullable(),
+    stage: z.string().nullable(),
+    group: z.string().nullable(),
+    type: z.enum(["total", "home", "away"]),
+    rows: z.array(standingRow),
+    zones: z.array(z.never()),
+    provisional: z.boolean(),
+    computed: z.boolean(),
+    provenance,
+    pending: z.array(pendingMatch).default([]),
+    pointsRules: pointsRules.nullable().default(null),
+  })
+  .transform(({ pending, pointsRules: rules, ...table }) => withPendingMatches(table, pending, rules));
 
 export const dayMatchesSchema = z.object({
   matches: z.array(matchSchema),

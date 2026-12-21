@@ -1,6 +1,6 @@
 # Estado do projeto
 
-> Atualizado a 20/12/2026. Lê isto primeiro se estás a continuar o trabalho noutra sessão.
+> Atualizado a 21/12/2026. Lê isto primeiro se estás a continuar o trabalho noutra sessão.
 
 ## Onde estamos
 
@@ -54,28 +54,29 @@
   - Cache em memória com etiquetas e prazos curtos (ao vivo 30 s); o worker invalida só as etiquetas que mudaram (D34).
   - «Atualizado às…» com a hora do dado mais antigo no ecrã e aviso se tiver mais de 3 minutos (D35).
   - Menores: sem eventos, onzes nem cartões por jogador nas competições de formação; jogadores ocultos aparecem como «Nome removido a pedido».
+  - Classificação ao vivo: à tabela oficial somam-se só os jogos que começaram depois de ela ser lida, com aviso de que é provisória (D39).
 - **Correções desta fase na interface**: nada transborda na horizontal a 360 px (havia texto para leitores de ecrã a sair da faixa de datas); nomes de países em português (D38); várias tabelas de classificação por fase ou grupo.
 - **Testes** (todos a passar a 20/12/2026):
-  - 152 unitários (`npm test`);
-  - 53 de base de dados (`npm run test:db`): RLS, permissões, menores, ingestão idempotente, ligação de fontes, resolução, cobertura, worker com fornecedores simulados, leitura como visitante;
+  - 156 unitários (`npm test`);
+  - 54 de base de dados (`npm run test:db`): RLS, permissões, menores, ingestão idempotente, ligação de fontes, resolução, cobertura, worker com fornecedores simulados, leitura como visitante, classificação ao vivo sem contar jogos duas vezes;
   - 26 de ponta a ponta em demonstração (`npm run e2e`), com axe nos dois temas e verificação a 360 px;
-  - 7 no ensaio com dados reais (`npm run ensaio-real`): PostgreSQL descartável → worker → app em modo real → Playwright (lista, jogo, competição, equipa, axe, golo final que aparece depois do aviso do worker, recusa de `/api/revalidar` sem segredo, 360 px). Corre também na integração contínua.
+  - 7 no ensaio com dados reais (`npm run ensaio-real`): PostgreSQL descartável → worker → app em modo real → Playwright (lista, jogo com classificação ao vivo provisória, competição, equipa, axe, golo final que aparece depois do aviso do worker, recusa de `/api/revalidar` sem segredo, 360 px). Corre também na integração contínua.
   - Capturas a 360 e 1280 px, claro e escuro, revistas à mão no ensaio real.
 
 ## Fase 2 — o que falta (dito com franqueza)
 
 - **Nada foi ligado a fornecedores reais nem publicado.** A rede desta sessão bloqueia os fornecedores, o Supabase e a Vercel; tudo foi testado com respostas simuladas com a forma documentada das APIs. A auditoria (`npm run auditar`) tem de correr antes de confiar nos adaptadores.
 - **Verificações da secção 13 que precisam de dados reais**: 10 jogos comparados com uma segunda fonte; classificação igual à oficial em 2 competições; golo em ≤ 90 s num jogo acompanhado ao vivo; Lighthouse em produção; zero erros na consola em produção. Lista em `docs/PUBLICACAO.md`, passo 7.
-- **Classificação calculada por nós e classificação ao vivo provisória** em modo real (hoje: a tabela do fornecedor primário, D37).
-- **Estatísticas de equipa, remates, jogadores e ratings** em modo real: os blocos escondem-se (não há dados inventados). Fase 3.
+- **Classificação calculada por nós** a partir de todos os resultados, para comparar com a do fornecedor (D37). A classificação ao vivo já existe em modo real (D39).
+- **Estatísticas de equipa, remates, jogadores e ratings** em modo real: os blocos escondem-se (não há dados inventados). O adaptador da Highlightly ainda não lê as estatísticas porque o formato não está confirmado: escreve-se a partir das respostas reais guardadas pela auditoria. Jogadores e ratings: Fase 3.
 - **Agregado das eliminatórias**: só aparece quando a ligação entre as duas mãos existir na base de dados; os fornecedores gratuitos não a dão diretamente.
 - **A verificar na primeira publicação**: se o `.vercelignore` da raiz (que protege o site CubingHQ) afeta o projeto da app; se a invalidação da cache chega a todas as instâncias da Vercel (o prazo de 30 s limita o atraso); se a atividade do worker chega para o Supabase gratuito não pausar o projeto.
 
 ## O que depende de ti
 
 1. **Chaves** dos fornecedores e **auditoria** (`docs/PUBLICACAO.md`, passos 1 e 2).
-2. **Projeto Supabase** gratuito, migrações, Edge Function e agendamento (passos 3 a 5).
-3. **Projeto Vercel** com Root Directory `futebol` (passo 6).
+2. **Projeto Supabase** gratuito, migrações, Edge Function e agendamento (passos 3 a 5). A 21/12/2026 a tua conta já tinha os 2 projetos gratuitos ativos («max» e «sergio-carvalho-pt») e escolheste não pausar nenhum: o projeto do Relvado fica por criar até haver lugar.
+3. **Projeto Vercel** com Root Directory `futebol` (passo 6). A ligação da Vercel ao Claude recusou criar projetos (403), por isso é pelo painel.
 4. **Autorização para publicar ao público pela primeira vez** (secção 14). Os passos 1 a 6 podem fazer-se numa pré-visualização; produção só com o teu «sim».
 
 ## Limitações desta sessão (para quem continua)

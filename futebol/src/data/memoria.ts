@@ -139,6 +139,7 @@ export class MemoryRepository implements Repository {
       rows,
       zones: config.zones,
       provisional: live.length > 0,
+      liveMatches: live.length,
       computed: true,
       provenance: competition.provenance,
     };

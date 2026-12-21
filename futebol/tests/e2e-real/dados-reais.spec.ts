@@ -47,6 +47,9 @@ test("página do jogo: resumo com o golo, onzes e classificação; abre por URL"
   await expect(page.getByText("Guarda Inventado").first()).toBeVisible();
   await page.getByRole("tab", { name: "Classificação" }).click();
   await expect(page.getByRole("tabpanel")).toContainText("Ventania");
+  // A tabela oficial foi lida às 18:01 e o jogo começou às 20:30: soma-se o resultado ao vivo.
+  await expect(page.getByRole("tabpanel")).toContainText("Classificação provisória: inclui jogos a decorrer.");
+  if (process.env.ENSAIO_CAPTURAS) await page.screenshot({ path: `${process.env.ENSAIO_CAPTURAS}/jogo-classificacao-ao-vivo.png`, fullPage: true });
   // Origem e hora do dado (regra 6).
   await expect(page.getByText(/Fonte: /).first()).toBeVisible();
   const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();

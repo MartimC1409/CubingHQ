@@ -7,6 +7,7 @@ import type { FdMatch } from "@/providers/football-data-org/schemas";
 import { fdMatchListSchema, fdStandingsResponseSchema } from "@/providers/football-data-org/schemas";
 import { mapEvents, mapLineups, mapMatch as mapHlMatch } from "@/providers/highlightly/map";
 import { hlEventListSchema, hlLineupsSchema, hlMatchListSchema } from "@/providers/highlightly/schemas";
+import type { StandingRow } from "@/domain/types";
 import type { IngestMatch } from "@/providers/types";
 import { FD_SEASON_MATCHES, FD_STANDINGS, FD_TEAMS, fdMatch, HL_EVENTS_7001, HL_LINEUPS, HL_MATCHES_501, HL_TEAMS } from "../fixtures/fornecedores";
 import { actAs, actAsAdmin, expectFailure, inTx } from "./ajuda";
@@ -197,6 +198,70 @@ describe("leitura: funções api_* com o papel anon", () => {
       expect(hits[0]).toMatchObject({ type: "team", slug: "ventania", href: "/equipa/ventania" });
       expect(await repo.search("juniores")).toEqual([]);
       expect(await repo.search("x")).toEqual([]);
+    });
+  });
+
+  it("classificação ao vivo: soma só os jogos que começaram depois de a tabela oficial ser lida", async () => {
+    await inTx(async (c) => {
+      await seed(c);
+      await actAs(c, "anon");
+      const rowsOf = (t: { rows: { team: { shortName: string } }[] }) => new Map(t.rows.map((r) => [r.team.shortName, r]));
+      const official = rowsOf((await repository(c, "2026-12-20T11:00:00.000Z").competitionPage("liga-teste"))!.standings[0]!) as Map<string, StandingRow>;
+      const o = { ribeira: official.get("SC Ribeira")!, serra: official.get("AC Serra")! };
+
+      await actAs(c, "service_role");
+      const live = (id: number, kickoff: string, status: string, home: number, away: number) =>
+        fdMatch(id, kickoff, FD_TEAMS.ribeira, FD_TEAMS.serra, status, {
+          winner: null,
+          duration: "REGULAR",
+          fullTime: { home, away },
+          halfTime: { home, away },
+        });
+      // Começou às 09:00, antes da leitura da tabela (10:10): o fornecedor pode já o ter contado. Não entra.
+      // Começou às 15:00, depois da leitura: não pode estar na tabela. Entra.
+      await call(c, "select public.ingest_matches($1, 'liga-teste', $2::jsonb, $3::timestamptz) as r", [
+        FD,
+        JSON.stringify(fdMatches([live(1011, "2026-12-20T09:00:00Z", "IN_PLAY", 0, 3), live(1012, "2026-12-20T15:00:00Z", "IN_PLAY", 2, 0)])),
+        "2026-12-20T15:30:00Z",
+      ]);
+      await actAs(c, "anon");
+      const table = (await repository(c, "2026-12-20T15:31:00.000Z").competitionPage("liga-teste"))!.standings[0]!;
+      expect(table).toMatchObject({ provisional: true, liveMatches: 1 });
+      const now = rowsOf(table) as Map<string, StandingRow>;
+      const ribeira = now.get("SC Ribeira")!;
+      const serra = now.get("AC Serra")!;
+      expect([ribeira.points, ribeira.played, ribeira.won, ribeira.goalsFor]).toEqual([o.ribeira.points + 3, o.ribeira.played + 1, o.ribeira.won + 1, o.ribeira.goalsFor + 2]);
+      expect([serra.points, serra.played, serra.lost, serra.goalsAgainst]).toEqual([o.serra.points, o.serra.played + 1, o.serra.lost + 1, o.serra.goalsAgainst + 2]);
+      expect(now.get("Ventania")).toEqual({ ...official.get("Ventania")!, position: now.get("Ventania")!.position });
+      // Ordem por pontos; posições refeitas de 1 a n.
+      expect(table.rows.map((r) => r.position)).toEqual([1, 2, 3]);
+      expect(table.rows.map((r) => r.points)).toEqual([...table.rows.map((r) => r.points)].sort((a, b) => b - a));
+      // O mesmo na página do jogo (a classificação que contém a equipa da casa).
+      const page = await repository(c, "2026-12-20T15:31:00.000Z").matchPage("ventania-ac-serra-2026-12-19");
+      expect(page!.standings).toMatchObject({ provisional: true, liveMatches: 1 });
+
+      // Terminou, mas a fonte ainda não atualizou a tabela: continua provisória, sem jogos a decorrer.
+      await actAs(c, "service_role");
+      await call(c, "select public.ingest_matches($1, 'liga-teste', $2::jsonb, $3::timestamptz) as r", [
+        FD,
+        JSON.stringify(fdMatches([live(1012, "2026-12-20T15:00:00Z", "FINISHED", 2, 0)])),
+        "2026-12-20T16:55:00Z",
+      ]);
+      // Pontos da época guardados na base de dados (não fixos no código): 2 por vitória.
+      await c.query("update public.seasons set standings_rules = '{\"points\": {\"win\": 2, \"draw\": 1, \"loss\": 0}}'::jsonb where label = '2026/27'");
+      await actAs(c, "anon");
+      const after = (await repository(c, "2026-12-20T17:00:00.000Z").competitionPage("liga-teste"))!.standings[0]!;
+      expect(after).toMatchObject({ provisional: true, liveMatches: 0 });
+      expect(after.rows.find((r) => r.team.shortName === "SC Ribeira")!.points).toBe(o.ribeira.points + 2);
+
+      // Nova leitura da tabela às 17:05: o jogo das 15:00 passa a ser da fonte e deixa de se somar.
+      await actAs(c, "service_role");
+      const tables = mapFdStandings(fdStandingsResponseSchema.parse(FD_STANDINGS), "9001");
+      await call(c, "select public.ingest_standings($1, 'liga-teste', $2::jsonb, $3::timestamptz) as r", [FD, JSON.stringify(tables), "2026-12-20T17:05:00Z"]);
+      await actAs(c, "anon");
+      const refreshed = (await repository(c, "2026-12-20T17:06:00.000Z").competitionPage("liga-teste"))!.standings[0]!;
+      expect(refreshed).toMatchObject({ provisional: false, liveMatches: 0 });
+      expect(refreshed.rows).toEqual([...official.values()].sort((a, b) => a.position - b.position));
     });
   });
 

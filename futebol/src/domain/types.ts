@@ -392,8 +392,13 @@ export interface StandingsTable {
   type: "total" | "home" | "away";
   rows: StandingRow[];
   zones: StandingZone[];
-  /** Verdadeiro quando inclui jogos a decorrer (classificação ao vivo, provisória). */
+  /**
+   * Verdadeiro quando inclui jogos que ainda não estão na tabela oficial: a decorrer
+   * (classificação ao vivo) ou terminados há pouco, antes de a fonte atualizar a tabela.
+   */
   provisional: boolean;
+  /** Quantos desses jogos estão a decorrer (0 se a tabela não for provisória). */
+  liveMatches: number;
   /** Verdadeiro quando fomos nós a calcular (ex.: distritais), falso quando vem da fonte. */
   computed: boolean;
   provenance: Provenance;

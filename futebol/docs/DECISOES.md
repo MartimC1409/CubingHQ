@@ -78,7 +78,9 @@ Decisões importantes e reversíveis tomadas sem perguntar (secção 14). Cada u
 
 **D36 — Ensaio com dados reais sem rede.** `npm run ensaio-real` (e a integração contínua) cria um PostgreSQL descartável, corre o worker com respostas simuladas dos fornecedores, arranca a app em modo real e verifica com Playwright as páginas, a acessibilidade, a atualização pelo worker e a recusa de `/api/revalidar` sem segredo. Prova o caminho completo; não substitui a verificação com dados reais da secção 13.
 
-**D37 — Classificação: a do fornecedor primário, por agora.** Em modo real mostra-se a tabela gravada da fonte primária (oficial e licenciada), com a hora. O cálculo próprio (`src/domain/standings.ts`), a classificação ao vivo provisória e a comparação com a do fornecedor ficam para quando houver critérios de desempate guardados por competição e época (`standings_rules`), sem nada fixo no código.
+**D37 — Classificação: a do fornecedor primário, mais os jogos que ela ainda não tem.** Em modo real mostra-se a tabela gravada da fonte primária (oficial e licenciada), com a hora. O cálculo próprio a partir de todos os resultados (`src/domain/standings.ts`) e a comparação com a do fornecedor ficam para quando houver critérios de desempate guardados por competição e época (`standings_rules`), sem nada fixo no código.
+
+**D39 — Classificação ao vivo em modo real.** À tabela oficial somam-se só os jogos que começaram depois de ela ser lida (a decorrer, ou terminados antes de a fonte a atualizar): um jogo nunca conta duas vezes, mesmo que o fornecedor publique tabelas com jogos em curso. A tabela diz que é provisória e porquê («inclui jogos a decorrer» ou «inclui resultados que ainda não estão na tabela oficial»). Os pontos por resultado vêm da época na base de dados; sem eles, usam-se as regras genéricas (3-1-0). A ordem provisória resolve-se por pontos, diferença de golos e golos marcados, e o aviso diz que é provisória.
 
 **D38 — Nomes de países em português.** Os códigos de área dos fornecedores (PT, ES, GB-ENG, EU…) mostram-se com nomes em português de Portugal (`Intl.DisplayNames` e uma pequena lista para regiões que não são países).
 

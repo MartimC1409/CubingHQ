@@ -70,7 +70,9 @@ test("tema escuro escolhido no perfil mantém-se ao recarregar", async ({ page }
 test("sem spoilers esconde os resultados até pedir", async ({ page }) => {
   await page.goto("/perfil");
   await page.getByRole("switch", { name: "Sem spoilers" }).click();
-  await page.goto("/");
+  // Ontem (hora de Lisboa) há sempre jogos terminados; hoje, de madrugada, ainda não.
+  const yesterday = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Lisbon" }).format(new Date(Date.now() - 86_400_000));
+  await page.goto(`/?dia=${yesterday}`);
   await expect(page.getByRole("button", { name: "Mostrar resultados" })).toBeVisible();
   const finished = page.locator('a[href^="/jogo/"]', { hasText: "Fim" }).first();
   await expect(finished).toContainText("resultado escondido");
