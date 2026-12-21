@@ -61,7 +61,7 @@ test("competição e equipa com dados reais", async ({ page }) => {
   const errors = watchConsole(page);
   await page.goto("/competicao/liga-portugal");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.locator("#classificacao")).toContainText("Ventania");
+  await expect(page.getByRole("tabpanel", { name: "Classificação" })).toContainText("Ventania");
   await expect(page.getByText(/Época 2026\/27/)).toBeVisible();
   await page.goto("/equipa/ventania");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Clube Desportivo Ventania");

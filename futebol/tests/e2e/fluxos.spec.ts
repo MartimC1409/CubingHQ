@@ -39,8 +39,8 @@ test("lista de jogos: faixa demo, filtros e ligação ao jogo", async ({ page })
 
 test("página do jogo: separadores com teclado e endereço partilhável", async ({ page }) => {
   const errors = watchConsole(page);
-  await page.goto("/competicao/primeira-liga-demo");
-  await page.locator('a[href^="/jogo/"]').first().click();
+  await page.goto("/competicao/primeira-liga-demo#jogos");
+  await page.getByRole("tabpanel", { name: "Jogos" }).locator('a[href^="/jogo/"]').first().click();
   const resumo = page.getByRole("tab", { name: "Resumo" });
   await resumo.focus();
   await page.keyboard.press("ArrowRight");
@@ -228,12 +228,26 @@ test("a 360 px nada transborda na horizontal (WCAG 1.4.10)", async ({ browser })
   await page.goto("/equipa/ventania");
   const player = await (await squadLink(page, "Avançado")).getAttribute("href");
   const tabsOf = (url: string) =>
-    url.startsWith("/jogador/") ? ["Resumo", "Estatísticas", "Jogos", "Épocas"] : url.startsWith("/equipa/") ? ["Visão geral", "Jogos", "Plantel", "Estatísticas", "Classificação"] : [null];
-  for (const url of ["/", "/competicoes", "/competicao/primeira-liga-demo", "/equipa/ventania", "/noticias", "/perfil", player!, `${player}?modo=90#estatisticas`]) {
+    url.startsWith("/jogador/")
+      ? ["Resumo", "Estatísticas", "Jogos", "Épocas"]
+      : url.startsWith("/equipa/")
+        ? ["Visão geral", "Jogos", "Plantel", "Estatísticas", "Classificação"]
+        : url === "/competicao/taca-demo"
+          ? ["Eliminatórias", "Jogos", "Estatísticas"]
+          : url.startsWith("/competicao/")
+            ? ["Classificação", "Jogos", "Eliminatórias", "Estatísticas", "Onze da jornada"]
+            : [null];
+  const competitions = ["/competicao/primeira-liga-demo", "/competicao/taca-continental-demo", "/competicao/campeonato-nacional-demo", "/competicao/taca-demo"];
+  for (const url of ["/", "/competicoes", ...competitions, "/equipa/ventania", "/noticias", "/perfil", player!, `${player}?modo=90#estatisticas`]) {
     await page.goto(url);
     await page.waitForLoadState("networkidle");
     for (const tab of tabsOf(url)) {
-      if (tab) await page.getByRole("tab", { name: tab }).click();
+      if (tab) {
+        // Nem todas as competições têm todos os separadores (só aparecem os que têm dados).
+        const button = page.getByRole("tab", { name: tab, exact: true });
+        if ((await button.count()) === 0) continue;
+        await button.click();
+      }
       const size = await page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, width: document.documentElement.clientWidth }));
       expect(size.scrollWidth, `${url} ${tab ?? ""}`).toBe(size.width);
     }

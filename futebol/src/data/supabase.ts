@@ -93,15 +93,25 @@ export class DatabaseRepository implements Repository {
     };
   }
 
-  async competitionPage(slug: string): Promise<CompetitionPageData | null> {
+  async competitionPage(slug: string, season: string | null = null): Promise<CompetitionPageData | null> {
     const tags = [CACHE_TAGS.all, CACHE_TAGS.competition(slug), CACHE_TAGS.standings(slug)];
     const page = competitionPageSchema.parse(await this.read("api_competition_page", { p_slug: slug }, tags, "paginas"));
     if (!page) return null;
+    if (season !== null && season !== page.seasonLabel) return null;
     // A hora mostrada na página é a do dado mais recente (jogos ou classificação).
     const competition = page.updatedAt
       ? { ...page.competition, provenance: { ...page.competition.provenance, fetchedAt: page.updatedAt } }
       : page.competition;
-    return { competition, association: page.association, seasonLabel: page.seasonLabel, standings: page.standings, matches: page.matches };
+    return {
+      competition,
+      association: page.association,
+      seasonLabel: page.seasonLabel,
+      seasons: page.seasonLabel ? [{ label: page.seasonLabel, current: true }] : [],
+      stages: [],
+      standings: page.standings,
+      matches: page.matches,
+      stats: null,
+    };
   }
 
   /** Ingredientes de uma época (por omissão, a mostrada), partilhados por todas as páginas que os usam. */

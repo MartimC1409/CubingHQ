@@ -13,7 +13,7 @@ const ZONE_COLOR: Record<StandingZone["kind"], string> = {
 };
 
 /** Tabela classificativa. Zonas marcadas com uma barra à esquerda e explicadas por baixo. */
-export function Classificacao({ table, highlight = [], compact = false }: { table: StandingsTable; highlight?: string[]; compact?: boolean }) {
+export function Classificacao({ table, highlight = [], compact = false, caption, note }: { table: StandingsTable; highlight?: string[]; compact?: boolean; caption?: string; note?: string }) {
   const zoneOf = (position: number) => table.zones.find((z) => position >= z.fromPosition && position <= z.toPosition);
   const cell = "px-1.5 py-2 text-center";
   return (
@@ -26,11 +26,8 @@ export function Classificacao({ table, highlight = [], compact = false }: { tabl
         </p>
       ) : null}
       <div className="relative overflow-x-auto">
-        <table className="w-full min-w-[20rem] border-collapse text-sm">
-          <caption className="sr-only">
-            Classificação {table.competition.name}
-            {table.seasonLabel ? ` ${table.seasonLabel}` : ""}
-          </caption>
+        <table className="w-full min-w-[17rem] border-collapse text-sm">
+          <caption className="sr-only">{caption ?? `Classificação ${table.competition.name}${table.seasonLabel ? ` ${table.seasonLabel}` : ""}`}</caption>
           <thead className="text-xs text-texto-2">
             <tr className="border-b border-linha">
               <th scope="col" className={`${cell} w-8`}>
@@ -81,12 +78,12 @@ export function Classificacao({ table, highlight = [], compact = false }: { tabl
                     {zone ? <span aria-hidden="true" className="absolute inset-y-1 left-0 w-1 rounded-r" style={{ background: ZONE_COLOR[zone.kind] }} /> : null}
                     {row.position}
                   </td>
-                  <th scope="row" className="px-1.5 py-2 text-left font-normal">
+                  <th scope="row" className="w-full max-w-0 px-1.5 py-2 text-left font-normal">
                     <Link href={`/equipa/${row.team.slug}`} className="flex min-w-0 items-center gap-2 hover:underline">
                       <Escudo team={row.team} size={18} />
                       <span className="truncate">{row.team.shortName}</span>
                       {row.pointsAdjustment !== 0 ? (
-                        <span className="text-xs text-alerta" title={row.note ?? undefined}>
+                        <span className="shrink-0 text-xs text-alerta" title={row.note ?? undefined}>
                           ({row.pointsAdjustment > 0 ? "+" : ""}
                           {row.pointsAdjustment})
                         </span>
@@ -138,6 +135,7 @@ export function Classificacao({ table, highlight = [], compact = false }: { tabl
             ))}
         </ul>
       ) : null}
+      {note ? <p className="mt-2 text-xs text-texto-2">{note}</p> : null}
       {table.computed ? (
         <p className="mt-2 text-xs text-texto-2">
           Classificação calculada pelo Relvado a partir dos resultados{table.competition.coverage === "D" ? " confirmados" : ""}.

@@ -1,4 +1,5 @@
-import { GENERIC_RULES, type StandingsRules } from "@/domain/standings";
+import { computeStandings, GENERIC_RULES, type StandingsMatch, type StandingsRules } from "@/domain/standings";
+import type { StageInfo } from "@/domain/eliminatorias";
 import { aggregateForSecondLeg, decidedByFrom, redCardsFromEvents, scoreFromEvents, shootoutFromEvents, winnerOf } from "@/domain/score";
 import { bestByRating, ownRating, withRatings } from "@/domain/rating";
 import { addDays, dayKey, dayRangeUtc } from "@/domain/time";
@@ -53,11 +54,21 @@ export interface SquadPlayer {
   foot: Foot;
 }
 
+/** Uma tabela classificativa: a da competição, a de uma fase ou a de um grupo/série. */
+export interface TableConfig {
+  stage: string | null;
+  group: string | null;
+  teamIds: string[];
+  zones: StandingZone[];
+  /** Deduções (negativas) ou pontos transportados de uma fase anterior (positivos). */
+  adjustments: { teamId: string; points: number; reason: string }[];
+}
+
 export interface CompetitionConfig {
   rules: StandingsRules;
-  zones: StandingZone[];
-  adjustments: { teamId: string; points: number; reason: string }[];
-  teamIds: string[];
+  tables: TableConfig[];
+  /** Fases com o seu tipo e ordem (vazio quando a competição é uma só tabela). */
+  stages: StageInfo[];
 }
 
 export interface DemoDataset {
@@ -180,6 +191,33 @@ const CONTINENTAL: TeamSeed[] = [
   { name: "Nordhavn Sportsklubb", shortName: "Nordhavn", tla: "NOR", city: "Nordhavn", colors: ["#0D47A1", "#FFEB3B"], strength: 1.6 },
   { name: "Olivar Club de Fútbol", shortName: "Olivar", tla: "OLI", city: "Olivar", colors: ["#33691E", "#FFFFFF"], strength: 1.5 },
   { name: "Real Altamira", shortName: "R. Altamira", tla: "RAL", city: "Altamira", colors: ["#FFFFFF", "#4A148C"], strength: 1.5 },
+  { name: "Brakvik Ballklubb", shortName: "Brakvik", tla: "BKV", city: "Brakvik", colors: ["#B71C1C", "#FFFFFF"], strength: 1.45 },
+  { name: "Valmora Calcio", shortName: "Valmora", tla: "VLM", city: "Valmora", colors: ["#1A237E", "#FFFFFF"], strength: 1.4 },
+  { name: "Sportverein Kerstadt 09", shortName: "Kerstadt", tla: "KER", city: "Kerstadt", colors: ["#000000", "#FFFFFF"], strength: 1.35 },
+  { name: "Glenhaven Rovers", shortName: "Glenhaven", tla: "GLE", city: "Glenhaven", colors: ["#1B5E20", "#FFFFFF"], strength: 1.3 },
+  { name: "Sarnevo Fudbalski Klub", shortName: "Sarnevo", tla: "SAR", city: "Sarnevo", colors: ["#E65100", "#FFFFFF"], strength: 1.25 },
+  { name: "Velhoven Sportclub", shortName: "Velhoven", tla: "VEL", city: "Velhoven", colors: ["#F9A825", "#000000"], strength: 1.2 },
+  { name: "Atlético Pradoluz", shortName: "At. Pradoluz", tla: "PRA", city: "Pradoluz", colors: ["#AD1457", "#FFFFFF"], strength: 1.15 },
+  { name: "Racing Montbrise", shortName: "Montbrise", tla: "MON", city: "Montbrise", colors: ["#0277BD", "#FFFFFF"], strength: 1.1 },
+  { name: "Halvenmark Idrottsförening", shortName: "Halvenmark", tla: "HAL", city: "Halvenmark", colors: ["#4E342E", "#FFEB3B"], strength: 1.0 },
+];
+
+const NACIONAL_A: TeamSeed[] = [
+  { name: "Clube Desportivo de Alvorada", shortName: "CD Alvorada", tla: "CDA", city: "Alvorada", colors: ["#0D47A1", "#FFFFFF"], strength: 1.3 },
+  { name: "Atlético de Vilarinho Novo", shortName: "At. Vilarinho", tla: "AVN", city: "Vilarinho Novo", colors: ["#B71C1C", "#FFFFFF"], strength: 1.2 },
+  { name: "Futebol Clube de Castro Alto", shortName: "FC Castro Alto", tla: "FCA", city: "Castro Alto", colors: ["#1B5E20", "#FFFFFF"], strength: 1.15 },
+  { name: "Associação Desportiva de Pedra Moura", shortName: "AD Pedra Moura", tla: "APM", city: "Pedra Moura", colors: ["#4A148C", "#FFFFFF"], strength: 1.05 },
+  { name: "União Sport de Quintãs Altas", shortName: "US Quintãs", tla: "USQ", city: "Quintãs Altas", colors: ["#F57F17", "#000000"], strength: 1.0 },
+  { name: "Clube Recreativo da Barroca Velha", shortName: "CR Barroca", tla: "CRB", city: "Barroca Velha", colors: ["#263238", "#FFFFFF"], strength: 0.9 },
+];
+
+const NACIONAL_B: TeamSeed[] = [
+  { name: "Desportivo de Monte Claro", shortName: "Desp. Monte Claro", tla: "DMC", city: "Monte Claro", colors: ["#006064", "#FFFFFF"], strength: 1.3 },
+  { name: "Académica de Torre Branca", shortName: "Ac. Torre Branca", tla: "ATB", city: "Torre Branca", colors: ["#212121", "#FFFFFF"], strength: 1.2 },
+  { name: "Sporting Clube de Vau Largo", shortName: "SC Vau Largo", tla: "SVL", city: "Vau Largo", colors: ["#2E7D32", "#FFFFFF"], strength: 1.1 },
+  { name: "Grupo Desportivo das Searas", shortName: "GD Searas", tla: "GDS", city: "Searas", colors: ["#C62828", "#FFFFFF"], strength: 1.05 },
+  { name: "Recreio Desportivo do Penedo", shortName: "RD Penedo", tla: "RDP", city: "Penedo", colors: ["#1A237E", "#FFFFFF"], strength: 1.0 },
+  { name: "Clube de Futebol de Mato Seco", shortName: "CF Mato Seco", tla: "CMS", city: "Mato Seco", colors: ["#5D4037", "#FFFFFF"], strength: 0.9 },
 ];
 
 const DISTRITAL: TeamSeed[] = [
@@ -282,6 +320,43 @@ function roundRobin(ids: string[]): [string, string][][] {
     list.splice(1, 0, list.pop()!);
   }
   return [...rounds, ...rounds.map((pairs) => pairs.map(([a, b]) => [b, a] as [string, string]))];
+}
+
+function standingsMatch(m: Match): StandingsMatch | null {
+  if (!m.score || !m.kickoff || !(m.status === "finished" || m.status === "awarded")) return null;
+  return { id: m.id, homeId: m.home.id, awayId: m.away.id, kickoff: m.kickoff, score: m.score, awarded: m.status === "awarded" };
+}
+
+/**
+ * Guião de uma 2.ª mão que decide a eliminatória: no tempo regulamentar ou, com `shootout`,
+ * com o agregado empatado, prolongamento sem golos e penáltis (ganha a equipa da casa da 2.ª mão).
+ */
+function secondLegScript(seed: string, firstLeg: Match, shootout: boolean): Script {
+  const r = rng(`2mao-${seed}`);
+  const first = firstLeg.score ?? { home: 0, away: 0 };
+  // Do ponto de vista da 2.ª mão: a casa é o visitante da 1.ª.
+  let home = poisson(r, 1.3);
+  let away = poisson(r, 1.0);
+  const diff = first.home - first.away;
+  if (shootout) {
+    if (diff >= 0) home = away + diff;
+    else away = home - diff;
+  } else if (first.away + home === first.home + away) {
+    if (r() < 0.5) home += 1;
+    else away += 1;
+  }
+  const minutes = new Set<number>();
+  const goal = (side: Side) => {
+    let minute = int(r, 3, 89);
+    while (minutes.has(minute)) minute = (minute % 89) + 1;
+    minutes.add(minute);
+    return { side, minute };
+  };
+  const goals = [...Array.from({ length: home }, () => goal("home")), ...Array.from({ length: away }, () => goal("away"))];
+  const cards: Script["cards"] = [{ side: r() < 0.5 ? "home" : "away", minute: int(r, 20, 85), type: "yellow_card" }];
+  return shootout
+    ? { goals, cards, extraTime: true, shootout: { home: [true, true, true, false, true], away: [true, false, true, true, false] } }
+    : { goals, cards };
 }
 
 /** Hora (UTC) de um dia em Lisboa: «HH:MM» no fuso dado. */
@@ -736,6 +811,8 @@ interface MatchSpec {
   home: Team;
   away: Team;
   kickoff: number | null;
+  stage?: string;
+  group?: string;
   /** Sobrepõe o guião aleatório. */
   script?: Script;
   status?: MatchStatus;
@@ -803,8 +880,8 @@ function addMatch(ctx: Ctx, spec: MatchSpec): Match {
     competition: competitionRef(competition),
     seasonId: `${competition.id}-epoca`,
     seasonLabel: spec.seasonLabel,
-    stage: null,
-    group: null,
+    stage: spec.stage ?? null,
+    group: spec.group ?? null,
     round: spec.round,
     matchday: spec.matchday,
     kickoff: spec.kickoff === null ? null : new Date(spec.kickoff).toISOString(),
@@ -860,11 +937,14 @@ export function generateDemo(nowMs: number, timeZone = "Europe/Lisbon"): DemoDat
   const segunda = SEGUNDA.map((s) => teamFromSeed(ctx, s));
   const continental = CONTINENTAL.map((s) => teamFromSeed(ctx, s, NATIONALITIES_INT));
   const distrital = DISTRITAL.map((s) => teamFromSeed(ctx, s));
+  const nacionalA = NACIONAL_A.map((s) => teamFromSeed(ctx, s));
+  const nacionalB = NACIONAL_B.map((s) => teamFromSeed(ctx, s));
 
   const association: Association = { slug: "af-demo", name: "Associação de Futebol Demo", shortName: "AF Demo", region: "continente", officialUrl: null };
   const comps = {
     primeira: competition(ctx, { slug: "primeira-liga-demo", name: "Primeira Liga Demo", shortName: "Primeira Demo", area: "Portugal", scope: "portugal", coverage: "A", type: "league", tier: 1, gender: "m", ageGroup: "senior", associationSlug: null, sortOrder: 10 }),
     segunda: competition(ctx, { slug: "segunda-liga-demo", name: "Segunda Liga Demo", shortName: "Segunda Demo", area: "Portugal", scope: "portugal", coverage: "B", type: "league", tier: 2, gender: "m", ageGroup: "senior", associationSlug: null, sortOrder: 20 }),
+    nacional: competition(ctx, { slug: "campeonato-nacional-demo", name: "Campeonato Nacional Demo", shortName: "Nacional Demo", area: "Portugal", scope: "portugal", coverage: "C", type: "league", tier: 3, gender: "m", ageGroup: "senior", associationSlug: null, sortOrder: 30 }),
     taca: competition(ctx, { slug: "taca-demo", name: "Taça Demo", shortName: "Taça Demo", area: "Portugal", scope: "portugal", coverage: "C", type: "cup", tier: null, gender: "m", ageGroup: "senior", associationSlug: null, sortOrder: 40 }),
     continental: competition(ctx, { slug: "taca-continental-demo", name: "Taça Continental Demo", shortName: "Continental Demo", area: "Europa", scope: "internacional", coverage: "B", type: "league_cup", tier: null, gender: "m", ageGroup: "senior", associationSlug: null, sortOrder: 100 }),
     distrital: competition(ctx, { slug: "divisao-de-honra-demo", name: "Divisão de Honra Demo", shortName: "Honra Demo", area: "AF Demo", scope: "distrital", coverage: "D", type: "league", tier: 5, gender: "m", ageGroup: "senior", associationSlug: "af-demo", sortOrder: 500 }),
@@ -898,14 +978,13 @@ export function generateDemo(nowMs: number, timeZone = "Europe/Lisbon"): DemoDat
     });
     config.set(comps.primeira.id, {
       rules: GENERIC_RULES,
-      teamIds: primeira.map((t) => t.id),
-      adjustments: [],
-      zones: [
+      stages: [],
+      tables: [{ stage: null, group: null, teamIds: primeira.map((t) => t.id), adjustments: [], zones: [
         { id: "campeao", label: "Fase de grupos da Taça Continental Demo", kind: "qualification", fromPosition: 1, toPosition: 2 },
         { id: "pre", label: "Pré-eliminatória da Taça Continental Demo", kind: "qualification_secondary", fromPosition: 3, toPosition: 3 },
         { id: "playoff", label: "Play-off de manutenção", kind: "relegation_playoff", fromPosition: 9, toPosition: 9 },
         { id: "descida", label: "Descida de divisão", kind: "relegation", fromPosition: 10, toPosition: 10 },
-      ],
+      ] }],
     });
   }
 
@@ -940,22 +1019,29 @@ export function generateDemo(nowMs: number, timeZone = "Europe/Lisbon"): DemoDat
     const brisa = segunda.find((t) => t.shortName === "Brisa Seixo")!;
     config.set(comps.segunda.id, {
       rules: GENERIC_RULES,
-      teamIds: segunda.map((t) => t.id),
-      adjustments: [{ teamId: brisa.id, points: -3, reason: "Dedução de 3 pontos por salários em atraso (demo)" }],
-      zones: [
+      stages: [],
+      tables: [{ stage: null, group: null, teamIds: segunda.map((t) => t.id), adjustments: [{ teamId: brisa.id, points: -3, reason: "Dedução de 3 pontos por salários em atraso (demo)" }], zones: [
         { id: "sobe", label: "Subida de divisão", kind: "promotion", fromPosition: 1, toPosition: 2 },
         { id: "playoff", label: "Play-off de subida", kind: "playoff", fromPosition: 3, toPosition: 3 },
         { id: "desce", label: "Descida de divisão", kind: "relegation", fromPosition: 7, toPosition: 8 },
-      ],
+      ] }],
     });
   }
 
-  // Taça Demo (nível C): meias-finais a duas mãos; uma decidida no prolongamento e penáltis.
+  // Taça Demo (nível C): quartos de final num só jogo (um no prolongamento, outro nos penáltis)
+  // e meias-finais a duas mãos, uma decidida no prolongamento e penáltis.
   {
     const ventania = primeira[0]!;
     const ribeira = primeira[2]!;
     const arribas = segunda[1]!;
     const uniao = primeira[3]!;
+    const quartos = at(addDays(ctx.today, -11), "20:45", timeZone);
+    const qf = (home: Team, away: Team, script: Script, offset: number) =>
+      addMatch(ctx, { competition: comps.taca, seasonLabel: season, round: "Quartos de final", matchday: null, home, away, kickoff: quartos + offset * 60 * MIN, script });
+    qf(ventania, segunda[2]!, { goals: [{ side: "home", minute: 18 }, { side: "home", minute: 71 }], cards: [{ side: "away", minute: 40, type: "yellow_card" }] }, -2);
+    qf(primeira[7]!, ribeira, { goals: [{ side: "home", minute: 33 }, { side: "away", minute: 80 }, { side: "away", minute: 104 }], cards: [], extraTime: true }, 0);
+    qf(arribas, primeira[9]!, { goals: [], cards: [{ side: "home", minute: 55, type: "yellow_card" }], extraTime: true, shootout: { home: [true, true, true, true, true], away: [true, true, true, true, false] } }, -1);
+    qf(segunda[4]!, uniao, { goals: [{ side: "away", minute: 9 }, { side: "away", minute: 52 }, { side: "away", minute: 88, kind: "penalty_goal" }], cards: [] }, 1);
     const firstLeg = addMatch(ctx, {
       competition: comps.taca, seasonLabel: season, round: "Meias-finais", matchday: null, home: ventania, away: ribeira, leg: 1,
       kickoff: at(addDays(ctx.today, -5), "21:00", timeZone),
@@ -982,26 +1068,123 @@ export function generateDemo(nowMs: number, timeZone = "Europe/Lisbon"): DemoDat
     });
   }
 
-  // Taça Continental Demo: um grupo de quatro.
+  // Taça Continental Demo: fase de liga (14 equipas, 4 jornadas cada, critérios próprios, sem confronto
+  // direto), play-off a duas mãos (5.º–12.º) e quartos de final a duas mãos com os quatro primeiros.
   {
-    const group = [primeira[1]!, ...continental];
-    const rounds = roundRobin(group.map((t) => t.id));
-    rounds.forEach((pairs, i) => {
-      const round = i + 1;
-      const day = addDays(ctx.today, (round - 4) * 14 + 3);
-      // O jogo ao vivo de hoje é o que não envolve a equipa portuguesa (que joga hoje na liga).
-      const liveIndex = pairs.findIndex(([h, a]) => h !== group[0]!.id && a !== group[0]!.id);
-      pairs.forEach(([h, a], j) => {
-        let kickoff = at(day, j === 0 ? "17:45" : "20:00", timeZone);
-        if (round === 4 && j === liveIndex) kickoff = Math.floor((nowMs - 40 * MIN) / (5 * MIN)) * 5 * MIN;
-        addMatch(ctx, { competition: comps.continental, seasonLabel: season, round: `Grupo A · Jornada ${round}`, matchday: round, home: ctx.teams.get(h)!, away: ctx.teams.get(a)!, kickoff });
+    const LIGA = "Fase de liga";
+    const PLAYOFF = "Play-off";
+    const QUARTOS = "Quartos de final";
+    const rules: StandingsRules = { points: { win: 3, draw: 1, loss: 0 }, tiebreakers: ["goal_difference", "goals_for", "away_goals_for", "wins"], reapplyHeadToHead: false, formLength: 5 };
+    const field = [primeira[1]!, primeira[5]!, ...continental];
+    const portuguese = new Set([primeira[1]!.id, primeira[5]!.id]);
+    const leagueDays = [-60, -46, -32, -18];
+    roundRobin(field.map((t) => t.id))
+      .slice(0, leagueDays.length)
+      .forEach((pairs, i) => {
+        pairs.forEach(([h, a], j) => {
+          addMatch(ctx, {
+            competition: comps.continental, seasonLabel: season, stage: LIGA, round: `Jornada ${i + 1}`, matchday: i + 1,
+            home: ctx.teams.get(h)!, away: ctx.teams.get(a)!, kickoff: at(addDays(ctx.today, leagueDays[i]!), j % 2 === 0 ? "17:45" : "20:00", timeZone),
+          });
+        });
       });
+    const league = ctx.matches.filter((m) => m.competition.id === comps.continental.id).map(standingsMatch).filter((m): m is StandingsMatch => m !== null);
+    const order = computeStandings({ teams: field.map(ref), matches: league, rules }).map((r) => ctx.teams.get(r.team.id)!);
+
+    // Play-off: 5.º–12.º, 8.º–9.º… A equipa pior classificada joga a 1.ª mão em casa; uma eliminatória vai a penáltis.
+    const winners: Team[] = [];
+    [[4, 11], [5, 10], [6, 9], [7, 8]].forEach(([better, worse], k) => {
+      const hi = order[better!]!;
+      const lo = order[worse!]!;
+      const first = addMatch(ctx, { competition: comps.continental, seasonLabel: season, stage: PLAYOFF, round: PLAYOFF, matchday: null, home: lo, away: hi, leg: 1, kickoff: at(addDays(ctx.today, -11), k % 2 === 0 ? "17:45" : "20:00", timeZone) });
+      const second = addMatch(ctx, {
+        competition: comps.continental, seasonLabel: season, stage: PLAYOFF, round: PLAYOFF, matchday: null, home: hi, away: lo, leg: 2, firstLeg: first,
+        kickoff: at(addDays(ctx.today, -4), k % 2 === 0 ? "17:45" : "20:00", timeZone), script: secondLegScript(`${hi.id}-${lo.id}`, first, k === 2),
+      });
+      winners.push(second.winner === "home" ? hi : lo);
     });
+
+    // Quartos: 1.º contra o vencedor de 8.º–9.º, 2.º contra 7.º–10.º… 1.ª mão em casa de quem veio do play-off.
+    // Hoje joga-se a 1.ª mão das eliminatórias sem equipas portuguesas (que jogam hoje na liga); a primeira está a decorrer.
+    let today = 0;
+    [[0, 3], [1, 2], [2, 1], [3, 0]].forEach(([seed, from]) => {
+      const top = order[seed!]!;
+      const challenger = winners[from!]!;
+      const local = portuguese.has(top.id) || portuguese.has(challenger.id);
+      const kickoff = local
+        ? at(addDays(ctx.today, 2), "20:00", timeZone)
+        : today++ === 0
+          ? Math.floor((nowMs - 40 * MIN) / (5 * MIN)) * 5 * MIN
+          : at(ctx.today, "21:00", timeZone);
+      const first = addMatch(ctx, { competition: comps.continental, seasonLabel: season, stage: QUARTOS, round: QUARTOS, matchday: null, home: challenger, away: top, leg: 1, kickoff });
+      addMatch(ctx, { competition: comps.continental, seasonLabel: season, stage: QUARTOS, round: QUARTOS, matchday: null, home: top, away: challenger, leg: 2, firstLeg: first, kickoff: at(addDays(ctx.today, local ? 10 : 7), "20:00", timeZone) });
+    });
+
     config.set(comps.continental.id, {
+      rules,
+      stages: [
+        { name: LIGA, kind: "league", order: 1 },
+        { name: PLAYOFF, kind: "playoff", order: 2 },
+        { name: QUARTOS, kind: "knockout", order: 3 },
+      ],
+      tables: [{
+        stage: LIGA, group: null, teamIds: field.map((t) => t.id), adjustments: [],
+        zones: [
+          { id: "quartos", label: "Quartos de final", kind: "qualification", fromPosition: 1, toPosition: 4 },
+          { id: "playoff", label: "Play-off dos quartos de final", kind: "qualification_secondary", fromPosition: 5, toPosition: 12 },
+        ],
+      }],
+    });
+  }
+
+  // Campeonato Nacional Demo (nível C): 1.ª fase em duas séries; os três primeiros de cada uma passam à
+  // fase de subida, que começa com metade dos pontos da 1.ª fase (regra da competição, guardada nos dados).
+  {
+    const FASE1 = "1.ª fase";
+    const SUBIDA = "Fase de subida";
+    const series = [["Série A", nacionalA], ["Série B", nacionalB]] as const;
+    for (const [group, teams] of series) {
+      roundRobin(teams.map((t) => t.id)).forEach((pairs, i) => {
+        const day = addDays(ctx.today, -(16 - (i + 1)) * 7);
+        pairs.forEach(([h, a], j) => {
+          addMatch(ctx, { competition: comps.nacional, seasonLabel: season, stage: FASE1, group, round: `Jornada ${i + 1}`, matchday: i + 1, home: ctx.teams.get(h)!, away: ctx.teams.get(a)!, kickoff: at(day, j === 0 ? "11:00" : "15:00", timeZone) });
+        });
+      });
+    }
+    const carried: TableConfig["adjustments"] = [];
+    const finalists: Team[] = [];
+    for (const [group, teams] of series) {
+      const matches = ctx.matches.filter((m) => m.competition.id === comps.nacional.id && m.group === group).map(standingsMatch).filter((m): m is StandingsMatch => m !== null);
+      const table = computeStandings({ teams: teams.map(ref), matches, rules: GENERIC_RULES });
+      for (const row of table.slice(0, 3)) {
+        finalists.push(ctx.teams.get(row.team.id)!);
+        carried.push({ teamId: row.team.id, points: Math.ceil(row.points / 2), reason: `Metade dos ${row.points} pontos da 1.ª fase, arredondada por excesso (demo)` });
+      }
+    }
+    const current = 3;
+    roundRobin(finalists.map((t) => t.id))
+      .slice(0, finalists.length - 1)
+      .forEach((pairs, i) => {
+        const round = i + 1;
+        const day = addDays(ctx.today, (round - current) * 7);
+        pairs.forEach(([h, a], j) => {
+          let kickoff = at(day, ["11:00", "15:00", "17:00"][j] ?? "15:00", timeZone);
+          if (round === current) kickoff = Math.floor((nowMs + ([-150, -65, 180][j] ?? 180) * MIN) / (5 * MIN)) * 5 * MIN;
+          addMatch(ctx, { competition: comps.nacional, seasonLabel: season, stage: SUBIDA, round: `Jornada ${round}`, matchday: round, home: ctx.teams.get(h)!, away: ctx.teams.get(a)!, kickoff });
+        });
+      });
+    const seriesZone = [{ id: "subida", label: "Fase de subida", kind: "qualification" as const, fromPosition: 1, toPosition: 3 }];
+    config.set(comps.nacional.id, {
       rules: GENERIC_RULES,
-      teamIds: group.map((t) => t.id),
-      adjustments: [],
-      zones: [{ id: "oitavos", label: "Oitavos de final", kind: "qualification", fromPosition: 1, toPosition: 2 }],
+      stages: [
+        { name: FASE1, kind: "groups", order: 1 },
+        { name: SUBIDA, kind: "league", order: 2 },
+      ],
+      tables: [
+        { stage: FASE1, group: "Série A", teamIds: nacionalA.map((t) => t.id), adjustments: [], zones: seriesZone },
+        { stage: FASE1, group: "Série B", teamIds: nacionalB.map((t) => t.id), adjustments: [], zones: seriesZone },
+        { stage: SUBIDA, group: null, teamIds: finalists.map((t) => t.id), adjustments: carried, zones: [{ id: "sobe", label: "Subida à Segunda Liga Demo", kind: "promotion", fromPosition: 1, toPosition: 2 }] },
+      ],
     });
   }
 
@@ -1053,9 +1236,8 @@ export function generateDemo(nowMs: number, timeZone = "Europe/Lisbon"): DemoDat
     });
     config.set(comps.distrital.id, {
       rules: GENERIC_RULES,
-      teamIds: distrital.map((t) => t.id),
-      adjustments: [],
-      zones: [{ id: "sobe", label: "Subida de divisão", kind: "promotion", fromPosition: 1, toPosition: 1 }],
+      stages: [],
+      tables: [{ stage: null, group: null, teamIds: distrital.map((t) => t.id), adjustments: [], zones: [{ id: "sobe", label: "Subida de divisão", kind: "promotion", fromPosition: 1, toPosition: 1 }] }],
     });
   }
 

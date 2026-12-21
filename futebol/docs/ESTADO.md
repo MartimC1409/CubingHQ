@@ -10,7 +10,8 @@
 | 1 — Fundações | **Feita** (ver abaixo o que ficou para fases seguintes) |
 | 2 — Liga Portugal de ponta a ponta | **Feita no código e testada sem rede.** Falta ligar às chaves reais, publicar e fazer as verificações da secção 13 com dados reais: depende de ti (ver «O que depende de ti») |
 | 3 — Profundidade | **Feita em demonstração e no caminho real, testada sem rede.** Avancei com a tua autorização a 21/12/2026, antes de a Fase 2 estar verificada com dados reais. Em modo real, estatísticas de jogadores e de equipa por jogo só aparecem quando os adaptadores as lerem (falta confirmar o formato com respostas reais) |
-| 4 a 7 | Por fazer |
+| 4 — Amplitude | **Em curso** (autorizada a 21/12/2026). Feito em demonstração: formatos complexos e página da competição completa. Falta: o caminho real da página da competição, a pesquisa instantânea e a ordem das competições |
+| 5 a 7 | Por fazer |
 
 ## Fase 1 — o que existe e foi testado
 
@@ -99,6 +100,19 @@
 - **Planteis registados**: ainda não se ingere o plantel oficial de nenhuma fonte (a confirmar na auditoria se alguma o dá no plano gratuito). Até lá, o Plantel é de quem jogou.
 - **Transferências, palmarés e notícias da equipa; lesões, seleção e títulos do jogador**: escondidos, porque nenhuma fonte ativa os dá.
 - **Rating próprio afinado só com dados demo** (médias por posição entre 6,6 e 6,9). Rever os pesos com dados reais e, se mudarem, publicar a v2 (a página «Como calculamos» acompanha).
+
+## Fase 4 — o que existe e foi testado (parte 1)
+
+- **Formatos** (`src/domain/eliminatorias.ts`, `src/domain/standings.ts`, `src/domain/rankings.ts`): eliminatórias a uma e duas mãos (agregado, prolongamento, penáltis, secretaria, sem regra dos golos fora), árvore alinhada entre rondas, classificação casa/fora/forma, pontos transportados com a razão, marcadores, assistências, cartões, jogos sem sofrer, melhores ratings e onze da jornada (D57–D61).
+- **Demonstração** com fase de liga única + play-off + quartos a duas mãos (um ao vivo), taça com prolongamento e penáltis, e campeonato com duas séries e fase de subida com pontos transportados (D62).
+- **Página da competição** em separadores (D63): Classificação com quatro vistas e uma tabela por fase e série; Jogos por jornada com setas e endereço partilhável; Eliminatórias em árvore (desliza na horizontal no telemóvel); Estatísticas (rankings e as cinco melhores equipas em oito métricas); Onze da jornada com navegação entre jornadas fechadas. Competições de formação sem rankings de jogadores.
+- **Testes**: 226 unitários (formatos, jornadas, menores, demonstração), 61 de base de dados, 68 de ponta a ponta em demonstração (20 novos: os três formatos, vistas, árvore, rankings, onze, épocas, axe em todos os separadores de quatro competições nos dois temas, 360 px sem transbordar) e 7 no ensaio real.
+
+## Fase 4 — o que falta (dito com franqueza)
+
+- **Página da competição em modo real**: hoje mostra só a classificação geral e os jogos. Faltam as vistas casa/fora (a fonte dá-as), a forma, as fases com tipo e ordem, a árvore, os rankings, o onze e o arquivo de épocas.
+- **Pesquisa instantânea** com resultados agrupados e pesquisas recentes no dispositivo, e **ordem das competições** escolhida pelo utilizador.
+- **Competições sem fonte gratuita** (secção 4): continuam escondidas, prontas a ativar.
 
 ## O que depende de ti
 

@@ -1,15 +1,21 @@
 import { mainRating, seasonLines, summarize, type Appearance, type SeasonLine } from "@/domain/epoca";
 import { competitionTeamStats, positionHistory, type TeamSeasonStats } from "@/domain/equipa";
-import { applyLiveResults, computeStandings, type StandingsMatch } from "@/domain/standings";
+import { applyLiveResults, computeFormStandings, computeStandings, type StandingsMatch } from "@/domain/standings";
 import { isFinished, isLive } from "@/domain/status";
 import { addDays, dayKey, dayRangeUtc } from "@/domain/time";
 import { trustCountsForStandings } from "@/domain/trust";
 import type { Competition, Player, PlayerRef, StandingsTable, Team, TeamRef } from "@/domain/types";
-import type { DemoDataset, SquadPlayer } from "@/demo/gerador";
+import type { DemoDataset, SquadPlayer, TableConfig } from "@/demo/gerador";
 import { matchScore } from "@/lib/pesquisa";
+import { competitionStats, hasMinors } from "./competicao";
 import { teamForm } from "./forma";
-import { appearancesByPlayer, linesByCompetition, playerSeasons } from "./jogadores";
+import { appearancesByPlayer, lineKey, linesByCompetition, playerSeasons } from "./jogadores";
 import type { CompetitionPageData, DayMatches, MatchPageData, PlayerPageData, Repository, SearchHit, SquadEntry, TeamForm, TeamPageData, TeamPositionHistory } from "./tipos";
+
+/** O jogo pertence a esta tabela (mesma fase e mesmo grupo). */
+function inTable(m: { stage: string | null; group: string | null }, table: Pick<TableConfig, "stage" | "group">): boolean {
+  return m.stage === table.stage && m.group === table.group;
+}
 
 function competitionRefOf(c: Competition) {
   return { id: c.id, slug: c.slug, name: c.name, shortName: c.shortName, area: c.area, scope: c.scope, coverage: c.coverage };
@@ -77,21 +83,45 @@ export class MemoryRepository implements Repository {
     return {
       detail,
       competition,
-      standings: this.standingsFor(competition),
+      standings: (() => {
+        const tables = this.standingsFor(competition, ["total"]);
+        // A tabela do jogo (mesma fase e grupo); num jogo a eliminar, a da fase anterior da equipa da casa.
+        return tables.find((t) => t.stage === match.stage && t.group === match.group) ?? tables.find((t) => t.rows.some((r) => r.team.id === match.home.id)) ?? null;
+      })(),
       headToHead,
       form: { home: this.formOf(match.home.id, match.kickoff), away: this.formOf(match.away.id, match.kickoff) },
     };
   }
 
-  async competitionPage(slug: string): Promise<CompetitionPageData | null> {
+  async competitionPage(slug: string, season: string | null = null): Promise<CompetitionPageData | null> {
     const competition = this.ds.competitions.find((c) => c.slug === slug);
     if (!competition) return null;
+    const matches = this.ds.matches.filter((m) => m.competition.id === competition.id);
+    const seasonLabel = matches[0]?.seasonLabel ?? null;
+    // A demonstração tem uma só época por competição.
+    if (season !== null && season !== seasonLabel) return null;
+    const counts = (m: (typeof matches)[number]) => competition.coverage !== "D" || trustCountsForStandings(m.trust);
+    const index = this.players();
+    const lines = index.groups.get(lineKey({ competition, seasonId: competition.currentSeasonId, seasonLabel })) ?? [];
+    const ids = new Set(matches.map((m) => m.id));
+    const appearances = [...index.appearances.values()].flatMap((p) => p.appearances.filter((a) => ids.has(a.match.id)).map((a) => ({ ...a, player: p.player })));
     return {
       competition,
       association: this.ds.associations.find((a) => a.slug === competition.associationSlug) ?? null,
-      seasonLabel: this.ds.matches.find((m) => m.competition.id === competition.id)?.seasonLabel ?? null,
-      standings: [this.standingsFor(competition)].filter((t): t is StandingsTable => t !== null),
-      matches: this.ds.matches.filter((m) => m.competition.id === competition.id),
+      seasonLabel,
+      seasons: seasonLabel ? [{ label: seasonLabel, current: true }] : [],
+      stages: this.ds.config.get(competition.id)?.stages ?? [],
+      standings: this.standingsFor(competition, ["total", "home", "away", "form"]),
+      matches,
+      stats: competitionStats({
+        matches,
+        eventsOf: (id) => this.ds.details.get(id)?.events ?? null,
+        counts,
+        lines,
+        appearances,
+        teams: [...this.teamStatsFor(competition).values()].filter((t) => t.record.total.played > 0),
+        minors: hasMinors(competition.ageGroup),
+      }),
     };
   }
 
@@ -121,17 +151,19 @@ export class MemoryRepository implements Repository {
             : null,
         };
       }),
-      standings: competitions.map((c) => this.standingsFor(c)).filter((s): s is StandingsTable => s !== null),
+      standings: competitions.flatMap((c) => this.standingsFor(c, ["total"])).filter((s) => s.rows.some((r) => r.team.id === team.id)),
       form: this.formOf(team.id, null),
       seasonStats: competitions.map((c) => this.teamStatsFor(c).get(team.id)).filter((s): s is TeamSeasonStats => s !== undefined && s.record.total.played > 0),
       positionHistory: competitions.flatMap((c): TeamPositionHistory[] => {
         const config = this.ds.config.get(c.id);
-        if (!config || c.type !== "league" || !config.teamIds.includes(team.id)) return [];
-        const teams = config.teamIds.map((id) => this.teamsById.get(id)).filter((t): t is Team => Boolean(t));
+        // A primeira tabela da equipa (numa competição com fases, a da 1.ª fase em que entrou).
+        const table = config?.tables.find((t) => t.teamIds.includes(team.id));
+        if (!config || !table || c.type !== "league") return [];
+        const teams = table.teamIds.map((id) => this.teamsById.get(id)).filter((t): t is Team => Boolean(t));
         const matches = this.ds.matches
-          .filter((m) => m.competition.id === c.id && isFinished(m.status) && m.score && m.kickoff && (c.coverage !== "D" || trustCountsForStandings(m.trust)))
+          .filter((m) => m.competition.id === c.id && inTable(m, table) && isFinished(m.status) && m.score && m.kickoff && (c.coverage !== "D" || trustCountsForStandings(m.trust)))
           .map((m) => ({ id: m.id, homeId: m.home.id, awayId: m.away.id, kickoff: m.kickoff!, score: m.score!, awarded: m.status === "awarded", matchday: m.matchday }));
-        const points = positionHistory({ teamId: team.id, teams, matches, rules: config.rules, adjustments: config.adjustments });
+        const points = positionHistory({ teamId: team.id, teams, matches, rules: config.rules, adjustments: table.adjustments });
         return points.length > 1 ? [{ competition: competitionRefOf(c), teams: teams.length, points }] : [];
       }),
     };
@@ -196,33 +228,41 @@ export class MemoryRepository implements Repository {
     return hits.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, "pt")).slice(0, 20);
   }
 
-  /** Classificação calculada a partir dos jogos (com jogos a decorrer: provisória). */
-  private standingsFor(competition: Competition): StandingsTable | null {
+  /**
+   * Classificações calculadas a partir dos jogos: uma por tabela da competição (fase, grupo ou série)
+   * e por vista pedida. Com jogos a decorrer, a geral é provisória.
+   */
+  private standingsFor(competition: Competition, kinds: StandingsTable["type"][]): StandingsTable[] {
     const config = this.ds.config.get(competition.id);
-    if (!config || (competition.type !== "league" && competition.type !== "league_cup")) return null;
-    const teams: TeamRef[] = config.teamIds.map((id) => this.teamsById.get(id)).filter((t): t is Team => Boolean(t));
+    if (!config || (competition.type !== "league" && competition.type !== "league_cup")) return [];
     const own = this.ds.matches.filter((m) => m.competition.id === competition.id);
-    const counted: StandingsMatch[] = own
-      .filter((m) => isFinished(m.status) && m.score && m.kickoff && (competition.coverage !== "D" || trustCountsForStandings(m.trust)))
-      .map((m) => ({ id: m.id, homeId: m.home.id, awayId: m.away.id, kickoff: m.kickoff!, score: m.score!, awarded: m.status === "awarded" }));
-    let rows = computeStandings({ teams, matches: counted, rules: config.rules, adjustments: config.adjustments });
-    const live = own.filter((m) => isLive(m.status) && m.score);
-    if (live.length > 0) {
-      rows = applyLiveResults(rows, live.map((m) => ({ homeId: m.home.id, awayId: m.away.id, score: m.score! })), config.rules);
-    }
-    return {
-      competition: { id: competition.id, slug: competition.slug, name: competition.name, shortName: competition.shortName, area: competition.area, scope: competition.scope, coverage: competition.coverage },
-      seasonLabel: own[0]?.seasonLabel ?? null,
-      stage: null,
-      group: null,
-      type: "total",
-      rows,
-      zones: config.zones,
-      provisional: live.length > 0,
-      liveMatches: live.length,
-      computed: true,
-      provenance: competition.provenance,
-    };
+    return config.tables.flatMap((table) => {
+      const teams: TeamRef[] = table.teamIds.map((id) => this.teamsById.get(id)).filter((t): t is Team => Boolean(t));
+      const mine = own.filter((m) => inTable(m, table));
+      const counted: StandingsMatch[] = mine
+        .filter((m) => isFinished(m.status) && m.score && m.kickoff && (competition.coverage !== "D" || trustCountsForStandings(m.trust)))
+        .map((m) => ({ id: m.id, homeId: m.home.id, awayId: m.away.id, kickoff: m.kickoff!, score: m.score!, awarded: m.status === "awarded" }));
+      const live = mine.filter((m) => isLive(m.status) && m.score);
+      const base = {
+        competition: competitionRefOf(competition),
+        seasonLabel: own[0]?.seasonLabel ?? null,
+        stage: table.stage,
+        group: table.group,
+        computed: true,
+        provenance: competition.provenance,
+      };
+      return kinds.map((type): StandingsTable => {
+        if (type === "form") {
+          return { ...base, type, rows: computeFormStandings({ teams, matches: counted, rules: config.rules }), zones: [], provisional: false, liveMatches: 0 };
+        }
+        if (type !== "total") {
+          return { ...base, type, rows: computeStandings({ teams, matches: counted, rules: config.rules, venue: type }), zones: [], provisional: false, liveMatches: 0 };
+        }
+        let rows = computeStandings({ teams, matches: counted, rules: config.rules, adjustments: table.adjustments });
+        if (live.length > 0) rows = applyLiveResults(rows, live.map((m) => ({ homeId: m.home.id, awayId: m.away.id, score: m.score! })), config.rules);
+        return { ...base, type, rows, zones: table.zones, provisional: live.length > 0, liveMatches: live.length };
+      });
+    });
   }
 
   private formOf(teamId: string, before: string | null): TeamForm {

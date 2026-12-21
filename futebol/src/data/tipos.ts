@@ -1,4 +1,6 @@
 import type { CharacteristicsResult } from "@/domain/caracteristicas";
+import type { StageInfo } from "@/domain/eliminatorias";
+import type { RankingRow, RatingRanking, TeamOfTheRound } from "@/domain/rankings";
 import type { Appearance, RatingAverage, SeasonLine } from "@/domain/epoca";
 import type { PositionPoint, TeamSeasonStats } from "@/domain/equipa";
 import type {
@@ -25,7 +27,8 @@ export interface Repository {
   associations(): Promise<Association[]>;
   matchesForDay(day: string, timeZone: string): Promise<DayMatches>;
   matchPage(slug: string): Promise<MatchPageData | null>;
-  competitionPage(slug: string): Promise<CompetitionPageData | null>;
+  /** Sem época, a atual; com uma época que a competição não tem, null. */
+  competitionPage(slug: string, seasonLabel?: string | null): Promise<CompetitionPageData | null>;
   teamPage(slug: string): Promise<TeamPageData | null>;
   playerPage(slug: string): Promise<PlayerPageData | null>;
   search(query: string): Promise<SearchHit[]>;
@@ -58,9 +61,32 @@ export interface CompetitionPageData {
   competition: Competition;
   association: Association | null;
   seasonLabel: string | null;
-  /** Uma tabela por fase e grupo (ex.: fase de grupos com oito grupos); vazia sem classificação. */
+  /** Épocas com dados, a mais recente primeiro; `current` marca a que está a ser mostrada. */
+  seasons: { label: string; current: boolean }[];
+  /** Fases com tipo e ordem, quando a fonte as dá (vazio numa liga simples). */
+  stages: StageInfo[];
+  /**
+   * Uma tabela por fase e grupo (ex.: fase de grupos com oito grupos) e por vista: geral,
+   * casa, fora e forma, quando existem. Vazia sem classificação.
+   */
   standings: StandingsTable[];
   matches: Match[];
+  stats: CompetitionStats | null;
+}
+
+/** Rankings e onze da jornada de uma competição e época (secção 5.7). */
+export interface CompetitionStats {
+  /** Jogos terminados e quantos têm eventos que explicam o resultado (com marcadores). */
+  finished: number;
+  withEvents: number;
+  scorers: RankingRow<PlayerRef>[];
+  assists: RankingRow<PlayerRef>[];
+  cards: RankingRow<PlayerRef>[];
+  cleanSheets: RankingRow<TeamRef>[];
+  ratings: RatingRanking | null;
+  teams: TeamSeasonStats[];
+  /** Onze de cada jornada terminada, da mais antiga para a mais recente. */
+  rounds: { key: string; label: string; onze: TeamOfTheRound }[];
 }
 
 export interface SquadEntry {

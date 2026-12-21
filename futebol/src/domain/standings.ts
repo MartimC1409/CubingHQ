@@ -377,3 +377,55 @@ export function applyLiveResults(
   });
   return rows;
 }
+
+/**
+ * Classificação da forma: pontos nos últimos `rules.formLength` jogos de cada equipa.
+ * Ordem por pontos, diferença de golos e golos marcados nesses jogos; quem continua empatado
+ * partilha a posição. Não há confronto direto: são poucos jogos e contra adversários diferentes.
+ */
+export function computeFormStandings(input: Pick<ComputeStandingsInput, "teams" | "matches" | "rules">): StandingRow[] {
+  const { teams, matches, rules } = input;
+  const sorted = [...matches].sort((a, b) => Date.parse(b.kickoff) - Date.parse(a.kickoff));
+  const totals = teams.map((team) => {
+    const t = emptyTotals(team);
+    const own = sorted.filter((m) => m.homeId === team.id || m.awayId === team.id).slice(0, rules.formLength);
+    const scratch = new Map<string, Totals>();
+    for (const m of own) {
+      const otherId = m.homeId === team.id ? m.awayId : m.homeId;
+      scratch.clear();
+      scratch.set(team.id, t);
+      scratch.set(otherId, emptyTotals({ ...team, id: otherId }));
+      accumulate(scratch, [m], rules);
+    }
+    return t;
+  });
+  const key = (t: Totals) => [t.points, t.goalsFor - t.goalsAgainst, t.goalsFor] as const;
+  totals.sort((a, b) => {
+    const [pa, da, ga] = key(a);
+    const [pb, db, gb] = key(b);
+    return pb - pa || db - da || gb - ga || a.team.shortName.localeCompare(b.team.shortName, "pt");
+  });
+  let previous: readonly number[] | null = null;
+  let position = 0;
+  return totals.map((t, i) => {
+    const k = key(t);
+    if (!previous || k.some((v, j) => v !== previous![j])) position = i + 1;
+    previous = k;
+    const form = [...t.results].sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff)).map((r) => r.result);
+    return {
+      position,
+      team: t.team,
+      played: t.played,
+      won: t.won,
+      drawn: t.drawn,
+      lost: t.lost,
+      goalsFor: t.goalsFor,
+      goalsAgainst: t.goalsAgainst,
+      goalDifference: t.goalsFor - t.goalsAgainst,
+      points: t.points,
+      form: form.length ? form : null,
+      pointsAdjustment: 0,
+      note: null,
+    };
+  });
+}

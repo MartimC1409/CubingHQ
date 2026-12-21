@@ -407,7 +407,8 @@ export interface StandingsTable {
   seasonLabel: string | null;
   stage: string | null;
   group: string | null;
-  type: "total" | "home" | "away";
+  /** Geral, casa, fora ou forma (pontos nos últimos jogos). */
+  type: "total" | "home" | "away" | "form";
   rows: StandingRow[];
   zones: StandingZone[];
   /**

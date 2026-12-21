@@ -2,7 +2,7 @@ import { formatDecimal, ratingLevel } from "@/domain/formato";
 import type { Rating as RatingValue } from "@/domain/types";
 
 /** Rating com cor (escala de 5 níveis) e sempre com o número; «–» quando não há (menos de 15 min). */
-export function Rating({ rating, size = "sm" }: { rating: RatingValue | null; size?: "sm" | "md" }) {
+export function Rating({ rating, size = "sm" }: { rating: (Pick<RatingValue, "value" | "kind" | "formulaVersion"> & { source?: RatingValue["source"] }) | null; size?: "sm" | "md" }) {
   const box = size === "md" ? "h-7 min-w-10 text-sm" : "h-5 min-w-8 text-xs";
   if (!rating) {
     return (
