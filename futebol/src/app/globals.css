@@ -37,6 +37,10 @@
   --rating-3-texto: #ffffff;
   --rating-4-texto: #ffffff;
   --rating-5-texto: #ffffff;
+  /* Séries de comparação (radar sobreposto): no máximo 3, validadas em todos os pares (daltonismo e visão normal). */
+  --serie-1: #257de0;
+  --serie-2: #f47230;
+  --serie-3: #00b894;
 }
 
 [data-theme="dark"] {
@@ -65,6 +69,9 @@
   --rating-3-texto: #0b1626;
   --rating-4-texto: #0b1626;
   --rating-5-texto: #0b1626;
+  --serie-1: #338ced;
+  --serie-2: #e76624;
+  --serie-3: #00a888;
 }
 
 /* Sem JavaScript: segue o sistema. */
@@ -84,6 +91,20 @@
     --ao-vivo-fundo: #3d1424;
     --dado: #519ced;
     --dado-outro: #3a4047;
+    --alerta: #ff8a80;
+    --rating-1: #1757ac;
+    --rating-2: #2370cd;
+    --rating-3: #519ced;
+    --rating-4: #84b9f3;
+    --rating-5: #cce3fd;
+    --rating-1-texto: #ffffff;
+    --rating-2-texto: #ffffff;
+    --rating-3-texto: #0b1626;
+    --rating-4-texto: #0b1626;
+    --rating-5-texto: #0b1626;
+    --serie-1: #338ced;
+    --serie-2: #e76624;
+    --serie-3: #00a888;
   }
 }
 

@@ -11,12 +11,14 @@ import { Carreira } from "@/components/jogador/Carreira";
 import { EstatisticasEpoca } from "@/components/jogador/EstatisticasEpoca";
 import { EvolucaoRating } from "@/components/jogador/EvolucaoRating";
 import { JogoAJogo } from "@/components/jogador/JogoAJogo";
+import { LigacaoComparar } from "@/components/comparar/LigacaoComparar";
 import { Silhueta } from "@/components/jogador/Silhueta";
 import { POSITION_LABEL } from "@/config/estatisticas";
 import { getRepository } from "@/data";
 import { getTimeZone } from "@/data/fuso";
 import type { PlayerPageData, PlayerSeason } from "@/data/tipos";
 import { mainRating, ratingTrend, savePercentage, type StatMode } from "@/domain/epoca";
+import { playerParams } from "@/domain/comparar";
 import { formatDecimal } from "@/domain/formato";
 import { ageOn, dayKey, formatShortDate } from "@/domain/time";
 
@@ -64,7 +66,11 @@ async function Jogador({ params, searchParams }: { params: Params; searchParams:
 
   return (
     <div className="mx-auto max-w-4xl">
-      <Identidade data={data} today={dayKey(repo.generatedAt, timeZone)} />
+      <Identidade
+        data={data}
+        today={dayKey(repo.generatedAt, timeZone)}
+        compareHref={current ? `/comparar?${playerParams([{ slug, competition: current.line.competition.slug }])}` : null}
+      />
       {current && data.seasons.length > 1 ? (
         <nav aria-label="Competição" className="flex gap-2 overflow-x-auto px-4 pb-3">
           {data.seasons.map((s) => {
@@ -97,7 +103,7 @@ async function Jogador({ params, searchParams }: { params: Params; searchParams:
   );
 }
 
-function Identidade({ data, today }: { data: PlayerPageData; today: string }) {
+function Identidade({ data, today, compareHref }: { data: PlayerPageData; today: string; compareHref: string | null }) {
   const { player, team } = data;
   const age = player.birthDate ? ageOn(player.birthDate, today) : null;
   const facts: [string, string][] = [];
@@ -123,6 +129,7 @@ function Identidade({ data, today }: { data: PlayerPageData; today: string }) {
             {data.number !== null ? <span>n.º {data.number}</span> : null}
           </p>
         </div>
+        {compareHref ? <LigacaoComparar href={compareHref} /> : null}
       </div>
       {facts.length > 0 ? (
         <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">

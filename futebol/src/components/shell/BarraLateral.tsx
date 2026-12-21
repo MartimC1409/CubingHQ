@@ -35,6 +35,25 @@ export async function BarraLateral() {
           </ul>
         </section>
       ))}
+      <section aria-labelledby="lateral-ferramentas">
+        <h2 id="lateral-ferramentas" className="px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-texto-2">
+          Ferramentas
+        </h2>
+        <ul>
+          {(
+            [
+              ["/comparar", "Comparar"],
+              ["/como-calculamos", "Como calculamos"],
+            ] as const
+          ).map(([href, label]) => (
+            <li key={href}>
+              <Link href={href} className="flex min-h-9 items-center rounded-md px-3 text-sm text-texto hover:bg-superficie-2">
+                {label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }

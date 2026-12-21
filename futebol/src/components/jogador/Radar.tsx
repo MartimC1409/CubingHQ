@@ -12,6 +12,17 @@ const CX = 190;
 const CY = 150;
 const R = 100;
 
+/** Parte um rótulo longo em linhas de até `max` caracteres (por palavras), para não sair do desenho. */
+export function wrapLabel(label: string, max = 12): string[] {
+  const lines: string[] = [];
+  for (const word of label.split(" ")) {
+    const last = lines.at(-1);
+    if (last !== undefined && `${last} ${word}`.length <= max) lines[lines.length - 1] = `${last} ${word}`;
+    else lines.push(word);
+  }
+  return lines;
+}
+
 function point(i: number, n: number, value: number): [number, number] {
   const angle = (-90 + (360 / n) * i) * (Math.PI / 180);
   return [CX + Math.cos(angle) * R * (value / 100), CY + Math.sin(angle) * R * (value / 100)];
@@ -29,7 +40,7 @@ export function Radar({ axes, series, title, showValues = series.length === 1 }:
     .map((s) => `${s.label}: ${axes.map((a, i) => `${a} ${s.values[i] === null ? "sem dados" : `percentil ${s.values[i]}`}`).join(", ")}`)
     .join(". ");
   return (
-    <svg viewBox="0 0 380 300" role="img" aria-label={`${title}. ${summary}.`} className="mx-auto h-auto w-full max-w-[380px]">
+    <svg viewBox="-10 0 400 300" role="img" aria-label={`${title}. ${summary}.`} className="mx-auto h-auto w-full max-w-[400px]">
       {[25, 50, 75, 100].map((pct) => (
         <polygon key={pct} points={ring(pct)} fill="none" stroke={pct === 50 ? "var(--linha-forte)" : "var(--linha)"} strokeWidth={1} />
       ))}
@@ -66,12 +77,19 @@ export function Radar({ axes, series, title, showValues = series.length === 1 }:
         const x = CX + cos * (R + 14);
         const y = CY + sin * (R + 14);
         const anchor = Math.abs(cos) < 0.2 ? "middle" : cos > 0 ? "start" : "end";
-        const dy = sin < -0.5 ? -16 : sin > 0.5 ? 12 : -2;
+        const lines = Math.abs(cos) < 0.2 ? [label] : wrapLabel(label);
         const only = series.length === 1 ? series[0]!.values[i] : undefined;
+        const withValue = showValues && only !== undefined;
+        const height = (lines.length - 1) * 12 + (withValue ? 14 : 0);
+        const dy = sin < -0.5 ? -16 - height : sin > 0.5 ? 12 : -2 - height / 2;
         return (
           <text key={label} x={x} y={y + dy} textAnchor={anchor} fontSize={11} fill="var(--texto-2)">
-            {label}
-            {showValues && only !== undefined ? (
+            {lines.map((line, j) => (
+              <tspan key={j} x={x} dy={j === 0 ? 0 : 12}>
+                {line}
+              </tspan>
+            ))}
+            {withValue ? (
               <tspan x={x} dy={14} fontSize={12} fontWeight={600} fill="var(--texto)">
                 {only === null ? "sem dados" : formatDecimal(only, 0)}
               </tspan>

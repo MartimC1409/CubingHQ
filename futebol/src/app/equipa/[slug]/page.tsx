@@ -12,6 +12,7 @@ import { Escudo } from "@/components/Escudo";
 import { Forma } from "@/components/Forma";
 import { Origem } from "@/components/Origem";
 import { BotaoSeguir } from "@/components/listas/BotaoSeguir";
+import { LigacaoComparar } from "@/components/comparar/LigacaoComparar";
 import { ListaSimplesJogos } from "@/components/listas/ListaSimplesJogos";
 import { getRepository } from "@/data";
 import { getTimeZone } from "@/data/fuso";
@@ -194,7 +195,10 @@ async function Equipa({ params }: { params: Params }) {
             </p>
           ) : null}
         </div>
-        <BotaoSeguir item={{ type: "team", id: team.id, slug: team.slug, name: team.shortName }} />
+        <div className="flex flex-col items-end gap-1 sm:flex-row sm:items-center">
+          <BotaoSeguir item={{ type: "team", id: team.id, slug: team.slug, name: team.shortName }} />
+          {data.seasonStats.length > 0 ? <LigacaoComparar href={`/comparar?tipo=equipas&e=${team.slug}`} /> : null}
+        </div>
       </header>
       <Separadores label="Secções da equipa" tabs={tabs} live={live.length > 0} />
       <div className="px-4 py-4">
