@@ -110,6 +110,58 @@ describe("Dados de demonstração", () => {
     }
   });
 
+  it("estatísticas de jogador coerentes: certos ≤ tentados, à baliza ≤ remates, golos ≤ à baliza", () => {
+    let checked = 0;
+    for (const d of ds.details.values()) {
+      for (const p of d.players ?? []) {
+        const s = p.stats;
+        const le = (a: keyof typeof s, b: keyof typeof s) => {
+          if (s[a] !== null && s[a] !== undefined && s[b] !== null && s[b] !== undefined) expect(s[a]!).toBeLessThanOrEqual(s[b]!);
+        };
+        le("passes_accurate", "passes_total");
+        le("dribbles_success", "dribbles_attempted");
+        le("duels_won", "duels_total");
+        le("shots_on_target", "shots_total");
+        le("goals", "shots_on_target");
+        le("assists", "key_passes");
+        if (p.position === "G") expect(s.saves).not.toBeNull();
+        else expect(s.saves).toBeNull();
+        checked += 1;
+      }
+    }
+    expect(checked).toBeGreaterThan(500);
+  });
+
+  it("Primeira Demo: rating da fonte; Segunda Demo: rating nosso; nunca os dois no mesmo jogo", () => {
+    const kinds = (slug: string) =>
+      new Set(ds.matches.filter((m) => m.competition.slug === slug).flatMap((m) => (ds.details.get(m.id)?.players ?? []).map((p) => p.rating?.kind ?? null)));
+    expect(kinds("primeira-liga-demo")).toEqual(new Set(["fornecedor", null]));
+    expect(kinds("segunda-liga-demo")).toEqual(new Set(["proprio", null]));
+    for (const d of ds.details.values()) {
+      const inMatch = new Set((d.players ?? []).map((p) => p.rating?.kind).filter(Boolean));
+      expect(inMatch.size).toBeLessThanOrEqual(1);
+      for (const lineup of d.lineups ?? []) {
+        for (const lp of [...lineup.starters, ...lineup.substitutes]) {
+          const stats = d.players?.find((p) => p.player.id === lp.player.id);
+          expect(lp.rating).toEqual(stats?.rating ?? null);
+        }
+      }
+    }
+    const segunda = ds.matches.find((m) => m.competition.slug === "segunda-liga-demo" && m.status === "finished" && ds.details.get(m.id)?.players)!;
+    expect(ds.details.get(segunda.id)!.shots).toBeNull();
+  });
+
+  it("jogadores demo são adultos e têm identidade inventada completa", () => {
+    for (const squad of ds.squads.values()) {
+      for (const p of squad) {
+        expect(Number(p.birthDate.slice(0, 4))).toBeLessThanOrEqual(2006);
+        expect(p.heightCm).toBeGreaterThan(160);
+        expect(["direito", "esquerdo", "ambos"]).toContain(p.foot);
+        expect(p.nationality.length).toBeGreaterThan(0);
+      }
+    }
+  });
+
   it("classificação com jogos a decorrer é provisória; dedução de pontos aplicada", async () => {
     const primeira = await repo.competitionPage("primeira-liga-demo");
     const live = primeira!.matches.some((m) => isLive(m.status));

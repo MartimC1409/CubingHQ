@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { PLAYER_STAT_COLUMNS } from "@/config/estatisticas";
 import type { PlayerMatchStats, PlayerStatKey } from "@/domain/types";
@@ -64,7 +65,13 @@ export function Jogadores({ players, homeName, awayName }: { players: PlayerMatc
             {rows.map((p) => (
               <tr key={`${p.side}-${p.player.id}`} className="border-b border-linha last:border-b-0">
                 <th scope="row" className="sticky left-0 z-10 max-w-40 truncate bg-superficie px-3 py-2 text-left font-normal">
-                  {p.player.name}
+                  {p.player.slug ? (
+                    <Link href={`/jogador/${p.player.slug}`} className="hover:underline">
+                      {p.player.name}
+                    </Link>
+                  ) : (
+                    p.player.name
+                  )}
                   <span className="block text-xs text-texto-2">{p.side === "home" ? homeName : awayName}</span>
                 </th>
                 {columns.map((c) => (
@@ -80,7 +87,18 @@ export function Jogadores({ players, homeName, awayName }: { players: PlayerMatc
           </tbody>
         </table>
       </div>
-      <p className="text-xs text-texto-2">«–»: sem dado. Rating só a partir de 15 minutos em campo.</p>
+      <p className="text-xs text-texto-2">
+        «–»: sem dado. Rating só a partir de 15 minutos em campo.{" "}
+        {players.some((p) => p.rating?.kind === "proprio") ? (
+          <>
+            Rating calculado por nós (a fonte não o dá):{" "}
+            <Link href="/como-calculamos" className="underline">
+              como calculamos
+            </Link>
+            .
+          </>
+        ) : null}
+      </p>
     </div>
   );
 }

@@ -1,22 +1,36 @@
+import { seasonLines, type Appearance, type SeasonLine } from "@/domain/epoca";
 import { applyLiveResults, computeStandings, type StandingsMatch } from "@/domain/standings";
 import { isFinished, isLive } from "@/domain/status";
 import { addDays, dayKey, dayRangeUtc } from "@/domain/time";
 import { trustCountsForStandings } from "@/domain/trust";
-import type { Competition, StandingsTable, Team, TeamRef } from "@/domain/types";
-import type { DemoDataset } from "@/demo/gerador";
+import type { Competition, Player, PlayerRef, StandingsTable, Team, TeamRef } from "@/domain/types";
+import type { DemoDataset, SquadPlayer } from "@/demo/gerador";
 import { matchScore } from "@/lib/pesquisa";
 import { teamForm } from "./forma";
-import type { CompetitionPageData, DayMatches, MatchPageData, Repository, SearchHit, TeamForm, TeamPageData } from "./tipos";
+import { appearancesByPlayer, linesByCompetition, playerSeasons } from "./jogadores";
+import type { CompetitionPageData, DayMatches, MatchPageData, PlayerPageData, Repository, SearchHit, TeamForm, TeamPageData } from "./tipos";
 
 /** Repositório em memória: serve o modo demonstração (e os testes). */
 export class MemoryRepository implements Repository {
   readonly mode = "demo" as const;
   readonly generatedAt: string;
   private readonly teamsById: Map<string, Team>;
+  private playersIndex: { appearances: Map<string, { player: PlayerRef; appearances: Appearance[] }>; groups: Map<string, SeasonLine[]>; squad: Map<string, SquadPlayer> } | null = null;
 
   constructor(private readonly ds: DemoDataset) {
     this.generatedAt = ds.generatedAt;
     this.teamsById = new Map(ds.teams.map((t) => [t.id, t]));
+  }
+
+  /** Índice de jogos por jogador e de linhas por competição (calculado uma vez por conjunto demo). */
+  private players() {
+    if (!this.playersIndex) {
+      const appearances = appearancesByPlayer(this.ds.matches, this.ds.details);
+      const squad = new Map<string, SquadPlayer>();
+      for (const list of this.ds.squads.values()) for (const p of list) squad.set(p.player.id, p);
+      this.playersIndex = { appearances, groups: linesByCompetition(appearances), squad };
+    }
+    return this.playersIndex;
   }
 
   async competitions(): Promise<Competition[]> {
@@ -94,6 +108,31 @@ export class MemoryRepository implements Repository {
     };
   }
 
+  async playerPage(slug: string): Promise<PlayerPageData | null> {
+    const index = this.players();
+    const entry = [...index.squad.values()].find((p) => p.player.slug === slug);
+    if (!entry) return null;
+    const team = this.teamsById.get(entry.teamId) ?? null;
+    const player: Player = {
+      ...entry.player,
+      birthDate: entry.birthDate,
+      nationality: entry.nationality,
+      position: entry.position,
+      heightCm: entry.heightCm,
+      foot: entry.foot,
+      photoUrl: null,
+      provenance: team?.provenance ?? { source: "demo", sourceUpdatedAt: this.generatedAt, fetchedAt: this.generatedAt },
+    };
+    const appearances = index.appearances.get(entry.player.id)?.appearances ?? [];
+    return {
+      player,
+      team: team ? { id: team.id, slug: team.slug, name: team.name, shortName: team.shortName, tla: team.tla, colors: team.colors } : null,
+      number: entry.number,
+      appearances,
+      seasons: playerSeasons(seasonLines(entry.player, appearances, entry.position), index.groups),
+    };
+  }
+
   async search(query: string): Promise<SearchHit[]> {
     const hits: SearchHit[] = [];
     for (const t of this.ds.teams) {
@@ -109,7 +148,7 @@ export class MemoryRepository implements Repository {
       for (const p of squad) {
         const score = matchScore(query, p.player.name);
         if (score > 0 && p.player.slug) {
-          hits.push({ type: "player", slug: p.player.slug, name: p.player.name, detail: team?.shortName ?? "", href: `/equipa/${team?.slug ?? ""}#plantel`, score: score * 0.98 });
+          hits.push({ type: "player", slug: p.player.slug, name: p.player.name, detail: team?.shortName ?? "", href: `/jogador/${p.player.slug}`, score: score * 0.98 });
         }
       }
     }

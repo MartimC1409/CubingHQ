@@ -1,3 +1,5 @@
+import type { CharacteristicsResult } from "@/domain/caracteristicas";
+import type { Appearance, SeasonLine } from "@/domain/epoca";
 import type {
   Association,
   Competition,
@@ -5,10 +7,12 @@ import type {
   FormResult,
   Match,
   MatchDetail,
+  Player,
   PlayerRef,
   PositionGroup,
   StandingsTable,
   Team,
+  TeamRef,
 } from "@/domain/types";
 
 /** Como a app obtém os dados. Duas implementações: memória (demo) e Supabase (dados reais). */
@@ -22,6 +26,7 @@ export interface Repository {
   matchPage(slug: string): Promise<MatchPageData | null>;
   competitionPage(slug: string): Promise<CompetitionPageData | null>;
   teamPage(slug: string): Promise<TeamPageData | null>;
+  playerPage(slug: string): Promise<PlayerPageData | null>;
   search(query: string): Promise<SearchHit[]>;
 }
 
@@ -80,4 +85,21 @@ export interface SearchHit {
   detail: string;
   href: string;
   score: number;
+}
+
+export interface PlayerSeason {
+  line: SeasonLine;
+  /** Características face à mesma posição, competição e época (ou porque não há). */
+  characteristics: CharacteristicsResult;
+}
+
+export interface PlayerPageData {
+  player: Player;
+  /** Clube atual e número, quando se conhecem. */
+  team: TeamRef | null;
+  number: number | null;
+  /** Jogos terminados com estatísticas, do mais recente para o mais antigo. */
+  appearances: Appearance[];
+  /** Uma entrada por competição e época, mais recente primeiro. */
+  seasons: PlayerSeason[];
 }

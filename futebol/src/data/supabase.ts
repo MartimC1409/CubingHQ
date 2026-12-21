@@ -12,7 +12,7 @@ import {
   teamPageSchema,
 } from "./esquemas";
 import { enrichLineups, teamForm } from "./forma";
-import type { CompetitionPageData, DayMatches, MatchPageData, Repository, SearchHit, TeamPageData } from "./tipos";
+import type { CompetitionPageData, DayMatches, MatchPageData, Repository, PlayerPageData, SearchHit, TeamPageData } from "./tipos";
 
 /**
  * Quanto tempo cada leitura pode ficar em cache. As etiquetas invalidam antes disso quando o worker
@@ -103,6 +103,11 @@ export class DatabaseRepository implements Repository {
       standings: page.standings,
       form: teamForm(page.team.id, page.form),
     };
+  }
+
+  async playerPage(_slug: string): Promise<PlayerPageData | null> {
+    // Leitura real da página do jogador: parte 3e da Fase 3 (api_player_page).
+    return null;
   }
 
   async search(query: string): Promise<SearchHit[]> {

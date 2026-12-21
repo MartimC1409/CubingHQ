@@ -118,7 +118,13 @@ async function Equipa({ params }: { params: Params }) {
                     {g.players.map((p) => (
                       <li key={p.player.id} className="flex min-h-9 items-center gap-2">
                         <span className="w-6 text-right text-xs text-texto-2">{p.number ?? ""}</span>
-                        {p.player.name}
+                        {p.player.slug ? (
+                          <Link href={`/jogador/${p.player.slug}`} className="hover:underline">
+                            {p.player.name}
+                          </Link>
+                        ) : (
+                          p.player.name
+                        )}
                       </li>
                     ))}
                   </ul>

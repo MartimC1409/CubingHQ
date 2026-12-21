@@ -25,6 +25,9 @@ export class EmptyRepository implements Repository {
   async teamPage() {
     return null;
   }
+  async playerPage() {
+    return null;
+  }
   async search() {
     return [];
   }

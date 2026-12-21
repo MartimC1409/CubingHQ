@@ -190,6 +190,24 @@ export interface PlayerRef {
   shortName: string | null;
 }
 
+export type Foot = "esquerdo" | "direito" | "ambos";
+
+/**
+ * Identidade de um jogador. Campos ausentes escondem-se na interface. Nunca há data de
+ * nascimento, foto ou rating de menores inseridos pela comunidade (secção 11).
+ */
+export interface Player extends PlayerRef {
+  /** AAAA-MM-DD, só com base legal confirmada. */
+  birthDate: string | null;
+  nationality: string | null;
+  position: PositionGroup | null;
+  heightCm: number | null;
+  foot: Foot | null;
+  /** Só fotos com direitos de utilização; sem isso mostra-se uma silhueta. */
+  photoUrl: string | null;
+  provenance: Provenance;
+}
+
 export type MatchEventType =
   | "goal"
   | "own_goal"

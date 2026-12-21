@@ -182,3 +182,12 @@ export function minutesBetween(a: string | number, b: string | number): number {
   const tb = typeof b === "number" ? b : Date.parse(b);
   return (tb - ta) / 60_000;
 }
+
+/** Idade em anos completos num dia («AAAA-MM-DD»), a partir da data de nascimento. */
+export function ageOn(birthDate: string, today: string): number | null {
+  if (!isDayKey(birthDate) || !isDayKey(today)) return null;
+  const b = parseDayKey(birthDate);
+  const t = parseDayKey(today);
+  const age = t.y - b.y - (t.m < b.m || (t.m === b.m && t.d < b.d) ? 1 : 0);
+  return age >= 0 ? age : null;
+}

@@ -11,6 +11,11 @@ function watchConsole(page: Page): string[] {
   return errors;
 }
 
+/** Primeiro jogador de uma posição no plantel da página da equipa. */
+function squadLink(page: Page, position: string) {
+  return page.locator("#plantel").getByRole("heading", { name: position, exact: true }).locator("..").locator('a[href^="/jogador/"]').first();
+}
+
 test("lista de jogos: faixa demo, filtros e ligação ao jogo", async ({ page }) => {
   const errors = watchConsole(page);
   await page.goto("/");
@@ -86,6 +91,39 @@ test("endereço de jogo inexistente dá página não encontrada (e não é index
   await expect(page.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
 });
 
+test("página do jogador: plantel → jogador, radar, modos das estatísticas e guarda-redes sem grupo suficiente", async ({ page }) => {
+  const errors = watchConsole(page);
+  await page.goto("/equipa/ventania");
+  await squadLink(page, "Avançado").click();
+  await expect(page).toHaveURL(/\/jogador\//);
+  await expect(page.getByText("Avançado", { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(page.getByRole("img", { name: /^Características em percentis face a avançados/ })).toBeVisible();
+  await expect(page.getByText(/Comparação com \d+ avançados com 450 minutos ou mais/)).toBeVisible();
+  await expect(page.getByRole("list", { name: /Rating nos últimos 10 jogos \(rating da fonte\)/ })).toBeVisible();
+
+  await page.getByRole("tab", { name: "Estatísticas" }).click();
+  const modes = page.getByRole("navigation", { name: "Modo das estatísticas" }).getByRole("link");
+  await expect(modes).toHaveText(["Total", "Por jogo", "Por 90 min"]);
+  await modes.nth(2).click();
+  await expect(page).toHaveURL(/modo=90#estatisticas/);
+  await expect(page.getByRole("tab", { name: "Estatísticas" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("link", { name: "Por 90 min" })).toHaveAttribute("aria-current", "true");
+  await expect(page.getByRole("table", { name: /Percentis por métrica/ })).toBeVisible();
+
+  await page.goto("/equipa/ventania");
+  await squadLink(page, "Guarda-redes").click();
+  await expect(page.getByText("Guarda-redes", { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(page.getByText(/Nesta competição só há \d+ guarda-redes com 450 minutos ou mais/)).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("jogador da Segunda Liga Demo: rating calculado por nós, identificado como tal", async ({ page }) => {
+  await page.goto("/equipa/gd-arribas");
+  await squadLink(page, "Médio").click();
+  await expect(page.getByText(/Relvado v1 · \d+ jogos/)).toBeVisible();
+  await expect(page.getByRole("list", { name: /rating Relvado v1/ })).toBeVisible();
+});
+
 for (const path of ["/", "/competicao/primeira-liga-demo", "/equipa/ventania", "/perfil"]) {
   test(`acessibilidade (axe, WCAG 2.2 AA): ${path}`, async ({ page }) => {
     await page.goto(path);
@@ -95,6 +133,24 @@ for (const path of ["/", "/competicao/primeira-liga-demo", "/equipa/ventania", "
     expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join(" | ")}`)).toEqual([]);
   });
 }
+
+test("página do jogador passa no axe, nos dois temas e em todos os separadores", async ({ page }) => {
+  await page.goto("/equipa/ventania");
+  await squadLink(page, "Avançado").click();
+  await expect(page).toHaveURL(/\/jogador\//);
+  await page.waitForLoadState("networkidle");
+  for (const tab of ["Resumo", "Estatísticas", "Jogos", "Épocas"]) {
+    await page.getByRole("tab", { name: tab }).click();
+    for (const theme of ["light", "dark"] as const) {
+      await page.evaluate((t) => {
+        document.documentElement.dataset.theme = t;
+      }, theme);
+      const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+      const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+      expect(serious.map((v) => `${tab} ${theme} ${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join(" | ")}`)).toEqual([]);
+    }
+  }
+});
 
 test("página do jogo ao vivo passa no axe, nos dois temas", async ({ page }) => {
   await page.goto("/");
@@ -113,11 +169,16 @@ test("página do jogo ao vivo passa no axe, nos dois temas", async ({ page }) =>
 test("a 360 px nada transborda na horizontal (WCAG 1.4.10)", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 360, height: 780 }, locale: "pt-PT", timezoneId: "Europe/Lisbon" });
   const page = await context.newPage();
-  for (const url of ["/", "/competicoes", "/competicao/primeira-liga-demo", "/equipa/ventania", "/noticias", "/perfil"]) {
+  await page.goto("/equipa/ventania");
+  const player = await page.locator('#plantel a[href^="/jogador/"]').nth(15).getAttribute("href");
+  for (const url of ["/", "/competicoes", "/competicao/primeira-liga-demo", "/equipa/ventania", "/noticias", "/perfil", player!, `${player}?modo=90#estatisticas`]) {
     await page.goto(url);
     await page.waitForLoadState("networkidle");
-    const size = await page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, width: document.documentElement.clientWidth }));
-    expect(size.scrollWidth, url).toBe(size.width);
+    for (const tab of url.startsWith("/jogador/") ? ["Resumo", "Estatísticas", "Jogos", "Épocas"] : [null]) {
+      if (tab) await page.getByRole("tab", { name: tab }).click();
+      const size = await page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, width: document.documentElement.clientWidth }));
+      expect(size.scrollWidth, `${url} ${tab ?? ""}`).toBe(size.width);
+    }
   }
   await context.close();
 });

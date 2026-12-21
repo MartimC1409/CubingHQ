@@ -13,7 +13,7 @@ export interface Separador {
  * Separadores acessíveis (setas, Início, Fim). Só aparecem os separadores com dados.
  * O separador ativo fica no endereço (#estatisticas), para se poder partilhar.
  */
-export function Separadores({ tabs, live }: { tabs: Separador[]; live: boolean }) {
+export function Separadores({ tabs, live = false, label = "Secções do jogo" }: { tabs: Separador[]; live?: boolean; label?: string }) {
   const [active, setActive] = useState(tabs[0]?.id ?? "");
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
   const baseId = useId();
@@ -52,7 +52,7 @@ export function Separadores({ tabs, live }: { tabs: Separador[]; live: boolean }
 
   return (
     <div>
-      <div role="tablist" aria-label="Secções do jogo" className="sticky top-14 z-20 flex overflow-x-auto border-b border-linha bg-superficie">
+      <div role="tablist" aria-label={label} className="sticky top-14 z-20 flex overflow-x-auto border-b border-linha bg-superficie">
         {tabs.map((tab, index) => {
           const selected = tab.id === active;
           return (

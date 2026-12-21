@@ -1,5 +1,6 @@
 import { GENERIC_RULES, type StandingsRules } from "@/domain/standings";
 import { aggregateForSecondLeg, decidedByFrom, redCardsFromEvents, scoreFromEvents, shootoutFromEvents, winnerOf } from "@/domain/score";
+import { bestByRating, ownRating, withRatings } from "@/domain/rating";
 import { addDays, dayKey, dayRangeUtc } from "@/domain/time";
 import { resolveTrust, type ResultSubmission } from "@/domain/trust";
 import type {
@@ -7,6 +8,7 @@ import type {
   Competition,
   CompetitionRef,
   CoverageLevel,
+  Foot,
   Lineup,
   LineupPlayer,
   Match,
@@ -15,6 +17,7 @@ import type {
   MatchStatus,
   PlayerMatchStats,
   PlayerRef,
+  PlayerStatKey,
   PositionGroup,
   Provenance,
   Rating,
@@ -43,6 +46,11 @@ export interface SquadPlayer {
   teamId: string;
   position: PositionGroup;
   number: number;
+  /** Identidade inventada (todos adultos). */
+  birthDate: string;
+  nationality: string;
+  heightCm: number;
+  foot: Foot;
 }
 
 export interface CompetitionConfig {
@@ -95,16 +103,24 @@ function int(r: () => number, min: number, max: number): number {
   return min + Math.floor(r() * (max - min + 1));
 }
 
-/** Número de golos com média lambda (Poisson). */
-function poisson(r: () => number, lambda: number): number {
+/** Contagem aleatória com média lambda (Poisson). `cap` limita valores absurdos. */
+function poisson(r: () => number, lambda: number, cap = 10): number {
+  if (lambda <= 0) return 0;
   const l = Math.exp(-lambda);
   let k = 0;
   let p = 1;
   do {
     k += 1;
     p *= r();
-  } while (p > l && k < 10);
+  } while (p > l && k < cap);
   return k - 1;
+}
+
+/** Sucessos em n tentativas com probabilidade p. */
+function binomial(r: () => number, n: number, p: number): number {
+  let k = 0;
+  for (let i = 0; i < n; i += 1) if (r() < p) k += 1;
+  return k;
 }
 
 // ——— nomes inventados ———
@@ -119,6 +135,12 @@ const LAST_NAMES = [
   "Lameira", "Madureira", "Nogueira", "Ourives", "Pestana", "Quintela", "Rebelo", "Seixas", "Valadares", "Xisto",
   "Zarco", "Bettencourt", "Cordeiro", "Damasceno", "Fragateiro", "Laranjeira", "Mourato", "Pombeiro", "Sardinha", "Tavares",
 ];
+
+const NATIONALITIES_PT = [
+  "Portugal", "Portugal", "Portugal", "Portugal", "Portugal", "Portugal", "Portugal",
+  "Brasil", "Cabo Verde", "Angola", "Guiné-Bissau", "Moçambique", "Espanha", "Uruguai",
+];
+const NATIONALITIES_INT = ["Dinamarca", "Noruega", "Espanha", "Argentina", "Sérvia", "França", "Países Baixos", "Gana", "Colômbia"];
 
 interface TeamSeed {
   name: string;
@@ -185,7 +207,7 @@ interface Ctx {
 
 const MIN = 60_000;
 
-function teamFromSeed(ctx: Ctx, seed: TeamSeed): Team {
+function teamFromSeed(ctx: Ctx, seed: TeamSeed, nationalities: readonly string[] = NATIONALITIES_PT): Team {
   const slug = slugify(seed.shortName);
   const parent = seed.parent ? [...ctx.teams.values()].find((t) => t.name === seed.parent) : undefined;
   const team: Team = {
@@ -214,11 +236,19 @@ function teamFromSeed(ctx: Ctx, seed: TeamSeed): Team {
     } while (used.has(name));
     used.add(name);
     const playerSlug = `${slugify(name)}-${slug}`;
+    const ir = rng(`identidade-${playerSlug}`);
+    // Nascidos entre 1991 e 2006: todos adultos na época 2026/27.
+    const birthDate = `${int(ir, 1991, 2006)}-${String(int(ir, 1, 12)).padStart(2, "0")}-${String(int(ir, 1, 28)).padStart(2, "0")}`;
+    const footRoll = ir();
     return {
       player: { id: `demo-jogador-${playerSlug}`, slug: playerSlug, name, shortName: name.split(" ")[1] ?? name },
       teamId: team.id,
       position,
       number: position === "G" ? (i === 0 ? 1 : 13) : i + 1,
+      birthDate,
+      nationality: pick(ir, nationalities),
+      heightCm: position === "G" ? int(ir, 184, 197) : position === "D" ? int(ir, 176, 193) : int(ir, 167, 188),
+      foot: footRoll < 0.7 ? "direito" : footRoll < 0.95 ? "esquerdo" : "ambos",
     };
   });
   ctx.teams.set(team.id, team);
@@ -401,10 +431,91 @@ function startingEleven(squad: SquadPlayer[]): { starters: SquadPlayer[]; subs: 
   return { starters, subs: squad.filter((p) => !ids.has(p.player.id)).slice(0, 7) };
 }
 
-function ratingFor(r: () => number, goals: number, minutes: number): Rating | null {
-  if (minutes < 15) return null;
-  const value = Math.min(10, Math.max(5.2, 6.4 + (r() - 0.45) * 1.6 + goals * 0.9));
-  return { value: Math.round(value * 10) / 10, kind: "fornecedor", source: "demo", formulaVersion: null };
+/**
+ * Estilo de cada jogador inventado (0,6–1,5 por área), para as características terem
+ * forma: há quem remate muito, quem crie, quem defenda. Determinístico por jogador.
+ */
+interface Profile {
+  fin: number;
+  cre: number;
+  pas: number;
+  dri: number;
+  def: number;
+  due: number;
+}
+
+function profileOf(playerId: string): Profile {
+  const r = rng(`perfil-${playerId}`);
+  const f = () => 0.6 + r() * 0.9;
+  return { fin: f(), cre: f(), pas: f(), dri: f(), def: f(), due: f() };
+}
+
+/** Médias por 90 minutos de um jogador «normal» de cada posição. */
+const PER90: Record<PositionGroup, { shots: number; keyPasses: number; passes: number; accuracy: number; dribbles: number; tackles: number; interceptions: number; blocks: number; duels: number; fouls: number; fouled: number }> = {
+  G: { shots: 0, keyPasses: 0.05, passes: 28, accuracy: 0.72, dribbles: 0.05, tackles: 0.1, interceptions: 0.3, blocks: 0, duels: 1.5, fouls: 0.1, fouled: 0.3 },
+  D: { shots: 0.5, keyPasses: 0.5, passes: 52, accuracy: 0.85, dribbles: 0.7, tackles: 2.3, interceptions: 1.6, blocks: 0.9, duels: 8.5, fouls: 1.2, fouled: 0.8 },
+  M: { shots: 1.2, keyPasses: 1.3, passes: 56, accuracy: 0.85, dribbles: 1.8, tackles: 2.0, interceptions: 1.1, blocks: 0.3, duels: 9, fouls: 1.3, fouled: 1.3 },
+  A: { shots: 2.6, keyPasses: 1.0, passes: 25, accuracy: 0.74, dribbles: 3.0, tackles: 0.7, interceptions: 0.3, blocks: 0.1, duels: 10, fouls: 1.1, fouled: 1.6 },
+};
+
+/**
+ * Competições demo em que a «fonte» dá estatísticas de jogadores mas não dá rating:
+ * aí calculamos o nosso (secção 6.1). Na Primeira Liga Demo a fonte dá os dois.
+ */
+const UNRATED_PLAYER_STATS = new Set(["segunda-liga-demo"]);
+
+interface PlayerStatsInput {
+  r: () => number;
+  position: PositionGroup;
+  profile: Profile;
+  minutes: number;
+  goals: number;
+  assists: number;
+  yellowCards: number;
+  redCards: number;
+  conceded: number;
+  /** Remates à baliza do adversário enquanto esteve em campo (guarda-redes). */
+  opponentOnTarget: number;
+  penaltiesSaved: number;
+}
+
+/** Estatísticas coerentes de um jogador: certos ≤ tentados, à baliza ≤ remates, golos ≤ à baliza. */
+function playerStats(input: PlayerStatsInput): Partial<Record<PlayerStatKey, number | null>> {
+  const { r, position, profile: pf, minutes } = input;
+  const base = PER90[position];
+  const f = minutes / 90;
+  const keeper = position === "G";
+  const extraShots = keeper ? 0 : poisson(r, base.shots * pf.fin * f, 12);
+  const shotsTotal = input.goals + extraShots;
+  const onTarget = input.goals + binomial(r, extraShots, 0.25 + (pf.fin - 1) * 0.12);
+  const passesTotal = poisson(r, base.passes * (0.75 + pf.pas * 0.3) * f, 150);
+  const accuracy = Math.min(0.95, Math.max(0.5, base.accuracy + (pf.pas - 1) * 0.08 + (r() - 0.5) * 0.06));
+  const dribblesAttempted = poisson(r, base.dribbles * pf.dri * f, 20);
+  const duelsTotal = poisson(r, base.duels * f, 40);
+  return {
+    minutes,
+    goals: input.goals,
+    assists: input.assists,
+    shots_total: shotsTotal,
+    shots_on_target: onTarget,
+    key_passes: input.assists + poisson(r, base.keyPasses * pf.cre * f, 12),
+    passes_total: passesTotal,
+    passes_accurate: binomial(r, passesTotal, accuracy),
+    dribbles_attempted: dribblesAttempted,
+    dribbles_success: binomial(r, dribblesAttempted, Math.min(0.85, Math.max(0.2, 0.45 + (pf.dri - 1) * 0.2))),
+    tackles: poisson(r, base.tackles * pf.def * f, 15),
+    interceptions: poisson(r, base.interceptions * pf.def * f, 15),
+    blocks: poisson(r, base.blocks * pf.def * f, 10),
+    duels_total: duelsTotal,
+    duels_won: binomial(r, duelsTotal, Math.min(0.8, Math.max(0.25, 0.5 + (pf.due - 1) * 0.2))),
+    fouls_committed: poisson(r, base.fouls * f, 8),
+    fouls_drawn: poisson(r, base.fouled * pf.dri * f, 8),
+    yellow_cards: input.yellowCards,
+    red_cards: input.redCards,
+    goals_conceded: input.conceded,
+    saves: keeper ? Math.max(0, input.opponentOnTarget - input.conceded) : null,
+    penalties_saved: keeper ? input.penaltiesSaved : null,
+  };
 }
 
 function buildDetail(ctx: Ctx, match: Match, events: MatchEvent[], played: number, level: CoverageLevel): MatchDetail {
@@ -429,14 +540,13 @@ function buildDetail(ctx: Ctx, match: Match, events: MatchEvent[], played: numbe
         const outEv = subEvents.find((e) => e.playerOut?.id === p.player.id);
         const inEv = subEvents.find((e) => e.player?.id === p.player.id);
         const goals = events.filter((e) => !e.cancelled && (e.type === "goal" || e.type === "penalty_goal") && e.player?.id === p.player.id).length;
-        const minutes = !started ? 0 : starter ? (outEv?.minute ?? Math.min(90, Math.max(0, played === Infinity ? 90 : played))) : inEv ? Math.max(0, (played === Infinity ? 90 : played) - (inEv.minute ?? 90)) : 0;
         return {
           player: p.player,
           number: p.number,
           position: p.position,
           grid: null,
           captain: starter && p.number === 4,
-          rating: started && level === "A" ? ratingFor(r, goals, minutes) : null,
+          rating: null,
           goals: started ? goals : null,
           yellowCards: started ? events.filter((e) => e.type === "yellow_card" && e.player?.id === p.player.id).length : null,
           redCards: started ? events.filter((e) => (e.type === "red_card" || e.type === "second_yellow") && e.player?.id === p.player.id).length : null,
@@ -520,38 +630,62 @@ function buildDetail(ctx: Ctx, match: Match, events: MatchEvent[], played: numbe
   }
   detail.stats = stats;
 
-  if (level === "A" && detail.lineups) {
-    const players: PlayerMatchStats[] = [];
+  const unrated = UNRATED_PLAYER_STATS.has(match.competition.slug);
+  if ((level === "A" || unrated) && detail.lineups) {
+    const now = played === Infinity ? 90 : played;
+    const goalEvents = events.filter((e) => !e.cancelled && (e.type === "goal" || e.type === "penalty_goal" || e.type === "own_goal"));
+    let players: PlayerMatchStats[] = [];
     for (const lineup of detail.lineups) {
+      const opponent: Side = lineup.side === "home" ? "away" : "home";
+      const opponentStats = lineup.side === "home" ? awayStats : homeStats;
+      const opponentGoals = goalEvents.filter((e) => e.side === opponent);
       for (const p of [...lineup.starters, ...lineup.substitutes]) {
-        const minutes = p.subbedInAt !== null ? Math.max(0, (played === Infinity ? 90 : played) - p.subbedInAt) : lineup.starters.includes(p) ? (p.subbedOutAt ?? Math.min(90, played === Infinity ? 90 : played)) : 0;
+        const starter = lineup.starters.includes(p);
+        const from = p.subbedInAt ?? (starter ? 0 : null);
+        if (from === null) continue;
+        const to = p.subbedOutAt ?? now;
+        const minutes = Math.max(0, to - from);
         if (minutes === 0) continue;
-        const pr = rng(`jog-${match.id}-${p.player.id}`);
-        players.push({
-          player: p.player,
-          side: lineup.side,
-          position: p.position,
-          rating: p.rating,
-          stats: {
-            minutes,
-            goals: p.goals,
-            assists: events.filter((e) => !e.cancelled && e.assist?.id === p.player.id).length,
-            shots_total: p.position === "G" ? 0 : int(pr, 0, 4) + (p.goals ?? 0),
-            key_passes: p.position === "G" ? 0 : int(pr, 0, 3),
-            passes_total: Math.round(int(pr, 15, 70) * (minutes / 90)),
-            passes_accurate: Math.round(int(pr, 10, 55) * (minutes / 90)),
-            tackles: p.position === "A" ? int(pr, 0, 1) : int(pr, 0, 5),
-            duels_won: int(pr, 0, 9),
-            saves: p.position === "G" ? int(pr, 0, 6) : null,
-            yellow_cards: p.yellowCards,
-          },
+        const onPitch = (m: number | null) => m !== null && m >= from && m <= to;
+        const conceded = opponentGoals.filter((e) => onPitch(e.minute)).length;
+        const share = now > 0 ? minutes / now : 0;
+        const stats = playerStats({
+          r: rng(`jog-${match.id}-${p.player.id}`),
+          position: p.position ?? "M",
+          profile: profileOf(p.player.id),
+          minutes,
+          goals: p.goals ?? 0,
+          assists: events.filter((e) => !e.cancelled && e.assist?.id === p.player.id).length,
+          yellowCards: p.yellowCards ?? 0,
+          redCards: p.redCards ?? 0,
+          conceded,
+          opponentOnTarget: Math.round(Math.max(opponentGoals.length, opponentStats.shots_on_target ?? 0) * share),
+          penaltiesSaved: events.filter((e) => e.type === "penalty_missed" && e.side === opponent && e.detail === "Defendido" && onPitch(e.minute)).length,
         });
+        let rating: Rating | null = null;
+        if (!unrated) {
+          // A «fonte» da demo dá o seu próprio rating: acompanha o jogo, com ruído.
+          const reference = ownRating({ position: p.position, stats, source: "demo" }).rating;
+          if (reference) {
+            const value = Math.min(10, Math.max(3, reference.value + (r() - 0.5) * 0.8));
+            rating = { value: Math.round(value * 10) / 10, kind: "fornecedor", source: "demo", formulaVersion: null };
+          }
+        }
+        players.push({ player: p.player, side: lineup.side, position: p.position, rating, stats });
       }
     }
+    // Sem rating da fonte, entra o nosso (nunca os dois na mesma tabela).
+    players = withRatings(players, "demo");
+    const ratingById = new Map(players.map((p) => [p.player.id, p.rating]));
+    for (const lineup of detail.lineups) {
+      for (const p of [...lineup.starters, ...lineup.substitutes]) p.rating = ratingById.get(p.player.id) ?? null;
+    }
     detail.players = players;
-    const best = players.filter((p) => p.rating).sort((a, b) => (b.rating?.value ?? 0) - (a.rating?.value ?? 0))[0];
-    detail.bestPlayer = best?.rating ? { player: best.player, side: best.side, rating: best.rating } : null;
+    detail.bestPlayer = bestByRating(players);
+  }
 
+  // Mapa de remates e xG só no nível A (secção 3.3).
+  if (level === "A" && detail.lineups) {
     const shots: Shot[] = [];
     for (const side of ["home", "away"] as const) {
       const total = (side === "home" ? homeStats : awayStats).shots_total ?? 0;
@@ -707,7 +841,7 @@ export function generateDemo(nowMs: number, timeZone = "Europe/Lisbon"): DemoDat
   const season = "2026/27";
   const primeira = PRIMEIRA.map((s) => teamFromSeed(ctx, s));
   const segunda = SEGUNDA.map((s) => teamFromSeed(ctx, s));
-  const continental = CONTINENTAL.map((s) => teamFromSeed(ctx, s));
+  const continental = CONTINENTAL.map((s) => teamFromSeed(ctx, s, NATIONALITIES_INT));
   const distrital = DISTRITAL.map((s) => teamFromSeed(ctx, s));
 
   const association: Association = { slug: "af-demo", name: "Associação de Futebol Demo", shortName: "AF Demo", region: "continente", officialUrl: null };

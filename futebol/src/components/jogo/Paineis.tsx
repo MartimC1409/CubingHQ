@@ -220,7 +220,13 @@ function JogadorOnze({ p }: { p: LineupPlayer }) {
     <li className="flex min-h-10 items-center gap-2 py-1.5">
       <span className="w-6 shrink-0 text-right text-xs text-texto-2">{p.number ?? ""}</span>
       <span className="min-w-0 flex-1 text-sm">
-        <span className="truncate">{p.player.name}</span>
+        {p.player.slug ? (
+          <Link href={`/jogador/${p.player.slug}`} className="truncate hover:underline">
+            {p.player.name}
+          </Link>
+        ) : (
+          <span className="truncate">{p.player.name}</span>
+        )}
         {p.captain ? <abbr title="Capitão" className="ml-1 text-xs font-semibold text-texto-2 no-underline">C</abbr> : null}
         <span className="ml-1 inline-flex items-center gap-1 align-middle">
           {Array.from({ length: p.goals ?? 0 }, (_, i) => (

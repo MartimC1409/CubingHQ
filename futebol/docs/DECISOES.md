@@ -84,3 +84,15 @@ Decisões importantes e reversíveis tomadas sem perguntar (secção 14). Cada u
 
 **D38 — Nomes de países em português.** Os códigos de área dos fornecedores (PT, ES, GB-ENG, EU…) mostram-se com nomes em português de Portugal (`Intl.DisplayNames` e uma pequena lista para regiões que não são países).
 
+
+## 2026-12-21 — Fase 3 (profundidade)
+
+**D40 — Rating próprio só quando a fonte não dá rating, e nunca misturado.** Fórmula pura e versionada (`src/domain/rating.ts`, pesos em `src/config/rating.ts`, versão 1): base 6,0, soma de cada grandeza vezes o peso da posição (G, D, M, A), limitado a 1–10, uma casa decimal. Com menos de 15 minutos, sem posição ou sem as estatísticas obrigatórias da posição, mostra «–». Numa tabela de jogo, se a fonte deu rating a algum jogador, fica só o da fonte; senão calcula-se o nosso para todos. As médias da época separam-se por tipo (fonte / Relvado) e por versão da fórmula. Os pesos foram afinados para as médias por posição ficarem próximas (entre 6,6 e 6,9 nos dados demo) e não reproduzem a fórmula de nenhum serviço.
+
+**D41 — Época agregada sem números por baixo.** Um total só aparece se a fonte deu essa estatística em todos os jogos; se faltar num, fica desconhecido. «Por 90» só a partir de 90 minutos. Taxas (precisão de passe, conversão, % de defesas) não mudam com o modo.
+
+**D42 — Características por percentis «mid-rank».** Seis eixos para jogadores de campo (Finalização, Criação, Passe, Drible, Defesa, Duelos), cinco para guarda-redes (Defesas, Eficácia, Golos sofridos — menos é melhor —, Jogos sem sofrer, Distribuição). Cada eixo é a média dos percentis das suas métricas (por 90 ou taxas). Grupo: mesma posição, competição e época, com 450 minutos ou mais; com menos de 20 jogadores no grupo, ou o próprio com menos de 450 minutos, a página explica porquê em vez de desenhar. Pontos fortes (≥ 80) e fracos (≤ 20) mostram a métrica, o valor e o tamanho do grupo; a nota da amostra (quantos, que competição, até que data) está sempre visível. Eixo sem dados não vale zero: não se desenha o vértice.
+
+**D43 — Demo com os dois tipos de rating.** Na demo, a Primeira Liga Demo simula uma fonte que dá rating; a Segunda Liga Demo simula uma fonte que dá estatísticas de jogadores sem rating, para se ver o nosso rating (identificado como «Relvado v1»). As estatísticas demo são coerentes (certos ≤ tentados, golos ≤ remates à baliza, defesas = remates à baliza sofridos menos golos) e cada jogador inventado tem um estilo próprio, para os radares terem forma.
+
+**D44 — Página do jogador.** Identidade com silhueta (nunca foto sem direitos), idade em vez da data de nascimento, campos ausentes escondidos. Separadores Resumo, Estatísticas (total / por jogo / por 90, por ligações: funciona sem JavaScript e o endereço é partilhável), Jogos e Épocas. Transferências, lesões, seleção e títulos não aparecem enquanto nenhuma fonte os der.
