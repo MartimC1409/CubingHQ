@@ -43,7 +43,8 @@ Gera `docs/COBERTURA.md`: que competições cada fornecedor tem de verdade, com 
 
 ## 3. Projeto Supabase e base de dados
 
-1. supabase.com/dashboard → **New project** → plano Free, região europeia mais próxima. Guarda a palavra-passe da base de dados num gestor de palavras-passe.
+1. supabase.com/dashboard → **New project** → plano Free, região **eu-west-3 (Paris)**, a mais próxima de Portugal. Guarda a palavra-passe da base de dados num gestor de palavras-passe.
+   - O plano gratuito permite **2 projetos ativos por pessoa**, somando todas as organizações em que és dono ou administrador. Se já tiveres dois, o Supabase recusa o terceiro até pausares ou apagares um (decisão tua) ou mudares de plano (custa dinheiro).
 2. Anota o **Project ID** («ref»): Project Settings → General.
 3. Em Project Settings → API Keys copia a chave **publishable** (`sb_publishable_…`) e a **secret** (`sb_secret_…`). O URL do projeto é `https://<ref>.supabase.co`.
 4. No `futebol/.env.local`:
@@ -129,7 +130,7 @@ Parar o worker a qualquer momento: `select cron.unschedule('relvado-ingestao');`
 ## 6. Vercel (a app)
 
 1. vercel.com → Add New → Project → importa o repositório do GitHub.
-2. **Root Directory: `futebol`**. O framework (Next.js) é detetado sozinho.
+2. **Root Directory: `futebol`**. O framework (Next.js) é detetado sozinho. O deploy que a Vercel faz logo na importação usa o ramo `main`, que ainda não tem a pasta `futebol`: vai falhar, e é esperado (não publica nada).
 3. Environment Variables (Production e Preview):
 
 | Variável | Valor |
@@ -147,7 +148,15 @@ Não ponhas na Vercel a chave secret do Supabase, as chaves dos fornecedores, `I
 npx supabase secrets set SITE_URL=https://<projeto>.vercel.app
 ```
 
-5. Recomendado: em Settings → Git → Ignored Build Step, usa `git diff HEAD^ HEAD --quiet -- .` para a Vercel não reconstruir a app quando só muda o site CubingHQ.
+5. **Antes do primeiro push**, em Settings → Git → Ignored Build Step, escolhe «Custom» e usa este comando, que cancela os builds de produção e deixa as pré-visualizações:
+
+```bash
+if [ "$VERCEL_ENV" = "production" ]; then exit 0; fi; exit 1
+```
+
+   Assim nada vai para produção por engano (o ramo `main` ainda nem tem a pasta `futebol`, e os builds dele falhariam). Quando decidires publicar, troca-o por `git diff HEAD^ HEAD --quiet -- .`, que só reconstrói a app quando a pasta `futebol` muda.
+6. Em Settings → Functions, região **cdg1 (Paris)**, a mesma da base de dados (cada página faz pedidos à base de dados; longe dela, fica mais lenta).
+7. Em Settings → Deployment Protection, confirma que a Vercel Authentication está ligada: as pré-visualizações ficam visíveis só para quem tem sessão na tua conta Vercel.
 
 **Ponto a verificar no primeiro deploy.** O `.vercelignore` da raiz do repositório exclui `futebol/` do site CubingHQ. A documentação da Vercel diz que o ficheiro fica «na raiz do projeto», o que, com Root Directory `futebol`, deve querer dizer que não se aplica à app. Se o primeiro build falhar por não encontrar a app (por exemplo «No Next.js version detected»), é isto: diz-me antes de mexer no `.vercelignore`, porque ele protege o site CubingHQ.
 
@@ -171,6 +180,7 @@ Atenção: em modo real a app deixa-se indexar pelos motores de busca (só o mod
 
 ## Limites e riscos do plano gratuito
 
+- **Supabase Free: no máximo 2 projetos ativos por pessoa.** Ver o passo 3.
 - **Supabase Free pausa projetos com pouca atividade numa semana** e avisa por email uma semana antes. O worker faz pedidos à base de dados a cada minuto, o que deve chegar; se receberes o aviso, diz-me. Um projeto pausado restaura-se no painel até 90 dias depois.
 - **Edge Functions**: o plano gratuito tem 500 000 invocações por mês; o worker usa cerca de 44 600 (ver `docs/CUSTOS.md`).
 - **Vercel Hobby** é só para uso não comercial. Com publicidade ou receitas, o plano tem de mudar (decisão tua, com custos).
