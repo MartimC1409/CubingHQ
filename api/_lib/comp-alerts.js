@@ -127,6 +127,15 @@ const WORDS = {
         off: 'Recibes esto porque activaste las alertas de competiciones en CubingHQ. Para pararlas:',
         offLink: 'desactivar las alertas',
     },
+    pl: {
+        subjectNew: n => (n === 1 ? 'Nowe zawody blisko Ciebie' : `Nowe zawody blisko Ciebie (${n})`),
+        subjectReg: n => (n === 1 ? 'Wkrótce otwarcie rejestracji na zawody' : `Wkrótce otwarcie rejestracji na zawody (${n})`),
+        hi: name => `Cześć${name ? ' ' + name : ''},`,
+        fresh: 'Nowo ogłoszone:', opening: 'Rejestracja otwiera się w ciągu doby:',
+        opensAt: t => `rejestracja otwiera się ${t} (UTC)`,
+        off: 'Otrzymujesz tę wiadomość, ponieważ masz włączone alerty o zawodach na CubingHQ. Aby je wyłączyć:',
+        offLink: 'wyłącz alerty',
+    },
 };
 const LANGS = Object.keys(WORDS);
 function digest(e, offLink) {
