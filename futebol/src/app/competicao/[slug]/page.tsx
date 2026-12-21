@@ -12,7 +12,7 @@ import { Separadores, type Separador } from "@/components/jogo/Separadores";
 import { Origem, COVERAGE_LABEL } from "@/components/Origem";
 import { ListaSimplesJogos } from "@/components/listas/ListaSimplesJogos";
 import { getRepository } from "@/data";
-import { hasMinors } from "@/data/competicao";
+import { hiddenPlayers } from "@/data/competicao";
 import { getTimeZone } from "@/data/fuso";
 import type { CompetitionPageData } from "@/data/tipos";
 import { knockoutRounds } from "@/domain/eliminatorias";
@@ -56,7 +56,7 @@ function TabelasDaVista({ data, type }: { data: CompetitionPageData; type: Stand
   const stages = [...new Set(tables.map((t) => t.stage))].sort((a, b) => order(b) - order(a));
   const many = tables.length > 1;
   const view = type === "total" ? "" : `, ${VIEW_LABEL[type].toLowerCase()}`;
-  const formNote = type === "form" ? `Pontos nos últimos ${Math.max(0, ...tables.flatMap((t) => t.rows.map((r) => r.played)))} jogos de cada equipa, em todas as fases desta competição.` : undefined;
+  const formNote = type === "form" ? `Pontos nos últimos ${Math.max(0, ...tables.flatMap((t) => t.rows.map((r) => r.played)))} jogos de cada equipa nesta fase.` : undefined;
   return (
     <div className="space-y-5">
       {stages.map((stage) => {
@@ -117,7 +117,7 @@ async function Competicao({ params, searchParams }: { params: Params; searchPara
   const roundIndex = chosenRound ? rounds.indexOf(chosenRound) : -1;
   const undated = data.matches.filter((m) => !m.kickoff);
   const bracket = knockoutRounds(data.matches, data.stages);
-  const minors = hasMinors(c.ageGroup);
+  const hidden = hiddenPlayers(c);
   const stats = data.stats;
   const onzeRounds = (stats?.rounds ?? []).map((r) => ({ ...r, key: slugify(r.label) }));
   const hasOnze = onzeRounds.some((r) => r.onze.status === "ok");
@@ -190,9 +190,9 @@ async function Competicao({ params, searchParams }: { params: Params; searchPara
     ),
   };
 
-  const estatisticas: Separador | null = hasStats ? { id: "estatisticas", label: "Estatísticas", content: <Rankings stats={stats!} minors={minors} /> } : null;
+  const estatisticas: Separador | null = hasStats ? { id: "estatisticas", label: "Estatísticas", content: <Rankings stats={stats!} hidden={hidden} /> } : null;
   const onze: Separador | null =
-    hasOnze && !minors ? { id: "onze", label: "Onze da jornada", content: <OnzeJornada rounds={onzeRounds} selected={chosenOnze} hrefFor={(key) => hrefWith("onze", key, "onze")} /> } : null;
+    hasOnze && !hidden ? { id: "onze", label: "Onze da jornada", content: <OnzeJornada rounds={onzeRounds} selected={chosenOnze} hrefFor={(key) => hrefWith("onze", key, "onze")} /> } : null;
 
   // Numa taça, a árvore vem antes dos jogos; numa liga, a classificação primeiro.
   const tabs = (classificacao ? [classificacao, jogos, eliminatorias] : [eliminatorias, jogos]).concat([estatisticas, onze]).filter((t): t is Separador => t !== null);

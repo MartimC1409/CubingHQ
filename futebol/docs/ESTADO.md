@@ -10,7 +10,7 @@
 | 1 — Fundações | **Feita** (ver abaixo o que ficou para fases seguintes) |
 | 2 — Liga Portugal de ponta a ponta | **Feita no código e testada sem rede.** Falta ligar às chaves reais, publicar e fazer as verificações da secção 13 com dados reais: depende de ti (ver «O que depende de ti») |
 | 3 — Profundidade | **Feita em demonstração e no caminho real, testada sem rede.** Avancei com a tua autorização a 21/12/2026, antes de a Fase 2 estar verificada com dados reais. Em modo real, estatísticas de jogadores e de equipa por jogo só aparecem quando os adaptadores as lerem (falta confirmar o formato com respostas reais) |
-| 4 — Amplitude | **Em curso** (autorizada a 21/12/2026). Feito em demonstração: formatos complexos e página da competição completa. Falta: o caminho real da página da competição, a pesquisa instantânea e a ordem das competições |
+| 4 — Amplitude | **Em curso** (autorizada a 21/12/2026). Feito em demonstração e no caminho real (testado sem rede): formatos complexos e página da competição completa. Falta: a pesquisa instantânea e a ordem das competições |
 | 5 a 7 | Por fazer |
 
 ## Fase 1 — o que existe e foi testado
@@ -106,11 +106,13 @@
 - **Formatos** (`src/domain/eliminatorias.ts`, `src/domain/standings.ts`, `src/domain/rankings.ts`): eliminatórias a uma e duas mãos (agregado, prolongamento, penáltis, secretaria, sem regra dos golos fora), árvore alinhada entre rondas, classificação casa/fora/forma, pontos transportados com a razão, marcadores, assistências, cartões, jogos sem sofrer, melhores ratings e onze da jornada (D57–D61).
 - **Demonstração** com fase de liga única + play-off + quartos a duas mãos (um ao vivo), taça com prolongamento e penáltis, e campeonato com duas séries e fase de subida com pontos transportados (D62).
 - **Página da competição** em separadores (D63): Classificação com quatro vistas e uma tabela por fase e série; Jogos por jornada com setas e endereço partilhável; Eliminatórias em árvore (desliza na horizontal no telemóvel); Estatísticas (rankings e as cinco melhores equipas em oito métricas); Onze da jornada com navegação entre jornadas fechadas. Competições de formação sem rankings de jogadores.
-- **Testes**: 226 unitários (formatos, jornadas, menores, demonstração), 61 de base de dados, 68 de ponta a ponta em demonstração (20 novos: os três formatos, vistas, árvore, rankings, onze, épocas, axe em todos os separadores de quatro competições nos dois temas, 360 px sem transbordar) e 7 no ensaio real.
+- **Modo real** (D64): classificação geral, casa e fora da fonte, forma calculada, fases com tipo confirmado pelos dados e ordem pelos jogos, arquivo de épocas (`?epoca=`), árvore das eliminatórias, rankings a partir dos eventos gravados e onze quando houver ratings. Formação e competições da comunidade sem rankings de jogadores (D61).
+- **Testes**: 226 unitários (formatos, jornadas, menores, demonstração), 65 de base de dados (4 novos: vistas, forma, rankings só com eventos completos, fichas da comunidade e escondidas, arquivo de épocas, eliminatória a duas mãos e tipo de fase pelos dados), 68 de ponta a ponta em demonstração (20 novos: os três formatos, vistas, árvore, rankings, onze, épocas, axe em todos os separadores de quatro competições nos dois temas, 360 px sem transbordar) e 8 no ensaio real (1 novo: página da competição com o que o worker gravou).
 
 ## Fase 4 — o que falta (dito com franqueza)
 
-- **Página da competição em modo real**: hoje mostra só a classificação geral e os jogos. Faltam as vistas casa/fora (a fonte dá-as), a forma, as fases com tipo e ordem, a árvore, os rankings, o onze e o arquivo de épocas.
+- **Zonas de subida, descida e qualificação em modo real**: nenhuma fonte ativa as dá de forma estruturada (a confirmar na auditoria); até lá, a tabela real não tem cores nem legenda de zonas, em vez de as inventar.
+- **Melhores ratings e onze em modo real** dependem das estatísticas de jogadores, que os adaptadores ainda não leem (ver Fase 3).
 - **Pesquisa instantânea** com resultados agrupados e pesquisas recentes no dispositivo, e **ordem das competições** escolhida pelo utilizador.
 - **Competições sem fonte gratuita** (secção 4): continuam escondidas, prontas a ativar.
 

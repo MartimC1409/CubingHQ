@@ -123,7 +123,7 @@ describe("leitura: funções api_* com o papel anon", () => {
       const comp = await repo.competitionPage("liga-teste");
       expect(comp).not.toBeNull();
       expect(comp!.seasonLabel).toBe("2026/27");
-      expect(comp!.standings).toHaveLength(1);
+      expect(comp!.standings.filter((t) => t.type === "total")).toHaveLength(1);
       expect(comp!.matches.map((m) => m.kickoff)).toEqual([...comp!.matches.map((m) => m.kickoff)].sort());
       expect(comp!.matches.length).toBeGreaterThanOrEqual(5);
       // A hora da página é a do dado mais recente (a classificação, às 10:10).

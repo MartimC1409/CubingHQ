@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Escudo } from "@/components/Escudo";
 import { Rating } from "@/components/Rating";
+import type { HiddenPlayers } from "@/data/competicao";
 import type { CompetitionStats } from "@/data/tipos";
 import type { TeamMetricId } from "@/domain/equipa";
 import { formatDecimal } from "@/domain/formato";
@@ -164,7 +165,12 @@ function EquipasPorMetrica({ stats }: { stats: CompetitionStats }) {
 }
 
 /** Rankings da competição: só com dados gravados; sem eventos com marcador, os de jogadores não aparecem. */
-export function Rankings({ stats, minors }: { stats: CompetitionStats; minors: boolean }) {
+const HIDDEN_TEXT: Record<NonNullable<HiddenPlayers>, string> = {
+  formacao: "Competição de formação: mostramos apenas resultados e números das equipas, sem rankings de jogadores.",
+  comunidade: "Resultados enviados pela comunidade: mostramos apenas números das equipas, sem rankings de jogadores, porque não sabemos a idade de quem joga.",
+};
+
+export function Rankings({ stats, hidden }: { stats: CompetitionStats; hidden: HiddenPlayers }) {
   const partial = stats.withEvents > 0 && stats.withEvents < stats.finished;
   const eventsNote = partial ? `Contados ${stats.withEvents} de ${stats.finished} jogos terminados: os restantes não têm os marcadores todos na fonte.` : null;
   const ratingNote = stats.ratings
@@ -172,8 +178,8 @@ export function Rankings({ stats, minors }: { stats: CompetitionStats; minors: b
     : null;
   return (
     <div className="space-y-4">
-      {minors ? (
-        <p className="rounded-lg border border-linha bg-superficie p-3 text-sm text-texto-2">Competição de formação: mostramos apenas resultados e números das equipas, sem rankings de jogadores.</p>
+      {hidden ? (
+        <p className="rounded-lg border border-linha bg-superficie p-3 text-sm text-texto-2">{HIDDEN_TEXT[hidden]}</p>
       ) : stats.withEvents === 0 ? (
         <p className="rounded-lg border border-dashed border-linha-forte p-3 text-sm text-texto-2">Sem marcadores nem cartões disponíveis: a fonte desta competição não dá os eventos dos jogos.</p>
       ) : null}

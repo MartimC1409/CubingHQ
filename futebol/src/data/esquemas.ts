@@ -318,6 +318,8 @@ export const competitionPageSchema = z
     competition: competitionSchema,
     association: associationSchema.nullable(),
     seasonLabel: z.string().nullable(),
+    seasons: z.array(z.object({ label: z.string(), current: z.boolean() })).default([]),
+    stages: z.array(z.object({ name: z.string(), kind: z.enum(["league", "groups", "knockout", "playoff"]), order: z.number().int() })).default([]),
     standings: z.array(standingsTableSchema),
     matches: z.array(matchSchema),
     updatedAt: iso.nullable(),
@@ -447,6 +449,19 @@ export const seasonDataSchema = z
       }),
     ),
     adjustments: z.array(z.object({ teamId: z.string(), points: z.number().int(), reason: z.string() })),
+    /** Golos e cartões com jogador, para os rankings da competição. */
+    rankingEvents: z
+      .array(
+        z.object({
+          m: z.number().int(),
+          type: z.enum(["goal", "own_goal", "penalty_goal", "yellow_card", "second_yellow", "red_card"]),
+          side,
+          cancelled: z.boolean(),
+          player: playerRef.nullable(),
+          assist: playerRef.nullable(),
+        }),
+      )
+      .default([]),
     updatedAt: iso.nullable(),
   })
   .nullable();

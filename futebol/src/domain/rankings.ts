@@ -137,7 +137,8 @@ export function cleanSheets(matches: readonly { home: TeamRef; away: TeamRef; sc
     add(m.away, m.score.home);
   }
   return ranked(
-    [...byTeam.values()].map((t) => ({ item: t.team, team: t.team, value: t.clean, secondary: t.played })),
+    // Quem nunca ficou sem sofrer não entra (uma lista de zeros não diz nada).
+    [...byTeam.values()].filter((t) => t.clean > 0).map((t) => ({ item: t.team, team: t.team, value: t.clean, secondary: t.played })),
     (r) => [r.value],
     (r) => r.item.shortName,
     limit,

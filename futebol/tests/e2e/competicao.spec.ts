@@ -112,7 +112,8 @@ test("Primeira Liga: marcadores, ratings, onze da jornada e navegação entre jo
 test("Divisão de Honra (comunidade): sem rankings de jogadores e com explicação", async ({ page }) => {
   await page.goto("/competicao/divisao-de-honra-demo#estatisticas");
   const stats = panel(page, "Estatísticas");
-  await expect(stats.getByText(/Sem marcadores nem cartões disponíveis/)).toBeVisible();
+  await expect(stats.getByText(/sem rankings de jogadores, porque não sabemos a idade de quem joga/)).toBeVisible();
+  await expect(stats.getByRole("table", { name: "Jogos sem sofrer golos" })).toBeVisible();
   await expect(stats.getByRole("table", { name: "Marcadores" })).toHaveCount(0);
   await expect(page.getByRole("tab", { name: "Onze da jornada" })).toHaveCount(0);
 });

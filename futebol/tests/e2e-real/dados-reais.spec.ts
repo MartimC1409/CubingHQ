@@ -139,6 +139,43 @@ test("profundidade com dados reais: equipa e jogador mostram só o que foi grava
   expect(errors.filter((e) => !e.includes("404"))).toEqual([]);
 });
 
+test("competição com dados reais: vistas da fonte, forma calculada e rankings só com o que foi gravado", async ({ page }) => {
+  const errors = watchConsole(page);
+  await page.goto("/competicao/liga-portugal");
+  // Só os separadores com dados: sem eliminatórias nem estatísticas de jogadores, não há árvore nem onze.
+  await expect(page.getByRole("tab")).toHaveText(["Classificação", "Jogos", "Estatísticas"]);
+  const classificacao = page.getByRole("tabpanel", { name: "Classificação" });
+  // A fonte dá a tabela de casa (não a de fora); a forma calcula-se dos jogos gravados.
+  await expect(classificacao.getByRole("button")).toHaveText(["Geral", "Casa", "Forma"]);
+  await classificacao.getByRole("button", { name: "Casa" }).click();
+  await expect(classificacao.getByRole("table", { name: /, casa$/ }).locator("tbody tr")).toHaveCount(1);
+  await classificacao.getByRole("button", { name: "Forma" }).click();
+  await expect(classificacao.getByRole("table", { name: /, forma$/ })).toContainText("Ventania");
+
+  // Rankings: só o jogo de hoje tem os eventos todos (o autogolo não conta para ninguém).
+  await page.getByRole("tab", { name: "Estatísticas" }).click();
+  const stats = page.getByRole("tabpanel", { name: "Estatísticas" });
+  const marcadores = stats.getByRole("table", { name: "Marcadores" });
+  await expect(marcadores).toContainText("Rui Inventado");
+  await expect(marcadores).toContainText("Nuno Amostra");
+  await expect(marcadores).not.toContainText("Bruno Exemplo");
+  await expect(stats.getByText("Contados 1 de 3 jogos terminados", { exact: false }).first()).toBeVisible();
+  await expect(stats.getByRole("table", { name: "Assistências" })).toContainText("Tiago Fictício");
+  await expect(stats.getByRole("table", { name: "Cartões" })).toContainText("Hugo Teste");
+  await expect(stats.getByRole("table", { name: "Melhores ratings" })).toHaveCount(0);
+  await expect(stats).not.toContainText("Posse de bola");
+  if (process.env.ENSAIO_CAPTURAS) await page.screenshot({ path: `${process.env.ENSAIO_CAPTURAS}/competicao-estatisticas.png`, fullPage: true });
+  for (const tab of ["Classificação", "Jogos", "Estatísticas"]) {
+    await page.getByRole("tab", { name: tab }).click();
+    const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+    expect(axe.violations.map((v) => `${tab} ${v.id}`)).toEqual([]);
+  }
+  // Uma época que a competição não tem: página não encontrada.
+  await page.goto("/competicao/liga-portugal?epoca=1999%2F00");
+  await expect(page.getByRole("heading", { name: "Página não encontrada" })).toBeVisible();
+  expect(errors.filter((e) => !e.includes("404"))).toEqual([]);
+});
+
 test("invalidação da cache recusa pedidos sem o segredo", async ({ request }) => {
   const res = await request.post("/api/revalidar", { data: { tags: ["dados"] } });
   expect(res.status()).toBe(401);

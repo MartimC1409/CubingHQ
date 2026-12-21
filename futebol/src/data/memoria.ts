@@ -7,7 +7,7 @@ import { trustCountsForStandings } from "@/domain/trust";
 import type { Competition, Player, PlayerRef, StandingsTable, Team, TeamRef } from "@/domain/types";
 import type { DemoDataset, SquadPlayer, TableConfig } from "@/demo/gerador";
 import { matchScore } from "@/lib/pesquisa";
-import { competitionStats, hasMinors } from "./competicao";
+import { competitionStats, hiddenPlayers } from "./competicao";
 import { teamForm } from "./forma";
 import { appearancesByPlayer, lineKey, linesByCompetition, playerSeasons } from "./jogadores";
 import type { CompetitionPageData, DayMatches, MatchPageData, PlayerPageData, Repository, SearchHit, SquadEntry, TeamForm, TeamPageData, TeamPositionHistory } from "./tipos";
@@ -120,7 +120,7 @@ export class MemoryRepository implements Repository {
         lines,
         appearances,
         teams: [...this.teamStatsFor(competition).values()].filter((t) => t.record.total.played > 0),
-        minors: hasMinors(competition.ageGroup),
+        hidePlayers: hiddenPlayers(competition) !== null,
       }),
     };
   }

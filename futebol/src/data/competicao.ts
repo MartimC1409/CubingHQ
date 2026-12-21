@@ -2,7 +2,7 @@ import type { SeasonLine } from "@/domain/epoca";
 import type { TeamSeasonStats } from "@/domain/equipa";
 import { assists, cards, cleanSheets, eventsExplainScore, ratingRanking, scorers, teamOfTheRound, type PlayerAppearance, type RankingEvent } from "@/domain/rankings";
 import { isFinished, isLive } from "@/domain/status";
-import type { Match, MatchEvent } from "@/domain/types";
+import type { Competition, Match, MatchEvent } from "@/domain/types";
 import type { CompetitionStats } from "./tipos";
 
 const PLAYED = (m: Match) => isFinished(m.status) || m.status === "awarded" || m.status === "walkover";
@@ -19,16 +19,26 @@ export interface CompetitionStatsInput {
   lines: readonly SeasonLine[];
   appearances: readonly PlayerAppearance[];
   teams: readonly TeamSeasonStats[];
-  /**
-   * Competição de formação (com menores): só resultados e números de equipas, nunca rankings
-   * nem onze de jogadores (secção 11).
-   */
-  minors: boolean;
+  /** Sem rankings nem onze de jogadores (ver `hiddenPlayers`): só resultados e números de equipas. */
+  hidePlayers: boolean;
 }
 
 /** Escalões com jogadores que podem ter menos de 18 anos. */
 export function hasMinors(ageGroup: string): boolean {
   return ageGroup === "sub19" || ageGroup === "sub17" || ageGroup === "formacao";
+}
+
+/**
+ * Porque é que uma competição não mostra rankings de jogadores (secção 11): na formação há
+ * menores; nas competições da comunidade não sabemos a idade de quem joga, e um menor numa
+ * equipa sénior só pode aparecer, no máximo, pelo nome na ficha do jogo.
+ */
+export type HiddenPlayers = "formacao" | "comunidade" | null;
+
+export function hiddenPlayers(c: Pick<Competition, "ageGroup" | "coverage">): HiddenPlayers {
+  if (hasMinors(c.ageGroup)) return "formacao";
+  if (c.coverage === "D") return "comunidade";
+  return null;
 }
 
 /** Rankings e onze da jornada, iguais em demonstração e com dados reais (o mesmo código nos dois). */
@@ -67,7 +77,7 @@ export function competitionStats(input: CompetitionStatsInput): CompetitionStats
     .map(([key, r]) => ({ key, label: r.label, onze: teamOfTheRound(r.apps) }));
 
   const clean = cleanSheets(finished.map((m) => ({ home: m.home, away: m.away, score: m.score! })));
-  if (input.minors) {
+  if (input.hidePlayers) {
     return { finished: finished.length, withEvents, scorers: [], assists: [], cards: [], cleanSheets: clean, ratings: null, teams: [...input.teams], rounds: [] };
   }
   return {

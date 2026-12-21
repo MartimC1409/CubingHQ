@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MemoryRepository } from "@/data/memoria";
-import { competitionStats, hasMinors } from "@/data/competicao";
+import { competitionStats, hasMinors, hiddenPlayers } from "@/data/competicao";
 import { knockoutRounds } from "@/domain/eliminatorias";
 import { defaultRound, matchRounds } from "@/domain/jornadas";
 import { generateDemo } from "@/demo/gerador";
@@ -94,6 +94,8 @@ describe("jornadas e proteção de menores", () => {
     const competition = ds.competitions.find((c) => c.slug === "primeira-liga-demo")!;
     expect(hasMinors("sub19")).toBe(true);
     expect(hasMinors("senior")).toBe(false);
+    expect(hiddenPlayers({ ageGroup: "senior", coverage: "D" })).toBe("comunidade");
+    expect(hiddenPlayers({ ageGroup: "senior", coverage: "B" })).toBeNull();
     const stats = competitionStats({
       matches: primeira.matches,
       eventsOf: (id) => ds.details.get(id)?.events ?? null,
@@ -101,7 +103,7 @@ describe("jornadas e proteção de menores", () => {
       lines: [],
       appearances: [],
       teams: primeira.stats!.teams,
-      minors: hasMinors("formacao"),
+      hidePlayers: hiddenPlayers({ ageGroup: "formacao", coverage: "A" }) !== null,
     })!;
     expect(competition.ageGroup).toBe("senior");
     expect(stats).toMatchObject({ scorers: [], assists: [], cards: [], ratings: null, rounds: [] });

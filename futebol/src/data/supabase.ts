@@ -17,6 +17,8 @@ import {
   teamPageSchema,
   type SeasonData,
 } from "./esquemas";
+import { hiddenPlayers } from "./competicao";
+import { formTables, realCompetitionStats } from "./competicao-real";
 import { seasonIndex, seasonPositionHistory, seasonTeamStats } from "./epoca-real";
 import { enrichLineups, teamForm } from "./forma";
 import { lineKey, playerSeasons } from "./jogadores";
@@ -95,22 +97,24 @@ export class DatabaseRepository implements Repository {
 
   async competitionPage(slug: string, season: string | null = null): Promise<CompetitionPageData | null> {
     const tags = [CACHE_TAGS.all, CACHE_TAGS.competition(slug), CACHE_TAGS.standings(slug)];
-    const page = competitionPageSchema.parse(await this.read("api_competition_page", { p_slug: slug }, tags, "paginas"));
+    const page = competitionPageSchema.parse(await this.read("api_competition_page", { p_slug: slug, p_season_label: season }, tags, "paginas"));
     if (!page) return null;
-    if (season !== null && season !== page.seasonLabel) return null;
     // A hora mostrada na página é a do dado mais recente (jogos ou classificação).
     const competition = page.updatedAt
       ? { ...page.competition, provenance: { ...page.competition.provenance, fetchedAt: page.updatedAt } }
       : page.competition;
+    // Ingredientes da época (partilhados com as páginas de equipa e jogador): forma, rankings e onze.
+    const data = page.seasonLabel ? await this.seasonData(slug, page.seasonLabel) : null;
+    const totals = page.standings.filter((t) => t.type === "total");
     return {
       competition,
       association: page.association,
       seasonLabel: page.seasonLabel,
-      seasons: page.seasonLabel ? [{ label: page.seasonLabel, current: true }] : [],
-      stages: [],
-      standings: page.standings,
+      seasons: page.seasons,
+      stages: page.stages,
+      standings: [...page.standings, ...formTables(totals, page.matches, competition, data?.rules ?? null)],
       matches: page.matches,
-      stats: null,
+      stats: realCompetitionStats({ competition, matches: page.matches, data, hidePlayers: hiddenPlayers(competition) !== null }),
     };
   }
 
