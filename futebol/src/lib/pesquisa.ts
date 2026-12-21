@@ -53,3 +53,44 @@ export function matchScore(query: string, ...texts: (string | null | undefined)[
   }
   return best >= 0.6 ? best : 0;
 }
+
+export type HitType = "team" | "player" | "competition";
+
+/** Grupos da pesquisa, por esta ordem (secção 5.11): equipas, jogadores e competições. */
+export const HIT_GROUPS: { type: HitType; label: string }[] = [
+  { type: "team", label: "Equipas" },
+  { type: "player", label: "Jogadores" },
+  { type: "competition", label: "Competições" },
+];
+
+/** Resultados agrupados por tipo, cada grupo pela ordem de relevância; grupos vazios ficam de fora. */
+export function groupHits<T extends { type: HitType }>(hits: readonly T[], perGroup = Infinity): { type: HitType; label: string; hits: T[]; total: number }[] {
+  return HIT_GROUPS.map((g) => {
+    const all = hits.filter((h) => h.type === g.type);
+    return { ...g, hits: all.slice(0, perGroup), total: all.length };
+  }).filter((g) => g.total > 0);
+}
+
+/** Máximo de resultados por tipo: com equipas a mais, jogadores e competições não desaparecem. */
+export const HITS_PER_TYPE = 10;
+
+/** Ordena por relevância (empates por nome) e guarda no máximo `perType` resultados de cada tipo. */
+export function rankHits<T extends { type: HitType; score: number; name: string }>(hits: readonly T[], perType = HITS_PER_TYPE): T[] {
+  const sorted = [...hits].sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, "pt"));
+  const count = new Map<HitType, number>();
+  return sorted.filter((h) => {
+    const n = (count.get(h.type) ?? 0) + 1;
+    count.set(h.type, n);
+    return n <= perType;
+  });
+}
+
+export const MAX_RECENT_SEARCHES = 8;
+
+/** Junta uma pesquisa às recentes: a mais nova à frente, sem repetidas (ignorando acentos e maiúsculas). */
+export function addRecentSearch(list: readonly string[], query: string): string[] {
+  const q = query.trim().slice(0, 80);
+  if (normalizeForSearch(q).length < 2) return [...list];
+  const key = normalizeForSearch(q);
+  return [q, ...list.filter((x) => normalizeForSearch(x) !== key)].slice(0, MAX_RECENT_SEARCHES);
+}

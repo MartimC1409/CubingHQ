@@ -8,7 +8,8 @@ import { mergeMatches } from "@/domain/atualizacao";
 import { isLive, statusGroup } from "@/domain/status";
 import { dayKey, formatShortDate, formatTime, relativeTime } from "@/domain/time";
 import type { Competition, Match } from "@/domain/types";
-import { KEYS, useFavorites, usePreference } from "@/lib/preferencias";
+import { effectiveOrder } from "@/lib/ordem";
+import { KEYS, useCompetitionOrder, useFavorites, usePreference } from "@/lib/preferencias";
 import { LinhaJogo } from "./LinhaJogo";
 
 type StatusFilter = "todos" | "ao-vivo" | "terminados" | "proximos" | "favoritos";
@@ -97,6 +98,8 @@ export function ListaJogos(props: ListaJogosProps) {
   }, []);
 
   const compById = useMemo(() => new Map(competitions.map((c) => [c.id, c])), [competitions]);
+  const [customOrder] = useCompetitionOrder();
+  const rank = useMemo(() => new Map(effectiveOrder(competitions, customOrder).map((id, i) => [id, i])), [competitions, customOrder]);
   const liveCount = data.matches.filter((m) => isLive(m.status)).length;
 
   const visible = data.matches.filter((m) => {
@@ -117,14 +120,15 @@ export function ListaJogos(props: ListaJogosProps) {
     }
   });
 
-  // Ordem: competições com favoritos primeiro, depois a ordem por omissão (Portugal, UEFA, top-5, resto).
+  // Ordem: competições com favoritos primeiro, depois a escolhida no perfil ou, sem escolha, a ordem
+  // por omissão (Portugal, UEFA, top-5, resto).
   const groups = [...new Set(visible.map((m) => m.competition.id))]
     .map((id) => ({ comp: compById.get(id), matches: visible.filter((m) => m.competition.id === id) }))
     .sort((a, b) => {
       const favA = a.matches.some((m) => isFavorite("team", m.home.id) || isFavorite("team", m.away.id)) || isFavorite("competition", a.comp?.id ?? "");
       const favB = b.matches.some((m) => isFavorite("team", m.home.id) || isFavorite("team", m.away.id)) || isFavorite("competition", b.comp?.id ?? "");
       if (favA !== favB) return favA ? -1 : 1;
-      return (a.comp?.sortOrder ?? 9999) - (b.comp?.sortOrder ?? 9999);
+      return (rank.get(a.comp?.id ?? "") ?? 9999) - (rank.get(b.comp?.id ?? "") ?? 9999);
     });
 
   const updatedAt = data.updatedAt;

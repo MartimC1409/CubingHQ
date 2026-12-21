@@ -51,6 +51,7 @@ Só título, fonte, hora, excerto do feed e link (secção 5.9). Cada fonte fica
 - **Recolha mínima:** email para conta (opcional — favoritos funcionam sem conta), preferências e subscrições push.
 - **Sem cookies de rastreio:** estatísticas de uso sem cookies (ex.: contagem agregada no servidor); sem banner de cookies desnecessário.
 - **Exportar e apagar conta** a partir do perfil; apagar remove favoritos, preferências, subscrições e anonimiza submissões (mantendo o resultado se já confirmado por outros).
+- **Guardado só no dispositivo (sem conta):** tema, fuso, «sem spoilers», favoritos, grupos fechados, ordem das competições e as últimas 8 pesquisas, no armazenamento local do browser. Nada disto sai do dispositivo; o perfil e a caixa de pesquisa têm botões para limpar. O texto pesquisado vai ao nosso servidor para obter resultados, sem identificar quem pesquisa (a política de privacidade deve dizê-lo, e dizer quanto tempo ficam os registos de acesso do alojamento).
 - **Política de privacidade e termos de utilização** têm de existir antes do lançamento público.
 - **Jogadores amadores:** formulário simples para pedir correção ou remoção dos seus dados.
 

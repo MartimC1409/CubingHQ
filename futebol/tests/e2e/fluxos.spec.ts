@@ -61,7 +61,7 @@ test("seguir uma equipa e vê-la nos favoritos (sem conta)", async ({ page }) =>
 
 test("pesquisa tolerante a gralhas", async ({ page }) => {
   await page.goto("/");
-  const box = page.getByRole("searchbox", { name: /Pesquisar/ });
+  const box = page.getByRole("combobox", { name: /Pesquisar/ });
   await box.fill("ventnia");
   await box.press("Enter");
   await expect(page).toHaveURL(/\/pesquisa\?q=ventnia/);
@@ -79,7 +79,18 @@ test("tema escuro escolhido no perfil mantém-se ao recarregar", async ({ page }
 
 test("sem spoilers esconde os resultados até pedir", async ({ page }) => {
   await page.goto("/perfil");
-  await page.getByRole("switch", { name: "Sem spoilers" }).click();
+  const toggle = page.getByRole("switch", { name: "Sem spoilers" });
+  // A bolinha fica dentro do interruptor: à esquerda desligado, à direita ligado.
+  const thumb = async () => {
+    const [outer, inner] = await Promise.all([toggle.boundingBox(), toggle.locator("span").boundingBox()]);
+    expect(inner!.x).toBeGreaterThanOrEqual(outer!.x);
+    expect(inner!.x + inner!.width).toBeLessThanOrEqual(outer!.x + outer!.width);
+    return inner!.x - outer!.x;
+  };
+  expect(await thumb()).toBeLessThan(10);
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-checked", "true");
+  await expect.poll(thumb).toBeGreaterThan(20);
   // Na demo, um jogo da Primeira Liga Demo de hoje começou 130 minutos antes da hora atual (já terminou):
   // abre o dia desse jogo em Lisboa (de madrugada, ainda é ontem).
   const kickoff = Math.floor((Date.now() - 130 * 60_000) / 300_000) * 300_000;

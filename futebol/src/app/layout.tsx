@@ -1,11 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Search } from "lucide-react";
 import { APP } from "@/config/app";
 import { readServerEnv, resolveDataMode } from "@/config/env";
 import { BarraLateral, BarraLateralEsqueleto } from "@/components/shell/BarraLateral";
 import { NavInferior, NavInferiorBase } from "@/components/shell/NavInferior";
+import { PesquisaInstantanea } from "@/components/pesquisa/PesquisaInstantanea";
 import { THEME_BOOTSTRAP } from "@/lib/tema";
 import "./globals.css";
 
@@ -62,22 +62,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <header className="sticky top-0 z-30 border-b border-linha bg-superficie/95 backdrop-blur">
           <div className="mx-auto flex h-14 max-w-[1600px] items-center gap-3 px-4">
             <Logotipo />
-            <form action="/pesquisa" role="search" className="ml-auto flex w-full max-w-md items-center">
-              <label htmlFor="pesquisa-topo" className="sr-only">
-                Pesquisar equipas, jogadores e competições
-              </label>
-              <div className="relative w-full">
-                <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-texto-2" />
-                <input
-                  id="pesquisa-topo"
-                  name="q"
-                  type="search"
-                  autoComplete="off"
-                  placeholder="Pesquisar"
-                  className="h-10 w-full rounded-full border border-linha bg-superficie-2 pl-9 pr-3 text-sm placeholder:text-texto-2"
-                />
-              </div>
-            </form>
+            <PesquisaInstantanea />
           </div>
         </header>
         {mode.demo ? (

@@ -176,6 +176,27 @@ test("competição com dados reais: vistas da fonte, forma calculada e rankings 
   expect(errors.filter((e) => !e.includes("404"))).toEqual([]);
 });
 
+test("pesquisa instantânea com dados reais: grupos, gralhas e a rota só devolve o necessário", async ({ page, request }) => {
+  const errors = watchConsole(page);
+  await page.goto("/");
+  const box = page.getByRole("combobox", { name: "Pesquisar equipas, jogadores e competições" });
+  await box.fill("ventnia");
+  const list = page.getByRole("listbox", { name: "Sugestões de pesquisa" });
+  await expect(list.getByRole("group", { name: "Equipas" }).getByRole("option").first()).toContainText("Ventania");
+  await box.fill("rui inventad");
+  await expect(list.getByRole("group", { name: "Jogadores" }).getByRole("option").first()).toContainText("Rui Inventado");
+  await box.press("ArrowDown");
+  await box.press("Enter");
+  await page.waitForURL(/\/jogador\/rui-inventado/);
+  // A rota devolve só o que a caixa mostra, guardável em cache pública; texto curto não pesquisa.
+  const res = await request.get("/api/pesquisa?q=ventania");
+  expect(res.headers()["cache-control"]).toContain("s-maxage");
+  const body = (await res.json()) as { hits: Record<string, unknown>[] };
+  expect(Object.keys(body.hits[0]!).sort()).toEqual(["detail", "href", "name", "slug", "type"]);
+  expect(((await (await request.get("/api/pesquisa?q=v")).json()) as { hits: unknown[] }).hits).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 test("invalidação da cache recusa pedidos sem o segredo", async ({ request }) => {
   const res = await request.post("/api/revalidar", { data: { tags: ["dados"] } });
   expect(res.status()).toBe(401);

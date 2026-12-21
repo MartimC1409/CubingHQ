@@ -22,6 +22,8 @@ export const KEYS = {
   favorites: "relvado:favoritos",
   noSpoilers: "relvado:sem-spoilers",
   collapsed: "relvado:grupos-fechados",
+  recentSearches: "relvado:pesquisas-recentes",
+  competitionOrder: "relvado:ordem-competicoes",
 } as const;
 
 const EVENT = "relvado:preferencias";
@@ -103,6 +105,33 @@ export function useFavorites(): {
     [favorites, setFavorites],
   );
   return { favorites, isFavorite, toggle };
+}
+
+const NO_STRINGS: string[] = [];
+
+const isStringList = (value: unknown): value is string[] => Array.isArray(value) && value.every((x) => typeof x === "string");
+
+/** Pesquisas recentes guardadas neste dispositivo (um valor estranho no armazenamento conta como nenhuma). */
+export function useRecentSearches(): [string[], (value: string[]) => void] {
+  const [stored, setStored] = usePreference<unknown>(KEYS.recentSearches, NO_STRINGS);
+  return [isStringList(stored) ? stored : NO_STRINGS, setStored];
+}
+
+/** Ordem das competições escolhida no perfil (ids); nula quando não há escolha. */
+export function useCompetitionOrder(): [string[] | null, (value: string[] | null) => void] {
+  const [stored, setStored] = usePreference<unknown>(KEYS.competitionOrder, null);
+  return [isStringList(stored) && stored.length > 0 ? stored : null, setStored];
+}
+
+/** Lê uma lista de textos guardada, fora do React (vazia se não existir ou for estranha). */
+export function readStringList(key: string): string[] {
+  try {
+    const raw = window.localStorage.getItem(key);
+    const value: unknown = raw ? JSON.parse(raw) : null;
+    return isStringList(value) ? value : NO_STRINGS;
+  } catch {
+    return NO_STRINGS;
+  }
 }
 
 export function applyTheme(preference: ThemePreference): void {

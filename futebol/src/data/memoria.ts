@@ -6,7 +6,7 @@ import { addDays, dayKey, dayRangeUtc } from "@/domain/time";
 import { trustCountsForStandings } from "@/domain/trust";
 import type { Competition, Player, PlayerRef, StandingsTable, Team, TeamRef } from "@/domain/types";
 import type { DemoDataset, SquadPlayer, TableConfig } from "@/demo/gerador";
-import { matchScore } from "@/lib/pesquisa";
+import { matchScore, rankHits } from "@/lib/pesquisa";
 import { competitionStats, hiddenPlayers } from "./competicao";
 import { teamForm } from "./forma";
 import { appearancesByPlayer, lineKey, linesByCompetition, playerSeasons } from "./jogadores";
@@ -225,7 +225,7 @@ export class MemoryRepository implements Repository {
         }
       }
     }
-    return hits.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, "pt")).slice(0, 20);
+    return rankHits(hits);
   }
 
   /**

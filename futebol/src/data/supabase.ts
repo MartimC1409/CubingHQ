@@ -2,6 +2,7 @@ import { z } from "zod";
 import { mainRating, seasonLines, summarize } from "@/domain/epoca";
 import { bestByRating, withRatings } from "@/domain/rating";
 import { addDays, dayKey, dayRangeUtc } from "@/domain/time";
+import { rankHits } from "@/lib/pesquisa";
 import type { Association, Competition, Lineup, PlayerMatchStats, PlayerStatKey, Rating } from "@/domain/types";
 import { CACHE_TAGS } from "./etiquetas";
 import {
@@ -188,7 +189,7 @@ export class DatabaseRepository implements Repository {
     const q = query.trim().slice(0, 80);
     if (q.length < 2) return [];
     const hits = searchSchema.parse(await this.read("api_search", { p_query: q }, [CACHE_TAGS.all], "paginas"));
-    return hits.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, "pt")).slice(0, 20);
+    return rankHits(hits);
   }
 }
 

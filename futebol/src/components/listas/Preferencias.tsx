@@ -77,7 +77,7 @@ export function Preferencias({ timeZone }: { timeZone: string }) {
           onClick={() => setNoSpoilers(!noSpoilers)}
           className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${noSpoilers ? "bg-destaque" : "bg-linha-forte"}`}
         >
-          <span aria-hidden="true" className={`absolute top-1 size-5 rounded-full bg-superficie transition-transform ${noSpoilers ? "translate-x-6" : "translate-x-1"}`} />
+          <span aria-hidden="true" className={`absolute left-0 top-1 size-5 rounded-full bg-superficie transition-transform ${noSpoilers ? "translate-x-6" : "translate-x-1"}`} />
         </button>
       </div>
     </div>
