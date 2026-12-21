@@ -1,4 +1,5 @@
-import { seasonLines, type Appearance, type SeasonLine } from "@/domain/epoca";
+import { mainRating, seasonLines, summarize, type Appearance, type SeasonLine } from "@/domain/epoca";
+import { competitionTeamStats, positionHistory, type TeamSeasonStats } from "@/domain/equipa";
 import { applyLiveResults, computeStandings, type StandingsMatch } from "@/domain/standings";
 import { isFinished, isLive } from "@/domain/status";
 import { addDays, dayKey, dayRangeUtc } from "@/domain/time";
@@ -8,7 +9,11 @@ import type { DemoDataset, SquadPlayer } from "@/demo/gerador";
 import { matchScore } from "@/lib/pesquisa";
 import { teamForm } from "./forma";
 import { appearancesByPlayer, linesByCompetition, playerSeasons } from "./jogadores";
-import type { CompetitionPageData, DayMatches, MatchPageData, PlayerPageData, Repository, SearchHit, TeamForm, TeamPageData } from "./tipos";
+import type { CompetitionPageData, DayMatches, MatchPageData, PlayerPageData, Repository, SearchHit, SquadEntry, TeamForm, TeamPageData, TeamPositionHistory } from "./tipos";
+
+function competitionRefOf(c: Competition) {
+  return { id: c.id, slug: c.slug, name: c.name, shortName: c.shortName, area: c.area, scope: c.scope, coverage: c.coverage };
+}
 
 /** Repositório em memória: serve o modo demonstração (e os testes). */
 export class MemoryRepository implements Repository {
@@ -102,10 +107,46 @@ export class MemoryRepository implements Repository {
       parent: parentId ? (this.teamsById.get(parentId) ?? null) : null,
       competitions: competitions.map((c) => ({ id: c.id, slug: c.slug, name: c.name, shortName: c.shortName, area: c.area, scope: c.scope, coverage: c.coverage })),
       matches,
-      squad: (this.ds.squads.get(team.id) ?? []).map((p) => ({ player: p.player, position: p.position, number: p.number })),
+      squad: (this.ds.squads.get(team.id) ?? []).map((p): SquadEntry => {
+        const apps = (this.players().appearances.get(p.player.id)?.appearances ?? []).filter((a) => a.team.id === team.id);
+        const summary = apps.length > 0 ? summarize(apps) : null;
+        return {
+          player: p.player,
+          position: p.position,
+          number: p.number,
+          birthDate: p.birthDate,
+          nationality: p.nationality,
+          season: summary
+            ? { appearances: summary.appearances, minutes: summary.minutes, goals: summary.totals.goals ?? null, assists: summary.totals.assists ?? null, rating: mainRating(summary) }
+            : null,
+        };
+      }),
       standings: competitions.map((c) => this.standingsFor(c)).filter((s): s is StandingsTable => s !== null),
       form: this.formOf(team.id, null),
+      seasonStats: competitions.map((c) => this.teamStatsFor(c).get(team.id)).filter((s): s is TeamSeasonStats => s !== undefined && s.record.total.played > 0),
+      positionHistory: competitions.flatMap((c): TeamPositionHistory[] => {
+        const config = this.ds.config.get(c.id);
+        if (!config || c.type !== "league" || !config.teamIds.includes(team.id)) return [];
+        const teams = config.teamIds.map((id) => this.teamsById.get(id)).filter((t): t is Team => Boolean(t));
+        const matches = this.ds.matches
+          .filter((m) => m.competition.id === c.id && isFinished(m.status) && m.score && m.kickoff && (c.coverage !== "D" || trustCountsForStandings(m.trust)))
+          .map((m) => ({ id: m.id, homeId: m.home.id, awayId: m.away.id, kickoff: m.kickoff!, score: m.score!, awarded: m.status === "awarded", matchday: m.matchday }));
+        const points = positionHistory({ teamId: team.id, teams, matches, rules: config.rules, adjustments: config.adjustments });
+        return points.length > 1 ? [{ competition: competitionRefOf(c), teams: teams.length, points }] : [];
+      }),
     };
+  }
+
+  /** Estatísticas de todas as equipas de uma competição (para as posições por métrica). */
+  private teamStatsFor(c: Competition): Map<string, TeamSeasonStats> {
+    const own = this.ds.matches.filter((m) => m.competition.id === c.id && (c.coverage !== "D" || trustCountsForStandings(m.trust)));
+    const teamIds = new Set(own.flatMap((m) => [m.home.id, m.away.id]));
+    const teams = [...teamIds].map((id) => this.teamsById.get(id)).filter((t): t is Team => Boolean(t));
+    const inputs = own.map((match) => {
+      const detail = this.ds.details.get(match.id);
+      return { match, stats: detail?.stats?.find((s) => s.period === "total") ?? null, events: detail?.events ?? null };
+    });
+    return competitionTeamStats(teams, competitionRefOf(c), own[0]?.seasonLabel ?? null, inputs);
   }
 
   async playerPage(slug: string): Promise<PlayerPageData | null> {

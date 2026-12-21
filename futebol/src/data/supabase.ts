@@ -99,9 +99,12 @@ export class DatabaseRepository implements Repository {
       parent: page.parent,
       competitions: page.competitions,
       matches: page.matches,
-      squad: page.squad,
+      squad: page.squad.map((p) => ({ ...p, season: null })),
       standings: page.standings,
       form: teamForm(page.team.id, page.form),
+      // Estatísticas da equipa e posição por jornada em modo real: parte 3e da Fase 3.
+      seasonStats: [],
+      positionHistory: [],
     };
   }
 

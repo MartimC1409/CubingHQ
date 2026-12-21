@@ -11,9 +11,14 @@ function watchConsole(page: Page): string[] {
   return errors;
 }
 
-/** Primeiro jogador de uma posição no plantel da página da equipa. */
-function squadLink(page: Page, position: string) {
-  return page.locator("#plantel").getByRole("heading", { name: position, exact: true }).locator("..").locator('a[href^="/jogador/"]').first();
+/** Primeiro jogador de uma posição no separador «Plantel» da página da equipa. */
+async function squadLink(page: Page, position: string) {
+  await page.getByRole("tab", { name: "Plantel" }).click();
+  return page
+    .locator("tbody")
+    .filter({ has: page.locator("th[scope=rowgroup]", { hasText: new RegExp(`^${position}$`) }) })
+    .locator('a[href^="/jogador/"]')
+    .first();
 }
 
 test("lista de jogos: faixa demo, filtros e ligação ao jogo", async ({ page }) => {
@@ -75,9 +80,11 @@ test("tema escuro escolhido no perfil mantém-se ao recarregar", async ({ page }
 test("sem spoilers esconde os resultados até pedir", async ({ page }) => {
   await page.goto("/perfil");
   await page.getByRole("switch", { name: "Sem spoilers" }).click();
-  // Ontem (hora de Lisboa) há sempre jogos terminados; hoje, de madrugada, ainda não.
-  const yesterday = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Lisbon" }).format(new Date(Date.now() - 86_400_000));
-  await page.goto(`/?dia=${yesterday}`);
+  // Na demo, um jogo da Primeira Liga Demo de hoje começou 130 minutos antes da hora atual (já terminou):
+  // abre o dia desse jogo em Lisboa (de madrugada, ainda é ontem).
+  const kickoff = Math.floor((Date.now() - 130 * 60_000) / 300_000) * 300_000;
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Lisbon" }).format(new Date(kickoff));
+  await page.goto(`/?dia=${day}`);
   await expect(page.getByRole("button", { name: "Mostrar resultados" })).toBeVisible();
   const finished = page.locator('a[href^="/jogo/"]', { hasText: "Fim" }).first();
   await expect(finished).toContainText("resultado escondido");
@@ -94,7 +101,7 @@ test("endereço de jogo inexistente dá página não encontrada (e não é index
 test("página do jogador: plantel → jogador, radar, modos das estatísticas e guarda-redes sem grupo suficiente", async ({ page }) => {
   const errors = watchConsole(page);
   await page.goto("/equipa/ventania");
-  await squadLink(page, "Avançado").click();
+  await (await squadLink(page, "Avançado")).click();
   await expect(page).toHaveURL(/\/jogador\//);
   await expect(page.getByText("Avançado", { exact: true }).filter({ visible: true })).toBeVisible();
   await expect(page.getByRole("img", { name: /^Características em percentis face a avançados/ })).toBeVisible();
@@ -111,7 +118,7 @@ test("página do jogador: plantel → jogador, radar, modos das estatísticas e 
   await expect(page.getByRole("table", { name: /Percentis por métrica/ })).toBeVisible();
 
   await page.goto("/equipa/ventania");
-  await squadLink(page, "Guarda-redes").click();
+  await (await squadLink(page, "Guarda-redes")).click();
   await expect(page.getByText("Guarda-redes", { exact: true }).filter({ visible: true })).toBeVisible();
   await expect(page.getByText(/Nesta competição só há \d+ guarda-redes com 450 minutos ou mais/)).toBeVisible();
   expect(errors).toEqual([]);
@@ -119,7 +126,7 @@ test("página do jogador: plantel → jogador, radar, modos das estatísticas e 
 
 test("jogador da Segunda Liga Demo: rating calculado por nós, identificado como tal", async ({ page }) => {
   await page.goto("/equipa/gd-arribas");
-  await squadLink(page, "Médio").click();
+  await (await squadLink(page, "Médio")).click();
   await expect(page.getByText(/Relvado v1 · \d+ jogos/)).toBeVisible();
   await expect(page.getByRole("list", { name: /rating Relvado v1/ })).toBeVisible();
 });
@@ -136,10 +143,56 @@ for (const path of ["/", "/competicao/primeira-liga-demo", "/equipa/ventania", "
 
 test("página do jogador passa no axe, nos dois temas e em todos os separadores", async ({ page }) => {
   await page.goto("/equipa/ventania");
-  await squadLink(page, "Avançado").click();
+  await (await squadLink(page, "Avançado")).click();
   await expect(page).toHaveURL(/\/jogador\//);
   await page.waitForLoadState("networkidle");
   for (const tab of ["Resumo", "Estatísticas", "Jogos", "Épocas"]) {
+    await page.getByRole("tab", { name: tab }).click();
+    for (const theme of ["light", "dark"] as const) {
+      await page.evaluate((t) => {
+        document.documentElement.dataset.theme = t;
+      }, theme);
+      const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+      const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+      expect(serious.map((v) => `${tab} ${theme} ${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join(" | ")}`)).toEqual([]);
+    }
+  }
+});
+
+test("página da equipa: separadores, filtro casa/fora, estatísticas com posição na liga e posição por jornada", async ({ page }) => {
+  const errors = watchConsole(page);
+  await page.goto("/equipa/ventania");
+  const tabs = page.getByRole("tablist", { name: "Secções da equipa" }).getByRole("tab");
+  await expect(tabs).toHaveText(["Visão geral", "Jogos", "Plantel", "Estatísticas", "Classificação"]);
+  await expect(page.getByRole("heading", { name: "Próximo jogo" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Destaques do plantel" })).toBeVisible();
+
+  await page.getByRole("tab", { name: "Jogos" }).click();
+  const panel = page.getByRole("tabpanel", { name: "Jogos" });
+  const all = await panel.locator('a[href^="/jogo/"]').count();
+  await panel.getByRole("button", { name: "Em casa" }).click();
+  const home = await panel.locator('a[href^="/jogo/"]').count();
+  await panel.getByRole("button", { name: "Fora" }).click();
+  const away = await panel.locator('a[href^="/jogo/"]').count();
+  expect(home).toBeGreaterThan(0);
+  expect(away).toBeGreaterThan(0);
+  expect(home + away).toBe(all);
+
+  await page.getByRole("tab", { name: "Estatísticas" }).click();
+  const stats = page.getByRole("tabpanel", { name: "Estatísticas" });
+  await expect(stats.getByRole("table", { name: "Registo em casa e fora" }).first()).toBeVisible();
+  await expect(stats.locator("td", { hasText: /^\d+\.º de 10$/ }).first()).toBeVisible();
+  await expect(stats.getByRole("table", { name: /Golos marcados e sofridos por intervalo/ }).first()).toBeVisible();
+
+  await page.getByRole("tab", { name: "Classificação" }).click();
+  await expect(page.getByRole("img", { name: /^Posição por jornada em Primeira Liga Demo/ })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("página da equipa passa no axe em todos os separadores, nos dois temas", async ({ page }) => {
+  await page.goto("/equipa/ventania");
+  await page.waitForLoadState("networkidle");
+  for (const tab of ["Visão geral", "Jogos", "Plantel", "Estatísticas", "Classificação"]) {
     await page.getByRole("tab", { name: tab }).click();
     for (const theme of ["light", "dark"] as const) {
       await page.evaluate((t) => {
@@ -170,11 +223,13 @@ test("a 360 px nada transborda na horizontal (WCAG 1.4.10)", async ({ browser })
   const context = await browser.newContext({ viewport: { width: 360, height: 780 }, locale: "pt-PT", timezoneId: "Europe/Lisbon" });
   const page = await context.newPage();
   await page.goto("/equipa/ventania");
-  const player = await page.locator('#plantel a[href^="/jogador/"]').nth(15).getAttribute("href");
+  const player = await (await squadLink(page, "Avançado")).getAttribute("href");
+  const tabsOf = (url: string) =>
+    url.startsWith("/jogador/") ? ["Resumo", "Estatísticas", "Jogos", "Épocas"] : url.startsWith("/equipa/") ? ["Visão geral", "Jogos", "Plantel", "Estatísticas", "Classificação"] : [null];
   for (const url of ["/", "/competicoes", "/competicao/primeira-liga-demo", "/equipa/ventania", "/noticias", "/perfil", player!, `${player}?modo=90#estatisticas`]) {
     await page.goto(url);
     await page.waitForLoadState("networkidle");
-    for (const tab of url.startsWith("/jogador/") ? ["Resumo", "Estatísticas", "Jogos", "Épocas"] : [null]) {
+    for (const tab of tabsOf(url)) {
       if (tab) await page.getByRole("tab", { name: tab }).click();
       const size = await page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, width: document.documentElement.clientWidth }));
       expect(size.scrollWidth, `${url} ${tab ?? ""}`).toBe(size.width);

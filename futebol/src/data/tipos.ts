@@ -1,5 +1,6 @@
 import type { CharacteristicsResult } from "@/domain/caracteristicas";
-import type { Appearance, SeasonLine } from "@/domain/epoca";
+import type { Appearance, RatingAverage, SeasonLine } from "@/domain/epoca";
+import type { PositionPoint, TeamSeasonStats } from "@/domain/equipa";
 import type {
   Association,
   Competition,
@@ -66,6 +67,27 @@ export interface SquadEntry {
   player: PlayerRef;
   position: PositionGroup | null;
   number: number | null;
+  /** Só com base legal; nunca de menores inseridos pela comunidade (secção 11). */
+  birthDate: string | null;
+  nationality: string | null;
+  /** Época atual, todas as competições com estatísticas de jogadores; null sem dados. */
+  season: SquadSeason | null;
+}
+
+export interface SquadSeason {
+  appearances: number;
+  minutes: number | null;
+  goals: number | null;
+  assists: number | null;
+  /** Média do tipo de rating mais frequente (nunca misturada). */
+  rating: RatingAverage | null;
+}
+
+export interface TeamPositionHistory {
+  competition: CompetitionRef;
+  /** Número de equipas da tabela (limite do eixo). */
+  teams: number;
+  points: PositionPoint[];
 }
 
 export interface TeamPageData {
@@ -76,6 +98,10 @@ export interface TeamPageData {
   squad: SquadEntry[];
   standings: StandingsTable[];
   form: TeamForm;
+  /** Estatísticas por competição (registo, médias com posição na competição, golos por intervalo). */
+  seasonStats: TeamSeasonStats[];
+  /** Posição por jornada nas ligas. */
+  positionHistory: TeamPositionHistory[];
 }
 
 export interface SearchHit {

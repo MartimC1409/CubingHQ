@@ -355,9 +355,30 @@ function eventsFrom(
 ): MatchEvent[] {
   const r = rng(`eventos-${matchId}`);
   const squadOf = (side: Side) => ctx.squads.get(side === "home" ? home.id : away.id) ?? [];
-  const scorerOf = (side: Side) => {
-    const squad = squadOf(side).filter((p) => p.position === "A" || p.position === "M");
-    return pick(r, squad).player;
+  // Substituições decididas primeiro, para golos, assistências e cartões irem só para quem está em campo.
+  const subsPlan = new Map<Side, { minute: number; out: SquadPlayer; inn: SquadPlayer }[]>();
+  for (const side of ["home", "away"] as const) {
+    const { starters, subs } = startingEleven(squadOf(side));
+    const plan: { minute: number; out: SquadPlayer; inn: SquadPlayer }[] = [];
+    if (detailed) {
+      for (let i = 0; i < 3; i += 1) {
+        const out = starters[10 - i];
+        const inn = subs[subs.length - 1 - i];
+        if (out && inn) plan.push({ minute: 58 + i * 9 + int(r, 0, 5), out, inn });
+      }
+    }
+    subsPlan.set(side, plan);
+  }
+  const onPitch = (side: Side, minute: number) => {
+    const plan = subsPlan.get(side) ?? [];
+    const { starters } = startingEleven(squadOf(side));
+    const out = new Set(plan.filter((s) => s.minute <= minute).map((s) => s.out.player.id));
+    return [...starters.filter((p) => !out.has(p.player.id)), ...plan.filter((s) => s.minute < minute).map((s) => s.inn)];
+  };
+  const scorerOf = (side: Side, minute: number) => {
+    const field = onPitch(side, minute);
+    const attackers = field.filter((p) => p.position === "A" || p.position === "M");
+    return pick(r, attackers.length > 0 ? attackers : field).player;
   };
   const events: MatchEvent[] = [];
   const push = (e: Omit<MatchEvent, "id" | "provenance" | "addedTime" | "period" | "assist" | "playerOut" | "detail" | "cancelled"> & Partial<MatchEvent>) => {
@@ -379,11 +400,11 @@ function eventsFrom(
     if (g.kind === "own_goal") {
       // Autogolo: conta para «side», marcado por um jogador da outra equipa.
       const other: Side = g.side === "home" ? "away" : "home";
-      const defender = squadOf(other).find((p) => p.position === "D")?.player ?? null;
+      const defender = onPitch(other, g.minute).find((p) => p.position === "D")?.player ?? null;
       push({ type: "own_goal", side: g.side, minute: g.minute, player: defender });
     } else {
-      const scorer = scorerOf(g.side);
-      const assist = g.kind === "penalty_goal" || r() < 0.3 ? null : scorerOf(g.side);
+      const scorer = scorerOf(g.side, g.minute);
+      const assist = g.kind === "penalty_goal" || r() < 0.3 ? null : scorerOf(g.side, g.minute);
       push({
         type: g.kind ?? "goal",
         side: g.side,
@@ -396,26 +417,22 @@ function eventsFrom(
   if (!detailed) return events.sort((a, b) => (a.minute ?? 0) - (b.minute ?? 0));
   for (const c of script.cards) {
     if (c.minute > upTo) continue;
-    const player = pick(r, squadOf(c.side).filter((p) => p.position !== "G")).player;
+    const player = pick(r, onPitch(c.side, c.minute).filter((p) => p.position !== "G")).player;
     push({ type: c.type, side: c.side, minute: c.minute, player });
   }
   if (script.missedPenalty && script.missedPenalty.minute <= upTo) {
-    push({ type: "penalty_missed", side: script.missedPenalty.side, minute: script.missedPenalty.minute, player: scorerOf(script.missedPenalty.side), detail: "Defendido" });
+    push({ type: "penalty_missed", side: script.missedPenalty.side, minute: script.missedPenalty.minute, player: scorerOf(script.missedPenalty.side, script.missedPenalty.minute), detail: "Defendido" });
   }
   if (script.disallowed && script.disallowed.minute <= upTo) {
     const { side, minute } = script.disallowed;
     // Golo publicado e depois anulado pelo VAR: fica registado, mas não conta.
-    push({ type: "goal", side, minute, player: scorerOf(side), cancelled: minute + 2 <= upTo, detail: minute + 2 <= upTo ? "Anulado pelo VAR (fora de jogo)" : null });
+    push({ type: "goal", side, minute, player: scorerOf(side, minute), cancelled: minute + 2 <= upTo, detail: minute + 2 <= upTo ? "Anulado pelo VAR (fora de jogo)" : null });
     if (minute + 2 <= upTo) push({ type: "var", side, minute: minute + 2, player: null, detail: "Golo anulado: fora de jogo" });
   }
   for (const side of ["home", "away"] as const) {
-    const { starters, subs } = startingEleven(squadOf(side));
-    for (let i = 0; i < 3; i += 1) {
-      const minute = 58 + i * 9 + int(r, 0, 5);
-      if (minute > upTo) continue;
-      const out = starters[10 - i]?.player;
-      const inn = subs[subs.length - 1 - i]?.player;
-      if (out && inn) push({ type: "substitution", side, minute, player: inn, playerOut: out });
+    for (const sub of subsPlan.get(side) ?? []) {
+      if (sub.minute > upTo) continue;
+      push({ type: "substitution", side, minute: sub.minute, player: sub.inn.player, playerOut: sub.out.player });
     }
   }
   return events.sort((a, b) => (a.minute ?? 0) - (b.minute ?? 0) || (a.addedTime ?? 0) - (b.addedTime ?? 0));

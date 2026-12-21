@@ -151,6 +151,27 @@ describe("Dados de demonstração", () => {
     expect(ds.details.get(segunda.id)!.shots).toBeNull();
   });
 
+  it("golos, assistências e cartões só de jogadores em campo nesse minuto", () => {
+    let checked = 0;
+    for (const d of ds.details.values()) {
+      if (!d.lineups || !d.events) continue;
+      for (const e of d.events) {
+        if (e.minute === null || e.type === "substitution" || e.type === "own_goal") continue;
+        const lineup = d.lineups.find((l) => l.side === e.side)!;
+        for (const who of [e.player, e.assist]) {
+          if (!who) continue;
+          const lp = [...lineup.starters, ...lineup.substitutes].find((p) => p.player.id === who.id);
+          expect(lp, `${d.match.slug} ${e.type} ${e.minute}'`).toBeDefined();
+          const from = lp!.subbedInAt ?? (lineup.starters.includes(lp!) ? 0 : Infinity);
+          const to = lp!.subbedOutAt ?? Infinity;
+          expect(e.minute >= from && e.minute <= to, `${d.match.slug} ${e.type} ${e.minute}' ${who.name}`).toBe(true);
+          checked += 1;
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(100);
+  });
+
   it("jogadores demo são adultos e têm identidade inventada completa", () => {
     for (const squad of ds.squads.values()) {
       for (const p of squad) {

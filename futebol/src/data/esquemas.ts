@@ -330,7 +330,15 @@ export const teamPageSchema = z
     parent: teamSchema.nullable(),
     competitions: z.array(competitionRefSchema),
     matches: z.array(matchSchema),
-    squad: z.array(z.object({ player: playerRef, position, number: z.number().int().nullable() })),
+    squad: z.array(
+      z.object({
+        player: playerRef,
+        position,
+        number: z.number().int().nullable(),
+        birthDate: z.string().nullable().default(null),
+        nationality: z.string().nullable().default(null),
+      }),
+    ),
     standings: z.array(standingsTableSchema),
     form: z.array(matchSchema),
   })
