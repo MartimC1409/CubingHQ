@@ -3706,6 +3706,7 @@
         { code: 'pt', short: 'PT', name: 'Português (Portugal)', locale: 'pt-PT', file: null, parent: 'en' },
         { code: 'pt-BR', short: 'BR', name: 'Português (Brasil)', locale: 'pt-BR', file: 'i18n-pt-br.js', parent: 'pt' },
         { code: 'es', short: 'ES', name: 'Español', locale: 'es-ES', file: 'i18n-es.js', parent: 'en' },
+        { code: 'pl', short: 'PL', name: 'Polski', locale: 'pl-PL', file: 'i18n-pl.js', parent: 'en' },
     ];
     const byCode = c => LANGS.find(l => l.code === c) || null;
 
@@ -3719,6 +3720,7 @@
             if (l === 'pt-br') return 'pt-BR';
             if (l.startsWith('pt')) return 'pt';
             if (l.startsWith('es')) return 'es';
+            if (l.startsWith('pl')) return 'pl';
             if (l.startsWith('en')) return 'en';
         }
         return 'en';
