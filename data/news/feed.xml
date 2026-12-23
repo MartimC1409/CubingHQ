@@ -5,7 +5,31 @@
     <link>https://cubinghq.online/#news</link>
     <description>New WCA world and continental records, championships, WCA announcements and community videos. Headlines link to their original source; CubingHQ is not affiliated with the WCA.</description>
     <language>en</language>
-    <lastBuildDate>Mon, 21 Dec 2026 00:30:06 GMT</lastBuildDate>
+    <lastBuildDate>Tue, 22 Dec 2026 00:30:09 GMT</lastBuildDate>
+    <item>
+      <title>Ezra Hirschi sets the 3x3 Multi-BLD single European record: 62/64 57:05</title>
+      <link>https://www.worldcubeassociation.org/competitions/SwisscubingCupFinal2026</link>
+      <guid isPermaLink="false">cubinghq-news-5071921de3e4fdb4</guid>
+      <pubDate>Tue, 22 Dec 2026 00:30:09 GMT</pubDate>
+      <category>record</category>
+      <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
+    </item>
+    <item>
+      <title>David Okoro-Sokoh sets the Square-1 single African record: 5.69</title>
+      <link>https://www.worldcubeassociation.org/competitions/HoustonHolidayHustle2026</link>
+      <guid isPermaLink="false">cubinghq-news-8c49d4c79e59ca23</guid>
+      <pubDate>Tue, 22 Dec 2026 00:30:09 GMT</pubDate>
+      <category>record</category>
+      <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
+    </item>
+    <item>
+      <title>David Okoro-Sokoh sets the Square-1 average African record: 7.66</title>
+      <link>https://www.worldcubeassociation.org/competitions/HoustonHolidayHustle2026</link>
+      <guid isPermaLink="false">cubinghq-news-eb21199a0d07fcc0</guid>
+      <pubDate>Tue, 22 Dec 2026 00:30:09 GMT</pubDate>
+      <category>record</category>
+      <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
+    </item>
     <item>
       <title>Teodor Zajder sets the 2x2x2 average world record: 0.83</title>
       <link>https://www.worldcubeassociation.org/competitions/Cube4funZyrardow2026</link>
@@ -381,30 +405,6 @@
       <pubDate>Sun, 15 Nov 2026 12:03:14 GMT</pubDate>
       <category>competition</category>
       <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
-    </item>
-    <item>
-      <title>Championship announced: Irish Quiet Championship 2027</title>
-      <link>https://www.worldcubeassociation.org/competitions/IrishQuietChampionship2027</link>
-      <guid isPermaLink="false">cubinghq-news-aeb432ccbf760412</guid>
-      <pubDate>Fri, 13 Nov 2026 18:00:05 GMT</pubDate>
-      <category>competition</category>
-      <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
-    </item>
-    <item>
-      <title>Championship announced: Irish Championship 2027</title>
-      <link>https://www.worldcubeassociation.org/competitions/IrishChampionship2027</link>
-      <guid isPermaLink="false">cubinghq-news-9f40d7830feba7ac</guid>
-      <pubDate>Fri, 13 Nov 2026 18:00:03 GMT</pubDate>
-      <category>competition</category>
-      <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
-    </item>
-    <item>
-      <title>Rubik's WCA European Championship 2026 - 4x4 Finals</title>
-      <link>https://www.youtube.com/watch?v=r4nDOzhgYrI</link>
-      <guid isPermaLink="false">cubinghq-news-3dbbfbb9b4c3e1d3</guid>
-      <pubDate>Thu, 12 Nov 2026 23:09:20 GMT</pubDate>
-      <category>community</category>
-      <source url="https://cubinghq.online/data/news/feed.xml">World Cube Association</source>
     </item>
   </channel>
 </rss>
