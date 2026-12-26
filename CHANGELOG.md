@@ -22,6 +22,7 @@
 
 ### Competições
 - **Dia de competição:** os teus grupos, mesas, tarefas de staff e horário da WCA, o que vem a seguir, ficheiro para o calendário e lista do que levar. Fica guardado no aparelho.
+- **Os teus grupos no calendário e nos lembretes:** os grupos e o horário (os mesmos do competitiongroups.com) no Calendário do iPhone e no Google Calendar, por subscrição, por isso mudam se o teu grupo mudar. Escolhes só o que é teu ou o horário todo, e o aviso de 5 a 30 minutos antes. Também um a um no Google, em ficheiro, e nos Lembretes do iPhone com um atalho que se prepara uma vez.
 - **Previsão de pódio:** a tua média contra a de todos os inscritos, com o lugar mais provável e a média de que precisas.
 
 ### Ligas e clubes

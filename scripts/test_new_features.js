@@ -113,6 +113,7 @@ const Alg = load('tr-algs.js');
     check('xcross: turning the cube is not solving it', X.check('', 'white', 'x').cross === false);
     check('xcross trainer: the length asked for', [3, 5, 7].every(n => X.solve(T.makeScramble(n, 'white'), { colour: 'white', limit: 1 }).length === n));
 }
+let calendarFeed;
 /* ---- competition day and podium --------------------------------------------------------- */
 {
     const K = load('tr-comp.js');
@@ -128,9 +129,32 @@ const Alg = load('tr-algs.js');
     check('day: what is on and what is next', K.nextUp(d.mine, Date.parse('2027-01-16T09:10:00Z')).now[0].role === 'judge' && K.nextUp(d.mine, Date.parse('2027-01-16T09:10:00Z')).next.role === 'compete' && K.nextUp(d.mine, Date.parse('2027-01-16T19:00:00Z')).next === null);
     const n = K.dayOf(w, '2018PPPP10');
     check('day: before the groups are out, my events; not registered, the schedule', !n.groups && n.mine.length === 1 && n.mine[0].event === '333' && !K.dayOf(w, '1999XXXX01').registered && K.dayOf(w, '1999XXXX01').all.length === 3);
-    const cal = K.ics(d, m => m.role);
-    check('day: a calendar file', /BEGIN:VEVENT/.test(cal) && /DTSTART:20270116T093000Z/.test(cal) && cal.split('\r\n').every(l => !l.includes('\n')));
-    check('day: competition from an address', K.compIdOf('https://www.worldcubeassociation.org/competitions/LisboaOpen2027#x') === 'LisboaOpen2027' && K.compIdOf('a b') === '');
+    const D = load('comp-day.js'), at = Date.parse('2027-01-01T00:00:00Z');
+    const cal = K.ics(d, { lang: 'pt', lead: 15, now: at }), whole = K.ics(d, { lang: 'pt', lead: 15, all: true, now: at });
+    const count = (s, w) => s.split(w).length - 1;
+    check('calendar: my groups, with the warning before each', count(cal, 'BEGIN:VEVENT') === 2 && count(cal, 'TRIGGER:-PT15M') === 2 && /DTSTART:20270116T093000Z/.test(cal) && cal.replace(/\r\n /g, '').includes('SUMMARY:Competes: 3x3 · Ronda 1 · Grupo 2 · Mesa 4'), cal);
+    check('calendar: the whole schedule warns only of what is mine', count(whole, 'BEGIN:VEVENT') === 5 && count(whole, 'BEGIN:VALARM') === 2);
+    check('calendar: lines of at most 75 bytes, ended as the format asks', [cal, whole].every(c => c.split('\r\n').every(l => !/[\r\n]/.test(l) && Buffer.byteLength(l) <= 75)));
+    const uids = s => s.match(/UID:.*/g);
+    const moved = JSON.parse(JSON.stringify(w)); moved.schedule.venues[0].rooms[0].activities[0].childActivities[1].startTime = '2027-01-16T09:40:00Z';
+    check('calendar: a group that moves is the same entry at another time', uids(K.ics(K.dayOf(moved, '2019SILV01'), { now: at })).join() === uids(cal).join() && new Set(uids(whole)).size === 5);
+    const feed = D.feedUrl('x.pt', d, '2019SILV01', { lang: 'pt', lead: 10, all: false });
+    check('calendar: the address for the iPhone and for Google', feed === 'webcal://x.pt/api/social/calendar?comp=LisboaOpen2027&id=2019SILV01&lang=pt&lead=10&all=0' && new URL(D.googleFeed(feed)).searchParams.get('cid') === feed);
+    check('calendar: one entry for Google', new URL(D.googleEvent(d, d.mine[1], 'en')).searchParams.get('dates') === '20270116T093000Z/20270116T100000Z');
+    const R = D.reminders(d, { lang: 'pt', lead: 15, now: Date.parse('2027-01-16T09:10:00Z') });
+    check('reminders: only what is still to come, at the time of the warning', R.items.length === 1 && Date.parse(R.items[0].when.replace(' ', 'T')) === Date.parse('2027-01-16T09:15:00Z') && JSON.parse(decodeURIComponent(D.shortcutUrl(R).split('&text=')[1])).items[0].title === R.items[0].title, R);
+    calendarFeed = async () => {
+        const C = load('api/_lib/comp-calendar.js'), q = (o) => new URLSearchParams(Object.assign({ comp: 'LisboaOpen2027', id: '2019silv01', lang: 'pt', lead: '15' }, o));
+        let asked = 0; const ok = async () => { asked++; return { ok: true, status: 200, json: async () => w }; }, down = async () => ({ ok: false, status: 500 });
+        const code = async (o, f) => { try { await C.calendar(q(o), { fetch: f }); return 0; } catch (e) { return e.status; } };
+        check('calendar feed: the WCA down is an error, not an empty calendar, and is not remembered', await code({}, down) === 503 && await code({}, async () => { throw new Error('x'); }) === 503 && await code({}, async () => ({ ok: false, status: 404 })) === 404);
+        const got = await C.calendar(q({}), { fetch: ok, now: at }); await C.calendar(q({ id: '2018PPPP10' }), { fetch: ok, now: at + 1000 });
+        check('calendar feed: the same calendar as the page, one question for many phones', got === cal && asked === 1, asked);
+        check('calendar feed: asks again after a while', (await C.calendar(q({}), { fetch: ok, now: at + 6 * 60000 })) && asked === 2);
+        check('calendar feed: refuses what is not a competition or a WCA ID', await code({ comp: '../users' }, ok) === 400 && await code({ id: 'x' }, ok) === 400);
+        check('calendar feed: an odd warning is no warning', !/VALARM/.test(await C.calendar(q({ lead: '-9' }), { fetch: ok, now: at + 6 * 60000 })));
+    };
+    check('day: competition from an address, competitiongroups.com too', K.compIdOf('https://www.competitiongroups.com/competitions/LisboaOpen2027/persons/3') === 'LisboaOpen2027' && K.compIdOf('https://www.worldcubeassociation.org/competitions/LisboaOpen2027#x') === 'LisboaOpen2027' && K.compIdOf('a b') === '');
     const F = K.field(w, '333', '2019SILV01');
     check('podium: the accepted, without me; who has no average apart', F.list.length === 20 && F.unknown === 1 && F.mine === 15000);
     let q = 11; const r = () => (q = (q * 16807) % 2147483647) / 2147483647;
@@ -140,5 +164,4 @@ const Alg = load('tr-algs.js');
     const need = K.needFor(F.list, r);
     check('podium: the average it takes gives a coin toss', Math.abs(K.simulate(F.list, need, 4000, r).podium - 0.5) < 0.06, need);
 }
-console.log(`\n${pass} passed, ${fail} failed`);
-process.exit(fail ? 1 : 0);
+calendarFeed().then(() => { console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0); });

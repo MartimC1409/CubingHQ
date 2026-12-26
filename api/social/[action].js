@@ -17,6 +17,7 @@
      GET  /api/social/blocked
      GET  /api/social/clubs             my clubs
      GET  /api/social/club-ranking?week=&type=   (no sign-in needed)
+     GET  /api/social/calendar?comp=&id=   (no sign-in: calendar apps, _lib/comp-calendar.js)
      POST /api/social/create-club       { name, type }
      POST /api/social/join-club         { code }
      POST /api/social/leave-club        { id }
@@ -42,6 +43,7 @@ const { resolveSignedInUser } = require('../_lib/identity.js');
 const accounts = require('../_lib/accounts.js');
 const social = require('../_lib/social.js');
 const clubs = require('../_lib/clubs.js');
+const compCalendar = require('../_lib/comp-calendar.js');
 const rate = require('../_lib/ratelimit.js');
 
 const MESSAGES = {
@@ -57,6 +59,7 @@ const REQUEST_LIMIT = { max: 20, windowMs: 60 * 60 * 1000 };
 // A club's code is six characters: guessing them must not be cheap.
 const JOIN_LIMIT = { max: 20, windowMs: 60 * 60 * 1000 };
 const READ_LIMIT = { max: 120, windowMs: 60 * 1000 };
+const CALENDAR_LIMIT = { max: 600, windowMs: 60 * 1000 };
 const WRITE_LIMIT = { max: 120, windowMs: 60 * 60 * 1000 };
 
 function paramOf(req) {
@@ -72,7 +75,7 @@ function groupIdOf(req) {
     return new URLSearchParams(q).get('id') || '';
 }
 
-const GET_ACTIONS = new Set(['list', 'list-groups', 'group', 'blocked', 'clubs', 'club-ranking']);
+const GET_ACTIONS = new Set(['list', 'list-groups', 'group', 'blocked', 'clubs', 'club-ranking', 'calendar']);
 const REACHES_OTHERS = new Set(['request', 'accept', 'create-group', 'add-to-group', 'create-club', 'join-club', 'challenge-club']);
 
 async function handler(req, res) {
@@ -89,6 +92,15 @@ async function handler(req, res) {
             if (!rate.take(`club-ranking:${rate.clientIp(req)}`, READ_LIMIT)) throw Object.assign(new Error('Too many requests. Try again in a minute.'), { status: 429, code: 'rate_limited' });
             const q = new URLSearchParams(String(req.url || '').split('?')[1] || '');
             return sendJson(res, 200, await clubs.ranking(q.get('week') || '', q.get('type') || ''));
+        }
+        if (action === 'calendar') {
+            // Per address and generous: a whole hall shares one, and Google asks for everybody.
+            if (!rate.take(`calendar:${rate.clientIp(req)}`, CALENDAR_LIMIT)) throw Object.assign(new Error('Too many requests. Try again in a minute.'), { status: 429, code: 'rate_limited' });
+            const ics = await compCalendar.calendar(new URLSearchParams(String(req.url || '').split('?')[1] || ''));
+            res.statusCode = 200;
+            res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
+            res.setHeader('Cache-Control', 'no-store');
+            return res.end(ics);
         }
         const identity = await resolveSignedInUser(req, MESSAGES);
 
@@ -184,5 +196,5 @@ module.exports._internal = {
     ROUTES: ['request', 'accept', 'decline', 'remove-friend', 'list',
         'create-group', 'list-groups', 'group', 'add-to-group', 'remove-from-group', 'delete-group',
         'block', 'unblock', 'blocked',
-        'clubs', 'club-ranking', 'create-club', 'join-club', 'leave-club', 'remove-from-club', 'challenge-club'],
+        'clubs', 'club-ranking', 'calendar', 'create-club', 'join-club', 'leave-club', 'remove-from-club', 'challenge-club'],
 };

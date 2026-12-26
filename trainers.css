@@ -371,3 +371,7 @@ html.tp-open { overflow: hidden; }
 .cl-vs { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; } .cl-vs div { display: flex; flex-direction: column; gap: 3px; min-width: 0; overflow-wrap: anywhere; } .cl-vs b { font: 800 1.3rem var(--vg-mono, monospace); } .cl-vs i { font-weight: 800; font-style: normal; color: var(--clr-text-muted); }
 /* On a phone the bar is fixed over the page: start below it. */
 @media (max-width: 768px) { #trainers-view { padding-top: 58px; } }
+/* Competition day: the phone's calendar and reminders. */
+.day-cal { margin-bottom: 12px; } .day-cal .tr-strip { margin: 12px 0; } .day-cal .btn { text-decoration: none; }
+.day-one { display: grid; gap: 2px; } .day-one a { display: block; padding: 9px 0; border-bottom: 1px solid var(--trn-line); color: var(--clr-text); } .day-one time { font-weight: 700; margin-right: 6px; }
+.day-steps { margin: 8px 0; padding-left: 20px; display: grid; gap: 6px; }
