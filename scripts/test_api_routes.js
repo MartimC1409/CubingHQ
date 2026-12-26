@@ -123,12 +123,15 @@ async function call(route, req) {
     r = await call(socialRoute, { url: '/api/social/request', method: 'GET', headers: {} });
     eq('/social/request refuses a GET', r.status, 405);
 
+    r = await call(socialRoute, { url: '/api/social/calendar?comp=x&id=y', method: 'GET', headers: {} });
+    eq('/social/calendar needs no sign-in, only a whole address', r.status, 400);
+
     r = await call(socialRoute, { url: '/api/social/not-a-real-action', headers: {}, body: {} });
     eq('an unknown social action still checks sign-in first',
         r.status, 401, 'a 404 before auth would leak which actions exist to a signed-out caller for free');
 
     eq('the social route lists exactly its own actions',
-        socialRoute._internal.ROUTES.length, 14);
+        socialRoute._internal.ROUTES.length, 22);
 
     check('the parameter is read the same way as the others',
         typeof socialRoute._internal.paramOf === 'function');

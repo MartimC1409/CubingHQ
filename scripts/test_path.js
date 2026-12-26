@@ -261,7 +261,8 @@ check('chunk: 10 by 4 → 4,3,3', PA.chunk([...Array(10).keys()], 4).map(x => x.
     const at = f => html.indexOf(`src="${f}?v=`);
     check('page: cube-bt.js after zb-core.js and before the trainers', at('zb-core.js') > 0 && at('cube-bt.js') > at('zb-core.js') && at('cube-bt.js') < at('tr-core.js'));
     check('page: the course after the algorithm sets', at('tr-path.js') > at('tr-algs.js'));
-    check('hub: the course is featured in the algorithms category', TR.trainers.some(d => d.id === 'path' && d.cat === 'algs' && d.featured));
+    check('hub: the course is in the algorithms category, not featured while in maintenance', TR.trainers.some(d => d.id === 'path' && d.cat === 'algs' && !d.featured));
+    check('hub: the course is in maintenance', TR.trainers.filter(d => d.maintenance).map(d => d.id).join() === 'path');
     const css = fs.readFileSync(path.join(ROOT, 'trainers.css'), 'utf8');
     check('css: the lesson screen is styled', css.includes('.tp-lesson') && css.includes('.tp-node'));
 }

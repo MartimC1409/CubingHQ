@@ -108,6 +108,12 @@
         },
     });
 
+    TR.text({
+        en: { 'alg.mine': 'My algorithm', 'alg.mineOn': 'My algorithm (in use)', 'alg.mineHelp': 'Used everywhere on the site. Leave it empty to go back to ours.', 'alg.mine.ok': 'Checked on the cube: it solves this case. Saved.', 'alg.mine.bad': 'That does not solve this case: not saved.', 'alg.mine.cleared': 'Back to the site\'s algorithm.', 'alg.slots': 'In each slot', 'alg.slot.FR': 'Front right', 'alg.slot.FL': 'Front left', 'alg.slot.BR': 'Back right', 'alg.slot.BL': 'Back left', 'alg.slotsNote': 'Front left and back right are the mirrored case.' },
+        pt: { 'alg.mine': 'O meu algoritmo', 'alg.mineOn': 'O meu algoritmo (em uso)', 'alg.mineHelp': 'É usado em todo o site. Deixa vazio para voltar ao nosso.', 'alg.mine.ok': 'Verificado no cubo: resolve este caso. Guardado.', 'alg.mine.bad': 'Não resolve este caso: não foi guardado.', 'alg.mine.cleared': 'De volta ao algoritmo do site.', 'alg.slots': 'Em cada slot', 'alg.slot.FR': 'Frente direita', 'alg.slot.FL': 'Frente esquerda', 'alg.slot.BR': 'Trás direita', 'alg.slot.BL': 'Trás esquerda', 'alg.slotsNote': 'Frente esquerda e trás direita são o caso em espelho.' },
+        es: { 'alg.mine': 'Mi algoritmo', 'alg.mineOn': 'Mi algoritmo (en uso)', 'alg.mineHelp': 'Se usa en todo el sitio. Déjalo vacío para volver al nuestro.', 'alg.mine.ok': 'Comprobado en el cubo: resuelve este caso. Guardado.', 'alg.mine.bad': 'No resuelve este caso: no se ha guardado.', 'alg.mine.cleared': 'De vuelta al algoritmo del sitio.', 'alg.slots': 'En cada slot', 'alg.slot.FR': 'Delante derecha', 'alg.slot.FL': 'Delante izquierda', 'alg.slot.BR': 'Detrás derecha', 'alg.slot.BL': 'Detrás izquierda', 'alg.slotsNote': 'Delante izquierda y detrás derecha son el caso en espejo.' },
+    });
+
     // ---- sets ---------------------------------------------------------------------------
     const SIDES_SOLVED = (() => { const ll = Core.lastLayer(Core.solved()); return ['F', 'R', 'B', 'L'].map(f => ll.sides[f][1]); })();
     const groupOf = name => { const w = String(name).split(' '); return w.length >= 3 ? w[1] : ''; };
@@ -160,11 +166,11 @@
             Object.keys(E).forEach(sub => {
                 const v = E[sub];
                 let cases = [];
-                if (Array.isArray(v)) cases = v.map(c => ({ name: c.name, alg: c.alg, group: groupOf(c.name) }));
+                if (Array.isArray(v)) cases = v.map(c => ({ name: c.name, alg: c.alg, alts: c.alts, group: c.group || groupOf(c.name) }));
                 else if (v && typeof v === 'object') Object.keys(v).forEach(g => { if (Array.isArray(v[g])) v[g].forEach(c => cases.push({ name: c.name, alg: c.alg, group: g })); });
                 cases = cases.filter(c => c.alg && c.alg !== 'skip');
                 if (!cases.length) return;
-                out.push({ id: ev + '/' + sub, event: ev, set: sub, label: ev === '3x3' ? sub : `2x2 ${sub}`, cases, kind: ev === '3x3' ? 'll' : 'corners' });
+                out.push({ id: ev + '/' + sub, event: ev, set: sub, label: ev === '3x3' ? sub : `2x2 ${sub}`, cases, kind: ev !== '3x3' ? 'corners' : sub === 'F2L' ? 'f2l' : 'll' });
             });
         });
         const z = out.find(s => s.id === '3x3/ZBLL');
@@ -201,11 +207,37 @@
         return hit ? hit.name : null;
     }
 
+    /** Put the visitor's own algorithms (my-algs.js) in the sets. */
+    function refresh(sets) { if (root.MyAlgs) root.MyAlgs.applyTo(sets); return sets; }
+
+    // An F2L case as it is held: the cross and the other slots in colour, the pair, and
+    // the rest of the last layer grey (it does not matter which case it is).
+    function f2lState(alg) {
+        const st = Core.solved();
+        st.forEach(s => { if (s.p[1] === 1 && s.p.filter(v => v).length > 1) s.c = 'X'; });
+        return Core.apply(st, Core.invert(alg));
+    }
+    // The same algorithm for the other three slots: the back-left one is the cube seen
+    // from behind (y2), the front-left and back-right ones are its mirrors.
+    const FLIP = { "": "'", "'": '', 2: '2' };
+    const SLOTS = {
+        FR: { map: {}, flip: false }, BL: { map: { R: 'L', L: 'R', F: 'B', B: 'F' }, flip: false },
+        FL: { map: { R: 'L', L: 'R' }, flip: true }, BR: { map: { F: 'B', B: 'F' }, flip: true },
+    };
+    function forSlot(alg, slot) {
+        const S = SLOTS[slot];
+        return Core.parse(alg).map(([f, q]) => { const sfx = q === 2 ? '2' : q === -1 ? "'" : ''; return (S.map[f] || f) + (S.flip ? FLIP[sfx] : sfx); }).join(' ');
+    }
+
     // ---- the trainer ------------------------------------------------------------------
     const Prog = () => root.AlgProgress || null;
     const STRENGTH = { 1: 1, 2: 2, 3: 3, 4: 5 };
 
     function picture(set, c, q) {
+        if (set.kind === 'f2l') {
+            const st = f2lState(c.alg);
+            return TR.isoSvg(TR.faces(q ? Core.apply(st, auf(q)) : st), c.name);
+        }
         const x = caseLL(c.alg);
         if (!x) return '';
         if (set.kind === 'll') return TR.llSvg(q ? Core.aufLayer(x.ll, q) : x.ll, c.name);
@@ -219,7 +251,7 @@
 
     function mount(el) {
         const A = typeof ALGORITHMS !== 'undefined' ? ALGORITHMS : root.ALGORITHMS; // eslint-disable-line no-undef
-        const sets = buildSets(A);
+        const sets = refresh(buildSets(A));
         const p = Object.assign({ set: '3x3/OLL', mode: 'learn', sub: 'weighted', strength: 2, newChance: 50, auf: true, picture: true, hideAlg: true,
             repeat: 2, rec: 'name', options: 6, flash: 0 }, TR.load('algs', {}));
         const save = () => TR.save('algs', p);
@@ -265,6 +297,7 @@
         function render() {
             if (S.timer) { S.timer.destroy(); S.timer = null; }
             if (S.btOff) { S.btOff(); S.btOff = null; }
+            if (S.fing) { S.fing.destroy(); S.fing = null; }
             clearTimeout(S.flashT);
             const modes = [['learn', 'alg.m.learn'], ['drill', 'alg.m.drill'], ['recog', 'alg.m.recog'], ['predict', 'alg.m.predict'], ['review', 'alg.m.review']];
             el.innerHTML = `
@@ -287,6 +320,27 @@
             return reviewHtml();
         }
 
+        // ---- the case's other algorithms, and the visitor's own
+        function slotsHtml(c) {
+            if (set().kind !== 'f2l') return '';
+            return `<details class="tr-details"><summary>${esc(t('alg.slots'))}</summary>
+                <table class="tr-table"><tbody>${['FR', 'FL', 'BR', 'BL'].map(s => `<tr><th>${esc(t('alg.slot.' + s))}</th><td class="tr-alg">${[c.alg].concat((c.alts || []).filter(a => a !== c.alg)).slice(0, 3).map(a => esc(forSlot(a, s))).join('<br>')}</td></tr>`).join('')}</tbody></table>
+                <p class="tr-muted">${esc(t('alg.slotsNote'))}</p></details>`;
+        }
+        function mineHtml(c) {
+            if (!root.MyAlgs || !root.MyAlgs.supports(set().event, set().set)) return '';
+            const m = S.mineMsg && S.mineMsg.name === c.name ? S.mineMsg : null;
+            return `<details class="tr-mine"${m || S.open['mine:' + c.name] ? ' open' : ''} data-keepopen="mine:${esc(c.name)}"><summary>${esc(t(c.mine ? 'alg.mineOn' : 'alg.mine'))}</summary>
+                ${(c.alts || []).length ? `<div class="tr-strip">${c.alts.map(a => `<button type="button" class="tr-chip" data-usealg="${esc(a)}" data-for="${esc(c.name)}">${esc(a)}</button>`).join('')}</div>` : ''}
+                <input type="text" class="form-input" data-mine="${esc(c.name)}" value="${esc(c.mine ? c.alg : '')}" placeholder="${esc(c.siteAlg || c.alg)}" aria-label="${esc(t('alg.mine'))}: ${esc(c.name)}" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="200">
+                <p class="${m && m.r === 'bad' ? 'tr-bad' : 'tr-muted'}" role="status">${esc(t(m ? 'alg.mine.' + m.r : 'alg.mineHelp'))}</p></details>`;
+        }
+        function saveMine(name, alg) {
+            const c = set().cases.find(x => x.name === name); if (!c) return;
+            S.mineMsg = { name, r: root.MyAlgs.set(set().event, set().set, c, alg) };
+            refresh(sets); S.drill = null; render();
+        }
+
         // ---- Learn
         function learnStart() {
             const pool = chosen();
@@ -304,7 +358,8 @@
                 <div class="tr-progress"><i style="width:${(100 * L.done / total).toFixed(1)}%"></i></div>
                 <p class="tr-muted">${esc(t('alg.learnLeft', { n: L.queue.length }))}</p>
                 <div class="tr-case">${picture(set(), cur.c)}<b>${esc(cur.c.name)}</b></div>
-                ${L.shown ? `<p class="tr-alg">${esc(cur.c.alg)}</p>
+                ${L.shown ? `<p class="tr-alg">${esc(cur.c.alg)}</p>${slotsHtml(cur.c)}
+                    <details class="tr-details" data-fingers="${esc(cur.c.name)}"><summary>${esc(t('fing.title'))}</summary><div data-fing></div></details>
                     <div class="tr-answers"><button type="button" class="btn btn-secondary" data-learn="miss"><kbd>1</kbd> ${esc(t('alg.miss'))}</button>
                     <button type="button" class="btn btn-primary" data-learn="hit"><kbd>2</kbd> ${esc(t('alg.hit'))}</button></div>`
                     : `<div class="tr-answers"><button type="button" class="btn btn-primary" data-learnshow="1">${esc(t('alg.show'))}</button></div>`}
@@ -431,7 +486,7 @@
             const pool = chosen();
             const R = S.rec || (S.rec = { n: 0, ok: 0, ms: 0, last: null });
             const c = TR.pick(pool.length > 1 && R.cur ? pool.filter(x => x !== R.cur.c) : pool);
-            if (p.rec === 'auf') {
+            if (p.rec === 'auf' && set().kind === 'll') {
                 const q = Math.floor(Math.random() * 4);
                 R.cur = { c, q, right: aufAnswers(caseLL(c.alg).ll, q) };
             } else {
@@ -451,14 +506,15 @@
                 ${p.rec === 'name' ? `<label class="tr-opt">${esc(t('alg.options'))}<input type="number" class="form-input" data-num="options" min="2" max="10" value="${p.options}"></label>` : ''}
                 <label class="tr-opt">${esc(t('alg.flash'))}<input type="number" class="form-input" data-num="flash" min="0" max="2" step="0.1" value="${p.flash}"></label>
             </div>`;
-            const answers = p.rec === 'auf'
+            const byAuf = p.rec === 'auf' && set().kind === 'll';
+            const answers = byAuf
                 ? [0, 1, 2, 3].map((q, i) => `<button type="button" class="btn btn-secondary" data-recans="${q}"><kbd>${i + 1}</kbd> ${esc(q ? auf(q) : t('alg.noAuf'))}</button>`).join('')
                 : cur.choices.map((x, i) => `<button type="button" class="btn btn-secondary" data-recans="${esc(x.name)}">${i < 9 ? `<kbd>${i + 1}</kbd> ` : ''}${esc(x.name)}</button>`).join('');
             return opts + `<div class="tr-panel tr-center">
                 <p class="tr-score">${esc(t('alg.score', { ok: R.ok, n: R.n, s: R.n ? (R.ms / R.n / 1000).toFixed(2) : '0.00' }))}</p>
                 <div data-flash="1">${picture(set(), cur.c, cur.q)}</div>
-                <p>${esc(t(p.rec === 'auf' ? 'alg.q.auf' : 'alg.q.name'))}${p.rec === 'auf' ? ` <b>${esc(cur.c.name)}</b>` : ''}</p>
-                <div class="${p.rec === 'auf' ? 'tr-answers' : 'tr-choices'}">${answers}</div>
+                <p>${esc(t(byAuf ? 'alg.q.auf' : 'alg.q.name'))}${byAuf ? ` <b>${esc(cur.c.name)}</b>` : ''}</p>
+                <div class="${byAuf ? 'tr-answers' : 'tr-choices'}">${answers}</div>
                 ${R.last ? `<p class="${R.last.ok ? 'tr-ok' : 'tr-bad'}">${esc(R.last.ok ? t('alg.right') : t('alg.wrongWas', { x: R.last.right }))}</p>` : ''}
             </div>`;
         }
@@ -466,7 +522,7 @@
             const R = S.rec; if (!R || !R.cur) return;
             const cur = R.cur;
             let ok, right;
-            if (p.rec === 'auf') { ok = cur.right.includes(+v); right = cur.right.map(q => (q ? auf(q) : t('alg.noAuf'))).join(' / '); }
+            if (cur.right) { ok = cur.right.includes(+v); right = cur.right.map(q => (q ? auf(q) : t('alg.noAuf'))).join(' / '); }
             else { ok = v === cur.c.name; right = cur.c.name; }
             R.n++; if (ok) R.ok++; R.ms += performance.now() - R.t0;
             R.last = { ok, right };
@@ -521,7 +577,7 @@
             return `<div class="tr-panel">
                 <div class="tr-opts"><label class="tr-opt">${esc(t('alg.sort'))}${sortSeg}</label></div>
                 <div style="overflow:auto"><table class="tr-table"><thead><tr><th>${esc(t('alg.col.case'))}</th><th>${esc(t('alg.col.status'))}</th><th>${esc(t('alg.col.count'))}</th><th>${esc(t('alg.col.avg'))}</th><th>${esc(t('alg.col.best'))}</th></tr></thead>
-                <tbody>${rows.map(r => `<tr><td><b>${esc(r.c.name)}</b><br><span class="tr-muted">${esc(r.c.alg)}</span></td>
+                <tbody>${rows.map(r => `<tr><td><b>${esc(r.c.name)}</b><br><span class="tr-muted">${esc(r.c.alg)}</span>${mineHtml(r.c)}</td>
                     <td><select class="form-input" data-status-of="${esc(r.c.name)}">${['new', 'learning', 'known'].map(s => `<option value="${s}"${r.st.status === s ? ' selected' : ''}>${esc(t('alg.st.' + s))}</option>`).join('')}</select></td>
                     <td class="num">${r.st.count}</td><td class="num">${r.st.average ? TR.fmt(r.st.average) : '—'}</td><td class="num">${r.st.best ? TR.fmt(r.st.best) : '—'}</td></tr>`).join('')}</tbody></table></div>
                 <p><button type="button" class="tr-chip" data-resettimes="1">${esc(t('alg.resetTimes'))}</button></p>
@@ -533,6 +589,7 @@
             const b = e.target.closest('button'); if (!b) return;
             const d = b.dataset;
             if (d.pad) return; // the timer handles it
+            if (d.usealg) { saveMine(d.for, d.usealg); return; }
             if (d.set) { p[d.set] = /^\d+$/.test(d.val) ? +d.val : d.val; save(); if (d.set === 'sub') S.drill = null; if (d.set === 'rec') S.rec = null; render(); }
             else if (d.case) { if (S.sel.has(d.case)) S.sel.delete(d.case); else S.sel.add(d.case); saveSel(); resetModes(); render(); }
             else if (d.sel) {
@@ -567,11 +624,21 @@
                 if (Prog() && keys.length && (!root.confirm || root.confirm(t('alg.resetAsk', { n: keys.length })))) { Prog().reset(keys); render(); }
             }
         });
+        el.addEventListener('toggle', e => {
+            const d = e.target.dataset;
+            if (d && d.fingers !== undefined) {
+                if (S.fing) { S.fing.destroy(); S.fing = null; }
+                const c = set().cases.find(x => x.name === d.fingers);
+                if (e.target.open && c && TR.fingers) S.fing = TR.fingers.panel(e.target.querySelector('[data-fing]'), { alg: c.alg, name: c.name, id: `${set().event}|${set().set}|${c.name}`, autoplay: true });
+                return;
+            }
+        }, true);
         el.addEventListener('toggle', e => { const k = e.target.dataset && e.target.dataset.keepopen; if (k) S.open[k] = e.target.open; }, true);
         el.addEventListener('change', e => {
             const x = e.target, d = x.dataset;
             if (d.pick === 'set') { p.set = x.value; save(); loadSel(); resetModes(); render(); return; }
             if (d.statusOf) { const c = set().cases.find(y => y.name === d.statusOf); if (c && Prog()) Prog().setStatus(key(c), x.value); return; }
+            if (d.mine) { saveMine(d.mine, x.value); return; }
             if (d.bool) { p[d.bool] = x.checked; if (d.bool === 'auf' && S.drill && S.drill.cur) S.drill.scr = setup(S.drill.cur.alg, p.auf); }
             else if (d.num) {
                 const lim = { repeat: [1, 10], newChance: [30, 70], options: [2, 10], flash: [0, 2] }[d.num];
@@ -588,18 +655,18 @@
                 else if (S.learn.shown && (e.key === '1' || e.key === '2')) { e.preventDefault(); learnRate(e.key === '2'); }
             } else if (p.mode === 'recog' && S.rec && S.rec.cur && /^[1-9]$/.test(e.key)) {
                 const i = +e.key - 1;
-                if (p.rec === 'auf' && i < 4) { e.preventDefault(); recAnswer(String(i)); }
-                else if (p.rec === 'name' && S.rec.cur.choices[i]) { e.preventDefault(); recAnswer(S.rec.cur.choices[i].name); }
+                if (S.rec.cur.right && i < 4) { e.preventDefault(); recAnswer(String(i)); }
+                else if (S.rec.cur.choices && S.rec.cur.choices[i]) { e.preventDefault(); recAnswer(S.rec.cur.choices[i].name); }
             }
         };
         document.addEventListener('keydown', onKey);
         loadSel(); render();
         return {
             pause() { if (S.timer) S.timer.stop(); },
-            leave() { if (S.timer) S.timer.destroy(); if (S.btOff) S.btOff(); clearTimeout(S.flashT); document.removeEventListener('keydown', onKey); },
+            leave() { if (S.timer) S.timer.destroy(); if (S.btOff) S.btOff(); if (S.fing) S.fing.destroy(); clearTimeout(S.flashT); document.removeEventListener('keydown', onKey); },
         };
     }
 
     TR.register({ id: 'algs', cat: 'algs', title: 'alg.title', desc: 'alg.desc', mount });
-    TR.algs = { buildSets, deriveColl, edgesSolved, caseLL, setup, aufAnswers, predictLL, whichPLL, groupOf, picture };
+    TR.algs = { refresh, forSlot, f2lState, buildSets, deriveColl, edgesSolved, caseLL, setup, aufAnswers, predictLL, whichPLL, groupOf, picture };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -30,7 +30,7 @@ const ROOT = path.join(__dirname, '..');
 
 const TR = require(path.join(ROOT, 'tr-core.js'));
 globalThis.TR = TR;
-['tr-hub.js', 'tr-track.js', 'tr-color.js', 'tr-eo.js', 'tr-bld.js', 'tr-follow.js', 'tr-algs.js', 'tr-path.js', 'tr-attack.js', 'tr-cross.js']
+['tr-hub.js', 'tr-track.js', 'tr-color.js', 'tr-eo.js', 'tr-bld.js', 'tr-follow.js', 'tr-algs.js', 'tr-path.js', 'tr-attack.js', 'tr-cross.js', 'tr-fingers.js', 'tr-muscle.js', 'tr-xcross.js', 'tr-metro.js', 'tr-evo.js', 'tr-comp.js', 'tr-league.js']
     .forEach(f => require(path.join(ROOT, f)));
 const Core = TR.Core;
 const ALGORITHMS = new Function(
@@ -317,7 +317,7 @@ check('simplify merges turns', TR.simplify("R R U U' F2 F2 L") === 'R2 L');
 /* ---- the page ---------------------------------------------------------------------- */
 {
     const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-    const order = ['tr-core.js', 'tr-hub.js', 'tr-track.js', 'tr-color.js', 'tr-eo.js', 'tr-bld.js', 'tr-follow.js', 'tr-algs.js', 'tr-path.js', 'tr-attack.js', 'tr-cross.js']
+    const order = ['tr-core.js', 'tr-hub.js', 'tr-track.js', 'tr-color.js', 'tr-eo.js', 'tr-bld.js', 'tr-follow.js', 'tr-algs.js', 'tr-fingers.js', 'tr-muscle.js', 'tr-path.js', 'tr-attack.js', 'tr-cross.js', 'tr-xcross.js', 'tr-metro.js', 'tr-evo.js', 'tr-comp.js', 'tr-league.js']
         .map(f => html.indexOf(`src="${f}?v=`));
     check('page: every trainer script is loaded', order.every(i => i > 0));
     check('page: in order (core first, algs before attack)', order.every((v, i) => i === 0 || v > order[i - 1]));

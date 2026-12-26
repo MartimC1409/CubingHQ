@@ -160,7 +160,7 @@
         return stateFor(cube, colour) === GOAL && colourAtPos(cube, [0, -1, 0]) === colour;
     }
 
-    const api = { solve, crossSolved, COLOURS, ROTATION, _build: build };
+    const api = { solve, crossSolved, COLOURS, ROTATION, _build: build, _parts: { SLOT_INDEX, SLOTS, TARGETS, GOAL, MOVES, OPPOSITE, FACES, stateFor, colourAtPos } };
     if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
     root.CrossSolver = api;
 

@@ -63,7 +63,7 @@
 
     function mount(el) {
         const A = typeof ALGORITHMS !== 'undefined' ? ALGORITHMS : root.ALGORITHMS; // eslint-disable-line no-undef
-        const sets = TR.algs.buildSets(A);
+        const sets = TR.algs.refresh(TR.algs.buildSets(A));
         const p = Object.assign({ set: '3x3/PLL', target: 2, size: 'medium', auf: false, cards: {} }, TR.load('attack', {}));
         const save = () => TR.save('attack', p);
         const S = { phase: 'idle', t0: 0, raf: 0, aufs: [], cur: -1, timesAll: TR.load('attack_times', {}), open: {} };

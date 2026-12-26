@@ -158,6 +158,9 @@
      * A picture: the cube after `demo.setup`, playing `demo.alg`.
      *   o.small   no controls, no chips (the summary)
      *   o.label   the canvas's accessible name
+     *   o.speed   1 is the guide's own pace, 0.25 a quarter of it (P.speed changes it later)
+     *   o.loop    start again at the end
+     *   o.onMove  (index) called as each move starts
      */
     function create(demo, o) {
         o = o || {};
@@ -169,6 +172,7 @@
         root.appendChild(stage);
         const P = {
             root, canvas, demo,
+            speed: o.speed || 1, loop: !!o.loop, onMove: o.onMove || null,
             states: [], moves: [], idx: 0, anim: null, playing: false,
             yaw: VIEW.yaw, pitch: VIEW.pitch, seen: false, drawn: false,
             focus: new Set(Data.focusIds(demo)),
@@ -271,8 +275,14 @@
     /** Turn the move after the current state; with `go`, keep going. */
     function forward(P, go) {
         if (P.anim) { finish(P); if (!go) return; }
-        if (P.idx >= P.moves.length) { if (go) stop(P); return; }
-        P.anim = { from: P.idx, dir: 1, t0: performance.now(), ms: duration(P.moves[P.idx]) };
+        if (P.idx >= P.moves.length) {
+            if (go && P.loop && P.moves.length) {
+                P.wait = setTimeout(() => { P.wait = null; if (P.playing) { P.idx = 0; render(P); forward(P, true); } }, 700);
+            } else if (go) stop(P);
+            return;
+        }
+        P.anim = { from: P.idx, dir: 1, t0: performance.now(), ms: duration(P.moves[P.idx]) / (P.speed || 1) };
+        if (P.onMove) P.onMove(P.idx);
         loop(P);
     }
     function back(P) {
@@ -314,7 +324,7 @@
             if (k >= 1) {
                 finish(P);
                 if (P.playing) {
-                    if (P.idx >= P.moves.length) { stop(P); return; }
+                    if (P.idx >= P.moves.length && !P.loop) { stop(P); return; }
                     P.wait = setTimeout(() => { P.wait = null; if (P.playing) forward(P, true); }, calm() ? 0 : 130);
                 }
                 return;
@@ -380,5 +390,5 @@
     /** Stop every picture (the guide was left). */
     function stopAll() { players.forEach(P => { stop(P); if (P.anim) finish(P); }); }
 
-    window.GuideCube = { create, setAlg, draw, relabel, stopAll, label, _players: players };
+    window.GuideCube = { create, setAlg, play, stop, draw, relabel, stopAll, label, _players: players };
 })();

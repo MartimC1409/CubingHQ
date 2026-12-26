@@ -110,7 +110,7 @@ async function call(req) {
         check(`${page}: daily.js after timer.js`, html.indexOf('src="daily.js') > html.indexOf('src="timer.js'));
     }
     check('the timer can start it', /startDaily,/.test(fs.readFileSync(path.join(ROOT, 'timer.js'), 'utf8')));
-    check('the function carries daily.js', JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')).functions['api/auth/**/*.js'].includeFiles === 'daily.js');
+    check('the function carries daily.js', JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')).functions['api/auth/**/*.js'].includeFiles .includes('daily.js'));
     check('the policy lists it', /The daily challenge, if you do it signed in/.test(fs.readFileSync(path.join(ROOT, 'privacy.html'), 'utf8')));
     const SRC = fs.readFileSync(path.join(ROOT, 'daily.js'), 'utf8');
     const I18N = fs.readFileSync(path.join(ROOT, 'i18n.js'), 'utf8');
