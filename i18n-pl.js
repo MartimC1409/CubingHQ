@@ -1312,7 +1312,7 @@
         'ca.needCountry': "Wybierz co najmniej jeden kraj.",
         'ca.offDone': "Powiadomienia o zawodach są wyłączone. Możesz je włączyć ponownie na tej stronie.",
         'ca.offBad': "Ten link nie zadziałał. Zaloguj się i wyłącz powiadomienia na stronie Zawody.",
-        'link.compday': "Dzień zawodów: twoje grupy i lista rzeczy", 'link.podium': "Prognoza podium", 'link.clubs': "Kluby: szkoła, miasto albo znajomi", 'link.league': "Ligi tygodniowe",
+        'link.compday': "Dzień zawodów", 'link.compday.d': "Twoje grupy, plan dnia i lista rzeczy. Także w kalendarzu.", 'link.podium': "Prognoza podium", 'link.podium.d': "Twoja średnia na tle wszystkich zapisanych.", 'link.league': "Ligi tygodniowe", 'link.league.d': "Pięć mieszanek tygodniowo, takich samych dla wszystkich. Awans albo spadek.", 'link.clubs': "Kluby", 'link.clubs.d': "Twoja szkoła, miasto albo znajomi przeciwko innym.",
         'phases.btn': "Fazy", 'phases.tip': "Zmierz samodzielnie krzyż, F2L, OLL i PLL",
         'phases.cross': "Krzyż", 'phases.f2l': "F2L", 'phases.oll': "OLL", 'phases.pll': "PLL",
         'phases.help': "Naciśnij Spację (lub dotknij) na końcu krzyża, F2L i OLL. Czwarte naciśnięcie zatrzymuje czas.",

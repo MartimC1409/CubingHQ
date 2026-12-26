@@ -5061,5 +5061,38 @@ html[data-effects="lite"] .hx-chip { background: color-mix(in srgb, var(--vg-bg-
 .alg-mine summary { cursor: pointer; color: var(--clr-text-secondary); }
 .alg-mine form { display: flex; gap: 6px; margin-top: 6px; } .alg-mine .form-input { flex: 1; min-width: 0; font-size: .82rem; }
 .alg-mine p { margin: 6px 0 0; color: var(--clr-text-muted); font-size: .76rem; } .alg-mine p.is-bad { color: var(--clr-danger, #ff8a7a); }
-.trn-links { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0; font-size: .9rem; } .trn-links a { color: var(--clr-primary); }
 .alg-f2l .tr-svg { display: block; height: 100%; max-height: 130px; width: auto; margin: 0 auto; }
+
+/* Boxes that open a trainer from another page (competitions, friends). */
+.trn-boxes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; max-width: 860px; margin: 0 auto var(--space-xl); }
+.trn-box { position: relative; display: flex; align-items: center; gap: 16px; min-width: 0; padding: 20px; border-radius: 20px; text-align: left; text-decoration: none; color: var(--vg-ink); border: 1px solid var(--vg-line); border-top-color: var(--vg-line-top); background: radial-gradient(420px circle at 0 0, color-mix(in srgb, var(--box) 14%, transparent), transparent 65%), linear-gradient(180deg, var(--vg-card-1), var(--vg-card-2)), var(--vg-bg-2); transition: transform .3s var(--vg-ease), border-color .3s; }
+.trn-box:hover, .trn-box:focus-visible { color: var(--vg-ink); text-decoration: none; transform: translateY(-3px); border-color: color-mix(in srgb, var(--box) 50%, transparent); }
+.trn-box:focus-visible { outline: 2px solid var(--vg-a); outline-offset: 3px; }
+.trn-box-ic { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 13px; color: #06150f; background: var(--box); }
+.trn-box-tx { flex: 1; min-width: 0; display: grid; gap: 4px; } .trn-box-tx b { font-size: 1.1rem; letter-spacing: -.02em; } .trn-box-tx span { font-size: .9rem; line-height: 1.45; color: var(--vg-ink2); }
+.trn-box-go { flex: none; color: var(--vg-ink2); transition: transform .3s; } .trn-box:hover .trn-box-go { transform: translateX(4px); }
+
+/* The WCA profile (#stats): a column in the middle, not edge to edge. */
+.st-page { max-width: 960px; margin: 0 auto; padding: 0 20px var(--space-xl); }
+.st-page .setup-card { border-radius: 24px; }
+.st-counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: var(--space-xl); }
+.st-counts .setup-card { padding: 1.4rem .75rem; text-align: center; }
+@media (max-width: 700px) {
+    .trn-boxes { grid-template-columns: minmax(0, 1fr); gap: 12px; } .trn-box { padding: 16px; }
+    .st-page { padding: 0 4px var(--space-lg); } .st-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .trn-box, .trn-box-go { transition: none; } .trn-box:hover { transform: none; } }
+#competitions-view .trn-boxes { max-width: 760px; }
+/* On a phone the bar is fixed over the page: start below it (as #trainers-view does). */
+@media (max-width: 768px) { #statistics-view, #competitions-view, #friends-view { padding-top: 58px; } }
+/* The records table there is a plain one: on a phone it stays a table, not the
+   cards of the records page (launch-ui.css), which need that page's cells. */
+@media (max-width: 768px) {
+    .st-page .records-table-enhanced { display: table; }
+    .st-page .records-table-enhanced thead { display: table-header-group; }
+    .st-page .records-table-enhanced tbody { display: table-row-group; }
+    .st-page .records-table-enhanced td { display: table-cell; padding: 10px 3px; font-size: .84rem; border-bottom: 1px solid var(--clr-border); }
+    .st-page .records-table-enhanced th { padding: 10px 3px !important; font-size: .62rem; letter-spacing: 0; line-height: 1.3; white-space: normal; }
+}
+@media (max-width: 370px) { .st-page .records-table-enhanced td { padding: 9px 1px; font-size: .72rem; } .st-page .records-table-enhanced th { padding: 9px 1px !important; font-size: .54rem; } }
+.st-page .records-table-wrap { overflow-x: auto; }

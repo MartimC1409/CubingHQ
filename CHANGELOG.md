@@ -25,6 +25,10 @@
 - **Os teus grupos no calendário e nos lembretes:** os grupos e o horário (os mesmos do competitiongroups.com) no Calendário do iPhone e no Google Calendar, por subscrição, por isso mudam se o teu grupo mudar. Escolhes só o que é teu ou o horário todo, e o aviso de 5 a 30 minutos antes. Também um a um no Google, em ficheiro, e nos Lembretes do iPhone com um atalho que se prepara uma vez.
 - **Previsão de pódio:** a tua média contra a de todos os inscritos, com o lugar mais provável e a média de que precisas.
 
+### Páginas
+- **Perfil da WCA (`#stats`):** as caixas ficam numa coluna ao centro em vez de irem de uma ponta à outra do ecrã, com as competições e as medalhas numa só linha. No telemóvel, a tabela de recordes voltou a ser uma tabela.
+- **Caixas em Competições e Amigos** para o dia de competição, a previsão de pódio, as ligas e os clubes.
+
 ### Ligas e clubes
 - **Ligas semanais:** cinco scrambles iguais para todos, cinco divisões, o melhor quinto sobe e o último quinto desce.
 - **Clubes:** escola, cidade ou amigos, com código para entrar, ranking semanal e um duelo por semana.

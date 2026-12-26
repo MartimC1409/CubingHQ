@@ -1312,7 +1312,7 @@
         'ca.needCountry': "Elige al menos un país.",
         'ca.offDone': "Las alertas de competiciones están desactivadas. Puedes volver a activarlas en esta página.",
         'ca.offBad': "Ese enlace no funcionó. Inicia sesión y desactiva las alertas en la página de Competiciones.",
-        'link.compday': "Día de competición: tus grupos y qué llevar", 'link.podium': "Previsión de podio", 'link.clubs': "Clubes: tu escuela, tu ciudad o tus amigos", 'link.league': "Ligas semanales",
+        'link.compday': "Día de competición", 'link.compday.d': "Tus grupos, el horario y qué llevar. También en tu calendario.", 'link.podium': "Previsión de podio", 'link.podium.d': "Tu media contra la de todos los inscritos.", 'link.league': "Ligas semanales", 'link.league.d': "Cinco mezclas por semana, iguales para todos. Subes o bajas de división.", 'link.clubs': "Clubes", 'link.clubs.d': "Tu escuela, ciudad o amigos contra los demás.",
         'phases.btn': "Fases", 'phases.tip': "Marca tú el tiempo de la cruz, F2L, OLL y PLL",
         'phases.cross': "Cruz", 'phases.f2l': "F2L", 'phases.oll': "OLL", 'phases.pll': "PLL",
         'phases.help': "Pulsa Espacio (o toca) al final de la cruz, del F2L y de la OLL. La cuarta vez para el tiempo.",
