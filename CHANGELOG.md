@@ -1,5 +1,10 @@
 # Changelog do CubingHQ
 
+## 26 de dezembro de 2026
+
+### Treinos
+- **Curso de algoritmos em manutenção:** escolher o algoritmo certo pela notação não ensina, porque um algoritmo sabe-se pela memória muscular. O curso fica fechado enquanto é repensado. O progresso (XP, dias seguidos, casos) continua guardado, e os outros treinos não mudam.
+
 ## 14 de dezembro de 2026
 
 ### Treinos

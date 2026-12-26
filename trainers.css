@@ -30,6 +30,8 @@
 .trn-card:hover { border-color: var(--vg-a, var(--clr-primary)); transform: translateY(-1px); }
 .trn-card:focus-visible { outline: 2px solid var(--clr-text); outline-offset: 2px; }
 .trn-card-title { font-weight: 700; }
+.trn-card--maint { border-style: dashed; } .trn-maint p { margin: 0 0 14px; }
+.trn-badge { display: inline-block; margin-left: 6px; padding: 1px 8px; border: 1px solid var(--trn-warn); border-radius: 999px; color: var(--trn-warn); font-size: .72rem; font-weight: 600; }
 .trn-card-desc { color: var(--clr-text-secondary); font-size: .86rem; line-height: 1.45; }
 .trn-bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 4px; }
 .trn-name { margin: 0; font-size: clamp(1.3rem, 3vw, 1.8rem); }
