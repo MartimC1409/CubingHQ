@@ -5,7 +5,15 @@
     <link>https://cubinghq.online/#news</link>
     <description>New WCA world and continental records, championships, WCA announcements and community videos. Headlines link to their original source; CubingHQ is not affiliated with the WCA.</description>
     <language>en</language>
-    <lastBuildDate>Tue, 22 Dec 2026 00:30:09 GMT</lastBuildDate>
+    <lastBuildDate>Fri, 25 Dec 2026 17:39:43 GMT</lastBuildDate>
+    <item>
+      <title>Championship announced: French Championship 2027</title>
+      <link>https://www.worldcubeassociation.org/competitions/FrenchChampionship2027</link>
+      <guid isPermaLink="false">cubinghq-news-4edb1d8de357ed63</guid>
+      <pubDate>Fri, 25 Dec 2026 17:39:43 GMT</pubDate>
+      <category>competition</category>
+      <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
+    </item>
     <item>
       <title>Ezra Hirschi sets the 3x3 Multi-BLD single European record: 62/64 57:05</title>
       <link>https://www.worldcubeassociation.org/competitions/SwisscubingCupFinal2026</link>
@@ -395,14 +403,6 @@
       <link>https://www.worldcubeassociation.org/competitions/ParaguayNationalsFMC2026</link>
       <guid isPermaLink="false">cubinghq-news-b919a8d656212fa0</guid>
       <pubDate>Mon, 16 Nov 2026 10:02:11 GMT</pubDate>
-      <category>competition</category>
-      <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
-    </item>
-    <item>
-      <title>Championship announced: QY Toys Nacionales El Salvador 2026</title>
-      <link>https://www.worldcubeassociation.org/competitions/NacionalesElSalvador2026</link>
-      <guid isPermaLink="false">cubinghq-news-efc301fbada3b31a</guid>
-      <pubDate>Sun, 15 Nov 2026 12:03:14 GMT</pubDate>
       <category>competition</category>
       <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
     </item>
