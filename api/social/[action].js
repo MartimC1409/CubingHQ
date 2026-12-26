@@ -15,6 +15,13 @@
      POST /api/social/block             { uid }
      POST /api/social/unblock           { uid }
      GET  /api/social/blocked
+     GET  /api/social/clubs             my clubs
+     GET  /api/social/club-ranking?week=&type=   (no sign-in needed)
+     POST /api/social/create-club       { name, type }
+     POST /api/social/join-club         { code }
+     POST /api/social/leave-club        { id }
+     POST /api/social/remove-from-club  { id, uid }
+     POST /api/social/challenge-club    { id, opponent }
 
    One function rather than one file per action, unlike /api/auth:
    every action here shares the same first two steps —
@@ -34,6 +41,7 @@ const { sendJson, sendError, readBody } = require('../_lib/http.js');
 const { resolveSignedInUser } = require('../_lib/identity.js');
 const accounts = require('../_lib/accounts.js');
 const social = require('../_lib/social.js');
+const clubs = require('../_lib/clubs.js');
 const rate = require('../_lib/ratelimit.js');
 
 const MESSAGES = {
@@ -46,6 +54,9 @@ const MESSAGES = {
 // time if it were free to call. Everything else is cheaper to allow
 // more of.
 const REQUEST_LIMIT = { max: 20, windowMs: 60 * 60 * 1000 };
+// A club's code is six characters: guessing them must not be cheap.
+const JOIN_LIMIT = { max: 20, windowMs: 60 * 60 * 1000 };
+const READ_LIMIT = { max: 120, windowMs: 60 * 1000 };
 const WRITE_LIMIT = { max: 120, windowMs: 60 * 60 * 1000 };
 
 function paramOf(req) {
@@ -61,8 +72,8 @@ function groupIdOf(req) {
     return new URLSearchParams(q).get('id') || '';
 }
 
-const GET_ACTIONS = new Set(['list', 'list-groups', 'group', 'blocked']);
-const REACHES_OTHERS = new Set(['request', 'accept', 'create-group', 'add-to-group']);
+const GET_ACTIONS = new Set(['list', 'list-groups', 'group', 'blocked', 'clubs', 'club-ranking']);
+const REACHES_OTHERS = new Set(['request', 'accept', 'create-group', 'add-to-group', 'create-club', 'join-club', 'challenge-club']);
 
 async function handler(req, res) {
     const action = paramOf(req);
@@ -74,10 +85,15 @@ async function handler(req, res) {
     }
 
     try {
+        if (action === 'club-ranking') {
+            if (!rate.take(`club-ranking:${rate.clientIp(req)}`, READ_LIMIT)) throw Object.assign(new Error('Too many requests. Try again in a minute.'), { status: 429, code: 'rate_limited' });
+            const q = new URLSearchParams(String(req.url || '').split('?')[1] || '');
+            return sendJson(res, 200, await clubs.ranking(q.get('week') || '', q.get('type') || ''));
+        }
         const identity = await resolveSignedInUser(req, MESSAGES);
 
         const ip = rate.clientIp(req);
-        const limit = action === 'request' ? REQUEST_LIMIT : WRITE_LIMIT;
+        const limit = action === 'request' ? REQUEST_LIMIT : action === 'join-club' ? JOIN_LIMIT : WRITE_LIMIT;
         if (!isGet && !rate.take(`social:${identity.uid}:${action}`, limit) ) {
             const e = new Error('That is a lot of requests at once — give it a minute.');
             e.status = 429; e.code = 'rate_limited';
@@ -135,6 +151,24 @@ async function handler(req, res) {
             case 'blocked':
                 result = await social.listBlocked(me);
                 break;
+            case 'clubs':
+                result = await clubs.list(me);
+                break;
+            case 'create-club':
+                result = await clubs.create(me, body.name, String(body.type || ''));
+                break;
+            case 'join-club':
+                result = await clubs.join(me, body.code);
+                break;
+            case 'leave-club':
+                result = await clubs.leave(me, String(body.id || ''));
+                break;
+            case 'remove-from-club':
+                result = await clubs.remove(me, String(body.id || ''), String(body.uid || ''));
+                break;
+            case 'challenge-club':
+                result = await clubs.challenge(me, String(body.id || ''), String(body.opponent || ''));
+                break;
             default:
                 return sendJson(res, 404, { error: { code: 'not_found', message: 'No such endpoint.' } });
         }
@@ -149,5 +183,6 @@ module.exports._internal = {
     paramOf, groupIdOf,
     ROUTES: ['request', 'accept', 'decline', 'remove-friend', 'list',
         'create-group', 'list-groups', 'group', 'add-to-group', 'remove-from-group', 'delete-group',
-        'block', 'unblock', 'blocked'],
+        'block', 'unblock', 'blocked',
+        'clubs', 'club-ranking', 'create-club', 'join-club', 'leave-club', 'remove-from-club', 'challenge-club'],
 };

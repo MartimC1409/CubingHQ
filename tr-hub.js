@@ -27,6 +27,7 @@
             'hub.maint': 'In maintenance', 'hub.maintDesc': 'We are rethinking this trainer. Your progress is saved.', 'hub.maintGo': 'Open {name}',
             'cat.algs': 'Algorithms', 'cat.inspection': 'Inspection', 'cat.vision': 'Recognition and look-ahead',
             'cat.execution': 'Execution', 'cat.bld': 'Blindfolded', 'cat.fmc': 'Fewest moves',
+            'cat.evo': 'Your progress', 'cat.comp': 'Competitions', 'cat.social': 'Leagues and clubs',
         },
         pt: {
             'hub.kicker': 'Treinar · 3x3 e mais',
@@ -36,6 +37,7 @@
             'hub.maint': 'Em manutenção', 'hub.maintDesc': 'Estamos a repensar este treino. O teu progresso está guardado.', 'hub.maintGo': 'Abrir {name}',
             'cat.algs': 'Algoritmos', 'cat.inspection': 'Inspeção', 'cat.vision': 'Reconhecimento e look-ahead',
             'cat.execution': 'Execução', 'cat.bld': 'Blind', 'cat.fmc': 'Fewest moves',
+            'cat.evo': 'A tua evolução', 'cat.comp': 'Competições', 'cat.social': 'Ligas e clubes',
         },
         es: {
             'hub.kicker': 'Entrenar · 3x3 y más',
@@ -45,6 +47,7 @@
             'hub.maint': 'En mantenimiento', 'hub.maintDesc': 'Estamos repensando este entrenamiento. Tu progreso está guardado.', 'hub.maintGo': 'Abrir {name}',
             'cat.algs': 'Algoritmos', 'cat.inspection': 'Inspección', 'cat.vision': 'Reconocimiento y look-ahead',
             'cat.execution': 'Ejecución', 'cat.bld': 'A ciegas', 'cat.fmc': 'Menos movimientos',
+            'cat.evo': 'Tu evolución', 'cat.comp': 'Competiciones', 'cat.social': 'Ligas y clubes',
         },
     });
 
@@ -52,7 +55,7 @@
     const root = typeof document !== 'undefined' && document.getElementById('trn-root');
     if (!root) return;
 
-    const CATS = ['algs', 'inspection', 'vision', 'execution', 'bld', 'fmc'];
+    const CATS = ['evo', 'algs', 'inspection', 'vision', 'execution', 'bld', 'fmc', 'comp', 'social'];
     let current = null;   // { def, handle }
     let built = false;
 
@@ -110,6 +113,12 @@
         if (!b || !root.contains(b)) return;
         if (b.dataset.open) openTrainer(b.dataset.open);
         else { close(); list(); const f = root.querySelector('.trn-card'); if (f) f.focus(); }
+    });
+
+    // Links on other pages to one trainer: <a href="#trainers" data-trn-open="id">.
+    document.addEventListener('click', e => {
+        const a = e.target.closest('a[data-trn-open]');
+        if (a) setTimeout(() => { open(); openTrainer(a.dataset.trnOpen); }, 60);
     });
 
     document.addEventListener('app-language-changed', () => {

@@ -2155,6 +2155,36 @@
                 .replace('{n}', st.count);
         }
 
+        // The visitor's own algorithm for a case (my-algs.js): checked, then used everywhere.
+        function myAlgEditor(event, subset, item, code) {
+            const M = window.MyAlgs;
+            const box = document.createElement('details');
+            box.className = 'alg-mine';
+            const sum = document.createElement('summary');
+            const form = document.createElement('form');
+            const input = document.createElement('input');
+            const save = document.createElement('button');
+            const note = document.createElement('p');
+            input.type = 'text'; input.className = 'form-input'; input.maxLength = 200;
+            input.autocomplete = 'off'; input.spellcheck = false; input.setAttribute('autocapitalize', 'off');
+            input.setAttribute('aria-label', `${i18nT('myalg.edit', 'My algorithm')}: ${item.name}`);
+            input.placeholder = item.alg;
+            save.className = 'btn btn-secondary btn-sm'; save.textContent = i18nT('myalg.save', 'Save');
+            note.setAttribute('role', 'status'); note.textContent = i18nT('myalg.help', 'Checked on the cube before it is saved. Empty: ours again.');
+            const paint = () => { const m = M.get(event, subset, item.name); sum.textContent = m ? i18nT('myalg.on', 'My algorithm ✓') : i18nT('myalg.edit', 'My algorithm'); input.value = m; code.textContent = m || item.alg; };
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const r = M.set(event, subset, item, input.value);
+                note.textContent = r === 'ok' ? i18nT('myalg.ok', 'It solves this case: saved.') : r === 'bad' ? i18nT('myalg.bad', 'That does not solve this case.') : i18nT('myalg.cleared', 'Back to our algorithm.');
+                note.classList.toggle('is-bad', r === 'bad');
+                if (r !== 'bad') paint();
+            });
+            paint();
+            form.append(input, save);
+            box.append(sum, form, note);
+            return box;
+        }
+
         function paintStatusButton(btn, status, name) {
             btn.dataset.status = status;
             btn.querySelector('.alg-status-text').textContent = progLabel(status);
@@ -2297,6 +2327,10 @@
                             'The stored algorithm is not a valid sequence from solved, so this picture is not a real case.');
                         holder.appendChild(warn);
                     }
+                } else if (event === '3x3' && subset === 'F2L' && window.TR && window.TR.algs) {
+                    // The pair and its slot, the rest of the last layer in grey (tr-algs.js).
+                    holder.classList.add('alg-f2l');
+                    holder.innerHTML = window.TR.algs.picture({ kind: 'f2l' }, item);
                 } else if (isPreviewable(event, item.alg)) {
                     holder.dataset.puzzle = puzzleName;
                     const caseRot = caseOrientationFor(event, subset, subgroup);
@@ -2329,7 +2363,8 @@
 
                 const code = document.createElement('code');
                 code.className = 'alg-card-alg';
-                code.textContent = item.alg;
+                const myAlg = () => (window.MyAlgs && window.MyAlgs.supports(event, subset) ? window.MyAlgs.get(event, subset, item.name) : '');
+                code.textContent = myAlg() || item.alg;
                 card.appendChild(code);
 
                 const copyBtn = document.createElement('button');
@@ -2337,7 +2372,7 @@
                 copyBtn.textContent = i18nT('algs.copy', 'Copy');
                 copyBtn.setAttribute('aria-label', i18nT('aria.copyAlg', 'Copy algorithm for {name}').replace('{name}', item.name));
                 copyBtn.addEventListener('click', () => {
-                    navigator.clipboard && navigator.clipboard.writeText(item.alg)
+                    navigator.clipboard && navigator.clipboard.writeText(code.textContent)
                         .then(() => showToast(i18nT('toast.algCopied', 'Algorithm copied'), 'success'))
                         .catch(() => {});
                 });
@@ -2375,6 +2410,7 @@
                 } else {
                     card.appendChild(copyBtn);
                 }
+                if (window.MyAlgs && window.MyAlgs.supports(event, subset)) card.appendChild(myAlgEditor(event, subset, item, code));
 
                 frag.appendChild(card);
             });
@@ -2749,7 +2785,7 @@
             if (!c) return;
             const event = trainerState.currentEvent;
             $('#alg-hint-case-name').textContent = c.name;
-            $('#alg-hint-alg').textContent = c.alg || '—';
+            $('#alg-hint-alg').textContent = (window.MyAlgs && window.MyAlgs.get(event, trainerState.currentSubset || '', c.name)) || c.alg || '—';
             const hintTwisty = $('#hint-twisty');
             if (isPreviewable(event, c.alg)) {
                 const puzzle = getPuzzleName(event);

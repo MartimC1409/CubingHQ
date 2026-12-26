@@ -6,10 +6,11 @@
     },
     "api/auth/**/*.js": {
       "maxDuration": 300,
-      "includeFiles": "daily.js"
+      "includeFiles": "{daily.js,league.js,content-filter.js}"
     },
     "api/social/**/*.js": {
-      "maxDuration": 300
+      "maxDuration": 300,
+      "includeFiles": "{daily.js,league.js,content-filter.js}"
     },
     "api/fight/**/*.js": {
       "maxDuration": 60,

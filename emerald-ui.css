@@ -5055,3 +5055,11 @@ html[data-effects="lite"] .hx-chip { background: color-mix(in srgb, var(--vg-bg-
 .bug-ctx dt { color: var(--vg-ink3); }
 .bug-ctx dd { margin: 0; color: var(--vg-ink); white-space: pre-wrap; overflow-wrap: anywhere; }
 [data-theme="light"] .bug-ctx dl { background: rgba(0, 0, 0, .03); }
+
+/* The visitor's own algorithm, on a case's card (app.js, my-algs.js). */
+.alg-mine { width: 100%; margin-top: 8px; font-size: .82rem; }
+.alg-mine summary { cursor: pointer; color: var(--clr-text-secondary); }
+.alg-mine form { display: flex; gap: 6px; margin-top: 6px; } .alg-mine .form-input { flex: 1; min-width: 0; font-size: .82rem; }
+.alg-mine p { margin: 6px 0 0; color: var(--clr-text-muted); font-size: .76rem; } .alg-mine p.is-bad { color: var(--clr-danger, #ff8a7a); }
+.trn-links { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0; font-size: .9rem; } .trn-links a { color: var(--clr-primary); }
+.alg-f2l .tr-svg { display: block; height: 100%; max-height: 130px; width: auto; margin: 0 auto; }

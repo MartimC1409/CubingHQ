@@ -426,7 +426,7 @@
     TR.path = pure;
     // Registered here so the list (and the tests) know it even without a page.
     let mountPage = null;
-    TR.register({ id: 'path', cat: 'algs', title: 'path.title', desc: 'path.desc', mount: el => mountPage(el), featured: true, maintenance: true });
+    TR.register({ id: 'path', cat: 'algs', title: 'path.title', desc: 'path.desc', mount: el => mountPage(el), maintenance: true });
 
     // ---- the page ---------------------------------------------------------------------
     if (typeof document === 'undefined') return;

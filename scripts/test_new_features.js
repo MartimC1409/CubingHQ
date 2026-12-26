@@ -1,0 +1,144 @@
+/* Tests the rules behind the newer trainers: muscle memory, the smart
+   cube's run analysis, "my algorithm", the F2L set and its slots,
+   fingertricks, phase times, the weekly diagnosis, plan and goal, the
+   metronome, the xcross solver, competition day and podium.
+   (Leagues and clubs: test_league.js.)
+
+   Run: node scripts/test_new_features.js */
+'use strict';
+const path = require('path'), fs = require('fs'), vm = require('vm');
+const ROOT = path.join(__dirname, '..');
+const load = f => require(path.join(ROOT, f));
+let pass = 0, fail = 0;
+function check(label, cond, extra) { if (cond) pass++; else { fail++; console.error(`FAIL ${label}` + (extra !== undefined ? ` — ${JSON.stringify(extra)}` : '')); } }
+const Core = load('zb-core.js'), TR = load('tr-core.js'), BT = load('cube-bt.js');
+const ctx = { console }; vm.createContext(ctx);
+vm.runInContext(['algorithms.js', 'algorithms-extra.js', 'f2l-data.js'].filter(f => fs.existsSync(path.join(ROOT, f))).map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n') + '\nthis.A = ALGORITHMS;', ctx);
+const A = ctx.A;
+const Mine = load('my-algs.js'), Run = load('alg-run.js');
+const Alg = load('tr-algs.js');
+
+/* ---- F2L and my algorithm ------------------------------------------------- */
+{
+    const F = A['3x3'].F2L;
+    check('F2L: 41 cases, each solved by its algorithm and alternatives', F.length === 41 && F.every(c => [c.alg].concat(c.alts || []).every(a => Mine.solves('3x3', 'F2L', c.alg, a))));
+    const sets = TR.algs.buildSets(A), f2l = sets.find(s => s.id === '3x3/F2L');
+    check('F2L: a set of its own kind, in its groups', f2l.kind === 'f2l' && new Set(f2l.cases.map(c => c.group)).size === 4);
+    // A pair in another slot: the slot the algorithm works in, and the other three left solved.
+    const slotOf = alg => { const st = Core.apply(Core.solved(), Core.invert(alg)); const bad = new Set(); st.forEach(s => { if (s.p[1] < 1 && s.p[0] && s.p[2]) { const want = Core.solved().find(x => x.p.join() === s.p.join() && x.n.join() === s.n.join()).c; if (want !== s.c) bad.add(s.p[0] + ',' + s.p[2]); } }); return [...bad].join('|'); };
+    const want = { FR: '1,1', FL: '-1,1', BR: '1,-1', BL: '-1,-1' };
+    let wrong = 0;
+    f2l.cases.forEach(c => { if (/[xyzMESrludfb]/.test(c.alg)) return; for (const s of Object.keys(want)) if (slotOf(TR.algs.forSlot(c.alg, s)) !== want[s]) wrong++; });
+    check('F2L: each slot\'s version solves that slot and no other', wrong === 0, wrong);
+    const oll = A['3x3'].OLL[20], pll = A['3x3'].PLL[0];
+    check('my algorithm: OLL need not solve the cube, PLL must', Mine.solves('3x3', 'OLL', oll.alg, oll.alg) && !Mine.solves('3x3', 'PLL', pll.alg, "R U R' U'"));
+    check('my algorithm: after any AUF', Mine.solves('3x3', 'PLL', pll.alg, 'U ' + pll.alg) || Mine.solves('3x3', 'PLL', pll.alg, pll.alg + ' U'));
+}
+/* ---- muscle memory ----------------------------------------------------------- */
+{
+    const M = load('tr-muscle.js');
+    const alg = "R U R' U' R' F R2 U' R' U' R U R' F'";
+    check('muscle: the target is moves over speed, turns of the cube free', M.targetMs(alg, 4) === 3500 && M.targetMs('y ' + alg, 4) === 3500);
+    const o = { reps: 5, target: 3500 }, good = { ms: 3000, clean: true, peeked: false, worst: -1 };
+    let r = M.blank(), out = [];
+    for (let i = 0; i < 5; i++) out.push(M.judge(r, good, o));
+    check('muscle: five clean and fast in a row: known', out.join() === 'ok,ok,ok,ok,known');
+    r = M.blank(); for (let i = 0; i < 4; i++) M.judge(r, good, o);
+    check('muscle: a slip goes back to zero', M.judge(r, { ms: 3000, clean: false, worst: 3 }, o) === 'fail' && r.s === 0 && r.weak[3] === 1);
+    r = M.blank(); M.judge(r, good, o);
+    check('muscle: a slow one does not add nor take', M.judge(r, Object.assign({}, good, { ms: 5000 }), o) === 'slow' && r.s === 1);
+    check('muscle: looking does not count', M.judge(r, Object.assign({}, good, { peeked: true }), o) === 'peek' && r.s === 0);
+    check('muscle: the weak move, once it is clear', M.weakSpot({ weak: { 3: 2 } }) === -1 && M.weakSpot({ weak: { 3: 4, 5: 1 } }) === 3 && M.weakSpot({ weak: { 3: 4, 5: 3 } }) === -1);
+    const cs = ['a', 'b', 'c', 'd'].map(name => ({ name })), st = { a: 'known', c: 'learning' };
+    check('muscle: a few at a time, those in progress first', M.pool(cs, c => st[c.name] || 'new', 2).map(c => c.name).join() === 'c,b');
+
+    // Through the smart cube: the cube's own frame, white up.
+    const own = m => ({ R: 'L', L: 'R', U: 'D', D: 'U' }[m[0]] || m[0]) + m.slice(1);
+    const feed = (moves, gaps) => { const T = new BT.Tracker(TR.simplify(Core.invert(alg))); TR.simplify(Core.invert(alg)).split(' ').forEach(m => T.feed(own(m))); let last = T.phase, t = 0; const ev = []; moves.forEach((m, i) => { t += gaps && gaps[i] || 200; last = T.feed(own(m)); ev.push({ m: own(m), t }); }); return { last, ev }; };
+    let x = feed(alg.split(' '), { 6: 1500 });
+    let a = Run.analyse(alg, x.ev);
+    check('smart cube: a clean run is seen, and where it stopped', x.last === 'solved' && a.clean && a.worst === 6 && a.tokens[6].pause, a.worst);
+    x = feed(alg.split(' ').slice(0, 4).concat("U'", 'U', alg.split(' ').slice(4)));
+    a = Run.analyse(alg, x.ev);
+    check('smart cube: a wrong move put right is still a slip', x.last === 'solved' && !a.clean);
+}
+/* ---- fingertricks -------------------------------------------------------------- */
+{
+    const F = load('tr-fingers.js');
+    const toks = new Set(); TR.algs.buildSets(A).filter(s => /^3x3/.test(s.id)).forEach(s => s.cases.forEach(c => Core.parse(c.alg).forEach(([f, q]) => toks.add(f + (q === -1 ? "'" : q === 2 ? '2' : '')))));
+    const miss = [...toks].filter(m => { const k = F.fingerOf(m); return !k || TR.t(k) === k; });
+    check('fingers: a finger for every move of the sets', !miss.length, miss);
+}
+/* ---- phases and evolution --------------------------------------------------------- */
+{
+    const P = load('timer-phases.js');
+    check('phases: three marks and the end make four times', P.split([2000, 9000, 11000], 14000).join() === '2000,7000,2000,3000' && P.split([2000, 9000], 14000) === null);
+    check('phases: a bounce is not a phase, the fourth press stops', P.takes([], 100) === 'ignore' && P.takes([], 900) === 'mark' && P.takes([900], 1000) === 'ignore' && P.takes([1, 2, 3000], 4000) === 'stop' && P.takes([1, 2, 3000], 3050) === 'ignore');
+
+    const E = load('tr-evo.js'), DAY = 86400000, now = Date.UTC(2026, 11, 26, 12);
+    const mk = (ms, ago, phases) => ({ time: ms, penalty: '', timestamp: now - ago * DAY, event: '333', phases });
+    const sess = { a: { event: '333', solves: [mk(20000, 1), mk(22000, 2)] }, b: { event: '222', solves: [{ time: 3000, timestamp: now, penalty: '' }] } };
+    check('evo: only 3x3, oldest first', E.solvesOf(sess).map(s => s.time).join() === '22000,20000');
+    const slowOll = Array.from({ length: 6 }, (_, i) => mk(20000, i, [2600, 10000, 5000, 2400]));
+    check('evo: the weak phase is the one over its share', E.week(slowOll, now).phases.weak === 2);
+    check('evo: no phase named with too few or when even', E.phases(slowOll.slice(0, 4)).weak === -1 && E.phases(Array.from({ length: 9 }, () => mk(18000, 1, [2340, 9360, 2880, 3420]))).weak === -1);
+    for (const m of [15, 30, 60]) for (const w of [-1, 0, 1, 2, 3]) { const p = E.plan(m, w, 18000); check(`plan ${m} min, phase ${w}: adds up, focus first`, p.reduce((s, b) => s + b.min, 0) === m && p.every(b => b.min > 0) && Math.max(...p.map(b => b.min)) === p[1].min, p); }
+    // Someone on a power law: 40 s × n^-0.12, 20 solves a day.
+    let rnd = 7; const r = () => (rnd = (rnd * 16807) % 2147483647) / 2147483647;
+    const all = []; let n = 0;
+    for (let d = 60; d >= 1; d--) for (let i = 0; i < 20; i++) { n++; all.push(mk(40000 * Math.pow(n, -0.12) * (0.94 + 0.12 * r()), d)); }
+    const goal = E.forecast(all, 15500, now), truth = Math.pow(40000 / 15500, 1 / 0.12);
+    check('goal: a date near the true one', goal.kind === 'date' && goal.early <= goal.date && goal.date <= goal.late && Math.abs(Math.log((goal.N + goal.more) / truth)) < 0.35, [goal.kind, goal.N + goal.more, truth]);
+    check('goal: already there, too little, no practice, not improving, too far', E.forecast(all, 30000, now).kind === 'there' && E.forecast(all.slice(0, 40), 15000, now).kind === 'need' && E.forecast(all, 15000, now + 60 * DAY).kind === 'idle'
+        && E.forecast(all.map(s => mk(20000 + (s.timestamp / DAY % 7) * 100, (now - s.timestamp) / DAY)), 15000, now).kind === 'flat' && E.forecast(all, 7000, now).kind === 'far');
+
+    const M = load('tr-metro.js');
+    let v = 2; for (let i = 0; i < 400; i++) v = M.nextTempo(v, r() < (v < 3 ? 0.9 : 0.2));
+    check('metronome: settles where the look-ahead is', v > 2.5 && v < 3.5, v);
+    check('metronome: stays in range', M.nextTempo(10, true) === 10 && M.nextTempo(0.8, false) === 0.8);
+}
+/* ---- xcross ------------------------------------------------------------------------- */
+{
+    const X = load('xcross-solver.js'), C = load('cross-solver.js'), T = load('tr-xcross.js');
+    let bad = 0, shorter = 0;
+    for (let i = 0; i < 30; i++) {
+        const colour = ['white', 'yellow', 'green', 'red'][i % 4], s = TR.randomMoves(20), x = X.solve(s, { colour });
+        x.solutions.forEach(o => { if (o.moves.split(' ').length !== x.length || !X.check(s, colour, o.moves).slots.includes(o.slot)) bad++; });
+        if (C.solve(s, { colours: [colour] })[0].length > x.length) shorter++;
+    }
+    check('xcross: every solution works and has its length', bad === 0, bad);
+    check('xcross: never shorter than the cross', shorter === 0);
+    const one = "R U R' U'"; // takes the FR pair out: put back in four
+    check('xcross: a known one', X.solve(one, { colour: 'yellow', slots: ['FR'] }).length <= 4 && X.check('', 'white', '').slots.length === 4);
+    check('xcross: turning the cube is not solving it', X.check('', 'white', 'x').cross === false);
+    check('xcross trainer: the length asked for', [3, 5, 7].every(n => X.solve(T.makeScramble(n, 'white'), { colour: 'white', limit: 1 }).length === n));
+}
+/* ---- competition day and podium --------------------------------------------------------- */
+{
+    const K = load('tr-comp.js');
+    const act = (id, code, s, e, kids) => ({ id, name: code, activityCode: code, startTime: `2027-01-16T${s}:00Z`, endTime: `2027-01-16T${e}:00Z`, childActivities: kids || [] });
+    const pb = (event, avg) => [{ eventId: event, best: avg, type: 'average' }];
+    const w = { id: 'LisboaOpen2027', name: 'Lisboa Open 2027', events: [{ id: '333' }], schedule: { venues: [{ timezone: 'Europe/Lisbon', rooms: [{ name: 'Sala 1', activities: [act(1, '333-r1', '09:00', '10:00', [act(2, '333-r1-g1', '09:00', '09:30'), act(3, '333-r1-g2', '09:30', '10:00')]), act(4, 'other-lunch', '12:00', '13:00'), act(5, '222-r1', '10:00', '11:00')] }] }] },
+        persons: [{ name: 'Eu', wcaId: '2019SILV01', registration: { status: 'accepted', eventIds: ['333'] }, personalBests: pb('333', 1500), assignments: [{ activityId: 3, stationNumber: 4, assignmentCode: 'competitor' }, { activityId: 2, assignmentCode: 'staff-judge' }] },
+            { name: 'Sem', wcaId: '2020AAAA01', registration: { status: 'accepted', eventIds: ['333'] }, personalBests: [], assignments: [] },
+            { name: 'Fora', wcaId: '2020BBBB01', registration: { status: 'pending', eventIds: ['333'] }, personalBests: pb('333', 500) }]
+            .concat(Array.from({ length: 20 }, (_, i) => ({ name: 'P' + i, wcaId: `2018PPPP${10 + i}`, registration: { status: 'accepted', eventIds: ['333'] }, personalBests: pb('333', 1000 + i * 100) }))) };
+    const d = K.dayOf(w, '2019SILV01');
+    check('day: my tasks in order, with role, group and station', d.groups && d.mine.map(m => `${m.role}${m.group}`).join() === 'judge1,compete2' && d.mine[1].station === 4 && d.mine[0].tz === 'Europe/Lisbon', d.mine);
+    check('day: what is on and what is next', K.nextUp(d.mine, Date.parse('2027-01-16T09:10:00Z')).now[0].role === 'judge' && K.nextUp(d.mine, Date.parse('2027-01-16T09:10:00Z')).next.role === 'compete' && K.nextUp(d.mine, Date.parse('2027-01-16T19:00:00Z')).next === null);
+    const n = K.dayOf(w, '2018PPPP10');
+    check('day: before the groups are out, my events; not registered, the schedule', !n.groups && n.mine.length === 1 && n.mine[0].event === '333' && !K.dayOf(w, '1999XXXX01').registered && K.dayOf(w, '1999XXXX01').all.length === 3);
+    const cal = K.ics(d, m => m.role);
+    check('day: a calendar file', /BEGIN:VEVENT/.test(cal) && /DTSTART:20270116T093000Z/.test(cal) && cal.split('\r\n').every(l => !l.includes('\n')));
+    check('day: competition from an address', K.compIdOf('https://www.worldcubeassociation.org/competitions/LisboaOpen2027#x') === 'LisboaOpen2027' && K.compIdOf('a b') === '');
+    const F = K.field(w, '333', '2019SILV01');
+    check('podium: the accepted, without me; who has no average apart', F.list.length === 20 && F.unknown === 1 && F.mine === 15000);
+    let q = 11; const r = () => (q = (q * 16807) % 2147483647) / 2147483647;
+    const fast = K.simulate(F.list, 7000, 2000, r), mid = K.simulate(F.list, 15000 * K.RECORD, 2000, r), slow = K.simulate(F.list, 60000, 2000, r);
+    check('podium: far faster wins, far slower is last', fast.win > 0.99 && slow.place === 21 && slow.podium === 0);
+    check('podium: in the middle, about sixth', mid.place >= 5 && mid.place <= 7 && mid.low <= mid.place && mid.place <= mid.high && mid.podium < 0.1, mid);
+    const need = K.needFor(F.list, r);
+    check('podium: the average it takes gives a coin toss', Math.abs(K.simulate(F.list, need, 4000, r).podium - 0.5) < 0.06, need);
+}
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

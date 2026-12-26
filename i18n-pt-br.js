@@ -548,6 +548,8 @@
         'ca.needCountry': "Escolha pelo menos um país.",
         'ca.offDone': "Os alertas de competições estão desativados. Você pode reativá-los nesta página.",
         'ca.offBad': "Esse link não funcionou. Entre na sua conta e desative os alertas na página de Competições.",
+        'link.compday': "Dia de competição: seus grupos e o que levar", 'link.clubs': "Clubes: sua escola, cidade ou amigos",
+        'phases.tip': "Marque você mesmo o tempo da cruz, F2L, OLL e PLL", 'phases.help': "Aperte Espaço (ou toque) no fim da cruz, do F2L e da OLL. A quarta vez para o tempo.", 'myalg.save': "Salvar", 'myalg.ok': "Resolve este caso: salvo.", 'myalg.help': "Verificado no cubo antes de salvar. Vazio: volta o nosso.",
         'daily.tip': "O mesmo scramble para todo mundo hoje",
         'daily.rules': "O mesmo scramble de 3x3 para todo mundo hoje. Uma tentativa: conta o seu primeiro solve.",
         'daily.armed': "Pronto: o scramble de hoje está carregado. Seu próximo solve é sua tentativa.",

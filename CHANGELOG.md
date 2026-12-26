@@ -4,6 +4,29 @@
 
 ### Treinos
 - **Curso de algoritmos em manutenção:** escolher o algoritmo certo pela notação não ensina, porque um algoritmo sabe-se pela memória muscular. O curso fica fechado enquanto é repensado. O progresso (XP, dias seguidos, casos) continua guardado, e os outros treinos não mudam.
+- **Memória muscular (toma o lugar do curso):** vês o caso, fazes no cubo e o tempo mede. Nunca se escolhe notação. Um caso só passa a "Sei" quando sai limpo e abaixo do tempo alvo várias vezes seguidas (5 por omissão); uma falha volta ao zero, uma resolução lenta não soma nem tira, espreitar o algoritmo não conta. Poucos casos de cada vez, e cada caso novo começa com os fingertricks à vista.
+- **Falhas com cubo Bluetooth:** a execução aparece jogada a jogada, com a jogada em que paraste ou te enganaste. Se for sempre a mesma, o treino diz qual é.
+- **Fingertricks por caso:** o algoritmo em câmara lenta (0,25×, 0,5×, 1×), em repetição, com o dedo de cada jogada. Podes juntar um vídeo das tuas mãos em cada caso; fica só neste browser.
+- **Set de F2L:** 41 casos, cada um com alternativas e com o algoritmo para os quatro slots. Também na página Algoritmos.
+- **O meu algoritmo em todos os sets** (F2L, OLL, PLL, COLL, ZBLL e 2x2), na página Algoritmos e nos Treinos. É verificado no cubo antes de ser guardado e passa a ser usado em todo o site.
+- **Metrónomo de look-ahead:** uma jogada por batida; aguentas, sobe 4%; paras, desce 6%.
+- **Inspeção de xcross:** scrambles cuja cruz mais primeiro par tem de 3 a 8 jogadas, com solver próprio, pistas e verificação do que escreves.
+
+### A tua evolução
+- **Diagnóstico semanal:** os últimos sete dias contra os sete anteriores, a fase mais fraca e o treino para ela.
+- **Treino de hoje:** 15, 30 ou 60 minutos feitos a partir dos teus tempos, para ir riscando.
+- **Quando é que lá chego?:** a data provável de uma média, com margem. Se não há dados ou não estás a melhorar, diz isso em vez de inventar.
+
+### Cronómetro
+- **Fases sem cubo inteligente:** com "Fases" ligado, Espaço (ou um toque) no fim da cruz, do F2L e da OLL marca cada fase; a quarta vez para o tempo.
+
+### Competições
+- **Dia de competição:** os teus grupos, mesas, tarefas de staff e horário da WCA, o que vem a seguir, ficheiro para o calendário e lista do que levar. Fica guardado no aparelho.
+- **Previsão de pódio:** a tua média contra a de todos os inscritos, com o lugar mais provável e a média de que precisas.
+
+### Ligas e clubes
+- **Ligas semanais:** cinco scrambles iguais para todos, cinco divisões, o melhor quinto sobe e o último quinto desce.
+- **Clubes:** escola, cidade ou amigos, com código para entrar, ranking semanal e um duelo por semana.
 
 ## 14 de dezembro de 2026
 

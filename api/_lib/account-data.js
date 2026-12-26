@@ -17,6 +17,10 @@
      coach/_alerts/<uid>              competition alerts
      coach/_daily/<date>/<uid>        daily challenge results (found
                                       through coach/<uid>/daily)
+     coach/_league/<week>/<tier>/<uid>  weekly league results (found
+                                      through coach/<uid>/league)
+     coach/_clubs/<id>                clubs: my place and averages in
+                                      each (through coach/<uid>/clubs)
      friends/<uid>, and <uid> in each friend's list
      friend_requests/<uid>, and <uid> in each request sent
      groups/<id>                      owned: deleted; a member: left
@@ -31,6 +35,7 @@
 'use strict';
 
 const rtdb = require('./rtdb.js');
+const clubs = require('./clubs.js');
 
 const safeKey = s => String(s).replace(/[.$#[\]/\x00-\x1f\x7f]/g, '_').slice(0, 128);
 
@@ -39,6 +44,15 @@ async function dailyEntries(uid, coach) {
     const out = {};
     for (const date of Object.keys((coach && coach.daily) || {})) {
         try { const e = await rtdb.get(`coach/_daily/${date}/${uid}`); if (e) out[date] = e; } catch (err) { /* skip one */ }
+    }
+    return out;
+}
+
+/** The account's weekly league results, by week. */
+async function leagueEntries(uid, coach) {
+    const out = {};
+    for (const [week, tier] of Object.entries((coach && coach.league && coach.league.weeks) || {})) {
+        try { const e = await rtdb.get(`coach/_league/${week}/${tier}/${uid}`); if (e) out[week] = Object.assign({ division: tier }, e); } catch (err) { /* skip one */ }
     }
     return out;
 }
@@ -80,7 +94,7 @@ async function collect(uid) {
         };
     }
     const otherCoach = coach ? Object.assign({}, coach) : null;
-    if (otherCoach) { delete otherCoach.sync; delete otherCoach.profile; delete otherCoach.daily; }
+    if (otherCoach) { delete otherCoach.sync; delete otherCoach.profile; delete otherCoach.daily; delete otherCoach.league; delete otherCoach.clubs; }
     return {
         about: 'Everything CubingHQ holds for this account, as of the date below. Times kept only on your devices are not included: export them from the timer.',
         exportedAt: new Date().toISOString(),
@@ -94,6 +108,8 @@ async function collect(uid) {
         cubeFights: { history: fightHistory || {}, record: fightStats || null },
         competitionAlerts: alerts || null,
         dailyChallenge: await dailyEntries(uid, coach),
+        weeklyLeagues: await leagueEntries(uid, coach),
+        clubs: await clubs.collect(uid).catch(() => ({})),
         retiredAiCoach: otherCoach && Object.keys(otherCoach).length ? otherCoach : null,
     };
 }
@@ -142,7 +158,12 @@ async function erase(uid) {
     }
     const days = (await rtdb.get(`coach/${uid}/daily`).catch(() => null)) || {};
     for (const date of Object.keys(days)) await step(`daily ${date}`, () => rtdb.del(`coach/_daily/${date}/${uid}`));
-    await step('coach', () => rtdb.del(`coach/${uid}`));
+    const before = failed.length;
+    const weeks = (await rtdb.get(`coach/${uid}/league/weeks`).catch(() => null)) || {};
+    for (const [week, tier] of Object.entries(weeks)) await step(`league ${week}`, () => rtdb.del(`coach/_league/${week}/${tier}/${uid}`));
+    await step('clubs', () => clubs.eraseFor(uid));
+    // The lists above are how a retry finds what is left: they go only once it is all gone.
+    if (failed.length === before) await step('coach', () => rtdb.del(`coach/${uid}`));
     await step('alerts', () => rtdb.del(`coach/_alerts/${uid}`));
     await step('fight_history', () => rtdb.del(`fight_history/${safeKey(uid)}`));
     await step('fight_stats', () => rtdb.del(`fight_stats/${safeKey(uid)}`));

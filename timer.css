@@ -1245,3 +1245,20 @@
 .cs-daily-n { font-family: var(--font-mono); color: var(--clr-text-muted); text-align: right; }
 .cs-daily-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--clr-text); }
 .cs-daily-board b { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* ---- CFOP phase times by hand (timer-phases.js) ---- */
+.cs-phases[hidden] { display: none; }
+.cs-phases { width: 100%; max-width: 520px; margin: 10px auto 0; text-align: center; }
+.cs-ph { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.cs-ph-i { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 2px; padding: 7px 4px 9px; border: 1px solid var(--clr-border); border-radius: 10px; background: var(--clr-bg-elevated, var(--clr-surface)); }
+.cs-ph-i span { font-size: .72rem; color: var(--clr-text-secondary); }
+.cs-ph-i b { font: 700 1rem var(--font-mono); font-variant-numeric: tabular-nums; color: var(--clr-text); }
+.cs-ph-i i { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--clr-primary); }
+.cs-ph-i.is-now { border-color: var(--clr-primary); }
+/* A short phone with the phases on: make room for the PB message and the
+   penalty buttons instead of running over the scramble and the averages. */
+@media (max-width: 768px) and (max-height: 760px) {
+    .cs-timer-display-area:has(.cs-phases:not([hidden])) .cs-timer-display { font-size: 3.4rem; }
+    .cs-timer-display-area:has(.cs-phases:not([hidden])):has(.cs-pb-toast:not([hidden])) .cs-status-text,
+    .cstimer-center:has(.cs-phases:not([hidden])):has(.cs-pb-toast:not([hidden])) .cs-mcards { display: none; }
+}

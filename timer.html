@@ -49,9 +49,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css?v=5057d77d">
-    <link rel="stylesheet" href="timer.css?v=1481e466">
+    <link rel="stylesheet" href="timer.css?v=788932fa">
     <link rel="stylesheet" href="launch-ui.css?v=facdfeb6">
-    <link rel="stylesheet" href="emerald-ui.css?v=b739f6a2">
+    <link rel="stylesheet" href="emerald-ui.css?v=0e98b58e">
     <script src="emerald-ui.js?v=1f743b0e" defer></script>
     <script src="https://cdn.cubing.net/v0/js/cubing/twisty" type="module"></script>
     <style>
@@ -135,9 +135,9 @@
     <script defer src="/_vercel/insights/script.js"></script>
     <script defer src="/_vercel/speed-insights/script.js"></script>
     <!-- Spanish, Brazilian Portuguese and Polish, fetched by i18n.js only when chosen. -->
-    <link rel="x-chq-dict" hreflang="es" href="i18n-es.js?v=e970007b">
-    <link rel="x-chq-dict" hreflang="pt-BR" href="i18n-pt-br.js?v=99143f55">
-    <link rel="x-chq-dict" hreflang="pl" href="i18n-pl.js?v=bfd46fde">
+    <link rel="x-chq-dict" hreflang="es" href="i18n-es.js?v=54830eff">
+    <link rel="x-chq-dict" hreflang="pt-BR" href="i18n-pt-br.js?v=5f55877c">
+    <link rel="x-chq-dict" hreflang="pl" href="i18n-pl.js?v=7fcebea8">
 </head>
 <body>
     <div class="cs-fixed-navbar">
@@ -306,6 +306,7 @@
                         <div class="cs-scramble-text" id="cs-scramble-text">—</div>
                         <div class="cs-scramble-actions">
                             <button type="button" id="cs-btn-daily" class="cs-btn-secondary cs-btn-cross" aria-pressed="false" aria-controls="cs-daily" data-i18n-title="daily.tip" title="The same scramble for everyone today"><span data-i18n="daily.btn">Daily</span></button>
+                            <button type="button" id="cs-btn-phases" class="cs-btn-secondary cs-btn-cross" aria-pressed="false" aria-controls="cs-phases" data-i18n-title="phases.tip" title="Time the cross, F2L, OLL and PLL yourself"><span data-i18n="phases.btn">Phases</span></button>
                             <button type="button" id="cs-btn-cross" class="cs-btn-secondary cs-btn-cross" aria-pressed="false" aria-controls="cs-cross" data-i18n-title="cross.tip" title="The shortest cross of this scramble"><span data-i18n="cross.btn">Cross</span></button>
                             <button id="cs-btn-new-scramble" class="cs-btn-secondary" title="New scramble (press space when idle)" data-i18n="timer.newScramble" data-i18n-title="title.newScramble">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
@@ -327,6 +328,8 @@
                         <div class="cs-ext-status" id="cs-ext-status" aria-live="polite" hidden></div>
                         <div class="cs-status-text" id="cs-status-text">Hold Space / Tap</div>
                         <div class="cs-timer-display" id="timer-display-text">0.00</div>
+                        <!-- The time of each CFOP phase, by pressing at the end of each (timer-phases.js). -->
+                        <div class="cs-phases" id="cs-phases" aria-live="polite" hidden></div>
                         <!-- "New PB!" when a solve beats a record of every session (timer-pbs.js). -->
                         <div class="cs-pb-toast" id="cs-pb-toast" role="status" aria-live="polite" hidden></div>
                         <!-- Post-solve actions. The solve is already recorded with
@@ -535,7 +538,7 @@
             return id;
         }
     </script>
-    <script src="i18n.js?v=9d25a9db"></script>
+    <script src="i18n.js?v=60316aea"></script>
     <script src="theme.js?v=03678ae7"></script>
     <!-- Holds a screen wake lock for as long as the site is open, so a phone
          doesn't dim and lock partway through a solve. Standalone. -->
@@ -545,10 +548,10 @@
     <script src="cube-stats.js?v=2f85d0bf"></script>
     <script src="timer-core.js?v=f82534cb"></script>
     <script src="vcube-model.js?v=2a476c02"></script>
-    <script src="cross-solver.js?v=377f19b8"></script>
+    <script src="cross-solver.js?v=44e5be8c"></script>
     <script src="timer-pbs.js?v=b529d15a"></script>
     <script src="cstimer-import.js?v=566f425b"></script>
-    <script src="timer.js?v=8268838b"></script>
+    <script src="timer.js?v=ba2183f9"></script>
     <script src="ext-timers.js?v=8626c30b"></script>
     <script src="daily.js?v=839a75f3"></script>
     <script src="sync.js?v=0e9a3e75"></script>
@@ -557,6 +560,7 @@
     <script src="profile.js?v=a99e96a3"></script>
     <script src="timer-mobile.js?v=51e8e43d"></script>
     <script src="solve-analysis.js?v=b4c9c90e"></script>
+    <script src="timer-phases.js?v=3a38ba05"></script>
     <script src="smartcube.js?v=f4c0f850"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {

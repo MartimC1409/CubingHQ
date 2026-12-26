@@ -190,9 +190,12 @@
         return maskProfanity(input);
     }
 
-    window.ContentFilter = {
+    var api = {
         cleanMessage: cleanMessage,
         cleanName: cleanName,
         isBlocked: containsBlocked
     };
+    // The server checks the names of clubs with it too (api/_lib/clubs.js).
+    if (typeof module !== 'undefined' && module.exports) module.exports = api;
+    else window.ContentFilter = api;
 })();

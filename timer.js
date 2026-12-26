@@ -626,6 +626,8 @@
         if (e.code === 'Space') {
             e.preventDefault();
             e.stopPropagation();
+            // A key held down repeats: that is one press, not a phase after another.
+            if (e.repeat && TSTATE.phase === 'running' && window.TimerPhases && window.TimerPhases.enabled()) return;
             spaceAction('down');
         } else if (['Digit1','Numpad1'].includes(e.code) || e.key === '1') {
             e.preventDefault(); markLastSolvePenalty('OK');
@@ -690,6 +692,8 @@
         if (type === 'down') {
             // A DNF'd inspection waits for a press to clear it.
             if (TSTATE.phase === 'inspection_dnf') { resetPhaseToIdle(); return; }
+            // With phase times on, the first presses mark the phases (timer-phases.js).
+            if (TSTATE.phase === 'running' && window.TimerPhases && window.TimerPhases.press(t - solveTimer.runStart)) return;
             solveTimer.press(t);
         } else if (type === 'up') {
             solveTimer.release(t);
