@@ -5,7 +5,15 @@
     <link>https://cubinghq.online/#news</link>
     <description>New WCA world and continental records, championships, WCA announcements and community videos. Headlines link to their original source; CubingHQ is not affiliated with the WCA.</description>
     <language>en</language>
-    <lastBuildDate>Fri, 25 Dec 2026 17:39:43 GMT</lastBuildDate>
+    <lastBuildDate>Mon, 28 Dec 2026 00:03:04 GMT</lastBuildDate>
+    <item>
+      <title>Championship announced: Canadian Championship 2027</title>
+      <link>https://www.worldcubeassociation.org/competitions/CanadianChampionship2027</link>
+      <guid isPermaLink="false">cubinghq-news-334f018c17cb0821</guid>
+      <pubDate>Mon, 28 Dec 2026 00:03:04 GMT</pubDate>
+      <category>competition</category>
+      <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
+    </item>
     <item>
       <title>Championship announced: French Championship 2027</title>
       <link>https://www.worldcubeassociation.org/competitions/FrenchChampionship2027</link>
@@ -396,14 +404,6 @@
       <guid isPermaLink="false">cubinghq-news-6d610c09b7d05080</guid>
       <pubDate>Mon, 16 Nov 2026 15:49:22 GMT</pubDate>
       <category>record</category>
-      <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
-    </item>
-    <item>
-      <title>Championship announced: Paraguay Nationals FMC 2026</title>
-      <link>https://www.worldcubeassociation.org/competitions/ParaguayNationalsFMC2026</link>
-      <guid isPermaLink="false">cubinghq-news-b919a8d656212fa0</guid>
-      <pubDate>Mon, 16 Nov 2026 10:02:11 GMT</pubDate>
-      <category>competition</category>
       <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
     </item>
   </channel>
