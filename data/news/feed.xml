@@ -5,7 +5,23 @@
     <link>https://cubinghq.online/#news</link>
     <description>New WCA world and continental records, championships, WCA announcements and community videos. Headlines link to their original source; CubingHQ is not affiliated with the WCA.</description>
     <language>en</language>
-    <lastBuildDate>Mon, 28 Dec 2026 00:03:04 GMT</lastBuildDate>
+    <lastBuildDate>Mon, 28 Dec 2026 00:30:15 GMT</lastBuildDate>
+    <item>
+      <title>Dereck Samuel Marin Suarez sets the Clock average South American record: 2.82</title>
+      <link>https://www.worldcubeassociation.org/competitions/AvenidaChileXXXIX2026</link>
+      <guid isPermaLink="false">cubinghq-news-2a0e30f1840df108</guid>
+      <pubDate>Mon, 28 Dec 2026 00:30:15 GMT</pubDate>
+      <category>record</category>
+      <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
+    </item>
+    <item>
+      <title>Andrew Feng sets the 5x5x5 single Oceanian record: 33.72</title>
+      <link>https://www.worldcubeassociation.org/competitions/TaiwanChampionship2026</link>
+      <guid isPermaLink="false">cubinghq-news-788fa572e18cf2b8</guid>
+      <pubDate>Mon, 28 Dec 2026 00:30:15 GMT</pubDate>
+      <category>record</category>
+      <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
+    </item>
     <item>
       <title>Championship announced: Canadian Championship 2027</title>
       <link>https://www.worldcubeassociation.org/competitions/CanadianChampionship2027</link>
@@ -387,22 +403,6 @@
       <link>https://www.worldcubeassociation.org/competitions/PleaseBeQuietShenyang2026</link>
       <guid isPermaLink="false">cubinghq-news-0c3ebb0dcee0347a</guid>
       <pubDate>Fri, 20 Nov 2026 15:28:43 GMT</pubDate>
-      <category>record</category>
-      <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
-    </item>
-    <item>
-      <title>Rubik's WCA European Championship 2026 - 3x3 One-Handed Finals</title>
-      <link>https://www.youtube.com/watch?v=hU81SHtueQI</link>
-      <guid isPermaLink="false">cubinghq-news-cb47d03b765fcd76</guid>
-      <pubDate>Tue, 17 Nov 2026 01:30:31 GMT</pubDate>
-      <category>community</category>
-      <source url="https://cubinghq.online/data/news/feed.xml">World Cube Association</source>
-    </item>
-    <item>
-      <title>Clem Tucker sets the Pyraminx single world record: 0.70</title>
-      <link>https://www.worldcubeassociation.org/competitions/DobbsFerryDecathlon2026</link>
-      <guid isPermaLink="false">cubinghq-news-6d610c09b7d05080</guid>
-      <pubDate>Mon, 16 Nov 2026 15:49:22 GMT</pubDate>
       <category>record</category>
       <source url="https://cubinghq.online/data/news/feed.xml">WCA</source>
     </item>
