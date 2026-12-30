@@ -5,17 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Timer — CubingHQ</title>
     <meta name="description" content="Standalone csTimer-style speedcubing practice timer. Hold space to start, tap any key to stop.">
-    <link rel="canonical" href="https://www.cubinghq.online/timer.html">
+    <link rel="canonical" href="https://www.thecubinghq.com/timer.html">
     <meta property="og:title" content="Speedcubing Timer — CubingHQ">
     <meta property="og:description" content="A fast, keyboard-driven speedcubing timer with sessions, statistics and WCA-legal scrambles.">
     <meta property="og:type" content="website">
-    <meta property="og:url" content="https://www.cubinghq.online/timer.html">
+    <meta property="og:url" content="https://www.thecubinghq.com/timer.html">
     <meta property="og:site_name" content="CubingHQ">
-    <meta property="og:image" content="https://www.cubinghq.online/icons/og-image.png">
+    <meta property="og:image" content="https://www.thecubinghq.com/icons/og-image.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:image" content="https://www.cubinghq.online/icons/og-image.png">
+    <meta name="twitter:image" content="https://www.thecubinghq.com/icons/og-image.png">
 
     <!-- Installable app (Add to Home Screen) -->
     <link rel="manifest" href="manifest.webmanifest">
@@ -49,9 +49,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css?v=5057d77d">
-    <link rel="stylesheet" href="timer.css?v=788932fa">
+    <link rel="stylesheet" href="timer.css?v=443c7c49">
     <link rel="stylesheet" href="launch-ui.css?v=facdfeb6">
-    <link rel="stylesheet" href="emerald-ui.css?v=fc5caad4">
+    <link rel="stylesheet" href="emerald-ui.css?v=8ec56adc">
     <script src="emerald-ui.js?v=1f743b0e" defer></script>
     <script src="https://cdn.cubing.net/v0/js/cubing/twisty" type="module"></script>
     <style>
@@ -120,6 +120,8 @@
     <!-- Consent Mode defaults, then gtag.js. Loaded synchronously and BEFORE
          the AdSense tag: the defaults must reach the dataLayer before either
          Google tag reads them. See analytics.js. -->
+    <!-- cubinghq.online → thecubinghq.com (moved.js) -->
+    <script src="moved.js?v=0596d963"></script>
     <script src="analytics.js?v=93ef4ca4"></script>
     <script src="consent.js?v=a649cc15"></script>
 
@@ -135,9 +137,9 @@
     <script defer src="/_vercel/insights/script.js"></script>
     <script defer src="/_vercel/speed-insights/script.js"></script>
     <!-- Spanish, Brazilian Portuguese and Polish, fetched by i18n.js only when chosen. -->
-    <link rel="x-chq-dict" hreflang="es" href="i18n-es.js?v=17cbb035">
-    <link rel="x-chq-dict" hreflang="pt-BR" href="i18n-pt-br.js?v=90323b75">
-    <link rel="x-chq-dict" hreflang="pl" href="i18n-pl.js?v=c439b9cb">
+    <link rel="x-chq-dict" hreflang="es" href="i18n-es.js?v=e3de6919">
+    <link rel="x-chq-dict" hreflang="pt-BR" href="i18n-pt-br.js?v=c98c8c34">
+    <link rel="x-chq-dict" hreflang="pl" href="i18n-pl.js?v=2a03b02f">
 </head>
 <body>
     <div class="cs-fixed-navbar">
@@ -503,6 +505,7 @@
                             <button class="cs-btn-block cs-btn-secondary" id="cs-sync-now" data-i18n="sync.now" hidden>Sync now</button>
                             <button class="cs-btn-block cs-btn-secondary" id="cs-btn-import-cstimer" data-i18n="timer.cst.btn">Import from csTimer</button>
                             <div class="cs-setting-desc" data-i18n="timer.cst.how">In csTimer press EXPORT, then "Export to file", and choose that file here. Your sessions are added next to these; importing again later only brings the new solves.</div>
+                            <a class="cs-btn-block cs-btn-secondary" href="/move.html" data-i18n="move.in.title">Bring your data from cubinghq.online</a>
                             <button class="cs-btn-block cs-btn-secondary" onclick="window.TimerModule && TimerModule.exportCSV && TimerModule.exportCSV()" data-i18n="timer.data.exportCsv">Export current session as CSV</button>
                             <button class="cs-btn-block cs-btn-warn" id="cs-btn-clear-session-2" data-i18n="timer.data.clear">Clear current session data</button>
                         </details>
@@ -542,7 +545,7 @@
             return id;
         }
     </script>
-    <script src="i18n.js?v=1361fc14"></script>
+    <script src="i18n.js?v=0d8c4c79"></script>
     <script src="theme.js?v=03678ae7"></script>
     <!-- Holds a screen wake lock for as long as the site is open, so a phone
          doesn't dim and lock partway through a solve. Standalone. -->
@@ -558,7 +561,7 @@
     <script src="timer.js?v=ba2183f9"></script>
     <script src="ext-timers.js?v=8626c30b"></script>
     <script src="daily.js?v=839a75f3"></script>
-    <script src="sync.js?v=0e9a3e75"></script>
+    <script src="sync.js?v=59e776a0"></script>
     <script src="install.js?v=3983e38b"></script>
     <script src="bug-report.js?v=9d7c1b3a"></script>
     <script src="profile.js?v=a99e96a3"></script>
@@ -644,6 +647,9 @@
 
     <!-- Same footer as every other page. Static markup rather than injected,
          so the About/Contact/Privacy/Terms links are in the served HTML. -->
+    <!-- An empty timer at the new address: bring the times (moved.js). -->
+    <div class="install-band" id="move-band" role="region" aria-label="Bring your times" data-i18n-aria="move.band.go" hidden></div>
+
     <!-- "Install the app", from the second visit (install.js). -->
     <div class="install-band" id="install-band" role="region" aria-label="Install the app" data-i18n-aria="install.link" hidden></div>
 

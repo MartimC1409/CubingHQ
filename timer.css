@@ -307,6 +307,7 @@
 }
 
 .cs-btn-block { width: 100%; margin-bottom: 6px; }
+a.cs-btn-block { display: block; box-sizing: border-box; text-align: center; text-decoration: none; }
 
 .cs-btn-primary { background: var(--clr-primary-solid, var(--clr-primary)); color: var(--clr-on-primary, #fff); border-color: var(--clr-primary-solid, var(--clr-primary)); }
 .cs-btn-primary:hover { background: var(--clr-primary-hover); border-color: var(--clr-primary-hover); }

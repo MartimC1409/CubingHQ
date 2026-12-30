@@ -22,7 +22,7 @@ const rate = require('../_lib/ratelimit.js');
 const PER_ACCOUNT = { max: 5, windowMs: 60 * 60 * 1000 };
 const PER_IP = { max: 20, windowMs: 60 * 60 * 1000 };
 
-const SITE_URL = (process.env.COACH_SITE_URL || 'https://www.cubinghq.online').replace(/\/$/, '');
+const SITE_URL = (process.env.COACH_SITE_URL || 'https://www.thecubinghq.com').replace(/\/$/, '');
 
 function resetLink(uid, token) {
     // A hash fragment, not a query string: it never reaches this

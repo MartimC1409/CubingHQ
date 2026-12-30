@@ -25,7 +25,8 @@ const { OLL_GROUPS, PLL_GROUPS, F2L_GROUPS } = require('./learn_content.js');
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const DATE = '30 December 2026';
-const HOST = 'https://www.cubinghq.online/';
+// The site's address, as the guides give it: written in one place less.
+const HOST = /<link rel="canonical" href="(https:\/\/[^/]+\/)/.exec(read('guides/index.html'))[1];
 
 const SETS = new Function([read('algorithms.js'), read('algorithms-extra.js'), read('f2l-data.js'), 'return ALGORITHMS["3x3"];'].join('\n'))();
 const SETUP_TURN = /^y[2']?\s+/;
