@@ -2,6 +2,10 @@
 
 ## 30 de dezembro de 2026
 
+### Novo endereço: thecubinghq.com
+- **O endereço principal passa a ser `www.thecubinghq.com`:** canonical, sitemap, `robots.txt`, imagens de partilha, RSS e as ligações dos emails (repor a palavra-passe, confirmar o email, alertas).
+- **`cubinghq.online` continua a funcionar**, porque os tempos guardados só no browser ficam presos ao endereço onde foram feitos.
+
 ### Preparar o site para o Google AdSense
 - **Um só endereço:** o canonical, o sitemap e o RSS passam a usar `www.cubinghq.online`, que é para onde o domínio redireciona.
 - **Código de anúncios só onde há texto para ler:** página inicial, Sobre e guias. Sai do cronómetro, do contacto e das páginas legais.
