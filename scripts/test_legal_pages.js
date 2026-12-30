@@ -167,40 +167,61 @@ ok('terms.html has no AI Coach section', !/<h2>\d+\. The AI Coach<\/h2>/.test(re
 
 /* ---- advertising claims match the advertising -------------------- */
 
-// The site is not in an advertising programme: the AdSense tags are on the
-// page for verification, but nothing is served. The policies said it was
-// "paid for by ads" and listed cookies nobody was being given, which is the
-// same class of mistake the rest of this file exists to catch — a policy
-// describing a site that does not exist.
-//
-// If advertising is switched on, invert these: the pages should stop saying
-// "not running" and this block should assert the opposite.
-// Matched as whole phrases rather than keywords: the corrected pages talk
-// about advertising constantly, including to say it is NOT running, and a
-// loose match on "paid for by ads" flags the sentence that fixed the bug.
-const AD_CLAIMS = [
-    'carries advertising to cover its running costs',
-    'carries advertising to cover hosting',
-    'is paid for by ads. That is the whole business model',
-    'Hosting and the domain are paid for with advertising',
-    "which pays for the site's running costs",
-];
-const AD_PAGES = ['privacy.html', 'cookies.html', 'refunds.html', 'terms.html', 'about.html'];
-for (const page of AD_PAGES) {
+// The pages used to contradict themselves: one line of the privacy policy
+// said "we use Google AdSense", another that the site was in no advertising
+// programme. They now say what the code does: AdSense is the advertising,
+// and its code is on the pages listed here and nowhere else. The wording
+// says ads "may appear", so it holds both while Google reviews the site and
+// after. No page may say again that ads are not running.
+const AD_CODE = 'pagead2.googlesyndication.com/pagead/js/adsbygoogle.js';
+const HAS_ADS = PAGES.filter(p => p === 'index.html' || p === 'about.html' || p.startsWith('guides/'));
+for (const page of PAGES) {
     const html = read(page);
-    const found = AD_CLAIMS.filter(claim => html.includes(claim));
-    check(`${page} does not claim ads are paying for the site`, found.length === 0, found[0]);
+    const want = HAS_ADS.includes(page);
+    check(`${page} ${want ? 'carries' : 'does not carry'} the ad code`, html.includes(AD_CODE) === want);
+    ok(`${page} keeps the AdSense verification tag`, html.includes('<meta name="google-adsense-account"'));
 }
-ok('privacy.html says no advertising is running',
-    /No advertising is being shown on CubingHQ at the moment/.test(read('privacy.html')));
-ok('cookies.html says the ad cookies are not being set',
-    /none of the\s+cookies in this section is currently being set/.test(read('cookies.html')));
-ok('the banner does not claim ads pay for the site',
-    !/which pay for the site/.test(consent));
+const NO_ADS = /no advertising is (being shown|running)|not running yet|not part of an\s+advertising programme|if it is ever switched on|no ads run here/i;
+for (const page of ['privacy.html', 'cookies.html', 'terms.html', 'about.html', 'consent.js', 'i18n.js']) {
+    const hit = read(page).match(NO_ADS);
+    check(`${page} does not say advertising is off`, !hit, hit && hit[0]);
+}
+ok('privacy.html says who the advertising is and where it may appear',
+    /uses <strong>Google AdSense<\/strong> for advertising[\s\S]*ads may appear there/.test(read('privacy.html')));
+ok('privacy.html says Google scripts load before the answer, without cookies',
+    /Google's scripts load with the page, with their cookies switched off/.test(read('privacy.html')));
+ok('a yes given while the banner said "no ads" is asked again', /var POLICY_VERSION = 2;/.test(consent));
 
-// The ad cookies stay documented and the category stays in the banner, so
-// switching advertising on later cannot happen without a fresh choice.
-ok('the ad cookies are still documented for when it is switched on',
+/* ---- one address for every page ---------------------------------- */
+
+// www.thecubinghq.com redirects to the bare domain. A canonical with www would
+// point at an address that redirects back, a contradiction for a search engine.
+const HOST = 'https://thecubinghq.com/';
+const urlOf = (p) => HOST + p.replace(/(^|\/)index\.html$/, '$1');
+for (const page of PAGES) {
+    const canon = (read(page).match(/<link rel="canonical" href="([^"]+)"/) || [])[1];
+    check(`${page} is canonical at its real address`, canon === urlOf(page), canon);
+}
+const locs = [...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]).sort();
+const published = PAGES.filter(p => p !== 'refunds.html');
+check('the sitemap lists every published page, and only those',
+    JSON.stringify(locs) === JSON.stringify(published.map(urlOf).sort()), locs.join(' '));
+ok('robots.txt points at the sitemap there', read('robots.txt').includes(`Sitemap: ${HOST}sitemap.xml`));
+
+/* ---- what is not the site is not published ----------------------- */
+
+const ignored = read('.vercelignore').split('\n').map(l => l.trim());
+for (const p of ['docs/', 'fin2/', 'navshots/', 'scripts/', 'content/', 'CHANGELOG.md', 'CONTRIBUTING.md', 'refunds.html']) {
+    ok(`${p} is not deployed`, ignored.includes(p));
+}
+// A refund policy with nothing for sale is a page about a product that does
+// not exist. The file is kept for when there is one.
+for (const page of published) ok(`${page} does not link the refund policy`, !/href="\/?refunds\.html"/.test(read(page)));
+ok('the old refunds address goes to the terms', (JSON.parse(read('vercel.json')).redirects || [])
+    .some(r => r.source === '/refunds.html' && r.destination === '/terms.html'));
+
+// The ad cookies are documented and advertising is its own choice.
+ok('the ad cookies are documented',
     ['__gads', 'IDE', 'NID'].every(c => read('cookies.html').includes(c)));
 ok('advertising is still a consent category', consent.includes('cc-ads'));
 

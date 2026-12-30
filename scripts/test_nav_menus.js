@@ -79,6 +79,12 @@ for (const page of ['index.html', 'timer.html']) {
     check(`${page}: Login stays on the bar, after them`,
         nav.indexOf('id="nav-login-btn"') > nav.lastIndexOf('class="nav-menu"'));
 
+    // The guides are the written part of the site. They were linked only from
+    // the footer and the end of the home page; they are on the bar now, as a
+    // real link, so a crawler follows it too.
+    const guides = nav.indexOf('<a class="nav-btn" id="nav-guides-btn" href="/guides/"');
+    check(`${page}: Guides is on the bar, before the menus, as a link`, guides !== -1 && guides < firstGroup);
+
     const menus = html.indexOf('<script src="nav-menus.js?v=');
     const mobile = html.indexOf('<script src="mobile-nav.js?v=');
     check(`${page}: loads nav-menus.js`, menus !== -1);

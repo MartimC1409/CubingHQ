@@ -51,7 +51,7 @@
     <link rel="stylesheet" href="style.css?v=5057d77d">
     <link rel="stylesheet" href="timer.css?v=443c7c49">
     <link rel="stylesheet" href="launch-ui.css?v=facdfeb6">
-    <link rel="stylesheet" href="emerald-ui.css?v=d4344851">
+    <link rel="stylesheet" href="emerald-ui.css?v=8ec56adc">
     <script src="emerald-ui.js?v=1f743b0e" defer></script>
     <script src="https://cdn.cubing.net/v0/js/cubing/twisty" type="module"></script>
     <style>
@@ -123,12 +123,12 @@
     <!-- cubinghq.online → thecubinghq.com (moved.js) -->
     <script src="moved.js?v=91fd2c4a"></script>
     <script src="analytics.js?v=93ef4ca4"></script>
-    <script src="consent.js?v=1f712fb6"></script>
+    <script src="consent.js?v=a649cc15"></script>
 
-    <!-- Google AdSense Verification & Auto Ads -->
+    <!-- Google AdSense site verification. No ad code here: the timer is a
+         tool with nothing written to read, and AdSense does not allow ads
+         on pages like that. The home page, About and the guides carry it. -->
     <meta name="google-adsense-account" content="ca-pub-1447384831345579">
-    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1447384831345579"
-     crossorigin="anonymous"></script>
 
     <!-- Vercel Web Analytics. Vercel serves this at the path below once the
          project has Web Analytics enabled; it 404s harmlessly in local dev.
@@ -137,9 +137,9 @@
     <script defer src="/_vercel/insights/script.js"></script>
     <script defer src="/_vercel/speed-insights/script.js"></script>
     <!-- Spanish, Brazilian Portuguese and Polish, fetched by i18n.js only when chosen. -->
-    <link rel="x-chq-dict" hreflang="es" href="i18n-es.js?v=695b2c33">
-    <link rel="x-chq-dict" hreflang="pt-BR" href="i18n-pt-br.js?v=d83765e0">
-    <link rel="x-chq-dict" hreflang="pl" href="i18n-pl.js?v=3d32a4c4">
+    <link rel="x-chq-dict" hreflang="es" href="i18n-es.js?v=b5a31f22">
+    <link rel="x-chq-dict" hreflang="pt-BR" href="i18n-pt-br.js?v=c98c8c34">
+    <link rel="x-chq-dict" hreflang="pl" href="i18n-pl.js?v=d4c67ff6">
 </head>
 <body>
     <div class="cs-fixed-navbar">
@@ -173,6 +173,10 @@
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8M15 18h-5M10 6h8v4h-8z"/></svg>
             News
         </button>
+        <a class="nav-btn" id="nav-guides-btn" href="/guides/" title="Guides" data-i18n="footer.guides" data-i18n-title="footer.guides">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v15H6.5A2.5 2.5 0 0 0 4 20.5 2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>
+            Guides
+        </a>
         <div class="nav-group" data-group="train">
             <button type="button" class="nav-btn nav-group-btn" id="nav-train-toggle" aria-expanded="false" aria-controls="nav-menu-train" title="Train" data-i18n-title="nav.group.train">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg>
@@ -541,7 +545,7 @@
             return id;
         }
     </script>
-    <script src="i18n.js?v=7ea458dd"></script>
+    <script src="i18n.js?v=c2995a05"></script>
     <script src="theme.js?v=03678ae7"></script>
     <!-- Holds a screen wake lock for as long as the site is open, so a phone
          doesn't dim and lock partway through a solve. Standalone. -->
@@ -659,7 +663,6 @@
                 <a href="/privacy.html" data-i18n="footer.privacy">Privacy</a>
                 <a href="/cookies.html" data-i18n="footer.cookies">Cookies</a>
                 <a href="/terms.html" data-i18n="footer.terms">Terms</a>
-                <a href="/refunds.html" data-i18n="footer.refunds">Refunds</a>
                 <button type="button" class="site-footer-linkbtn" data-i18n="footer.cookieSettings" onclick="window.CubingConsent &amp;&amp; window.CubingConsent.reopen()">Cookie settings</button>
                 <button type="button" class="site-footer-linkbtn" id="bug-link" data-bug-report data-i18n="bug.link">Report a problem</button>
                 <button type="button" class="site-footer-linkbtn" id="install-link" data-i18n="install.link" hidden>Install the app</button>

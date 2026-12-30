@@ -71,11 +71,6 @@
         <priority>0.4</priority>
     </url>
     <url>
-        <loc>https://thecubinghq.com/refunds.html</loc>
-        <changefreq>yearly</changefreq>
-        <priority>0.4</priority>
-    </url>
-    <url>
         <loc>https://thecubinghq.com/terms.html</loc>
         <changefreq>yearly</changefreq>
         <priority>0.4</priority>
