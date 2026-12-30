@@ -258,6 +258,8 @@
 
     const api = { run, mergeSolves, mergeSession, fingerprint, timerFp, CHUNK };
     if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
+    // /move.html only needs the merging (move.js), not a sync of its own.
+    if (document.documentElement.hasAttribute('data-no-sync')) { root.ChqSync = api; return; }
 
     // ======================================================================
     // The page

@@ -1,5 +1,12 @@
 # Changelog do CubingHQ
 
+## 30 de dezembro de 2026
+
+### Novo endereço
+- **O CubingHQ passa a ser `thecubinghq.com`.** Quem abre `cubinghq.online` vai para a mesma página no endereço novo.
+- **Os teus dados vêm contigo:** o browser guarda os tempos, os algoritmos e as definições por endereço. Se tens alguma coisa guardada no antigo, um botão copia tudo para o novo, sem passar por nenhum servidor e sem apagar nada. Fazer duas vezes não duplica tempos.
+- **Noutro aparelho ou na app instalada:** podes guardar os dados num ficheiro e abri-lo em `thecubinghq.com/move.html`.
+
 ## 26 de dezembro de 2026
 
 ### Treinos
