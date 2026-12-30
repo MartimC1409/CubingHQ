@@ -194,9 +194,9 @@ ok('a yes given while the banner said "no ads" is asked again', /var POLICY_VERS
 
 /* ---- one address for every page ---------------------------------- */
 
-// www.thecubinghq.com redirects to the bare domain. A canonical with www would
-// point at an address that redirects back, a contradiction for a search engine.
-const HOST = 'https://thecubinghq.com/';
+// thecubinghq.com redirects to www. A canonical without it would point at an
+// address that redirects back, a contradiction for a search engine.
+const HOST = 'https://www.thecubinghq.com/';
 const urlOf = (p) => HOST + p.replace(/(^|\/)index\.html$/, '$1');
 for (const page of PAGES) {
     const canon = (read(page).match(/<link rel="canonical" href="([^"]+)"/) || [])[1];

@@ -201,8 +201,8 @@ const CASES = {
 (async () => {
     const browser = await playwright.chromium.launch();
     // Each case has its own browser profile, so they run side by side.
-    // Then all of it again with www serving the site.
-    for (const at of [BARE, WWW]) {
+    // Then all of it again with the bare domain serving the site.
+    for (const at of [WWW, BARE]) {
         console.log(at);
         await Promise.all(Object.entries(CASES).map(([name, run]) => run(browser, at).catch(e => ok(name, false, e.message.split('\n').slice(0, 4).join(' ')))));
     }

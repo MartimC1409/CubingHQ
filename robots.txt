@@ -22,4 +22,4 @@ Allow: /
 User-agent: AdsBot-Google-Mobile
 Allow: /
 
-Sitemap: https://thecubinghq.com/sitemap.xml
+Sitemap: https://www.thecubinghq.com/sitemap.xml

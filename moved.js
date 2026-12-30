@@ -24,10 +24,10 @@
 
     const OLD_HOSTS = ['www.cubinghq.online', 'cubinghq.online'];
     const OLD = 'https://www.cubinghq.online';
-    const NEW = 'https://thecubinghq.com';
+    const NEW = 'https://www.thecubinghq.com';
     // One of these serves the site and the other redirects to it: a setting
     // in Vercel, not here. Storage and origins belong to the one that serves.
-    const NEW_ORIGINS = [NEW, 'https://www.thecubinghq.com'];
+    const NEW_ORIGINS = [NEW, 'https://thecubinghq.com'];
     const TIMER_KEY = 'cstimer_data_v2';
     const VCUBE_KEY = 'cubinghq_vcube_times_v1';
     // At the old address: which times were already brought across (mark).

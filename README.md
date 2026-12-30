@@ -1,6 +1,6 @@
 # CubingHQ
 
-A speedcubing website: timer, competition simulator, algorithm sets and trainers, a virtual cube with smart-cube (Bluetooth) support, WCA records and Sum of Ranks, speedcubing news, and online battles. It runs at [thecubinghq.com](https://thecubinghq.com).
+A speedcubing website: timer, competition simulator, algorithm sets and trainers, a virtual cube with smart-cube (Bluetooth) support, WCA records and Sum of Ranks, speedcubing news, and online battles. It runs at [thecubinghq.com](https://www.thecubinghq.com).
 
 The site is available in English, Portuguese (Portugal and Brazil) and Spanish.
 

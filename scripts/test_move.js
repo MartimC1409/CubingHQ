@@ -22,22 +22,22 @@ const T = items => JSON.parse(items[M.TIMER_KEY]);
 // ---- who goes where ---------------------------------------------------------
 const old = { [M.TIMER_KEY]: timer({ a: session('a', [solve('1', 9000, 100), solve('2', 8000, 200)]) }, { settings: { inspection: true } }), 'sc-theme': 'light', chq_lang: 'pt' };
 const dest = (items, o) => M.destination(Object.assign({ path: '/timer.html', hash: '', items }, o));
-check('nothing stored: straight to the same page', dest({}, { hash: '#daily' }) === 'https://thecubinghq.com/timer.html#daily');
-check('only settings: straight there', dest({ 'sc-theme': 'light', chq_visits: '3' }) === 'https://thecubinghq.com/timer.html');
-check('an empty timer: straight there', dest({ [M.TIMER_KEY]: timer({ a: session('a', []) }) }) === 'https://thecubinghq.com/timer.html');
+check('nothing stored: straight to the same page', dest({}, { hash: '#daily' }) === 'https://www.thecubinghq.com/timer.html#daily');
+check('only settings: straight there', dest({ 'sc-theme': 'light', chq_visits: '3' }) === 'https://www.thecubinghq.com/timer.html');
+check('an empty timer: straight there', dest({ [M.TIMER_KEY]: timer({ a: session('a', []) }) }) === 'https://www.thecubinghq.com/timer.html');
 check('times: through the page that carries them', dest(old, { hash: '#daily' }) === '/move.html#to=%2Ftimer.html%23daily');
 check('progress without times too', /^\/move/.test(dest({ cubinghq_tr_path: '{"xp":3}' })) && /^\/move/.test(dest({ cubinghq_my_algs_v1: '{"x":1}' })));
 check('...but not an empty one', !/^\/move/.test(dest({ cubinghq_my_algs_v1: '{}', 'sc-history': '[]' })));
 check('signed in: too', /^\/move/.test(dest({ chq_auth_token: 'x' })));
 const carried = Object.assign({ [M.MOVED_KEY]: M.mark(old) }, old);
-check('already carried: straight there', dest(carried) === 'https://thecubinghq.com/timer.html');
+check('already carried: straight there', dest(carried) === 'https://www.thecubinghq.com/timer.html');
 check('a new time made here since (offline): asked again', /^\/move/.test(dest(Object.assign({}, carried, { [M.TIMER_KEY]: timer({ a: session('a', [solve('1', 9000, 100), solve('2', 8000, 200), solve('3', 7000, 300)]) }) }))));
-check('served with www: sent to www', dest({}, { site: 'https://www.thecubinghq.com' }) === 'https://www.thecubinghq.com/timer.html' && M.landing('#to=%2Ftimer.html', 'https://www.thecubinghq.com') === 'https://www.thecubinghq.com/timer.html');
+check('served without www: sent there', dest({}, { site: 'https://thecubinghq.com' }) === 'https://thecubinghq.com/timer.html' && M.landing('#to=%2Ftimer.html', 'https://thecubinghq.com') === 'https://thecubinghq.com/timer.html');
 check('back from the WCA sign-in: left alone', dest(old, { hash: '#access_token=abc' }) === null);
 check('a reset link keeps its token out of the address sent to a server', dest(old, { path: '/', hash: '#reset_token=abc' }).split('#')[0] === '/move.html');
-check('and lands where it was going', M.landing('#to=' + encodeURIComponent('/#reset_uid=u&reset_token=abc')) === 'https://thecubinghq.com/#reset_uid=u&reset_token=abc');
+check('and lands where it was going', M.landing('#to=' + encodeURIComponent('/#reset_uid=u&reset_token=abc')) === 'https://www.thecubinghq.com/#reset_uid=u&reset_token=abc');
 for (const bad of ['//evil.example/x', 'https://evil.example/', 'javascript:alert(1)', '/\\evil.example', '%', '/move.html#to=/']) {
-    check(`never sent elsewhere: ${bad}`, M.landing('#to=' + (bad === '%' ? '%' : encodeURIComponent(bad))) === 'https://thecubinghq.com/');
+    check(`never sent elsewhere: ${bad}`, M.landing('#to=' + (bad === '%' ? '%' : encodeURIComponent(bad))) === 'https://www.thecubinghq.com/');
 }
 
 // ---- what goes across ----------------------------------------------------------

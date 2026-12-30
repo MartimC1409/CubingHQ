@@ -8,7 +8,7 @@
 - **Noutro aparelho ou na app instalada:** podes guardar os dados num ficheiro e abri-lo em `thecubinghq.com/move.html`.
 
 ### Preparar o site para o Google AdSense
-- **Um só endereço:** o canonical, o sitemap e o RSS usam o mesmo endereço, `thecubinghq.com`, sem `www`.
+- **Um só endereço:** o canonical, o sitemap e o RSS usam o mesmo endereço, `www.thecubinghq.com`, que é para onde o domínio redireciona.
 - **Código de anúncios só onde há texto para ler:** página inicial, Sobre e guias. Sai do cronómetro, do contacto e das páginas legais.
 - **Guias no menu principal**, no computador e no telemóvel.
 - **Políticas sem contradições:** privacidade, cookies, termos, Sobre e o aviso de cookies dizem o mesmo sobre a publicidade. Como o aviso mudou, a escolha de cookies é pedida outra vez.
