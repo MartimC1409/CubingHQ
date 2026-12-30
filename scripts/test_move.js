@@ -32,6 +32,7 @@ check('signed in: too', /^\/move/.test(dest({ chq_auth_token: 'x' })));
 const carried = Object.assign({ [M.MOVED_KEY]: M.mark(old) }, old);
 check('already carried: straight there', dest(carried) === 'https://thecubinghq.com/timer.html');
 check('a new time made here since (offline): asked again', /^\/move/.test(dest(Object.assign({}, carried, { [M.TIMER_KEY]: timer({ a: session('a', [solve('1', 9000, 100), solve('2', 8000, 200), solve('3', 7000, 300)]) }) }))));
+check('served with www: sent to www', dest({}, { site: 'https://www.thecubinghq.com' }) === 'https://www.thecubinghq.com/timer.html' && M.landing('#to=%2Ftimer.html', 'https://www.thecubinghq.com') === 'https://www.thecubinghq.com/timer.html');
 check('back from the WCA sign-in: left alone', dest(old, { hash: '#access_token=abc' }) === null);
 check('a reset link keeps its token out of the address sent to a server', dest(old, { path: '/', hash: '#reset_token=abc' }).split('#')[0] === '/move.html');
 check('and lands where it was going', M.landing('#to=' + encodeURIComponent('/#reset_uid=u&reset_token=abc')) === 'https://thecubinghq.com/#reset_uid=u&reset_token=abc');
@@ -110,7 +111,7 @@ check('the carrying page is not listed by search engines', /name="robots" conten
 check('...and runs no script from outside', ![...html.matchAll(/<script[^>]*src="([^"]+)"/g)].some(m => !/^\/[a-z0-9]+\.js\?v=[0-9a-f]{8}$/.test(m[1])));
 check('...and does not start a sync', /<html[^>]* data-no-sync/.test(html) && /hasAttribute\('data-no-sync'\)/.test(read('sync.js')));
 check('the timer has the offer and a way in from its settings', read('timer.html').includes('id="move-band"') && read('timer.html').includes('href="/move.html"'));
-check('the two addresses check each other', /e\.origin !== M\.NEW/.test(read('move.js')) && /M\.OLD_HOSTS\.some\(h => e\.origin === 'https:\/\/' \+ h\)/.test(read('move.js')));
+check('the two addresses check each other', /!M\.NEW_ORIGINS\.includes\(e\.origin\)/.test(read('move.js')) && /M\.OLD_HOSTS\.some\(h => e\.origin === 'https:\/\/' \+ h\)/.test(read('move.js')));
 check('no server redirect takes the old address away from under it', !/cubinghq\.online/.test(read('vercel.json')));
 check('the page name the old address asks for is this site\'s', JSON.parse(read('manifest.webmanifest')).short_name === 'CubingHQ');
 const dict = read('i18n.js');

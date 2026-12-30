@@ -206,27 +206,27 @@
         button.disabled = true;
         say('move.working', 'Copying…');
         const items = M.stored();
-        let sent = false;
+        let site = '';           // the new origin that answered, once it has
         const end = () => { root.removeEventListener('message', hear); clearTimeout(late); button.disabled = false; };
         const late = setTimeout(() => {
             end();
             say('move.blocked', 'The window did not open or did not answer. Allow pop-ups for this page and try again, or use a file.', { bad: true });
         }, 20000);
         async function hear(e) {
-            if (e.origin !== M.NEW || e.source !== win || !e.data || e.data.chq !== 'move') return;
-            if (e.data.step === 'ready' && !sent) {
-                sent = true;
+            if (!M.NEW_ORIGINS.includes(e.origin) || e.source !== win || !e.data || e.data.chq !== 'move') return;
+            if (e.data.step === 'ready' && !site) {
+                site = e.origin;
                 clearTimeout(late);      // it is there: from here, however long it takes
                 let videos = [];
                 try { videos = await readHands(); } catch (err) { /* the times matter more */ }
-                win.postMessage({ chq: 'move', step: 'data', items: pack(items), videos }, M.NEW);
+                win.postMessage({ chq: 'move', step: 'data', items: pack(items), videos }, site);
             }
-            if (e.data.step === 'done') {
+            if (e.data.step === 'done' && e.origin === site) {
                 end();
                 if (!e.data.ok) { say('move.full', 'This browser has no room for it at the new address. Nothing was changed; use a file, or make room and try again.', { bad: true }); return; }
                 try { localStorage.setItem(M.MOVED_KEY, M.mark(items)); } catch (err) { /* asked again next time */ }
                 say('move.done', 'Done. Opening thecubinghq.com…');
-                location.replace(M.landing(location.hash));
+                location.replace(M.landing(location.hash, site));
             }
         }
         root.addEventListener('message', hear);

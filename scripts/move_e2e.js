@@ -16,7 +16,7 @@ try { playwright = require('playwright'); } catch (e) {
 }
 const ROOT = path.join(__dirname, '..');
 const SHOTS = process.env.MOVE_SHOTS || '';
-const OLD = 'https://www.cubinghq.online', NEW = 'https://thecubinghq.com', EVIL = 'https://evil.example';
+const OLD = 'https://www.cubinghq.online', BARE = 'https://thecubinghq.com', WWW = 'https://www.thecubinghq.com', EVIL = 'https://evil.example';
 const TYPES = { '.html': 'text/html', '.txt': 'text/plain', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 let pass = 0, fail = 0;
 function ok(label, cond, extra) { if (cond) { pass++; console.log(`  ok  ${label}`); } else { fail++; console.error(`FAIL ${label}` + (extra !== undefined ? ` — ${extra}` : '')); } }
@@ -25,12 +25,21 @@ const shot = async (p, name) => { if (SHOTS) await p.screenshot({ path: path.joi
 const timer = solves => JSON.stringify({ sessions: { sess_a: { id: 'sess_a', name: 'Casa', event: '333', createdAt: 1, solves } }, sessionOrder: ['sess_a'], activeSession: 'sess_a', settings: {} });
 const solves = (n, from) => Array.from({ length: n }, (_, i) => ({ id: `s${from + i}`, time: 9000 + i, timestamp: 1e12 + from + i, scramble: "R U R' U'" }));
 
-async function world(browser, o = {}) {
+// `NEW` is the form of the new address that serves the site; the other redirects.
+async function world(browser, NEW, o = {}) {
     const ctx = await browser.newContext(Object.assign({ serviceWorkers: 'block', locale: 'pt-PT', acceptDownloads: true }, o));
     const net = { up: true };
     await ctx.route('**/*', async (route) => {
         const u = new URL(route.request().url());
         if (u.origin === EVIL) return route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>x</title>' });
+        const other = NEW === WWW ? BARE : WWW;
+        // The redirect. A page follows it (a script stands in for the 308, whose
+        // target Playwright would not intercept); a request from another site
+        // does not get past it, as Vercel's 308 carries no CORS header.
+        if (u.origin === other) {
+            if (!net.up || route.request().resourceType() !== 'document') return route.abort();
+            return route.fulfill({ contentType: 'text/html', body: `<script>location.replace(${JSON.stringify(NEW)} + location.pathname + location.search + location.hash)</script>` });
+        }
         if (![OLD, NEW].includes(u.origin) || (u.origin === NEW && !net.up) || u.pathname.startsWith('/api/') || u.pathname.startsWith('/_vercel/')) return route.abort();
         const file = path.join(ROOT, u.pathname.endsWith('/') ? u.pathname + 'index.html' : u.pathname);
         if (!file.startsWith(ROOT) || !fs.existsSync(file)) return route.fulfill({ status: 404, body: '' });
@@ -49,8 +58,8 @@ const count = items => Object.values((JSON.parse(items.cstimer_data_v2 || 'null'
 const at = (p, url) => p.waitForURL(url, { timeout: 15000, waitUntil: 'domcontentloaded' });
 
 const CASES = {
-    async 'someone with times'(browser) {
-        const w = await world(browser), { page } = w;
+    async 'someone with times'(browser, NEW) {
+        const w = await world(browser, NEW), { page } = w;
         await w.seed(OLD, { cstimer_data_v2: timer(solves(3000, 0)), 'sc-theme': 'light', chq_lang: 'es', cubinghq_tr_path: '{"xp":3}', wca_access_token: 'w', 'sc-consent': '{"x":1}' });
         await page.evaluate(() => new Promise((done) => {
             const r = indexedDB.open('cubinghq_hands', 1);
@@ -86,8 +95,8 @@ const CASES = {
         ok('no script errors', w.errors.length === 0, w.errors.join(' | '));
         await w.ctx.close();
     },
-    async 'the new address is not there'(browser) {
-        const w = await world(browser), { page } = w;
+    async 'the new address is not there'(browser, NEW) {
+        const w = await world(browser, NEW), { page } = w;
         await w.seed(OLD, { cstimer_data_v2: timer(solves(5, 0)) });
         w.net.up = false;
         await page.goto(OLD + '/timer.html');
@@ -102,8 +111,8 @@ const CASES = {
         ok('the page says it did not work, and marks nothing', !('chq_moved' in await w.stored(OLD)));
         await w.ctx.close();
     },
-    async 'nothing to bring'(browser) {
-        const w = await world(browser), { page } = w;
+    async 'nothing to bring'(browser, NEW) {
+        const w = await world(browser, NEW), { page } = w;
         await page.goto(OLD + '/guides/learn-oll-pll.html');
         await at(page, NEW + '/guides/learn-oll-pll.html');
         ok('straight across', true);
@@ -125,8 +134,8 @@ const CASES = {
         ok('dismissed, it stays away', await page.isHidden('#move-band'));
         await w.ctx.close();
     },
-    async 'on a phone, by file'(browser) {
-        const w = await world(browser, { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }), { page } = w;
+    async 'on a phone, by file'(browser, NEW) {
+        const w = await world(browser, NEW, { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }), { page } = w;
         await w.seed(OLD, { cstimer_data_v2: timer(solves(12, 0)), chq_auth_token: 'secret-token' });
         await page.goto(OLD + '/move.html');
         await page.waitForSelector('#move-go:visible');
@@ -152,8 +161,8 @@ const CASES = {
         await shot(page, 'new-phone-done');
         await w.ctx.close();
     },
-    async 'another site tries'(browser) {
-        const w = await world(browser), { page } = w;
+    async 'another site tries'(browser, NEW) {
+        const w = await world(browser, NEW), { page } = w;
         await page.goto(EVIL + '/');
         const heard = await page.evaluate(async (NEW) => {
             const got = [];
@@ -177,8 +186,8 @@ const CASES = {
         ok('the old address gives it nothing', leak.length === 0, JSON.stringify(leak).slice(0, 200));
         await w.ctx.close();
     },
-    async 'no room at the new address'(browser) {
-        const w = await world(browser), { page } = w;
+    async 'no room at the new address'(browser, NEW) {
+        const w = await world(browser, NEW), { page } = w;
         await w.seed(NEW, { cstimer_data_v2: timer(solves(3, 0)), filler: 'x'.repeat(4.9e6) });
         await w.seed(OLD, { cstimer_data_v2: timer(solves(6000, 10)) });
         await page.goto(OLD + '/move.html');
@@ -192,7 +201,11 @@ const CASES = {
 (async () => {
     const browser = await playwright.chromium.launch();
     // Each case has its own browser profile, so they run side by side.
-    await Promise.all(Object.entries(CASES).map(([name, run]) => run(browser).catch(e => ok(name, false, e.message.split('\n').slice(0, 4).join(' ')))));
+    // Then all of it again with www serving the site.
+    for (const at of [BARE, WWW]) {
+        console.log(at);
+        await Promise.all(Object.entries(CASES).map(([name, run]) => run(browser, at).catch(e => ok(name, false, e.message.split('\n').slice(0, 4).join(' ')))));
+    }
     await browser.close();
     console.log(`\n${pass} passed, ${fail} failed`);
     process.exit(fail ? 1 : 0);

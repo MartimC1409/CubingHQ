@@ -25,6 +25,9 @@
     const OLD_HOSTS = ['www.cubinghq.online', 'cubinghq.online'];
     const OLD = 'https://www.cubinghq.online';
     const NEW = 'https://thecubinghq.com';
+    // One of these serves the site and the other redirects to it: a setting
+    // in Vercel, not here. Storage and origins belong to the one that serves.
+    const NEW_ORIGINS = [NEW, 'https://www.thecubinghq.com'];
     const TIMER_KEY = 'cstimer_data_v2';
     const VCUBE_KEY = 'cubinghq_vcube_times_v1';
     // At the old address: which times were already brought across (mark).
@@ -54,26 +57,27 @@
             || Object.keys(items).some(k => WORTH.test(k) && items[k] && !['{}', '[]', 'null'].includes(items[k]));
     }
 
-    /** Where a page at the old address goes: null (stay), or a URL. */
-    function destination({ path, hash, items }) {
+    /** Where a page at the old address goes: null (stay), or a URL (`site`: the new origin that answered). */
+    function destination({ path, hash, items, site }) {
         // Back from the WCA's sign-in: app.js reads the token first.
         if (/access_token=/.test(hash)) return null;
         const to = path + hash;
-        if (!worth(items) || items[MOVED_KEY] === mark(items)) return NEW + to;
+        if (!worth(items) || items[MOVED_KEY] === mark(items)) return (site || NEW) + to;
         return '/move.html#to=' + encodeURIComponent(to);
     }
 
     /** The page to open at the new address: a path on it and nothing else. */
-    function landing(hash) {
+    function landing(hash, site) {
+        const at = site || NEW;
         const m = /[#&]to=([^&]*)/.exec(hash || '');
         try {
-            const u = new URL(m ? decodeURIComponent(m[1]) : '/', NEW);
-            if (u.origin === NEW && u.pathname !== '/move.html') return u.href;
+            const u = new URL(m ? decodeURIComponent(m[1]) : '/', at);
+            if (u.origin === at && u.pathname !== '/move.html') return u.href;
         } catch (e) { /* not a path */ }
-        return NEW + '/';
+        return at + '/';
     }
 
-    const api = { OLD_HOSTS, OLD, NEW, TIMER_KEY, VCUBE_KEY, MOVED_KEY, times, mark, worth, destination, landing };
+    const api = { OLD_HOSTS, OLD, NEW, NEW_ORIGINS, TIMER_KEY, VCUBE_KEY, MOVED_KEY, times, mark, worth, destination, landing };
     if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
 
     /** Everything stored here, as { key: value }. */
@@ -90,13 +94,17 @@
     if (OLD_HOSTS.includes(location.hostname)) {
         const stop = new AbortController();
         setTimeout(() => stop.abort(), 4000);
-        fetch(NEW + '/manifest.webmanifest', { cache: 'no-store', credentials: 'omit', signal: stop.signal })
-            .then(r => (r.ok ? r.json() : null))
-            .then((m) => {
-                if (!m || m.short_name !== 'CubingHQ') return;
+        // The one that redirects fails (redirect: 'error'); the one that serves answers.
+        const ask = async (site) => {
+            const r = await fetch(site + '/manifest.webmanifest', { cache: 'no-store', credentials: 'omit', redirect: 'error', signal: stop.signal });
+            if (!r.ok || (await r.json()).short_name !== 'CubingHQ') throw new Error('not this site');
+            return site;
+        };
+        Promise.any(NEW_ORIGINS.map(ask))
+            .then((site) => {
                 const TM = root.TimerModule;
                 if (TM && TM.isBusy && TM.isBusy()) return;     // not in the middle of a solve
-                const to = destination({ path: location.pathname + location.search, hash: location.hash, items: stored() });
+                const to = destination({ path: location.pathname + location.search, hash: location.hash, items: stored(), site });
                 if (to) location.replace(to);
             })
             .catch(() => { /* offline, or not there yet: stay */ });
@@ -104,7 +112,7 @@
     }
 
     // ---- at the new address: the offer on an empty timer --------------------
-    if (location.origin !== NEW) return;
+    if (!NEW_ORIGINS.includes(location.origin)) return;
     const T = (k, f) => (root.AppI18N ? root.AppI18N.t(k, f) : f);
     function render() {
         const band = document.getElementById('move-band');
