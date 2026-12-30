@@ -1183,9 +1183,8 @@
     // ========== PREMIUM PLAN ==========
     //
     // Off. There is no billing and no entitlement behind any of this, so
-    // the nav entry is withdrawn and the modal markup sits in an inert
-    // <template> in index.html. Turning it back on means both: this flag,
-    // and unwrapping that template.
+    // the nav entry is withdrawn and the modal markup is out of the page,
+    // in docs/premium-plan-markup.html, which says how to bring it back.
     //
     // It is not merely unfinished, it said so on the page — an "UNDER
     // CONSTRUCTION" badge over real prices, next to a button that
