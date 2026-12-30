@@ -21,3 +21,14 @@ http.log
 # CubingHQ news posts: the source the daily build compiles into
 # data/news/feed.json. The page reads the compiled feed, never these.
 content/
+
+# Development notes and screenshots.
+docs/
+fin2/
+navshots/
+CHANGELOG.md
+CONTRIBUTING.md
+
+# The refund policy for a paid plan that does not exist. Nothing is sold, so
+# it is not published; vercel.json sends the old address to the terms.
+refunds.html

@@ -15,7 +15,7 @@
    Bump CACHE_VERSION to retire every previous cache.
    ============================================================ */
 
-const CACHE_VERSION = 'v23';
+const CACHE_VERSION = 'v24';
 const CACHE_NAME = `cubinghq-${CACHE_VERSION}`;
 
 // Enough to boot the app offline on a first visit. Runtime caching picks up
@@ -31,7 +31,6 @@ const PRECACHE_URLS = [
     '/contact.html',
     '/privacy.html',
     '/cookies.html',
-    '/refunds.html',
     '/terms.html',
     '/guides/index.html',
     '/manifest.webmanifest',

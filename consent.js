@@ -43,7 +43,9 @@
 
     // Bump when the categories change, so a stored answer to a
     // different question is not treated as an answer to this one.
-    var POLICY_VERSION = 1;
+    // 2: the banner used to say that the site had no advertising. Whoever
+    // said yes to it was answering that, so everyone is asked once more.
+    var POLICY_VERSION = 2;
 
     // How long to wait for a certified CMP to announce itself before
     // deciding there isn't one. Long enough for a slow script on a
@@ -131,8 +133,8 @@
               '<div class="cc-text">' +
                 '<h2 class="cc-title" id="cc-title">' + T('cc.title', 'Cookies on CubingHQ') + '</h2>' +
                 '<p class="cc-body" id="cc-body">' +
-                  T('cc.body', 'We would like cookies for measurement, and for advertising if it is ' +
-                    'ever switched on — no ads run here today. Nothing is set until you choose. The timer, ' +
+                  T('cc.body', 'We would like cookies for measurement (Google Analytics) and for ' +
+                    'advertising (Google AdSense). Nothing is set until you choose. The timer, ' +
                     'your sessions and your settings work either way: they are stored on your device and ' +
                     'never needed your permission.') +
                   ' <a href="/cookies.html">' + T('cc.readMore', 'Cookie Policy') + '</a>' +
@@ -153,7 +155,7 @@
                   '<label class="cc-option">' +
                     '<input type="checkbox" id="cc-ads">' +
                     '<span><strong>' + T('cc.cat.ads', 'Advertising') + '</strong><br>' +
-                    T('cc.cat.adsDesc', 'Google AdSense. Not running yet — this is here so it cannot be switched on later without asking you first.') +
+                    T('cc.cat.adsDesc', 'Google AdSense. If you agree, ads can be chosen using your browsing history. If you do not, any ads you see are not personalised.') +
                     '</span>' +
                   '</label>' +
                 '</div>' +

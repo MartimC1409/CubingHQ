@@ -42,6 +42,11 @@
       "source": "/coach",
       "destination": "/",
       "permanent": false
+    },
+    {
+      "source": "/refunds.html",
+      "destination": "/terms.html",
+      "permanent": false
     }
   ],
   "crons": [

@@ -65,8 +65,11 @@ for (const page of ['timer.html']) {
             const buttonTag = (html.match(new RegExp(`<button[^>]*id="${id}"[^>]*>`)) || [''])[0];
             const isActivePage = /class="[^"]*\bactive\b/.test(buttonTag);
             const inMap = new RegExp(`'${id}':`).test(mapBody);
-            check(`${page}: ${id} is wired in NAV_MAP, or is this page's own button`,
-                inMap || isActivePage, buttonTag);
+            // Guides is a page of its own, so its item is a link, which
+            // needs no handler to go somewhere.
+            const isLink = new RegExp(`<a\\b(?=[^>]*id="${id}")(?=[^>]*href="/)[^>]*>`).test(html);
+            check(`${page}: ${id} is wired in NAV_MAP, is a link, or is this page's own button`,
+                inMap || isActivePage || isLink, buttonTag);
         }
     }
 }

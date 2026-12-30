@@ -13,9 +13,11 @@
    is worth not shipping, and that it is the kind of thing that comes
    back by accident. This is the check that it has not.
 
-   Rendered text only: markup inside a <template> is parsed but never
-   rendered, never in the DOM and never read out, so it is not part of
-   the page for a reader, a crawler or a reviewer.
+   The pages are checked as rendered text. "Under construction" is also
+   checked in the raw source: the Premium panel used to sit in index.html
+   inside an inert <template>, which no reader sees, but a crawler that
+   reads the file and not the rendered page did. It is in docs/ now, which
+   is not deployed.
 
    Run: node scripts/test_no_under_construction.js */
 
@@ -81,6 +83,8 @@ const UNFINISHED = [
         // hold for that page.
         if (/<meta\s+name="robots"\s+content="[^"]*noindex/i.test(html)) continue;
 
+        check(`${page} does not say it anywhere in the source`, !/under construction/i.test(html));
+
         const text = renderedText(html);
         for (const pattern of UNFINISHED) {
             const hit = text.match(pattern);
@@ -98,10 +102,9 @@ const UNFINISHED = [
         (rendered.match(/.{40}£\s?\d.{40}/) || [''])[0]);
     check('the Premium panel is not reachable from the nav',
         !index.includes('id="nav-premium-btn"'));
-    check('its markup is kept, not deleted',
-        index.includes('<template id="premium-plan-markup">'));
-    check('and the panel is inside that template',
-        /<template id="premium-plan-markup">[\s\S]*id="premium-modal"[\s\S]*<\/template>/.test(index));
+    check('its markup is not in the page', !/premium-modal|premium-plan/.test(index));
+    check('but is kept, not deleted',
+        fs.readFileSync(path.join(ROOT, 'docs', 'premium-plan-markup.html'), 'utf8').includes('id="premium-modal"'));
 
     const app = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
     check('the feature is off behind one flag',

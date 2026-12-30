@@ -263,6 +263,9 @@ check('chunk: 10 by 4 → 4,3,3', PA.chunk([...Array(10).keys()], 4).map(x => x.
     check('page: the course after the algorithm sets', at('tr-path.js') > at('tr-algs.js'));
     check('hub: the course is in the algorithms category, not featured while in maintenance', TR.trainers.some(d => d.id === 'path' && d.cat === 'algs' && !d.featured));
     check('hub: the course is in maintenance', TR.trainers.filter(d => d.maintenance).map(d => d.id).join() === 'path');
+    const hub = fs.readFileSync(path.join(ROOT, 'tr-hub.js'), 'utf8');
+    check('hub: a trainer in maintenance is left out of the page', /const ready = \(\) => TR\.trainers\.filter\(d => !d\.maintenance\);/.test(hub)
+        && (hub.match(/TR\.trainers\b/g) || []).length === 1);
     const css = fs.readFileSync(path.join(ROOT, 'trainers.css'), 'utf8');
     check('css: the lesson screen is styled', css.includes('.tp-lesson') && css.includes('.tp-node'));
 }

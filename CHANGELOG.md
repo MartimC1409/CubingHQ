@@ -1,5 +1,15 @@
 # Changelog do CubingHQ
 
+## 30 de dezembro de 2026
+
+### Preparar o site para o Google AdSense
+- **Um só endereço:** o canonical, o sitemap e o RSS passam a usar `www.cubinghq.online`, que é para onde o domínio redireciona.
+- **Código de anúncios só onde há texto para ler:** página inicial, Sobre e guias. Sai do cronómetro, do contacto e das páginas legais.
+- **Guias no menu principal**, no computador e no telemóvel.
+- **Políticas sem contradições:** privacidade, cookies, termos, Sobre e o aviso de cookies dizem o mesmo sobre a publicidade. Como o aviso mudou, a escolha de cookies é pedida outra vez.
+- **Nada por acabar à vista:** o curso de algoritmos em manutenção sai da lista de treinos (o progresso continua guardado), o plano Premium sai da página e a política de reembolsos deixa de estar publicada, porque nada se vende.
+- **Ficheiros internos fora do site:** `docs/`, `fin2/`, `navshots/`, `CHANGELOG.md` e `CONTRIBUTING.md` deixam de ser publicados.
+
 ## 26 de dezembro de 2026
 
 ### Treinos

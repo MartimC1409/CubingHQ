@@ -746,6 +746,7 @@ a.vg-solid { position: relative; isolation: isolate; overflow: hidden; }
 }
 [data-theme="light"] .brand-accent { color: var(--vg-btn-2); text-shadow: none; }
 
+a.nav-btn { text-decoration: none; line-height: normal; }   /* Guides is a page, so a link */
 .nav-btn:hover { color: var(--vg-ink); background: rgba(255, 255, 255, .05); }
 .nav-btn.active {
     color: var(--vg-a2);
