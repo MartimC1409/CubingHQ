@@ -43,7 +43,7 @@
         return {
             event: '333',
             scramble: Core.DEMO.scramble, solution: Core.DEMO.solution, time: Core.DEMO.time, timeAuto: false,
-            headline: 'Demo', result: '', name: 'CubingHQ', puzzle: '', comp: 'cubinghq.online', date: '', detail: '',
+            headline: 'Demo', result: '', name: 'CubingHQ', puzzle: '', comp: 'thecubinghq.com', date: '', detail: '',
             scrambleNote: '', credit: '',
             look: 'mono', replay: 'auto', size: '720', brand: true, footage: true,
         };

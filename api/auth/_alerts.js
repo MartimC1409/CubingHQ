@@ -22,7 +22,7 @@ const rate = require('../_lib/ratelimit.js');
 const alerts = require('../_lib/comp-alerts.js');
 const errorLog = require('../_lib/error-log.js');
 
-const SITE_URL = (process.env.COACH_SITE_URL || 'https://www.cubinghq.online').replace(/\/$/, '');
+const SITE_URL = (process.env.COACH_SITE_URL || 'https://thecubinghq.com').replace(/\/$/, '');
 const WRITE = { max: 30, windowMs: 60 * 60 * 1000 };
 const MAX_COUNTRIES = 10;
 

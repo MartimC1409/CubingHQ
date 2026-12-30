@@ -74,7 +74,7 @@ function loadWorker({ entries = {}, offline = false, network = {} } = {}) {
             addEventListener(type, fn) { listeners[type] = fn; },
             skipWaiting() { },
             clients: { claim() { } },
-            location: { origin: 'https://www.cubinghq.online' },
+            location: { origin: 'https://thecubinghq.com' },
         },
     };
     ctx.self.caches = ctx.caches;
@@ -123,69 +123,69 @@ const req = (url) => ({ url });
     // The exact failure: cache holds v1, page asks for v2. Serving the
     // cached copy means the user runs the previous release.
     let w = loadWorker({
-        entries: { 'https://www.cubinghq.online/coach-video.js?v=1': 'OLD' },
-        network: { 'https://www.cubinghq.online/coach-video.js?v=2': 'NEW' },
+        entries: { 'https://thecubinghq.com/coach-video.js?v=1': 'OLD' },
+        network: { 'https://thecubinghq.com/coach-video.js?v=2': 'NEW' },
     });
     let res = await w.handleStatic(
-        req('https://www.cubinghq.online/coach-video.js?v=2'),
-        new URL('https://www.cubinghq.online/coach-video.js?v=2'));
+        req('https://thecubinghq.com/coach-video.js?v=2'),
+        new URL('https://thecubinghq.com/coach-video.js?v=2'));
     eq('a bumped version never resolves to the old file', res._body, 'NEW');
     eq('and it went to the network', w.fetches, 1);
 
     // Even an exact cached copy is bypassed: the version is the contract.
     w = loadWorker({
-        entries: { 'https://www.cubinghq.online/app.js?v=19': 'CACHED' },
-        network: { 'https://www.cubinghq.online/app.js?v=19': 'FRESH' },
+        entries: { 'https://thecubinghq.com/app.js?v=19': 'CACHED' },
+        network: { 'https://thecubinghq.com/app.js?v=19': 'FRESH' },
     });
-    res = await w.handleStatic(req('https://www.cubinghq.online/app.js?v=19'),
-        new URL('https://www.cubinghq.online/app.js?v=19'));
+    res = await w.handleStatic(req('https://thecubinghq.com/app.js?v=19'),
+        new URL('https://thecubinghq.com/app.js?v=19'));
     eq('a versioned asset is network-first', res._body, 'FRESH');
-    check('and the fresh copy is stored', w.puts.includes('https://www.cubinghq.online/app.js?v=19'));
+    check('and the fresh copy is stored', w.puts.includes('https://thecubinghq.com/app.js?v=19'));
 
     /* ---------- offline still works ---------------------------- */
 
     w = loadWorker({
-        entries: { 'https://www.cubinghq.online/app.js?v=19': 'CACHED' },
+        entries: { 'https://thecubinghq.com/app.js?v=19': 'CACHED' },
         offline: true,
     });
-    res = await w.handleStatic(req('https://www.cubinghq.online/app.js?v=19'),
-        new URL('https://www.cubinghq.online/app.js?v=19'));
+    res = await w.handleStatic(req('https://thecubinghq.com/app.js?v=19'),
+        new URL('https://thecubinghq.com/app.js?v=19'));
     eq('offline falls back to the cached copy', res._body, 'CACHED');
 
     // But offline must not hand back a DIFFERENT version — that is the
     // original bug wearing a disguise.
     w = loadWorker({
-        entries: { 'https://www.cubinghq.online/app.js?v=18': 'OLD' },
+        entries: { 'https://thecubinghq.com/app.js?v=18': 'OLD' },
         offline: true,
     });
-    res = await w.handleStatic(req('https://www.cubinghq.online/app.js?v=19'),
-        new URL('https://www.cubinghq.online/app.js?v=19'));
+    res = await w.handleStatic(req('https://thecubinghq.com/app.js?v=19'),
+        new URL('https://thecubinghq.com/app.js?v=19'));
     check('offline never substitutes another version', res._body !== 'OLD', res._body);
 
     /* ---------- unversioned assets keep the old strategy -------- */
 
     w = loadWorker({
-        entries: { 'https://www.cubinghq.online/logo.png': 'CACHED' },
-        network: { 'https://www.cubinghq.online/logo.png': 'FRESH' },
+        entries: { 'https://thecubinghq.com/logo.png': 'CACHED' },
+        network: { 'https://thecubinghq.com/logo.png': 'FRESH' },
     });
-    res = await w.handleStatic(req('https://www.cubinghq.online/logo.png'),
-        new URL('https://www.cubinghq.online/logo.png'));
+    res = await w.handleStatic(req('https://thecubinghq.com/logo.png'),
+        new URL('https://thecubinghq.com/logo.png'));
     eq('an unversioned asset is still served from cache', res._body, 'CACHED');
 
     // And its ignoreSearch fallback survives, which is what the original
     // comment was actually for: a precached bare path answering a query.
     w = loadWorker({
-        entries: { 'https://www.cubinghq.online/logo.png': 'PRECACHED' },
+        entries: { 'https://thecubinghq.com/logo.png': 'PRECACHED' },
         network: {},
     });
-    res = await w.handleStatic(req('https://www.cubinghq.online/logo.png?t=123'),
-        new URL('https://www.cubinghq.online/logo.png?t=123'));
+    res = await w.handleStatic(req('https://thecubinghq.com/logo.png?t=123'),
+        new URL('https://thecubinghq.com/logo.png?t=123'));
     eq('a precached bare path still answers a non-version query', res._body, 'PRECACHED');
 
     // Nothing cached at all: straight to the network.
-    w = loadWorker({ network: { 'https://www.cubinghq.online/new.js': 'FRESH' } });
-    res = await w.handleStatic(req('https://www.cubinghq.online/new.js'),
-        new URL('https://www.cubinghq.online/new.js'));
+    w = loadWorker({ network: { 'https://thecubinghq.com/new.js': 'FRESH' } });
+    res = await w.handleStatic(req('https://thecubinghq.com/new.js'),
+        new URL('https://thecubinghq.com/new.js'));
     eq('an uncached asset comes from the network', res._body, 'FRESH');
 
     /* ---------- the daily data: network first ------------------ */
@@ -193,14 +193,14 @@ const req = (url) => ({ url });
     // data/news/feed.json keeps its name while its contents change every
     // day. Stale-while-revalidate answered from the cache first, so the
     // news page showed yesterday's feed until a second visit.
-    const FEED = 'https://www.cubinghq.online/data/news/feed.json';
+    const FEED = 'https://thecubinghq.com/data/news/feed.json';
     const w1 = loadWorker();
     check('the news feed is daily data', w1.isDailyData(new URL(FEED)));
-    check('so is a country file', w1.isDailyData(new URL('https://www.cubinghq.online/data/news/nr/pt.json')));
-    check('and the record holders', w1.isDailyData(new URL('https://www.cubinghq.online/data/records/world.json')));
-    check('and the export date', w1.isDailyData(new URL('https://www.cubinghq.online/data/meta.json')));
-    check('a script is not', !w1.isDailyData(new URL('https://www.cubinghq.online/news.js?v=1')));
-    check('nor a page that merely mentions data', !w1.isDailyData(new URL('https://www.cubinghq.online/guides/data.html')));
+    check('so is a country file', w1.isDailyData(new URL('https://thecubinghq.com/data/news/nr/pt.json')));
+    check('and the record holders', w1.isDailyData(new URL('https://thecubinghq.com/data/records/world.json')));
+    check('and the export date', w1.isDailyData(new URL('https://thecubinghq.com/data/meta.json')));
+    check('a script is not', !w1.isDailyData(new URL('https://thecubinghq.com/news.js?v=1')));
+    check('nor a page that merely mentions data', !w1.isDailyData(new URL('https://thecubinghq.com/guides/data.html')));
 
     w = loadWorker({ entries: { [FEED]: 'YESTERDAY' }, network: { [FEED]: 'TODAY' } });
     res = await w.dispatch(FEED);
@@ -217,10 +217,10 @@ const req = (url) => ({ url });
 
     // Unchanged elsewhere: a plain asset is still stale-while-revalidate.
     w = loadWorker({
-        entries: { 'https://www.cubinghq.online/logo.png': 'CACHED' },
-        network: { 'https://www.cubinghq.online/logo.png': 'FRESH' },
+        entries: { 'https://thecubinghq.com/logo.png': 'CACHED' },
+        network: { 'https://thecubinghq.com/logo.png': 'FRESH' },
     });
-    res = await w.dispatch('https://www.cubinghq.online/logo.png');
+    res = await w.dispatch('https://thecubinghq.com/logo.png');
     eq('other assets keep their strategy', res._body, 'CACHED');
 
     // Changing the strategy must retire the caches the old worker filled.

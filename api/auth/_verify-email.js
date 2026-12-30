@@ -16,7 +16,7 @@ const mailer = require('../_lib/mailer.js');
 const rate = require('../_lib/ratelimit.js');
 const { resolveSignedInUser } = require('../_lib/identity.js');
 
-const SITE_URL = (process.env.COACH_SITE_URL || 'https://www.cubinghq.online').replace(/\/$/, '');
+const SITE_URL = (process.env.COACH_SITE_URL || 'https://thecubinghq.com').replace(/\/$/, '');
 const RESEND = { max: 3, windowMs: 60 * 60 * 1000 };
 const VERIFY_IP = { max: 30, windowMs: 60 * 60 * 1000 };
 
