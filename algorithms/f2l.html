@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<!-- Written by scripts/build_learn_pages.js: edit scripts/learn_pages.js or learn_content.js, not this file. -->
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>F2L algorithms: all 41 cases and the idea behind them | CubingHQ</title>
+    <meta name="description" content="All 41 F2L cases for the front right slot, with drawings, algorithms and alternatives, sorted by where the corner and the edge are. And the rule that lets you solve most of them without memorising anything.">
+    <link rel="canonical" href="https://www.thecubinghq.com/algorithms/f2l.html">
+
+    <script>
+        (function () {
+            try {
+                var m = localStorage.getItem('sc-theme');
+                var a = localStorage.getItem('sc-accent');
+                document.documentElement.setAttribute('data-theme',
+                    (m === 'light' || m === 'dark') ? m : 'dark');
+                document.documentElement.setAttribute('data-accent',
+                    ['orange', 'green', 'blue', 'red'].indexOf(a) !== -1 ? a : 'green');
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                document.documentElement.setAttribute('data-accent', 'green');
+            }
+        })();
+    </script>
+
+    <meta property="og:title" content="F2L algorithms: all 41 cases and the idea behind them">
+    <meta property="og:description" content="All 41 cases, and the rule that lets you solve most of them without memorising.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://www.thecubinghq.com/algorithms/f2l.html">
+    <meta property="og:site_name" content="CubingHQ">
+    <link rel="icon" href="/icons/icon-192.png">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/style.css?v=5057d77d">
+    <link rel="stylesheet" href="/page.css?v=c3da21cf">
+    <link rel="stylesheet" href="/emerald-ui.css?v=8ec56adc">
+    <script src="/emerald-ui.js?v=1f743b0e" defer></script>
+
+    <!-- cubinghq.online → thecubinghq.com (moved.js) -->
+    <script src="/moved.js?v=0596d963"></script>
+    <script src="/analytics.js?v=93ef4ca4"></script>
+    <script src="/consent.js?v=a649cc15"></script>
+    <meta name="google-adsense-account" content="ca-pub-1447384831345579">
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1447384831345579"
+     crossorigin="anonymous"></script>
+    <script defer src="/_vercel/speed-insights/script.js"></script>
+</head>
+<body class="page-body">
+
+<header class="page-topbar">
+    <a class="page-topbar-brand" href="/">Cubing<span class="brand-accent">HQ</span></a>
+    <nav class="page-topbar-links" aria-label="Site pages">
+        <a href="/guides/">Guides</a>
+        <a href="/algorithms/">Algorithms</a>
+        <a href="/about.html">About</a>
+        <a href="/contact.html">Contact</a>
+    </nav>
+</header>
+
+<main class="page-wrap page-wrap--ref">
+    <p class="page-crumb"><a href="/">Home</a> → <a href="/algorithms/">Algorithms</a> → F2L</p>
+
+    <h1>F2L: all 41 cases</h1>
+    <p class="page-meta">Reference · 41 cases · published 30 December 2026</p>
+
+    <p class="page-lede">F2L puts a white corner and the edge that goes above it into their slot
+    in one go, four times. It replaces two steps of the beginner's method, and it is the longest
+    part of a CFOP solve, so it is where practice pays most.</p>
+
+    <h2 id="idea">Understand it before you memorise it</h2>
+
+    <p>You can look at this page as 41 algorithms. It is easier to look at it as four, plus some
+    preparation. Almost every solution does the same three things:</p>
+
+    <ol>
+        <li><strong>Get both pieces to the top layer</strong>, if one of them is stuck in a slot.</li>
+        <li><strong>Set them up</strong> so that they are either joined and matching, or apart in the way that lets them meet.</li>
+        <li><strong>Insert</strong> with one of the four short endings below.</li>
+    </ol>
+
+    <p>The trick that makes step 2 possible is that you may open the slot you are working on. Turn
+    <code>R</code> or <code>F'</code>, and one of the two pieces can leave the top layer while the other stays. Now
+    turn the top: only the piece that stayed moves. Close the slot, and the two have a new
+    position relative to each other. Nearly every solution on this page prepares the pair like
+    that.</p>
+
+    <p>Try it on your own cube first. Take a solved pair out with <code>R U R' U'</code>, turn the top a
+    little, and find your way back without looking anything up. Do that for a week and
+    much of this page will look familiar.</p>
+
+    <h2 id="read">The drawings</h2>
+
+    <p>White is at the bottom and yellow on top, with green in front and orange on the right. Grey
+    stickers belong to the last layer. Every case is drawn for the slot at the
+    <strong>front right</strong>, with the top already turned so the algorithm starts right away.
+    For the other slots, turn the cube, or do the same moves with the faces that touch that
+    slot.</p>
+
+    <p>Under each case is where the two pieces are, then the main algorithm and one or two others.
+    The alternatives may start with a different turn of the top layer. Choose the one that suits
+    your grip.</p>
+
+    <h2 id="mirrors">Half of the work is a mirror</h2>
+
+    <p>The slot has two sides, right and front, and most cases have a twin on the other one. To get
+    the twin's algorithm, exchange <code>R</code> with <code>F'</code>, and <code>R'</code> with <code>F</code>, and reverse the turns
+    of <code>U</code>. So <code>U R U' R'</code> becomes <code>U' F' U F</code>. The pairs are 1 with 2, 3 with 4, 5 with 6, 7 with 8, 9 with 10, 11 with 12, 13 with 14, 15 with 16, 17 with 18, 19 with 20, 21 with 22, 23 with 24, 25 with 26, 27 with 28, 29 with 30, 33 with 34, 35 with 36, 37 with 40 and 38 with 39. Only 31, 32 and 41 are
+    their own mirror. Learn one of each pair well, and work out the other.</p>
+
+    <nav class="page-toc" aria-label="Groups">
+        <a href="#basic">The four inserts</a>
+        <a href="#side">Both on top, white on the side</a>
+        <a href="#up">Both on top, white facing up</a>
+        <a href="#corner">Corner in the slot, edge on top</a>
+        <a href="#edge">Edge in the slot, corner on top</a>
+        <a href="#both">Both in the slot, but wrong</a>
+    </nav>
+
+    <h2 id="basic">The four inserts</h2>
+
+    <p>Every other case ends in one of these, so learn them until you do not have to think. In 1 and 2 the corner and the edge are already side by side with their colours matching: turn the pair out of the way and bring it down. In 3 and 4 the pieces are apart, and three moves join them on the way in.</p>
+
+    <div class="case-grid">
+        <article class="case" id="f2l-1">
+            <svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="F2L 1. Corner above the slot, white facing to the front. Edge on top on the right, green up."><path class="cG" d="M23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM92.3 38L109.6 48L92.3 58L75 48zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108zM75 48L92.3 58L75 68L57.7 58z"/><path class="cO" d="M75 68L92.3 58L92.3 78L75 88zM92.3 58L109.6 48L109.6 68L92.3 78zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M57.7 58L75 68L75 88L57.7 78z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM109.6 28L127 38L109.6 48L92.3 38zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM75 88L92.3 78L92.3 98L75 108zM57.7 78L75 88L75 108L57.7 98zM40.4 28L57.7 38L40.4 48L23 38zM75 108L92.3 98L92.3 118L75 128zM57.7 38L75 48L57.7 58L40.4 48zM57.7 98L75 108L75 128L57.7 118z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg>
+            <div class="case-text">
+                <h3>F2L 1 <span class="case-meta">4 moves</span></h3>
+                <p class="case-alg"><code>U R U' R'</code></p>
+                <p class="case-alt">or <code>R U2 R'</code></p>
+                <p class="case-alt">or <code>R' F R F'</code></p>
+                <p>Corner above the slot, white facing to the front. Edge on top on the right, green up.</p>
+            </div>
+        </article>
+        <article class="case" id="f2l-2">
+            <svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="F2L 2. Corner above the slot, white facing to the right. Edge on top in front, orange up."><path class="cG" d="M40.4 48L57.7 58L57.7 78L40.4 68zM57.7 58L75 68L75 88L57.7 78zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108z"/><path class="cO" d="M92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM57.7 38L75 48L57.7 58L40.4 48zM92.3 98L109.6 88L109.6 108L92.3 118zM75 48L92.3 58L75 68L57.7 58zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M75 68L92.3 58L92.3 78L75 88z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM92.3 18L109.6 28L92.3 38L75 28zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM75 88L92.3 78L92.3 98L75 108zM92.3 38L109.6 48L92.3 58L75 48zM57.7 78L75 88L75 108L57.7 98zM40.4 28L57.7 38L40.4 48L23 38zM75 108L92.3 98L92.3 118L75 128zM57.7 98L75 108L75 128L57.7 118z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg>
+            <div class="case-text">
+                <h3>F2L 2 <span class="case-meta">4 moves</span></h3>
+                <p class="case-alg"><code>U' F' U F</code></p>
+                <p class="case-alt">or <code>F' U2 F</code></p>
+                <p class="case-alt">or <code>F R' F' R</code></p>
+                <p>Corner above the slot, white facing to the right. Edge on top in front, orange up.</p>
+            </div>
+        </article>
+        <article class="case" id="f2l-3">
+            <svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="F2L 3. Corner above the slot, white facing to the front. Edge on top on the left, orange up."><path class="cG" d="M23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108zM75 48L92.3 58L75 68L57.7 58z"/><path class="cO" d="M75 68L92.3 58L92.3 78L75 88zM57.7 18L75 28L57.7 38L40.4 28zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M57.7 58L75 68L75 88L57.7 78z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM109.6 48L127 38L127 58L109.6 68zM75 88L92.3 78L92.3 98L75 108zM92.3 38L109.6 48L92.3 58L75 48zM57.7 78L75 88L75 108L57.7 98zM40.4 28L57.7 38L40.4 48L23 38zM75 108L92.3 98L92.3 118L75 128zM57.7 38L75 48L57.7 58L40.4 48zM57.7 98L75 108L75 128L57.7 118z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg>
+            <div class="case-text">
+                <h3>F2L 3 <span class="case-meta">3 moves</span></h3>
+                <p class="case-alg"><code>F' U' F</code></p>
+                <p class="case-alt">or <code>R U2 R' U' F' U F</code></p>
+                <p class="case-alt">or <code>R U2 R' U2 F' U2 F</code></p>
+                <p>Corner above the slot, white facing to the front. Edge on top on the left, orange up.</p>
+            </div>
+        </article>
+        <article class="case" id="f2l-4">
+            <svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="F2L 4. Corner above the slot, white facing to the right. Edge on top at the back, green up."><path class="cG" d="M92.3 18L109.6 28L92.3 38L75 28zM57.7 58L75 68L75 88L57.7 78zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108z"/><path class="cO" d="M92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM92.3 98L109.6 88L109.6 108L92.3 118zM75 48L92.3 58L75 68L57.7 58zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M75 68L92.3 58L92.3 78L75 88z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM40.4 48L57.7 58L57.7 78L40.4 68zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM75 88L92.3 78L92.3 98L75 108zM92.3 38L109.6 48L92.3 58L75 48zM57.7 78L75 88L75 108L57.7 98zM40.4 28L57.7 38L40.4 48L23 38zM75 108L92.3 98L92.3 118L75 128zM57.7 38L75 48L57.7 58L40.4 48zM57.7 98L75 108L75 128L57.7 118z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg>
+            <div class="case-text">
+                <h3>F2L 4 <span class="case-meta">3 moves</span></h3>
+                <p class="case-alg"><code>R U R'</code></p>
+                <p class="case-alt">or <code>R U' R' U' R U' R'</code></p>
+                <p class="case-alt">or <code>R U2 R' U R U2 R'</code></p>
+                <p>Corner above the slot, white facing to the right. Edge on top at the back, green up.</p>
+            </div>
+        </article>
+    </div>
+
+    <h2 id="side">Both on top, white on the side</h2>
+
+    <p>Compare the sticker on top of the corner with the sticker on top of the edge. <strong>If they are the same colour</strong>, the pair has to end up side by side, as in cases 1 and 2. <strong>If they are different</strong>, you want them apart, as in 3 and 4. So in cases 5 to 15 the first moves put the pieces where one of the four inserts can finish. Case 16 is the odd one out: it turns the corner over on the way and finishes with the insert of case 3.</p>
+
+    <div class="case-grid">
+        <article class="case" id="f2l-5">
+            <svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="F2L 5. Corner above the slot, white facing to the front. Edge on top at the back, green up."><path class="cG" d="M92.3 18L109.6 28L92.3 38L75 28zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108zM75 48L92.3 58L75 68L57.7 58z"/><path class="cO" d="M75 68L92.3 58L92.3 78L75 88zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M57.7 58L75 68L75 88L57.7 78z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM40.4 48L57.7 58L57.7 78L40.4 68zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM75 88L92.3 78L92.3 98L75 108zM92.3 38L109.6 48L92.3 58L75 48zM57.7 78L75 88L75 108L57.7 98zM40.4 28L57.7 38L40.4 48L23 38zM75 108L92.3 98L92.3 118L75 128zM57.7 38L75 48L57.7 58L40.4 48zM57.7 98L75 108L75 128L57.7 118z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg>
+            <div class="case-text">
+                <h3>F2L 5 <span class="case-meta">8 moves</span></h3>
+                <p class="case-alg"><code>U' R U R' U2 R U' R'</code></p>
+                <p class="case-alt">or <code>R U R' U' R U2 R'</code></p>
+                <p class="case-alt">or <code>R U R' U R' F R F'</code></p>
+                <p>Corner above the slot, white facing to the front. Edge on top at the back, green up.</p>
+            </div>
+        </article>
+        <article class="case" id="f2l-6">
+            <svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="F2L 6. Corner above the slot, white facing to the right. Edge on top on the left, orange up."><path class="cG" d="M57.7 58L75 68L75 88L57.7 78zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108z"/><path class="cO" d="M57.7 18L75 28L57.7 38L40.4 28zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM92.3 98L109.6 88L109.6 108L92.3 118zM75 48L92.3 58L75 68L57.7 58zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M75 68L92.3 58L92.3 78L75 88z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM109.6 48L127 38L127 58L109.6 68zM75 88L92.3 78L92.3 98L75 108zM92.3 38L109.6 48L92.3 58L75 48zM57.7 78L75 88L75 108L57.7 98zM40.4 28L57.7 38L40.4 48L23 38zM75 108L92.3 98L92.3 118L75 128zM57.7 38L75 48L57.7 58L40.4 48zM57.7 98L75 108L75 128L57.7 118z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg>
+            <div class="case-text">
+                <h3>F2L 6 <span class="case-meta">8 moves</span></h3>
+                <p class="case-alg"><code>U F' U' F U2 F' U F</code></p>
+                <p class="case-alt">or <code>F' U' F U F' U2 F</code></p>
+                <p class="case-alt">or <code>F R' F' R U2 R U R'</code></p>
+                <p>Corner above the slot, white facing to the right. Edge on top on the left, orange up.</p>
+            </div>
+        </article>
+        <article class="case" id="f2l-7">
+            <svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="F2L 7. Corner above the slot, white facing to the front. Edge on top on the left, green up."><path class="cG" d="M57.7 18L75 28L57.7 38L40.4 28zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108zM75 48L92.3 58L75 68L57.7 58z"/><path class="cO" d="M75 68L92.3 58L92.3 78L75 88zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M57.7 58L75 68L75 88L57.7 78z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM109.6 48L127 38L127 58L109.6 68zM75 88L92.3 78L92.3 98L75 108zM92.3 38L109.6 48L92.3 58L75 48zM57.7 78L75 88L75 108L57.7 98zM40.4 28L57.7 38L40.4 48L23 38zM75 108L92.3 98L92.3 118L75 128zM57.7 38L75 48L57.7 58L40.4 48zM57.7 98L75 108L75 128L57.7 118z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg>
+            <div class="case-text">
+                <h3>F2L 7 <span class="case-meta">8 moves</span></h3>
+                <p class="case-alg"><code>U' R U2 R' U2 R U' R'</code></p>
+                <p class="case-alt">or <code>R U2 R' U' R U2 R'</code></p>
+                <p class="case-alt">or <code>R U2 R' U R' F R F'</code></p>
+                <p>Corner above the slot, white facing to the front. Edge on top on the left, green up.</p>
+            </div>
+        </article>
+        <article class="case" id="f2l-8">
+            <svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="F2L 8. Corner above the slot, white facing to the right. Edge on top at the back, orange up."><path class="cG" d="M57.7 58L75 68L75 88L57.7 78zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108z"/><path class="cO" d="M92.3 18L109.6 28L92.3 38L75 28zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM92.3 98L109.6 88L109.6 108L92.3 118zM75 48L92.3 58L75 68L57.7 58zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M75 68L92.3 58L92.3 78L75 88z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM40.4 48L57.7 58L57.7 78L40.4 68zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM75 88L92.3 78L92.3 98L75 108zM92.3 38L109.6 48L92.3 58L75 48zM57.7 78L75 88L75 108L57.7 98zM40.4 28L57.7 38L40.4 48L23 38zM75 108L92.3 98L92.3 118L75 128zM57.7 38L75 48L57.7 58L40.4 48zM57.7 98L75 108L75 128L57.7 118z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg>
+            <div class="case-text">
+                <h3>F2L 8 <span class="case-meta">8 moves</span></h3>
+                <p class="case-alg"><code>U F' U2 F U2 F' U F</code></p>
+                <p class="case-alt">or <code>F' U2 F U F' U2 F</code></p>
+                <p class="case-alt">or <code>F' U2 F U' F R' F' R</code></p>
+                <p>Corner above the slot, white facing to the right. Edge on top at the back, orange up.</p>
+            </div>
+        </article>
+        <article class="case" id="f2l-9">
+            <svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="F2L 9. Corner above the slot, white facing to the front. Edge on top at the back, orange up."><path class="cG" d="M23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108zM75 48L92.3 58L75 68L57.7 58z"/><path class="cO" d="M75 68L92.3 58L92.3 78L75 88zM92.3 18L109.6 28L92.3 38L75 28zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M57.7 58L75 68L75 88L57.7 78z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM40.4 48L57.7 58L57.7 78L40.4 68zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM75 88L92.3 78L92.3 98L75 108zM92.3 38L109.6 48L92.3 58L75 48zM57.7 78L75 88L75 108L57.7 98zM40.4 28L57.7 38L40.4 48L23 38zM75 108L92.3 98L92.3 118L75 128zM57.7 38L75 48L57.7 58L40.4 48zM57.7 98L75 108L75 128L57.7 118z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg>
+            <div class="case-text">
+                <h3>F2L 9 <span class="case-meta">8 moves</span></h3>
+                <p class="case-alg"><code>U F' U' F U' F' U' F</code></p>
+                <p class="case-alt">or <code>R U R' U2 F' U' F</code></p>
+                <p class="case-alt">or <code>R U' R' U F' U' F</code></p>
+                <p>Corner above the slot, white facing to the front. Edge on top at the back, orange up.</p>
+            </div>
+        </article>
+        <article class="case" id="f2l-10">
+            <svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="F2L 10. Corner above the slot, white facing to the right. Edge on top on the left, green up."><path class="cG" d="M57.7 58L75 68L75 88L57.7 78zM57.7 18L75 28L57.7 38L40.4 28zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108z"/><path class="cO" d="M92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM92.3 98L109.6 88L109.6 108L92.3 118zM75 48L92.3 58L75 68L57.7 58zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M75 68L92.3 58L92.3 78L75 88z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM109.6 48L127 38L127 58L109.6 68zM75 88L92.3 78L92.3 98L75 108zM92.3 38L109.6 48L92.3 58L75 48zM57.7 78L75 88L75 108L57.7 98zM40.4 28L57.7 38L40.4 48L23 38zM75 108L92.3 98L92.3 118L75 128zM57.7 38L75 48L57.7 58L40.4 48zM57.7 98L75 108L75 128L57.7 118z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg>
+            <div class="case-text">
+                <h3>F2L 10 <span class="case-meta">8 moves</span></h3>
+                <p class="case-alg"><code>U' R U R' U R U R'</code></p>
+                <p class="case-alt">or <code>R U' R' U' R U R'</code></p>
+                <p class="case-alt">or <code>F' U F U' R U R'</code></p>
+                <p>Corner above the slot, white facing to the right. Edge on top on the left, green up.</p>
+            </div>
+        </article>
+        <article class="case" id="f2l-11">
+            <svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="F2L 11. Corner above the slot, white facing to the front. Edge on top on the right, orange up."><path class="cG" d="M92.3 58L109.6 48L109.6 68L92.3 78zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108zM75 48L92.3 58L75 68L57.7 58z"/><path class="cO" d="M75 68L92.3 58L92.3 78L75 88zM92.3 78L109.6 68L109.6 88L92.3 98zM92.3 38L109.6 48L92.3 58L75 48zM109.6 68L127 58L127 78L109.6 88zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M57.7 58L75 68L75 88L57.7 78z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM109.6 28L127 38L109.6 48L92.3 38zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM75 88L92.3 78L92.3 98L75 108zM57.7 78L75 88L75 108L57.7 98zM40.4 28L57.7 38L40.4 48L23 38zM75 108L92.3 98L92.3 118L75 128zM57.7 38L75 48L57.7 58L40.4 48zM57.7 98L75 108L75 128L57.7 118z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg>
+            <div class="case-text">
+                <h3>F2L 11 <span class="case-meta">8 moves</span></h3>
+                <p class="case-alg"><code>U' R U2 R' U F' U' F</code></p>
+                <p class="case-alt">or <code>R U R' U' R U' R' F' U' F</code></p>
+                <p class="case-alt">or <code>R U2 R' U R U R' F' U' F</code></p>
+                <p>Corner above the slot, white facing to the front. Edge on top on the right, orange up.</p>
+            </div>
+        </article>
+        <article class="case" id="f2l-12">
+            <svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="F2L 12. Corner above the slot, white facing to the right. Edge on top in front, green up."><path class="cG" d="M57.7 58L75 68L75 88L57.7 78zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM23 78L40.4 88L40.4 108L23 98zM57.7 38L75 48L57.7 58L40.4 48zM40.4 88L57.7 98L57.7 118L40.4 108z"/><path class="cO" d="M40.4 48L57.7 58L57.7 78L40.4 68zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM92.3 98L109.6 88L109.6 108L92.3 118zM75 48L92.3 58L75 68L57.7 58zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M75 68L92.3 58L92.3 78L75 88z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM92.3 18L109.6 28L92.3 38L75 28zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM75 88L92.3 78L92.3 98L75 108zM92.3 38L109.6 48L92.3 58L75 48zM57.7 78L75 88L75 108L57.7 98zM40.4 28L57.7 38L40.4 48L23 38zM75 108L92.3 98L92.3 118L75 128zM57.7 98L75 108L75 128L57.7 118z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg>
+            <div class="case-text">
+                <h3>F2L 12 <span class="case-meta">8 moves</span></h3>
+                <p class="case-alg"><code>U F' U2 F U' R U R'</code></p>
+                <p class="case-alt">or <code>R U' R' U R U' R' U' R U2 R'</code></p>
+                <p class="case-alt">or <code>R U' R' U R U' R' U2 R U' R'</code></p>
+                <p>Corner above the slot, white facing to the right. Edge on top in front, green up.</p>
+            </div>
+        </article>
+        <article class="case" id="f2l-13">
+            <svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="F2L 13. Corner above the slot, white facing to the front. Edge on top in front, orange up."><path class="cG" d="M40.4 48L57.7 58L57.7 78L40.4 68zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108zM75 48L92.3 58L75 68L57.7 58z"/><path class="cO" d="M75 68L92.3 58L92.3 78L75 88zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM57.7 38L75 48L57.7 58L40.4 48zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M57.7 58L75 68L75 88L57.7 78z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM92.3 18L109.6 28L92.3 38L75 28zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM75 88L92.3 78L92.3 98L75 108zM92.3 38L109.6 48L92.3 58L75 48zM57.7 78L75 88L75 108L57.7 98zM40.4 28L57.7 38L40.4 48L23 38zM75 108L92.3 98L92.3 118L75 128zM57.7 98L75 108L75 128L57.7 118z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg>
+            <div class="case-text">
+                <h3>F2L 13 <span class="case-meta">8 moves</span></h3>
+                <p class="case-alg"><code>U F' U F U' F' U' F</code></p>
+                <p class="case-alt">or <code>R U R' U R U' R' F' U' F</code></p>
+                <p class="case-alt">or <code>R U' R' U F' U2 F R U R'</code></p>
+                <p>Corner above the slot, white facing to the front. Edge on top in front, orange up.</p>
+            </div>
+        </article>
+        <article class="case" id="f2l-14">
+            <svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="F2L 14. Corner above the slot, white facing to the right. Edge on top on the right, green up."><path class="cG" d="M57.7 58L75 68L75 88L57.7 78zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM92.3 38L109.6 48L92.3 58L75 48zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108z"/><path class="cO" d="M92.3 58L109.6 48L109.6 68L92.3 78zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM92.3 98L109.6 88L109.6 108L92.3 118zM75 48L92.3 58L75 68L57.7 58zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M75 68L92.3 58L92.3 78L75 88z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM109.6 28L127 38L109.6 48L92.3 38zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM75 88L92.3 78L92.3 98L75 108zM57.7 78L75 88L75 108L57.7 98zM40.4 28L57.7 38L40.4 48L23 38zM75 108L92.3 98L92.3 118L75 128zM57.7 38L75 48L57.7 58L40.4 48zM57.7 98L75 108L75 128L57.7 118z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg>
+            <div class="case-text">
+                <h3>F2L 14 <span class="case-meta">8 moves</span></h3>
+                <p class="case-alg"><code>U' R U' R' U R U R'</code></p>
+                <p class="case-alt">or <code>R U R' U R U' R' U R U R'</code></p>
+                <p class="case-alt">or <code>R U R' U R U2 R' U R U' R'</code></p>
+                <p>Corner above the slot, white facing to the right. Edge on top on the right, green up.</p>
+            </div>
+        </article>
+        <article class="case" id="f2l-15">
+            <svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="F2L 15. Corner above the slot, white facing to the front. Edge on top in front, green up."><path class="cG" d="M23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM23 78L40.4 88L40.4 108L23 98zM57.7 38L75 48L57.7 58L40.4 48zM40.4 88L57.7 98L57.7 118L40.4 108zM75 48L92.3 58L75 68L57.7 58z"/><path class="cO" d="M75 68L92.3 58L92.3 78L75 88zM40.4 48L57.7 58L57.7 78L40.4 68zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M57.7 58L75 68L75 88L57.7 78z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM92.3 18L109.6 28L92.3 38L75 28zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM75 88L92.3 78L92.3 98L75 108zM92.3 38L109.6 48L92.3 58L75 48zM57.7 78L75 88L75 108L57.7 98zM40.4 28L57.7 38L40.4 48L23 38zM75 108L92.3 98L92.3 118L75 128zM57.7 98L75 108L75 128L57.7 118z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg>
+            <div class="case-text">
+                <h3>F2L 15 <span class="case-meta">11 moves</span></h3>
+                <p class="case-alg"><code>R U R' U2 R U' R' U R U' R'</code></p>
+                <p class="case-alt">or <code>F' U F U2 R U R'</code></p>
+                <p class="case-alt">or <code>R' F R F' U R U R'</code></p>
+                <p>Corner above the slot, white facing to the front. Edge on top in front, green up.</p>
+            </div>
+        </article>
+        <article class="case" id="f2l-16">
+            <svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="F2L 16. Corner above the slot, white facing to the right. Edge on top on the right, orange up."><path class="cG" d="M92.3 58L109.6 48L109.6 68L92.3 78zM57.7 58L75 68L75 88L57.7 78zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108z"/><path class="cO" d="M92.3 78L109.6 68L109.6 88L92.3 98zM92.3 38L109.6 48L92.3 58L75 48zM109.6 68L127 58L127 78L109.6 88zM92.3 98L109.6 88L109.6 108L92.3 118zM75 48L92.3 58L75 68L57.7 58zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M75 68L92.3 58L92.3 78L75 88z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM109.6 28L127 38L109.6 48L92.3 38zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM75 88L92.3 78L92.3 98L75 108zM57.7 78L75 88L75 108L57.7 98zM40.4 28L57.7 38L40.4 48L23 38zM75 108L92.3 98L92.3 118L75 128zM57.7 38L75 48L57.7 58L40.4 48zM57.7 98L75 108L75 128L57.7 118z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg>
+            <div class="case-text">
+                <h3>F2L 16 <span class="case-meta">7 moves</span></h3>
+                <p class="case-alg"><code>R U' R' U2 F' U' F</code></p>
+                <p class="case-alt">or <code>F R' F' R U' F' U' F</code></p>
+                <p class="case-alt">or <code>R U R' U2 R U R' F' U' F</code></p>
+                <p>Corner above the slot, white facing to the right. Edge on top on the right, orange up.</p>
+            </div>
+        </article>
+    </div>
+
+    <h2 id="up">Both on top, white facing up</h2>
+
+    <p>With white on top the corner cannot go in directly. The first moves lift the slot, tip the corner onto its side and leave one of the four inserts. If the edge touches the corner (17, 18, 23, 24) that takes some care; if it does not, bring the edge above its matching centre first and the rest follows.</p>
+
+    <div class="case-grid">
+        <article class="case" id="f2l-17">
+            <svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="F2L 17. Corner above the slot, white facing up. Edge on top on the right, green up."><path class="cG" d="M75 68L92.3 58L92.3 78L75 88zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM92.3 38L109.6 48L92.3 58L75 48zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108z"/><path class="cO" d="M92.3 58L109.6 48L109.6 68L92.3 78zM57.7 58L75 68L75 88L57.7 78zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M75 48L92.3 58L75 68L57.7 58z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM109.6 28L127 38L109.6 48L92.3 38zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM75 88L92.3 78L92.3 98L75 108zM57.7 78L75 88L75 108L57.7 98zM40.4 28L57.7 38L40.4 48L23 38zM75 108L92.3 98L92.3 118L75 128zM57.7 38L75 48L57.7 58L40.4 48zM57.7 98L75 108L75 128L57.7 118z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg>
+            <div class="case-text">
+                <h3>F2L 17 <span class="case-meta">7 moves</span></h3>
+                <p class="case-alg"><code>R U2 R' U' R U R'</code></p>
+                <p class="case-alt">or <code>R U R' U' R U R' U' R U2 R'</code></p>
+                <p class="case-alt">or <code>R U R' U' R U R' U2 R U' R'</code></p>
+                <p>Corner above the slot, white facing up. Edge on top on the right, green up.</p>
+            </div>
+        </article>
+        <article class="case" id="f2l-18">
+            <svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="F2L 18. Corner above the slot, white facing up. Edge on top in front, orange up."><path class="cG" d="M75 68L92.3 58L92.3 78L75 88zM40.4 48L57.7 58L57.7 78L40.4 68zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108z"/><path class="cO" d="M57.7 58L75 68L75 88L57.7 78zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM57.7 38L75 48L57.7 58L40.4 48zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M75 48L92.3 58L75 68L57.7 58z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM92.3 18L109.6 28L92.3 38L75 28zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM75 88L92.3 78L92.3 98L75 108zM92.3 38L109.6 48L92.3 58L75 48zM57.7 78L75 88L75 108L57.7 98zM40.4 28L57.7 38L40.4 48L23 38zM75 108L92.3 98L92.3 118L75 128zM57.7 98L75 108L75 128L57.7 118z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg>
+            <div class="case-text">
+                <h3>F2L 18 <span class="case-meta">7 moves</span></h3>
+                <p class="case-alg"><code>F' U2 F U F' U' F</code></p>
+                <p class="case-alt">or <code>R U R' U' R U2 R' F' U2 F</code></p>
+                <p class="case-alt">or <code>R U' R' F' U F U R U R'</code></p>
+                <p>Corner above the slot, white facing up. Edge on top in front, orange up.</p>
+            </div>
+        </article>
+        <article class="case" id="f2l-19">
+            <svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="F2L 19. Corner above the slot, white facing up. Edge on top at the back, green up."><path class="cG" d="M75 68L92.3 58L92.3 78L75 88zM92.3 18L109.6 28L92.3 38L75 28zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108z"/><path class="cO" d="M57.7 58L75 68L75 88L57.7 78zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M75 48L92.3 58L75 68L57.7 58z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM40.4 48L57.7 58L57.7 78L40.4 68zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM75 88L92.3 78L92.3 98L75 108zM92.3 38L109.6 48L92.3 58L75 48zM57.7 78L75 88L75 108L57.7 98zM40.4 28L57.7 38L40.4 48L23 38zM75 108L92.3 98L92.3 118L75 128zM57.7 38L75 48L57.7 58L40.4 48zM57.7 98L75 108L75 128L57.7 118z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg>
+            <div class="case-text">
+                <h3>F2L 19 <span class="case-meta">8 moves</span></h3>
+                <p class="case-alg"><code>U R U2 R' U R U' R'</code></p>
+                <p class="case-alt">or <code>R U2 R' U2 R U2 R'</code></p>
+                <p class="case-alt">or <code>R U R' F' U' F R U R'</code></p>
+                <p>Corner above the slot, white facing up. Edge on top at the back, green up.</p>
+            </div>
+        </article>
+        <article class="case" id="f2l-20">
+            <svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="F2L 20. Corner above the slot, white facing up. Edge on top on the left, orange up."><path class="cG" d="M75 68L92.3 58L92.3 78L75 88zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108z"/><path class="cO" d="M57.7 58L75 68L75 88L57.7 78zM57.7 18L75 28L57.7 38L40.4 28zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M75 48L92.3 58L75 68L57.7 58z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM109.6 48L127 38L127 58L109.6 68zM75 88L92.3 78L92.3 98L75 108zM92.3 38L109.6 48L92.3 58L75 48zM57.7 78L75 88L75 108L57.7 98zM40.4 28L57.7 38L40.4 48L23 38zM75 108L92.3 98L92.3 118L75 128zM57.7 38L75 48L57.7 58L40.4 48zM57.7 98L75 108L75 128L57.7 118z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg>
+            <div class="case-text">
+                <h3>F2L 20 <span class="case-meta">8 moves</span></h3>
+                <p class="case-alg"><code>U' F' U2 F U' F' U F</code></p>
+                <p class="case-alt">or <code>F' U2 F U2 F' U2 F</code></p>
+                <p class="case-alt">or <code>R U' R' F' U2 F R U R'</code></p>
+                <p>Corner above the slot, white facing up. Edge on top on the left, orange up.</p>
+            </div>
+        </article>
+        <article class="case" id="f2l-21">
+            <svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="F2L 21. Corner above the slot, white facing up. Edge on top on the left, green up."><path class="cG" d="M75 68L92.3 58L92.3 78L75 88zM57.7 18L75 28L57.7 38L40.4 28zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108z"/><path class="cO" d="M57.7 58L75 68L75 88L57.7 78zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M75 48L92.3 58L75 68L57.7 58z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM109.6 48L127 38L127 58L109.6 68zM75 88L92.3 78L92.3 98L75 108zM92.3 38L109.6 48L92.3 58L75 48zM57.7 78L75 88L75 108L57.7 98zM40.4 28L57.7 38L40.4 48L23 38zM75 108L92.3 98L92.3 118L75 128zM57.7 38L75 48L57.7 58L40.4 48zM57.7 98L75 108L75 128L57.7 118z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg>
+            <div class="case-text">
+                <h3>F2L 21 <span class="case-meta">8 moves</span></h3>
+                <p class="case-alg"><code>U2 R U R' U R U' R'</code></p>
+                <p class="case-alt">or <code>R U R' U2 R U2 R'</code></p>
+                <p class="case-alt">or <code>R U' R' U2 R U R'</code></p>
+                <p>Corner above the slot, white facing up. Edge on top on the left, green up.</p>
+            </div>
+        </article>
+        <article class="case" id="f2l-22">
+            <svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="F2L 22. Corner above the slot, white facing up. Edge on top at the back, orange up."><path class="cG" d="M75 68L92.3 58L92.3 78L75 88zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108z"/><path class="cO" d="M92.3 18L109.6 28L92.3 38L75 28zM57.7 58L75 68L75 88L57.7 78zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M75 48L92.3 58L75 68L57.7 58z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM40.4 48L57.7 58L57.7 78L40.4 68zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM75 88L92.3 78L92.3 98L75 108zM92.3 38L109.6 48L92.3 58L75 48zM57.7 78L75 88L75 108L57.7 98zM40.4 28L57.7 38L40.4 48L23 38zM75 108L92.3 98L92.3 118L75 128zM57.7 38L75 48L57.7 58L40.4 48zM57.7 98L75 108L75 128L57.7 118z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg>
+            <div class="case-text">
+                <h3>F2L 22 <span class="case-meta">8 moves</span></h3>
+                <p class="case-alg"><code>U2 F' U' F U' F' U F</code></p>
+                <p class="case-alt">or <code>R U R' F' U' F</code></p>
+                <p class="case-alt">or <code>F' U F U2 F' U' F</code></p>
+                <p>Corner above the slot, white facing up. Edge on top at the back, orange up.</p>
+            </div>
+        </article>
+        <article class="case" id="f2l-23">
+            <svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="F2L 23. Corner above the slot, white facing up. Edge on top in front, green up."><path class="cG" d="M75 68L92.3 58L92.3 78L75 88zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM23 78L40.4 88L40.4 108L23 98zM57.7 38L75 48L57.7 58L40.4 48zM40.4 88L57.7 98L57.7 118L40.4 108z"/><path class="cO" d="M40.4 48L57.7 58L57.7 78L40.4 68zM57.7 58L75 68L75 88L57.7 78zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M75 48L92.3 58L75 68L57.7 58z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM92.3 18L109.6 28L92.3 38L75 28zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM75 88L92.3 78L92.3 98L75 108zM92.3 38L109.6 48L92.3 58L75 48zM57.7 78L75 88L75 108L57.7 98zM40.4 28L57.7 38L40.4 48L23 38zM75 108L92.3 98L92.3 118L75 128zM57.7 98L75 108L75 128L57.7 118z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg>
+            <div class="case-text">
+                <h3>F2L 23 <span class="case-meta">12 moves</span></h3>
+                <p class="case-alg"><code>U R U' R' U' R U' R' U R U' R'</code></p>
+                <p class="case-alt">or <code>F R' F' R U R U R'</code></p>
+                <p class="case-alt">or <code>R U R' F' U F R U R'</code></p>
+                <p>Corner above the slot, white facing up. Edge on top in front, green up.</p>
+            </div>
+        </article>
+        <article class="case" id="f2l-24">
+            <svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="F2L 24. Corner above the slot, white facing up. Edge on top on the right, orange up."><path class="cG" d="M75 68L92.3 58L92.3 78L75 88zM92.3 58L109.6 48L109.6 68L92.3 78zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108z"/><path class="cO" d="M57.7 58L75 68L75 88L57.7 78zM92.3 78L109.6 68L109.6 88L92.3 98zM92.3 38L109.6 48L92.3 58L75 48zM109.6 68L127 58L127 78L109.6 88zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M75 48L92.3 58L75 68L57.7 58z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM109.6 28L127 38L109.6 48L92.3 38zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM75 88L92.3 78L92.3 98L75 108zM57.7 78L75 88L75 108L57.7 98zM40.4 28L57.7 38L40.4 48L23 38zM75 108L92.3 98L92.3 118L75 128zM57.7 38L75 48L57.7 58L40.4 48zM57.7 98L75 108L75 128L57.7 118z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg>
+            <div class="case-text">
+                <h3>F2L 24 <span class="case-meta">12 moves</span></h3>
+                <p class="case-alg"><code>U' F' U F U F' U F U' F' U F</code></p>
+                <p class="case-alt">or <code>R U R' F' U2 F R U R'</code></p>
+                <p class="case-alt">or <code>R' F R F' U' F' U' F</code></p>
+                <p>Corner above the slot, white facing up. Edge on top on the right, orange up.</p>
+            </div>
+        </article>
+    </div>
+
+    <h2 id="corner">Corner in the slot, edge on top</h2>
+
+    <p>The corner is already at the bottom. If its white sticker faces down (25, 26), only the edge is missing. If it is twisted (27 to 30), take the corner out so that it meets the edge, and put both back. Turn the edge above the centre that matches its side sticker before you start.</p>
+
+    <div class="case-grid">
+        <article class="case" id="f2l-25">
+            <svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="F2L 25. Corner in the slot, white facing down. Edge on top on the right, green up."><path class="cG" d="M23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM92.3 38L109.6 48L92.3 58L75 48zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108zM57.7 98L75 108L75 128L57.7 118z"/><path class="cO" d="M92.3 58L109.6 48L109.6 68L92.3 78zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM75 108L92.3 98L92.3 118L75 128zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM75 68L92.3 58L92.3 78L75 88zM92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM109.6 28L127 38L109.6 48L92.3 38zM57.7 58L75 68L75 88L57.7 78zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM75 88L92.3 78L92.3 98L75 108zM57.7 78L75 88L75 108L57.7 98zM40.4 28L57.7 38L40.4 48L23 38zM57.7 38L75 48L57.7 58L40.4 48zM75 48L92.3 58L75 68L57.7 58z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg>
+            <div class="case-text">
+                <h3>F2L 25 <span class="case-meta">8 moves</span></h3>
+                <p class="case-alg"><code>U' R' F R F' R U R'</code></p>
+                <p class="case-alt">or <code>F' U F U R U' R'</code></p>
+                <p class="case-alt">or <code>F' U F U2 R U2 R'</code></p>
+                <p>Corner in the slot, white facing down. Edge on top on the right, green up.</p>
+            </div>
+        </article>
+        <article class="case" id="f2l-26">
+            <svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="F2L 26. Corner in the slot, white facing down. Edge on top in front, orange up."><path class="cG" d="M40.4 48L57.7 58L57.7 78L40.4 68zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108zM57.7 98L75 108L75 128L57.7 118z"/><path class="cO" d="M92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM75 108L92.3 98L92.3 118L75 128zM57.7 38L75 48L57.7 58L40.4 48zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM75 68L92.3 58L92.3 78L75 88zM92.3 18L109.6 28L92.3 38L75 28zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM57.7 58L75 68L75 88L57.7 78zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM75 88L92.3 78L92.3 98L75 108zM92.3 38L109.6 48L92.3 58L75 48zM57.7 78L75 88L75 108L57.7 98zM40.4 28L57.7 38L40.4 48L23 38zM75 48L92.3 58L75 68L57.7 58z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg>
+            <div class="case-text">
+                <h3>F2L 26 <span class="case-meta">8 moves</span></h3>
+                <p class="case-alg"><code>U R U' R' U' F' U F</code></p>
+                <p class="case-alt">or <code>R U R' U' F' U' F</code></p>
+                <p class="case-alt">or <code>R U' R' U2 F' U2 F</code></p>
+                <p>Corner in the slot, white facing down. Edge on top in front, orange up.</p>
+            </div>
+        </article>
+        <article class="case" id="f2l-27">
+            <svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="F2L 27. Corner in the slot, white facing to the front. Edge on top on the right, green up."><path class="cG" d="M23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM92.3 38L109.6 48L92.3 58L75 48zM23 78L40.4 88L40.4 108L23 98zM75 108L92.3 98L92.3 118L75 128zM40.4 88L57.7 98L57.7 118L40.4 108z"/><path class="cO" d="M92.3 58L109.6 48L109.6 68L92.3 78zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M57.7 98L75 108L75 128L57.7 118z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM75 68L92.3 58L92.3 78L75 88zM92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM109.6 28L127 38L109.6 48L92.3 38zM57.7 58L75 68L75 88L57.7 78zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM75 88L92.3 78L92.3 98L75 108zM57.7 78L75 88L75 108L57.7 98zM40.4 28L57.7 38L40.4 48L23 38zM57.7 38L75 48L57.7 58L40.4 48zM75 48L92.3 58L75 68L57.7 58z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg>
+            <div class="case-text">
+                <h3>F2L 27 <span class="case-meta">7 moves</span></h3>
+                <p class="case-alg"><code>R U' R' U R U' R'</code></p>
+                <p class="case-alt">or <code>R U' R' U2 R U2 R'</code></p>
+                <p class="case-alt">or <code>F' U2 F R U2 R'</code></p>
+                <p>Corner in the slot, white facing to the front. Edge on top on the right, green up.</p>
+            </div>
+        </article>
+        <article class="case" id="f2l-28">
+            <svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="F2L 28. Corner in the slot, white facing to the right. Edge on top in front, orange up."><path class="cG" d="M40.4 48L57.7 58L57.7 78L40.4 68zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108z"/><path class="cO" d="M92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM57.7 38L75 48L57.7 58L40.4 48zM92.3 98L109.6 88L109.6 108L92.3 118zM57.7 98L75 108L75 128L57.7 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M75 108L92.3 98L92.3 118L75 128z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM75 68L92.3 58L92.3 78L75 88zM92.3 18L109.6 28L92.3 38L75 28zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM57.7 58L75 68L75 88L57.7 78zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM75 88L92.3 78L92.3 98L75 108zM92.3 38L109.6 48L92.3 58L75 48zM57.7 78L75 88L75 108L57.7 98zM40.4 28L57.7 38L40.4 48L23 38zM75 48L92.3 58L75 68L57.7 58z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg>
+            <div class="case-text">
+                <h3>F2L 28 <span class="case-meta">7 moves</span></h3>
+                <p class="case-alg"><code>F' U F U' F' U F</code></p>
+                <p class="case-alt">or <code>R U2 R' F' U2 F</code></p>
+                <p class="case-alt">or <code>R U R' U F' U2 F</code></p>
+                <p>Corner in the slot, white facing to the right. Edge on top in front, orange up.</p>
+            </div>
+        </article>
+        <article class="case" id="f2l-29">
+            <svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="F2L 29. Corner in the slot, white facing to the front. Edge on top in front, orange up."><path class="cG" d="M40.4 48L57.7 58L57.7 78L40.4 68zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM23 78L40.4 88L40.4 108L23 98zM75 108L92.3 98L92.3 118L75 128zM40.4 88L57.7 98L57.7 118L40.4 108z"/><path class="cO" d="M92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM57.7 38L75 48L57.7 58L40.4 48zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M57.7 98L75 108L75 128L57.7 118z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM75 68L92.3 58L92.3 78L75 88zM92.3 18L109.6 28L92.3 38L75 28zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM57.7 58L75 68L75 88L57.7 78zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM75 88L92.3 78L92.3 98L75 108zM92.3 38L109.6 48L92.3 58L75 48zM57.7 78L75 88L75 108L57.7 98zM40.4 28L57.7 38L40.4 48L23 38zM75 48L92.3 58L75 68L57.7 58z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg>
+            <div class="case-text">
+                <h3>F2L 29 <span class="case-meta">7 moves</span></h3>
+                <p class="case-alg"><code>F' U' F U F' U' F</code></p>
+                <p class="case-alt">or <code>R U' R' F' U' F</code></p>
+                <p class="case-alt">or <code>F' U2 F U2 F' U' F</code></p>
+                <p>Corner in the slot, white facing to the front. Edge on top in front, orange up.</p>
+            </div>
+        </article>
+        <article class="case" id="f2l-30">
+            <svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="F2L 30. Corner in the slot, white facing to the right. Edge on top on the right, green up."><path class="cG" d="M23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM92.3 38L109.6 48L92.3 58L75 48zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108z"/><path class="cO" d="M92.3 58L109.6 48L109.6 68L92.3 78zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM92.3 98L109.6 88L109.6 108L92.3 118zM57.7 98L75 108L75 128L57.7 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M75 108L92.3 98L92.3 118L75 128z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM75 68L92.3 58L92.3 78L75 88zM92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM109.6 28L127 38L109.6 48L92.3 38zM57.7 58L75 68L75 88L57.7 78zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM75 88L92.3 78L92.3 98L75 108zM57.7 78L75 88L75 108L57.7 98zM40.4 28L57.7 38L40.4 48L23 38zM57.7 38L75 48L57.7 58L40.4 48zM75 48L92.3 58L75 68L57.7 58z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg>
+            <div class="case-text">
+                <h3>F2L 30 <span class="case-meta">7 moves</span></h3>
+                <p class="case-alg"><code>R U R' U' R U R'</code></p>
+                <p class="case-alt">or <code>R U2 R' U2 R U R'</code></p>
+                <p class="case-alt">or <code>F' U F R U R'</code></p>
+                <p>Corner in the slot, white facing to the right. Edge on top on the right, green up.</p>
+            </div>
+        </article>
+    </div>
+
+    <h2 id="edge">Edge in the slot, corner on top</h2>
+
+    <p>The edge is already in the middle layer, either the right way round (32, 33, 34) or flipped (31, 35, 36). Hold the corner above the slot, then use the first insert to pick the edge up and the second to bring both down.</p>
+
+    <div class="case-grid">
+        <article class="case" id="f2l-31">
+            <svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="F2L 31. Corner above the slot, white facing up. Edge in the slot, flipped."><path class="cG" d="M75 68L92.3 58L92.3 78L75 88zM23 58L40.4 68L40.4 88L23 78zM75 88L92.3 78L92.3 98L75 108zM40.4 68L57.7 78L57.7 98L40.4 88zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108z"/><path class="cO" d="M57.7 58L75 68L75 88L57.7 78zM92.3 78L109.6 68L109.6 88L92.3 98zM57.7 78L75 88L75 108L57.7 98zM109.6 68L127 58L127 78L109.6 88zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M75 48L92.3 58L75 68L57.7 58z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM92.3 38L109.6 48L92.3 58L75 48zM40.4 28L57.7 38L40.4 48L23 38zM75 108L92.3 98L92.3 118L75 128zM57.7 38L75 48L57.7 58L40.4 48zM57.7 98L75 108L75 128L57.7 118z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg>
+            <div class="case-text">
+                <h3>F2L 31 <span class="case-meta">7 moves</span></h3>
+                <p class="case-alg"><code>R U' R' U F' U F</code></p>
+                <p class="case-alt">or <code>R U' R' F' U2 F</code></p>
+                <p class="case-alt">or <code>R U2 R' F' U' F</code></p>
+                <p>Corner above the slot, white facing up. Edge in the slot, flipped.</p>
+            </div>
+        </article>
+        <article class="case" id="f2l-32">
+            <svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="F2L 32. Corner above the slot, white facing up. Edge in the slot, the right way round."><path class="cG" d="M75 68L92.3 58L92.3 78L75 88zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM57.7 78L75 88L75 108L57.7 98zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108z"/><path class="cO" d="M57.7 58L75 68L75 88L57.7 78zM75 88L92.3 78L92.3 98L75 108zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M75 48L92.3 58L75 68L57.7 58z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM92.3 38L109.6 48L92.3 58L75 48zM40.4 28L57.7 38L40.4 48L23 38zM75 108L92.3 98L92.3 118L75 128zM57.7 38L75 48L57.7 58L40.4 48zM57.7 98L75 108L75 128L57.7 118z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg>
+            <div class="case-text">
+                <h3>F2L 32 <span class="case-meta">12 moves</span></h3>
+                <p class="case-alg"><code>U R U' R' U R U' R' U R U' R'</code></p>
+                <p class="case-alt">or <code>F R' F' R U' R U R'</code></p>
+                <p class="case-alt">or <code>R' F R F' U F' U' F</code></p>
+                <p>Corner above the slot, white facing up. Edge in the slot, the right way round.</p>
+            </div>
+        </article>
+        <article class="case" id="f2l-33">
+            <svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="F2L 33. Corner above the slot, white facing to the front. Edge in the slot, the right way round."><path class="cG" d="M23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM57.7 78L75 88L75 108L57.7 98zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108zM75 48L92.3 58L75 68L57.7 58z"/><path class="cO" d="M75 68L92.3 58L92.3 78L75 88zM75 88L92.3 78L92.3 98L75 108zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M57.7 58L75 68L75 88L57.7 78z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM92.3 38L109.6 48L92.3 58L75 48zM40.4 28L57.7 38L40.4 48L23 38zM75 108L92.3 98L92.3 118L75 128zM57.7 38L75 48L57.7 58L40.4 48zM57.7 98L75 108L75 128L57.7 118z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg>
+            <div class="case-text">
+                <h3>F2L 33 <span class="case-meta">8 moves</span></h3>
+                <p class="case-alg"><code>U' R U' R' U2 R U' R'</code></p>
+                <p class="case-alt">or <code>R U' R' U' R U2 R'</code></p>
+                <p class="case-alt">or <code>F' U' F U2 F' U' F</code></p>
+                <p>Corner above the slot, white facing to the front. Edge in the slot, the right way round.</p>
+            </div>
+        </article>
+        <article class="case" id="f2l-34">
+            <svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="F2L 34. Corner above the slot, white facing to the right. Edge in the slot, the right way round."><path class="cG" d="M57.7 58L75 68L75 88L57.7 78zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM57.7 78L75 88L75 108L57.7 98zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108z"/><path class="cO" d="M75 88L92.3 78L92.3 98L75 108zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM92.3 98L109.6 88L109.6 108L92.3 118zM75 48L92.3 58L75 68L57.7 58zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M75 68L92.3 58L92.3 78L75 88z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM92.3 38L109.6 48L92.3 58L75 48zM40.4 28L57.7 38L40.4 48L23 38zM75 108L92.3 98L92.3 118L75 128zM57.7 38L75 48L57.7 58L40.4 48zM57.7 98L75 108L75 128L57.7 118z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg>
+            <div class="case-text">
+                <h3>F2L 34 <span class="case-meta">8 moves</span></h3>
+                <p class="case-alg"><code>U R U R' U2 R U R'</code></p>
+                <p class="case-alt">or <code>R U2 R' U R U R'</code></p>
+                <p class="case-alt">or <code>F' U F U F' U2 F</code></p>
+                <p>Corner above the slot, white facing to the right. Edge in the slot, the right way round.</p>
+            </div>
+        </article>
+        <article class="case" id="f2l-35">
+            <svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="F2L 35. Corner above the slot, white facing to the front. Edge in the slot, flipped."><path class="cG" d="M23 58L40.4 68L40.4 88L23 78zM75 88L92.3 78L92.3 98L75 108zM40.4 68L57.7 78L57.7 98L40.4 88zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108zM75 48L92.3 58L75 68L57.7 58z"/><path class="cO" d="M75 68L92.3 58L92.3 78L75 88zM92.3 78L109.6 68L109.6 88L92.3 98zM57.7 78L75 88L75 108L57.7 98zM109.6 68L127 58L127 78L109.6 88zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M57.7 58L75 68L75 88L57.7 78z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM92.3 38L109.6 48L92.3 58L75 48zM40.4 28L57.7 38L40.4 48L23 38zM75 108L92.3 98L92.3 118L75 128zM57.7 38L75 48L57.7 58L40.4 48zM57.7 98L75 108L75 128L57.7 118z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg>
+            <div class="case-text">
+                <h3>F2L 35 <span class="case-meta">8 moves</span></h3>
+                <p class="case-alg"><code>U' R U R' U F' U' F</code></p>
+                <p class="case-alt">or <code>R U R' U' F' U F</code></p>
+                <p class="case-alt">or <code>R U R' U2 F' U2 F</code></p>
+                <p>Corner above the slot, white facing to the front. Edge in the slot, flipped.</p>
+            </div>
+        </article>
+        <article class="case" id="f2l-36">
+            <svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="F2L 36. Corner above the slot, white facing to the right. Edge in the slot, flipped."><path class="cG" d="M57.7 58L75 68L75 88L57.7 78zM23 58L40.4 68L40.4 88L23 78zM75 88L92.3 78L92.3 98L75 108zM40.4 68L57.7 78L57.7 98L40.4 88zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108z"/><path class="cO" d="M92.3 78L109.6 68L109.6 88L92.3 98zM57.7 78L75 88L75 108L57.7 98zM109.6 68L127 58L127 78L109.6 88zM92.3 98L109.6 88L109.6 108L92.3 118zM75 48L92.3 58L75 68L57.7 58zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M75 68L92.3 58L92.3 78L75 88z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM92.3 38L109.6 48L92.3 58L75 48zM40.4 28L57.7 38L40.4 48L23 38zM75 108L92.3 98L92.3 118L75 128zM57.7 38L75 48L57.7 58L40.4 48zM57.7 98L75 108L75 128L57.7 118z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg>
+            <div class="case-text">
+                <h3>F2L 36 <span class="case-meta">8 moves</span></h3>
+                <p class="case-alg"><code>U F' U' F U' R U R'</code></p>
+                <p class="case-alt">or <code>F' U F U R U R'</code></p>
+                <p class="case-alt">or <code>F' U' F U R U' R'</code></p>
+                <p>Corner above the slot, white facing to the right. Edge in the slot, flipped.</p>
+            </div>
+        </article>
+    </div>
+
+    <h2 id="both">Both in the slot, but wrong</h2>
+
+    <p>Both pieces are in their slot, and at least one is the wrong way round. These are among the longest cases, and there is no shortcut: take the pair out, and solve the case you get. When you can choose, solve another slot first, because its moves sometimes free this one.</p>
+
+    <div class="case-grid">
+        <article class="case" id="f2l-37">
+            <svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="F2L 37. Corner in the slot, white facing to the right. Edge in the slot, flipped."><path class="cG" d="M23 58L40.4 68L40.4 88L23 78zM75 88L92.3 78L92.3 98L75 108zM40.4 68L57.7 78L57.7 98L40.4 88zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108z"/><path class="cO" d="M92.3 78L109.6 68L109.6 88L92.3 98zM57.7 78L75 88L75 108L57.7 98zM109.6 68L127 58L127 78L109.6 88zM92.3 98L109.6 88L109.6 108L92.3 118zM57.7 98L75 108L75 128L57.7 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M75 108L92.3 98L92.3 118L75 128z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM75 68L92.3 58L92.3 78L75 88zM92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM57.7 58L75 68L75 88L57.7 78zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM92.3 38L109.6 48L92.3 58L75 48zM40.4 28L57.7 38L40.4 48L23 38zM57.7 38L75 48L57.7 58L40.4 48zM75 48L92.3 58L75 68L57.7 58z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg>
+            <div class="case-text">
+                <h3>F2L 37 <span class="case-meta">10 moves</span></h3>
+                <p class="case-alg"><code>R U' R' U2 R U R' F' U' F</code></p>
+                <p class="case-alt">or <code>R U R' U' R U' R' U2 F' U' F</code></p>
+                <p class="case-alt">or <code>R U2 R' U2 R U' R' U2 F' U' F</code></p>
+                <p>Corner in the slot, white facing to the right. Edge in the slot, flipped.</p>
+            </div>
+        </article>
+        <article class="case" id="f2l-38">
+            <svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="F2L 38. Corner in the slot, white facing to the right. Edge in the slot, the right way round."><path class="cG" d="M23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM57.7 78L75 88L75 108L57.7 98zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108z"/><path class="cO" d="M75 88L92.3 78L92.3 98L75 108zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM92.3 98L109.6 88L109.6 108L92.3 118zM57.7 98L75 108L75 128L57.7 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M75 108L92.3 98L92.3 118L75 128z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM75 68L92.3 58L92.3 78L75 88zM92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM57.7 58L75 68L75 88L57.7 78zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM92.3 38L109.6 48L92.3 58L75 48zM40.4 28L57.7 38L40.4 48L23 38zM57.7 38L75 48L57.7 58L40.4 48zM75 48L92.3 58L75 68L57.7 58z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg>
+            <div class="case-text">
+                <h3>F2L 38 <span class="case-meta">11 moves</span></h3>
+                <p class="case-alg"><code>R U R' U2 R U' R' U R U R'</code></p>
+                <p class="case-alt">or <code>R U' R' U R U2 R' U R U' R'</code></p>
+                <p class="case-alt">or <code>R U' R' U R U2 R' U2 R U2 R'</code></p>
+                <p>Corner in the slot, white facing to the right. Edge in the slot, the right way round.</p>
+            </div>
+        </article>
+        <article class="case" id="f2l-39">
+            <svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="F2L 39. Corner in the slot, white facing to the front. Edge in the slot, the right way round."><path class="cG" d="M23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM57.7 78L75 88L75 108L57.7 98zM23 78L40.4 88L40.4 108L23 98zM75 108L92.3 98L92.3 118L75 128zM40.4 88L57.7 98L57.7 118L40.4 108z"/><path class="cO" d="M75 88L92.3 78L92.3 98L75 108zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M57.7 98L75 108L75 128L57.7 118z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM75 68L92.3 58L92.3 78L75 88zM92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM57.7 58L75 68L75 88L57.7 78zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM92.3 38L109.6 48L92.3 58L75 48zM40.4 28L57.7 38L40.4 48L23 38zM57.7 38L75 48L57.7 58L40.4 48zM75 48L92.3 58L75 68L57.7 58z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg>
+            <div class="case-text">
+                <h3>F2L 39 <span class="case-meta">11 moves</span></h3>
+                <p class="case-alg"><code>R U' R' U' R U R' U2 R U' R'</code></p>
+                <p class="case-alt">or <code>R U R' U' R U2 R' U' R U R'</code></p>
+                <p class="case-alt">or <code>R U' R' U' R U R' U' R U2 R'</code></p>
+                <p>Corner in the slot, white facing to the front. Edge in the slot, the right way round.</p>
+            </div>
+        </article>
+        <article class="case" id="f2l-40">
+            <svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="F2L 40. Corner in the slot, white facing to the front. Edge in the slot, flipped."><path class="cG" d="M23 58L40.4 68L40.4 88L23 78zM75 88L92.3 78L92.3 98L75 108zM40.4 68L57.7 78L57.7 98L40.4 88zM23 78L40.4 88L40.4 108L23 98zM75 108L92.3 98L92.3 118L75 128zM40.4 88L57.7 98L57.7 118L40.4 108z"/><path class="cO" d="M92.3 78L109.6 68L109.6 88L92.3 98zM57.7 78L75 88L75 108L57.7 98zM109.6 68L127 58L127 78L109.6 88zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M57.7 98L75 108L75 128L57.7 118z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM75 68L92.3 58L92.3 78L75 88zM92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM57.7 58L75 68L75 88L57.7 78zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM92.3 38L109.6 48L92.3 58L75 48zM40.4 28L57.7 38L40.4 48L23 38zM57.7 38L75 48L57.7 58L40.4 48zM75 48L92.3 58L75 68L57.7 58z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg>
+            <div class="case-text">
+                <h3>F2L 40 <span class="case-meta">11 moves</span></h3>
+                <p class="case-alg"><code>R U' R' U F' U' F U' F' U' F</code></p>
+                <p class="case-alt">or <code>F' U F R U' R' U2 R U R'</code></p>
+                <p class="case-alt">or <code>R U' R' U R U R' U2 F' U' F</code></p>
+                <p>Corner in the slot, white facing to the front. Edge in the slot, flipped.</p>
+            </div>
+        </article>
+        <article class="case" id="f2l-41">
+            <svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="F2L 41. Corner in the slot, white facing down. Edge in the slot, flipped."><path class="cG" d="M23 58L40.4 68L40.4 88L23 78zM75 88L92.3 78L92.3 98L75 108zM40.4 68L57.7 78L57.7 98L40.4 88zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108zM57.7 98L75 108L75 128L57.7 118z"/><path class="cO" d="M92.3 78L109.6 68L109.6 88L92.3 98zM57.7 78L75 88L75 108L57.7 98zM109.6 68L127 58L127 78L109.6 88zM75 108L92.3 98L92.3 118L75 128zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM75 68L92.3 58L92.3 78L75 88zM92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM57.7 58L75 68L75 88L57.7 78zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM92.3 38L109.6 48L92.3 58L75 48zM40.4 28L57.7 38L40.4 48L23 38zM57.7 38L75 48L57.7 58L40.4 48zM75 48L92.3 58L75 68L57.7 58z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg>
+            <div class="case-text">
+                <h3>F2L 41 <span class="case-meta">11 moves</span></h3>
+                <p class="case-alg"><code>R U R' U2 R U2 R' U F' U' F</code></p>
+                <p class="case-alt">or <code>R U2 R' U R U2 R' U F' U' F</code></p>
+                <p class="case-alt">or <code>F' U F U' R U2 R' U' R U2 R'</code></p>
+                <p>Corner in the slot, white facing down. Edge in the slot, flipped.</p>
+            </div>
+        </article>
+    </div>
+
+    <h2 id="faster">Getting faster at it</h2>
+
+    <p><strong>Slow down.</strong> The time in F2L is lost between pairs, not inside them. If you
+    turn at a speed where you can already look for the next corner and edge, there is no pause,
+    and the total is shorter.</p>
+
+    <p><strong>Know where the pieces are not.</strong> A piece you cannot see is at the back or in
+    a slot behind. Before turning the whole cube to look for it, check the slots you have not
+    solved yet.</p>
+
+    <p><strong>Solve the easy pair first.</strong> You usually have several to choose from. Taking
+    a three-move insert first often frees a piece that was stuck.</p>
+
+    <p><strong>Use the empty slots.</strong> While a slot is still unsolved you can open it freely.
+    That is why the first pairs are more flexible than the last, and why it helps to leave the
+    front right slot open for as long as you can.</p>
+
+    <div class="page-next">
+        <h2>Read next</h2>
+        <ul>
+            <li><a href="/algorithms/2-look-oll-pll.html">2-look OLL and PLL</a>: what to do once the two layers are finished</li>
+            <li><a href="/guides/cfop-roux-zz.html">CFOP, Roux or ZZ?</a>: the methods that build the first layers another way</li>
+            <li><a href="/#algorithms">Drill F2L in the trainer</a></li>
+        </ul>
+    </div>
+</main>
+
+<footer class="site-footer">
+    <div class="site-footer-inner">
+        <nav class="site-footer-nav" aria-label="Footer">
+            <a href="/">Home</a>
+            <a href="/timer.html">Timer</a>
+            <a href="/guides/">Guides</a>
+            <a href="/algorithms/">Algorithms</a>
+            <a href="/about.html">About</a>
+            <a href="/contact.html">Contact</a>
+            <a href="/privacy.html">Privacy</a>
+            <a href="/cookies.html">Cookies</a>
+            <a href="/terms.html">Terms</a>
+            <button type="button" class="site-footer-linkbtn" onclick="window.CubingConsent &amp;&amp; window.CubingConsent.reopen()">Cookie settings</button>
+        </nav>
+        <div class="site-footer-legal">
+            <span><strong>CubingHQ</strong> — an unofficial fan project, not affiliated with the <a href="https://www.worldcubeassociation.org" target="_blank" rel="noopener noreferrer">WCA</a>. "Rubik's Cube" is a trademark of Spin Master.</span>
+            <span>Algorithms sourced from <a href="https://speedcubedb.com" target="_blank" rel="noopener noreferrer">SpeedCubeDB</a> · Scrambles &amp; puzzle rendering by <a href="https://js.cubing.net" target="_blank" rel="noopener noreferrer">cubing.js</a> · Inspired by <a href="https://cstimer.net" target="_blank" rel="noopener noreferrer">csTimer</a>.</span>
+        </div>
+        <p class="vg-motto">Road to sub-10</p>
+    </div>
+</footer>
+
+</body>
+</html>

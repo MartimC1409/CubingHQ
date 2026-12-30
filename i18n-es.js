@@ -1106,6 +1106,8 @@
         'home.editorial.link4': "Aprender OLL y PLL sin rendirse a mitad",
         'home.editorial.link5': "¿CFOP, Roux o ZZ? Elegir un método con honestidad",
         'home.editorial.link6': "Cómo funcionan los scrambles de la WCA",
+        'home.editorial.link7': "Cómo resolver un cubo de Rubik, paso a paso",
+        'home.editorial.link8': "F2L, OLL y PLL: todos los casos, explicados",
         'home.editorial.all': "Leer todas las guías →",
         'home.ad.label': "Publicidad",
         'hero.cta.timer': "Empezar a cronometrar",

@@ -233,6 +233,176 @@
     color: var(--clr-primary-hover);
 }
 
+/* ---------- Algorithm pages and the tutorial ----------
+   Written by scripts/build_learn_pages.js. The drawings are inline SVG
+   with one path per colour, so the colours live here. */
+.page-wrap--ref {
+    max-width: 940px;
+}
+
+.page-wrap--ref > p,
+.page-wrap--ref > ul,
+.page-wrap--ref > ol {
+    max-width: 720px;
+}
+
+.page-toc {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    margin: var(--space-xl) 0;
+}
+
+.page-toc a {
+    padding: 0.4rem 0.75rem;
+    border: 1px solid var(--clr-border);
+    border-radius: 999px;
+    background: var(--clr-bg-card);
+    font-size: 0.86rem;
+    color: var(--clr-text-secondary);
+    text-decoration: none;
+}
+
+.page-toc a:hover {
+    border-color: var(--clr-border-active);
+    color: var(--clr-primary-hover);
+}
+
+/* The bar at the top is fixed: a jump must not stop underneath it. */
+.page-wrap h2[id],
+.case[id] {
+    scroll-margin-top: 84px;
+}
+
+.case-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr));
+    gap: var(--space-md);
+    margin: var(--space-lg) 0 var(--space-xl);
+}
+
+.case {
+    display: flex;
+    gap: var(--space-md);
+    align-items: flex-start;
+    padding: var(--space-md);
+    background: var(--clr-bg-card);
+    border: 1px solid var(--clr-border);
+    border-radius: var(--radius-lg);
+}
+
+.case:target {
+    border-color: var(--clr-border-active);
+}
+
+.case svg {
+    flex: 0 0 auto;
+    width: 104px;
+    height: auto;
+}
+
+.case-text {
+    min-width: 0;
+}
+
+.page-wrap .case h3 {
+    margin: 0 0 var(--space-xs);
+    font-size: 1.02rem;
+}
+
+.case-meta {
+    margin-left: 0.35rem;
+    font-size: 0.8rem;
+    font-weight: 400;
+    color: var(--clr-text-muted);
+    white-space: nowrap;
+}
+
+.page-wrap .case p {
+    margin: 0 0 var(--space-sm);
+    font-size: 0.92rem;
+    line-height: 1.55;
+}
+
+.page-wrap .case p:last-child {
+    margin-bottom: 0;
+}
+
+/* A long algorithm wraps inside one box, not as two half boxes. */
+.case-alg code {
+    display: inline-block;
+    line-height: 1.6;
+}
+
+.page-wrap .case-alt {
+    color: var(--clr-text-muted);
+}
+
+.page-wrap .alg-line code {
+    display: inline-block;
+    padding: 0.45em 0.8em;
+    font-size: 1.08rem;
+}
+
+/* Tutorial pictures: before and after, side by side. */
+.step-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+    gap: var(--space-md);
+    margin: var(--space-lg) 0 var(--space-xl);
+}
+
+.step {
+    margin: 0;
+    padding: var(--space-md);
+    background: var(--clr-bg-card);
+    border: 1px solid var(--clr-border);
+    border-radius: var(--radius-lg);
+}
+
+.step-cubes {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    margin-bottom: var(--space-sm);
+}
+
+.step-cubes svg {
+    flex: 0 1 112px;
+    min-width: 0;
+    height: auto;
+}
+
+.step--one .step-cubes svg {
+    flex-basis: 132px;
+}
+
+.step-arrow {
+    color: var(--clr-text-muted);
+}
+
+.page-wrap .step p {
+    margin: 0 0 var(--space-xs);
+    font-size: 0.92rem;
+    line-height: 1.55;
+}
+
+/* Sticker colours: the same ones the trainers draw with. */
+.cW { fill: #fff; }
+.cY { fill: #ffd500; }
+.cG { fill: #00a651; }
+.cB { fill: #1f5fd6; }
+.cR { fill: #d62a2a; }
+.cO { fill: #ff7a00; }
+.cX { fill: #3a4440; }
+.cube-iso path { stroke: #1a1f1d; stroke-width: 1.6; stroke-linejoin: round; }
+.cube-ll .go { fill: #14201b; stroke: #14201b; stroke-width: 2.4; stroke-linejoin: round; }
+.cube-ll .go-e { fill: #1747b8; stroke: #1747b8; }
+[data-theme="light"] .cX { fill: #b9c4bf; }
+[data-theme="light"] .cube-ll .cW,
+[data-theme="light"] .cube-ll .cY { stroke: #8a948f; stroke-width: 0.6; }
+
 /* ---------- "Read next" strip at the foot of an article ---------- */
 .page-next {
     margin-top: var(--space-3xl);

@@ -21,6 +21,36 @@
         <priority>0.8</priority>
     </url>
     <url>
+        <loc>https://www.thecubinghq.com/guides/how-to-solve-a-rubiks-cube.html</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://www.thecubinghq.com/algorithms/</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://www.thecubinghq.com/algorithms/2-look-oll-pll.html</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://www.thecubinghq.com/algorithms/f2l.html</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://www.thecubinghq.com/algorithms/oll.html</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://www.thecubinghq.com/algorithms/pll.html</loc>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
         <loc>https://www.thecubinghq.com/guides/first-wca-competition.html</loc>
         <changefreq>yearly</changefreq>
         <priority>0.7</priority>
