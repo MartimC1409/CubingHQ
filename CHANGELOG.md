@@ -2,6 +2,12 @@
 
 ## 30 de dezembro de 2026
 
+### Páginas próprias para o tutorial e os algoritmos
+- **Tutorial com endereço próprio:** `/guides/how-to-solve-a-rubiks-cube.html`, com texto novo, o antes e o depois de cada passo e o que fazer quando corre mal. O tutorial 3D continua na aplicação.
+- **Algoritmos do 3x3 explicados:** `/algorithms/`, com páginas para F2L (41 casos), OLL (57), PLL (21) e 2-look (16). Cada caso tem desenho e algoritmo. No OLL e no PLL tem também a probabilidade e o que o distingue dos parecidos.
+- **Tudo verificado no modelo do cubo:** `scripts/build_learn_pages.js` escreve as páginas e `scripts/test_learn_pages.js` confirma os algoritmos, as probabilidades e o que cada nota diz.
+- **Correção no guia de OLL e PLL:** o 2-look são 16 algoritmos, não "cerca de dez".
+
 ### Preparar o site para o Google AdSense
 - **Um só endereço:** o canonical, o sitemap e o RSS passam a usar `www.cubinghq.online`, que é para onde o domínio redireciona.
 - **Código de anúncios só onde há texto para ler:** página inicial, Sobre e guias. Sai do cronómetro, do contacto e das páginas legais.

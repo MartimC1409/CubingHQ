@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<!-- Written by scripts/build_learn_pages.js: edit scripts/learn_pages.js or learn_content.js, not this file. -->
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>3x3 algorithms: F2L, OLL and PLL, explained | CubingHQ</title>
+    <meta name="description" content="What F2L, OLL and PLL are, how many algorithms each one has, which to learn first, and how to read the notation and the drawings. With every case on its own page.">
+    <link rel="canonical" href="https://www.cubinghq.online/algorithms/">
+
+    <script>
+        (function () {
+            try {
+                var m = localStorage.getItem('sc-theme');
+                var a = localStorage.getItem('sc-accent');
+                document.documentElement.setAttribute('data-theme',
+                    (m === 'light' || m === 'dark') ? m : 'dark');
+                document.documentElement.setAttribute('data-accent',
+                    ['orange', 'green', 'blue', 'red'].indexOf(a) !== -1 ? a : 'green');
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                document.documentElement.setAttribute('data-accent', 'green');
+            }
+        })();
+    </script>
+
+    <meta property="og:title" content="3x3 algorithms: F2L, OLL and PLL, explained">
+    <meta property="og:description" content="What F2L, OLL and PLL are, which to learn first, and how to read them.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://www.cubinghq.online/algorithms/">
+    <meta property="og:site_name" content="CubingHQ">
+    <link rel="icon" href="/icons/icon-192.png">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/style.css?v=5057d77d">
+    <link rel="stylesheet" href="/page.css?v=c3da21cf">
+    <link rel="stylesheet" href="/emerald-ui.css?v=fc5caad4">
+    <script src="/emerald-ui.js?v=1f743b0e" defer></script>
+
+    <script src="/analytics.js?v=93ef4ca4"></script>
+    <script src="/consent.js?v=a649cc15"></script>
+    <meta name="google-adsense-account" content="ca-pub-1447384831345579">
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1447384831345579"
+     crossorigin="anonymous"></script>
+    <script defer src="/_vercel/speed-insights/script.js"></script>
+</head>
+<body class="page-body">
+
+<header class="page-topbar">
+    <a class="page-topbar-brand" href="/">Cubing<span class="brand-accent">HQ</span></a>
+    <nav class="page-topbar-links" aria-label="Site pages">
+        <a href="/guides/">Guides</a>
+        <a href="/algorithms/">Algorithms</a>
+        <a href="/about.html">About</a>
+        <a href="/contact.html">Contact</a>
+    </nav>
+</header>
+
+<main class="page-wrap page-wrap--ref">
+    <p class="page-crumb"><a href="/">Home</a> → Algorithms</p>
+
+    <h1>3x3 algorithms, and what they are for</h1>
+    <p class="page-meta">Reference · published 30 December 2026</p>
+
+    <p class="page-lede">An algorithm is a sequence of turns that moves a few pieces and leaves
+    the rest alone. CFOP, the method most speedcubers use, needs 119 of them if you
+    learn it all. You can solve quickly with sixteen.</p>
+
+    <div class="guide-grid">
+        <a class="guide-card" href="/algorithms/2-look-oll-pll.html">
+            <h3>2-look OLL and PLL</h3>
+            <p>16 algorithms that solve any last layer in four short steps. Start here once you
+            can solve the cube.</p>
+        </a>
+        <a class="guide-card" href="/algorithms/f2l.html">
+            <h3>F2L: first two layers</h3>
+            <p>41 cases for putting a corner and its edge in together, and the rule that
+            makes most of them obvious.</p>
+        </a>
+        <a class="guide-card" href="/algorithms/pll.html">
+            <h3>PLL: permute the last layer</h3>
+            <p>All 21 cases with arrows, and how to recognise each one from two sides.</p>
+        </a>
+        <a class="guide-card" href="/algorithms/oll.html">
+            <h3>OLL: orient the last layer</h3>
+            <p>All 57 cases, grouped by the shape you see on top, with what tells
+            each one from its neighbours.</p>
+        </a>
+    </div>
+
+    <h2>Where each set fits in a solve</h2>
+
+    <p>A CFOP solve has four stages. The cross is done by thinking, not by algorithm. F2L fills
+    the four slots around it. That leaves the last layer, which is solved in two steps: OLL turns
+    every piece so the top is one colour, and PLL moves the pieces to their places.</p>
+
+    <div class="page-table-scroll">
+    <table class="page-table">
+        <thead><tr><th>Step</th><th>Cases</th><th>Average length</th><th>Chance of a skip</th></tr></thead><tbody>
+        <tr><td><a href="/algorithms/f2l.html">F2L</a>, each slot</td><td>41</td><td>8.1 moves</td><td>a pair is sometimes solved by luck</td></tr>
+        <tr><td><a href="/algorithms/oll.html">OLL</a></td><td>57</td><td>9.8 moves</td><td>1 in 216</td></tr>
+        <tr><td><a href="/algorithms/pll.html">PLL</a></td><td>21</td><td>13.2 moves</td><td>1 in 72</td></tr></tbody>
+    </table>
+    </div>
+
+    <p>The lengths are averages of the main algorithm on each page, counting every turn as one
+    move and leaving out rotations of the whole cube. The odds come from counting every possible
+    last layer.</p>
+
+    <h2>What to learn, and in what order</h2>
+
+    <ol>
+        <li><strong>The <a href="/guides/how-to-solve-a-rubiks-cube.html">beginner's method</a></strong>, until you can finish without looking anything up.</li>
+        <li><strong>Intuitive F2L.</strong> Understand how a pair joins before you memorise a single case. It is the longest part of the solve, so it is where the time is.</li>
+        <li><strong>2-look OLL and PLL.</strong> Sixteen algorithms for the whole last layer.</li>
+        <li><strong>Full PLL.</strong> Only 15 more on top of 2-look, and every one of them saves a whole step.</li>
+        <li><strong>Full OLL</strong>, last. 57 cases, and each comes up rarely. <a href="/guides/learn-oll-pll.html">How to learn it without burning out</a> is a guide of its own.</li>
+    </ol>
+
+    <h2>How to read an algorithm</h2>
+
+    <p>One letter is one turn. <code>R</code>, <code>L</code>, <code>U</code>, <code>D</code>, <code>F</code> and <code>B</code> are the right, left,
+    top (up), bottom (down), front and back faces, turned a quarter clockwise as seen from that
+    face. An apostrophe means anticlockwise, and a 2 means half a turn. Three more kinds of move
+    appear on these pages:</p>
+
+    <ul>
+        <li><strong>Wide turns</strong>, in small letters: <code>r</code> turns the right face together with the layer next to it, and <code>f</code> does the same for the front. Some sheets write <code>Rw</code> instead of <code>r</code>.</li>
+        <li><strong>Slices</strong>: <code>M</code> is the layer between left and right, turned the way <code>L</code> turns. <code>S</code> is the one between front and back, turned the way <code>F</code> turns.</li>
+        <li><strong>Rotations</strong>: <code>x</code>, <code>y</code> and <code>z</code> turn the whole cube the way <code>R</code>, <code>U</code> and <code>F</code> turn. They change your grip and nothing else.</li>
+    </ul>
+
+    <h2>Pieces that keep coming back</h2>
+
+    <p>Long algorithms are easier when you see what they are made of. Four short sequences turn
+    up again and again:</p>
+
+    <div class="page-table-scroll">
+    <table class="page-table">
+        <thead><tr><th>Moves</th><th>What it is</th><th>Where you meet it</th></tr></thead><tbody>
+        <tr><td><code>R U R' U'</code></td><td>The basic trigger: open the slot, slide the top, close it, slide back.</td><td>OLL 33 and 45, T perm, step 3 of the beginner's method</td></tr>
+        <tr><td><code>R' F R F'</code></td><td>The sledgehammer. It flips an edge without breaking the cross.</td><td>OLL 33, F2L 25, the end of Y perm</td></tr>
+        <tr><td><code>R U R' U R U2 R'</code></td><td>The Sune. It turns three corners and keeps the yellow cross.</td><td>OLL 27, and inside 41 and 7</td></tr>
+        <tr><td><code>F R U R' U' F'</code></td><td>The trigger between two front turns.</td><td>OLL 45, the yellow cross, and the end of 41 and 42</td></tr></tbody>
+    </table>
+    </div>
+
+    <p>Learn these four until they run on their own, and T perm stops being 14 separate moves.
+    The first four are the trigger, and the next three start a sledgehammer that is only finished
+    by the very last turn.</p>
+
+    <h2>How to read the drawings</h2>
+
+    <p>OLL and PLL are drawn from above. The square is the top of the cube, and the thin strips
+    around it are the stickers on the sides of the last layer. The bottom of the drawing is the
+    side facing you. F2L is drawn as you see it in your hands: top, front and right.</p>
+
+    <p>Some algorithm sheets start with a <code>y</code> to tell you to turn the cube first. Here the
+    drawing is already turned: match it, and start with the first letter.</p>
+
+    <h2>Practise them</h2>
+
+    <p>Reading a page teaches you an algorithm; it does not teach you to recognise the case. The
+    <a href="/#algorithms">trainer</a> shows cases at random and times you, and has more sets than
+    these pages: ZBLL for the 3x3, and algorithms for the 2x2, Pyraminx, Megaminx and others.</p>
+
+    <div class="page-next">
+        <h2>Read next</h2>
+        <ul>
+            <li><a href="/guides/learn-oll-pll.html">Learning OLL and PLL without burning out</a>: how many at a time, and why you slow down first</li>
+            <li><a href="/guides/cfop-roux-zz.html">CFOP, Roux or ZZ?</a>: whether you need these sets at all</li>
+        </ul>
+    </div>
+</main>
+
+<footer class="site-footer">
+    <div class="site-footer-inner">
+        <nav class="site-footer-nav" aria-label="Footer">
+            <a href="/">Home</a>
+            <a href="/timer.html">Timer</a>
+            <a href="/guides/">Guides</a>
+            <a href="/algorithms/">Algorithms</a>
+            <a href="/about.html">About</a>
+            <a href="/contact.html">Contact</a>
+            <a href="/privacy.html">Privacy</a>
+            <a href="/cookies.html">Cookies</a>
+            <a href="/terms.html">Terms</a>
+            <button type="button" class="site-footer-linkbtn" onclick="window.CubingConsent &amp;&amp; window.CubingConsent.reopen()">Cookie settings</button>
+        </nav>
+        <div class="site-footer-legal">
+            <span><strong>CubingHQ</strong> — an unofficial fan project, not affiliated with the <a href="https://www.worldcubeassociation.org" target="_blank" rel="noopener noreferrer">WCA</a>. "Rubik's Cube" is a trademark of Spin Master.</span>
+            <span>Algorithms sourced from <a href="https://speedcubedb.com" target="_blank" rel="noopener noreferrer">SpeedCubeDB</a> · Scrambles &amp; puzzle rendering by <a href="https://js.cubing.net" target="_blank" rel="noopener noreferrer">cubing.js</a> · Inspired by <a href="https://cstimer.net" target="_blank" rel="noopener noreferrer">csTimer</a>.</span>
+        </div>
+        <p class="vg-motto">Road to sub-10</p>
+    </div>
+</footer>
+
+</body>
+</html>

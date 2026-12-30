@@ -34,8 +34,8 @@ const ok = (label, cond, extra) => check(label, !!cond, extra);
    only appears on the home page is a cookie banner that does not work. */
 const PAGES = ['index.html', 'timer.html', 'about.html', 'contact.html',
     'privacy.html', 'terms.html', 'cookies.html', 'refunds.html']
-    .concat(fs.readdirSync(path.join(ROOT, 'guides'))
-        .filter(f => f.endsWith('.html')).map(f => 'guides/' + f));
+    .concat(...['guides', 'algorithms'].map(dir => fs.readdirSync(path.join(ROOT, dir))
+        .filter(f => f.endsWith('.html')).map(f => dir + '/' + f)));
 
 /* ---- the pages exist --------------------------------------------- */
 
@@ -174,7 +174,7 @@ ok('terms.html has no AI Coach section', !/<h2>\d+\. The AI Coach<\/h2>/.test(re
 // says ads "may appear", so it holds both while Google reviews the site and
 // after. No page may say again that ads are not running.
 const AD_CODE = 'pagead2.googlesyndication.com/pagead/js/adsbygoogle.js';
-const HAS_ADS = PAGES.filter(p => p === 'index.html' || p === 'about.html' || p.startsWith('guides/'));
+const HAS_ADS = PAGES.filter(p => p === 'index.html' || p === 'about.html' || /^(guides|algorithms)\//.test(p));
 for (const page of PAGES) {
     const html = read(page);
     const want = HAS_ADS.includes(page);

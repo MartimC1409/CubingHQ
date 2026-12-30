@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<!-- Written by scripts/build_learn_pages.js: edit scripts/learn_pages.js or learn_content.js, not this file. -->
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>How to solve a Rubik's Cube: the beginner's method, step by step | CubingHQ</title>
+    <meta name="description" content="Solve a 3x3 for the first time in eight steps, with a picture of every position: the daisy, the white cross, two layers and the yellow face. Six short sequences, and what to do when a step goes wrong.">
+    <link rel="canonical" href="https://www.cubinghq.online/guides/how-to-solve-a-rubiks-cube.html">
+
+    <script>
+        (function () {
+            try {
+                var m = localStorage.getItem('sc-theme');
+                var a = localStorage.getItem('sc-accent');
+                document.documentElement.setAttribute('data-theme',
+                    (m === 'light' || m === 'dark') ? m : 'dark');
+                document.documentElement.setAttribute('data-accent',
+                    ['orange', 'green', 'blue', 'red'].indexOf(a) !== -1 ? a : 'green');
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                document.documentElement.setAttribute('data-accent', 'green');
+            }
+        })();
+    </script>
+
+    <meta property="og:title" content="How to solve a Rubik's Cube: the beginner's method, step by step">
+    <meta property="og:description" content="Eight steps, a picture for every position, and what to do when a step goes wrong.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://www.cubinghq.online/guides/how-to-solve-a-rubiks-cube.html">
+    <meta property="og:site_name" content="CubingHQ">
+    <link rel="icon" href="/icons/icon-192.png">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/style.css?v=5057d77d">
+    <link rel="stylesheet" href="/page.css?v=c3da21cf">
+    <link rel="stylesheet" href="/emerald-ui.css?v=fc5caad4">
+    <script src="/emerald-ui.js?v=1f743b0e" defer></script>
+
+    <script src="/analytics.js?v=93ef4ca4"></script>
+    <script src="/consent.js?v=a649cc15"></script>
+    <meta name="google-adsense-account" content="ca-pub-1447384831345579">
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1447384831345579"
+     crossorigin="anonymous"></script>
+    <script defer src="/_vercel/speed-insights/script.js"></script>
+</head>
+<body class="page-body">
+
+<header class="page-topbar">
+    <a class="page-topbar-brand" href="/">Cubing<span class="brand-accent">HQ</span></a>
+    <nav class="page-topbar-links" aria-label="Site pages">
+        <a href="/guides/">Guides</a>
+        <a href="/algorithms/">Algorithms</a>
+        <a href="/about.html">About</a>
+        <a href="/contact.html">Contact</a>
+    </nav>
+</header>
+
+<main class="page-wrap">
+    <p class="page-crumb"><a href="/">Home</a> → <a href="/guides/">Guides</a> → How to solve a Rubik's Cube</p>
+
+    <h1>How to solve a Rubik's Cube</h1>
+    <p class="page-meta">Guide for complete beginners · published 30 December 2026</p>
+
+    <p class="page-lede">You do not need to be good at maths, and you do not need a trick. You
+    need eight small jobs done in order, and six short sequences of turns, some of which are
+    the same four moves again. Have a scrambled cube in your hands while you read.</p>
+
+    <p>A cube has 43,252,003,274,489,856,000 positions, which is why turning it at random never
+    works. This method gets round that by never asking you to look at the whole cube. Each step
+    fixes a few pieces, and the next step is built so that it puts them back where they were.</p>
+
+    <nav class="page-toc" aria-label="Steps">
+        <a href="#before">Before you start</a>
+        <a href="#daisy">1. The daisy</a>
+        <a href="#cross">2. The white cross</a>
+        <a href="#first-layer">3. The first layer</a>
+        <a href="#second-layer">4. The second layer</a>
+        <a href="#yellow-cross">5. The yellow cross</a>
+        <a href="#yellow-edges">6. The yellow edges</a>
+        <a href="#yellow-corners">7. Placing the corners</a>
+        <a href="#twist">8. Turning the corners</a>
+        <a href="#wrong">When it goes wrong</a>
+        <a href="#next">What to do next</a>
+    </nav>
+
+    <h2 id="before">Before you start: pieces and letters</h2>
+
+    <p>It helps to stop thinking about stickers. They do not move on their own; pieces do, and
+    there are only three kinds.</p>
+
+    <ul>
+        <li><strong>Six centres</strong>, with one colour each. They never change places with each other, so the centre tells you what colour a face will be. On a standard cube white is opposite yellow, green is opposite blue and red is opposite orange.</li>
+        <li><strong>Twelve edges</strong>, with two colours each.</li>
+        <li><strong>Eight corners</strong>, with three colours each.</li>
+    </ul>
+
+    <p>Every edge and corner has exactly one home. The white and green edge belongs between the
+    white centre and the green centre, and putting it anywhere else, even with its white sticker
+    on the white face, does not count as solved.</p>
+
+    <div class="step-grid">
+        <figure class="step step--one"><div class="step-cubes"><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="The six centres"><path class="cG" d="M40.4 68L57.7 78L57.7 98L40.4 88z"/><path class="cO" d="M92.3 78L109.6 68L109.6 88L92.3 98z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM75 68L92.3 58L92.3 78L75 88zM92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM57.7 58L75 68L75 88L57.7 78zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM23 58L40.4 68L40.4 88L23 78zM75 88L92.3 78L92.3 98L75 108zM92.3 38L109.6 48L92.3 58L75 48zM57.7 78L75 88L75 108L57.7 98zM109.6 68L127 58L127 78L109.6 88zM40.4 28L57.7 38L40.4 48L23 38zM23 78L40.4 88L40.4 108L23 98zM75 108L92.3 98L92.3 118L75 128zM57.7 38L75 48L57.7 58L40.4 48zM40.4 88L57.7 98L57.7 118L40.4 108zM92.3 98L109.6 88L109.6 108L92.3 118zM75 48L92.3 58L75 68L57.7 58zM57.7 98L75 108L75 128L57.7 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg></div><figcaption><p>The six centres</p></figcaption></figure>
+        <figure class="step step--one"><div class="step-cubes"><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="The twelve edges"><path class="cG" d="M40.4 48L57.7 58L57.7 78L40.4 68zM23 58L40.4 68L40.4 88L23 78zM57.7 78L75 88L75 108L57.7 98zM40.4 88L57.7 98L57.7 118L40.4 108z"/><path class="cO" d="M92.3 58L109.6 48L109.6 68L92.3 78zM75 88L92.3 78L92.3 98L75 108zM109.6 68L127 58L127 78L109.6 88zM92.3 98L109.6 88L109.6 108L92.3 118z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM75 68L92.3 58L92.3 78L75 88zM109.6 28L127 38L109.6 48L92.3 38zM57.7 58L75 68L75 88L57.7 78zM109.6 48L127 38L127 58L109.6 68zM75 28L92.3 38L75 48L57.7 38zM40.4 68L57.7 78L57.7 98L40.4 88zM92.3 78L109.6 68L109.6 88L92.3 98zM40.4 28L57.7 38L40.4 48L23 38zM23 78L40.4 88L40.4 108L23 98zM75 108L92.3 98L92.3 118L75 128zM75 48L92.3 58L75 68L57.7 58zM57.7 98L75 108L75 128L57.7 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cY" d="M92.3 18L109.6 28L92.3 38L75 28zM57.7 18L75 28L57.7 38L40.4 28zM92.3 38L109.6 48L92.3 58L75 48zM57.7 38L75 48L57.7 58L40.4 48z"/></svg></div><figcaption><p>The twelve edges</p></figcaption></figure>
+        <figure class="step step--one"><div class="step-cubes"><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="The eight corners"><path class="cG" d="M23 38L40.4 48L40.4 68L23 58zM57.7 58L75 68L75 88L57.7 78zM23 78L40.4 88L40.4 108L23 98zM57.7 98L75 108L75 128L57.7 118z"/><path class="cO" d="M75 68L92.3 58L92.3 78L75 88zM109.6 48L127 38L127 58L109.6 68zM75 108L92.3 98L92.3 118L75 128zM109.6 88L127 78L127 98L109.6 108z"/><path class="cX" d="M92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM92.3 58L109.6 48L109.6 68L92.3 78zM57.7 18L75 28L57.7 38L40.4 28zM23 58L40.4 68L40.4 88L23 78zM75 88L92.3 78L92.3 98L75 108zM75 28L92.3 38L75 48L57.7 38zM40.4 68L57.7 78L57.7 98L40.4 88zM92.3 78L109.6 68L109.6 88L92.3 98zM92.3 38L109.6 48L92.3 58L75 48zM57.7 78L75 88L75 108L57.7 98zM109.6 68L127 58L127 78L109.6 88zM57.7 38L75 48L57.7 58L40.4 48zM40.4 88L57.7 98L57.7 118L40.4 108zM92.3 98L109.6 88L109.6 108L92.3 118z"/><path class="cY" d="M75 8L92.3 18L75 28L57.7 18zM109.6 28L127 38L109.6 48L92.3 38zM40.4 28L57.7 38L40.4 48L23 38zM75 48L92.3 58L75 68L57.7 58z"/></svg></div><figcaption><p>The eight corners</p></figcaption></figure>
+    </div>
+
+    <h3>The letters</h3>
+
+    <p>A sequence of turns is written with one letter per face. A plain letter means a quarter
+    turn clockwise, as if you were looking straight at that face.</p>
+
+    <div class="page-table-scroll">
+    <table class="page-table">
+        <thead><tr><th>Letter</th><th>Face</th><th>Plain</th><th>With an apostrophe</th><th>With a 2</th></tr></thead><tbody>
+        <tr><td><code>R</code></td><td>Right</td><td>right side goes up, away from you</td><td><code>R'</code>: comes down, towards you</td><td><code>R2</code>: half a turn</td></tr>
+        <tr><td><code>L</code></td><td>Left</td><td>left side comes down, towards you</td><td><code>L'</code>: goes up, away from you</td><td><code>L2</code>: half a turn</td></tr>
+        <tr><td><code>U</code></td><td>Up (top)</td><td>the front row moves to the left</td><td><code>U'</code>: moves to the right</td><td><code>U2</code>: half a turn</td></tr>
+        <tr><td><code>D</code></td><td>Down (bottom)</td><td>the front row moves to the right</td><td><code>D'</code>: moves to the left</td><td><code>D2</code>: half a turn</td></tr>
+        <tr><td><code>F</code></td><td>Front</td><td>clockwise, facing you</td><td><code>F'</code>: anticlockwise</td><td><code>F2</code>: half a turn</td></tr>
+        <tr><td><code>y</code></td><td>The whole cube</td><td>turn it so the right side comes to the front</td><td><code>y'</code>: the left side comes to the front</td><td><code>y2</code>: back to front</td></tr></tbody>
+    </table>
+    </div>
+
+    <p><code>L</code> and <code>D</code> look backwards at first, because you are seeing those faces from the
+    wrong side. If one confuses you, tip the cube until the face looks at you, find clockwise,
+    and tip it back.</p>
+
+    <p>In the pictures you see the top, the front and the right side of the cube. Grey stickers
+    belong to pieces that do not matter yet. Where there are two cubes, the first is before the
+    moves and the second is after them.</p>
+
+    <h2 id="daisy">Step 1: the daisy</h2>
+
+    <p>Hold the cube with the <strong>yellow centre on top</strong>. The goal is to bring the
+    four white edges up around it, with white facing the ceiling. It looks like a flower, and it
+    has nothing to do with the final position. It is a way of collecting the four pieces where
+    you can see them.</p>
+
+    <div class="step-grid">
+        <figure class="step step--one"><div class="step-cubes"><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="The daisy: four white petals round the yellow centre. The corners can be anything."><path class="cG" d="M40.4 48L57.7 58L57.7 78L40.4 68zM40.4 68L57.7 78L57.7 98L40.4 88z"/><path class="cO" d="M92.3 58L109.6 48L109.6 68L92.3 78zM92.3 78L109.6 68L109.6 88L92.3 98z"/><path class="cW" d="M92.3 18L109.6 28L92.3 38L75 28zM57.7 18L75 28L57.7 38L40.4 28zM92.3 38L109.6 48L92.3 58L75 48zM57.7 38L75 48L57.7 58L40.4 48z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM75 68L92.3 58L92.3 78L75 88zM109.6 28L127 38L109.6 48L92.3 38zM57.7 58L75 68L75 88L57.7 78zM109.6 48L127 38L127 58L109.6 68zM23 58L40.4 68L40.4 88L23 78zM75 88L92.3 78L92.3 98L75 108zM57.7 78L75 88L75 108L57.7 98zM109.6 68L127 58L127 78L109.6 88zM40.4 28L57.7 38L40.4 48L23 38zM23 78L40.4 88L40.4 108L23 98zM75 108L92.3 98L92.3 118L75 128zM40.4 88L57.7 98L57.7 118L40.4 108zM92.3 98L109.6 88L109.6 108L92.3 118zM75 48L92.3 58L75 68L57.7 58zM57.7 98L75 108L75 128L57.7 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg></div><figcaption><p>The daisy: four white petals round the yellow centre. The corners can be anything.</p></figcaption></figure>
+    </div>
+
+    <p>There is nothing to memorise here. Find a white edge and ask where it is:</p>
+
+    <div class="step-grid">
+        <figure class="step"><div class="step-cubes"><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="Before: In the middle layer. One turn of a side face lifts it to the top. Here that is R."><path class="cG" d="M40.4 48L57.7 58L57.7 78L40.4 68zM40.4 68L57.7 78L57.7 98L40.4 88z"/><path class="cO" d="M75 88L92.3 78L92.3 98L75 108zM92.3 78L109.6 68L109.6 88L92.3 98z"/><path class="cW" d="M92.3 18L109.6 28L92.3 38L75 28zM57.7 18L75 28L57.7 38L40.4 28zM57.7 78L75 88L75 108L57.7 98zM57.7 38L75 48L57.7 58L40.4 48z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM75 68L92.3 58L92.3 78L75 88zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM57.7 58L75 68L75 88L57.7 78zM109.6 48L127 38L127 58L109.6 68zM23 58L40.4 68L40.4 88L23 78zM92.3 38L109.6 48L92.3 58L75 48zM109.6 68L127 58L127 78L109.6 88zM40.4 28L57.7 38L40.4 48L23 38zM23 78L40.4 88L40.4 108L23 98zM75 108L92.3 98L92.3 118L75 128zM40.4 88L57.7 98L57.7 118L40.4 108zM92.3 98L109.6 88L109.6 108L92.3 118zM75 48L92.3 58L75 68L57.7 58zM57.7 98L75 108L75 128L57.7 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg><span class="step-arrow" aria-hidden="true">→</span><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="After the moves"><path class="cG" d="M40.4 48L57.7 58L57.7 78L40.4 68zM40.4 68L57.7 78L57.7 98L40.4 88z"/><path class="cO" d="M92.3 58L109.6 48L109.6 68L92.3 78zM92.3 78L109.6 68L109.6 88L92.3 98z"/><path class="cW" d="M92.3 18L109.6 28L92.3 38L75 28zM57.7 18L75 28L57.7 38L40.4 28zM92.3 38L109.6 48L92.3 58L75 48zM57.7 38L75 48L57.7 58L40.4 48z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM75 68L92.3 58L92.3 78L75 88zM109.6 28L127 38L109.6 48L92.3 38zM57.7 58L75 68L75 88L57.7 78zM109.6 48L127 38L127 58L109.6 68zM23 58L40.4 68L40.4 88L23 78zM75 88L92.3 78L92.3 98L75 108zM57.7 78L75 88L75 108L57.7 98zM109.6 68L127 58L127 78L109.6 88zM40.4 28L57.7 38L40.4 48L23 38zM23 78L40.4 88L40.4 108L23 98zM75 108L92.3 98L92.3 118L75 128zM40.4 88L57.7 98L57.7 118L40.4 108zM92.3 98L109.6 88L109.6 108L92.3 118zM75 48L92.3 58L75 68L57.7 58zM57.7 98L75 108L75 128L57.7 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg></div><figcaption><p><strong>In the middle layer.</strong> One turn of a side face lifts it to the top. Here that is <code>R</code>.</p></figcaption></figure>
+        <figure class="step"><div class="step-cubes"><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="Before: In the middle layer, facing the other way. The other side face does it. Here that is F'."><path class="cG" d="M40.4 68L57.7 78L57.7 98L40.4 88zM57.7 78L75 88L75 108L57.7 98z"/><path class="cO" d="M92.3 58L109.6 48L109.6 68L92.3 78zM92.3 78L109.6 68L109.6 88L92.3 98z"/><path class="cW" d="M92.3 18L109.6 28L92.3 38L75 28zM57.7 18L75 28L57.7 38L40.4 28zM75 88L92.3 78L92.3 98L75 108zM92.3 38L109.6 48L92.3 58L75 48z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM75 68L92.3 58L92.3 78L75 88zM40.4 48L57.7 58L57.7 78L40.4 68zM109.6 28L127 38L109.6 48L92.3 38zM57.7 58L75 68L75 88L57.7 78zM109.6 48L127 38L127 58L109.6 68zM23 58L40.4 68L40.4 88L23 78zM109.6 68L127 58L127 78L109.6 88zM40.4 28L57.7 38L40.4 48L23 38zM23 78L40.4 88L40.4 108L23 98zM75 108L92.3 98L92.3 118L75 128zM57.7 38L75 48L57.7 58L40.4 48zM40.4 88L57.7 98L57.7 118L40.4 108zM92.3 98L109.6 88L109.6 108L92.3 118zM75 48L92.3 58L75 68L57.7 58zM57.7 98L75 108L75 128L57.7 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg><span class="step-arrow" aria-hidden="true">→</span><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="After the moves"><path class="cG" d="M40.4 48L57.7 58L57.7 78L40.4 68zM40.4 68L57.7 78L57.7 98L40.4 88z"/><path class="cO" d="M92.3 58L109.6 48L109.6 68L92.3 78zM92.3 78L109.6 68L109.6 88L92.3 98z"/><path class="cW" d="M92.3 18L109.6 28L92.3 38L75 28zM57.7 18L75 28L57.7 38L40.4 28zM92.3 38L109.6 48L92.3 58L75 48zM57.7 38L75 48L57.7 58L40.4 48z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM75 68L92.3 58L92.3 78L75 88zM109.6 28L127 38L109.6 48L92.3 38zM57.7 58L75 68L75 88L57.7 78zM109.6 48L127 38L127 58L109.6 68zM23 58L40.4 68L40.4 88L23 78zM75 88L92.3 78L92.3 98L75 108zM57.7 78L75 88L75 108L57.7 98zM109.6 68L127 58L127 78L109.6 88zM40.4 28L57.7 38L40.4 48L23 38zM23 78L40.4 88L40.4 108L23 98zM75 108L92.3 98L92.3 118L75 128zM40.4 88L57.7 98L57.7 118L40.4 108zM92.3 98L109.6 88L109.6 108L92.3 118zM75 48L92.3 58L75 68L57.7 58zM57.7 98L75 108L75 128L57.7 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg></div><figcaption><p><strong>In the middle layer, facing the other way.</strong> The other side face does it. Here that is <code>F'</code>.</p></figcaption></figure>
+        <figure class="step"><div class="step-cubes"><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="Before: At the bottom, with white facing the floor. A half turn brings it straight up. Here the top is moved first, to make room."><path class="cB" d="M92.3 58L109.6 48L109.6 68L92.3 78z"/><path class="cG" d="M40.4 68L57.7 78L57.7 98L40.4 88zM40.4 88L57.7 98L57.7 118L40.4 108z"/><path class="cO" d="M40.4 48L57.7 58L57.7 78L40.4 68zM92.3 78L109.6 68L109.6 88L92.3 98z"/><path class="cW" d="M92.3 18L109.6 28L92.3 38L75 28zM92.3 38L109.6 48L92.3 58L75 48zM57.7 38L75 48L57.7 58L40.4 48z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM75 68L92.3 58L92.3 78L75 88zM109.6 28L127 38L109.6 48L92.3 38zM57.7 58L75 68L75 88L57.7 78zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM23 58L40.4 68L40.4 88L23 78zM75 88L92.3 78L92.3 98L75 108zM57.7 78L75 88L75 108L57.7 98zM109.6 68L127 58L127 78L109.6 88zM40.4 28L57.7 38L40.4 48L23 38zM23 78L40.4 88L40.4 108L23 98zM75 108L92.3 98L92.3 118L75 128zM92.3 98L109.6 88L109.6 108L92.3 118zM75 48L92.3 58L75 68L57.7 58zM57.7 98L75 108L75 128L57.7 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg><span class="step-arrow" aria-hidden="true">→</span><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="After the moves"><path class="cG" d="M40.4 48L57.7 58L57.7 78L40.4 68zM40.4 68L57.7 78L57.7 98L40.4 88z"/><path class="cO" d="M92.3 58L109.6 48L109.6 68L92.3 78zM92.3 78L109.6 68L109.6 88L92.3 98z"/><path class="cW" d="M92.3 18L109.6 28L92.3 38L75 28zM57.7 18L75 28L57.7 38L40.4 28zM92.3 38L109.6 48L92.3 58L75 48zM57.7 38L75 48L57.7 58L40.4 48z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM75 68L92.3 58L92.3 78L75 88zM109.6 28L127 38L109.6 48L92.3 38zM57.7 58L75 68L75 88L57.7 78zM109.6 48L127 38L127 58L109.6 68zM23 58L40.4 68L40.4 88L23 78zM75 88L92.3 78L92.3 98L75 108zM57.7 78L75 88L75 108L57.7 98zM109.6 68L127 58L127 78L109.6 88zM40.4 28L57.7 38L40.4 48L23 38zM23 78L40.4 88L40.4 108L23 98zM75 108L92.3 98L92.3 118L75 128zM40.4 88L57.7 98L57.7 118L40.4 108zM92.3 98L109.6 88L109.6 108L92.3 118zM75 48L92.3 58L75 68L57.7 58zM57.7 98L75 108L75 128L57.7 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg></div><figcaption><p class="case-alg"><code>U' F2</code></p><p><strong>At the bottom, with white facing the floor.</strong> A half turn brings it straight up. Here the top is moved first, to make room.</p></figcaption></figure>
+        <figure class="step"><div class="step-cubes"><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="Before: On top, but with white facing sideways. Take it down to the middle layer, make room, and bring it back the right way up."><path class="cB" d="M92.3 58L109.6 48L109.6 68L92.3 78z"/><path class="cG" d="M40.4 68L57.7 78L57.7 98L40.4 88z"/><path class="cO" d="M92.3 78L109.6 68L109.6 88L92.3 98zM57.7 38L75 48L57.7 58L40.4 48z"/><path class="cW" d="M92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM57.7 18L75 28L57.7 38L40.4 28zM92.3 38L109.6 48L92.3 58L75 48z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM75 68L92.3 58L92.3 78L75 88zM109.6 28L127 38L109.6 48L92.3 38zM57.7 58L75 68L75 88L57.7 78zM109.6 48L127 38L127 58L109.6 68zM23 58L40.4 68L40.4 88L23 78zM75 88L92.3 78L92.3 98L75 108zM57.7 78L75 88L75 108L57.7 98zM109.6 68L127 58L127 78L109.6 88zM40.4 28L57.7 38L40.4 48L23 38zM23 78L40.4 88L40.4 108L23 98zM75 108L92.3 98L92.3 118L75 128zM40.4 88L57.7 98L57.7 118L40.4 108zM92.3 98L109.6 88L109.6 108L92.3 118zM75 48L92.3 58L75 68L57.7 58zM57.7 98L75 108L75 128L57.7 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg><span class="step-arrow" aria-hidden="true">→</span><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="After the moves"><path class="cG" d="M40.4 48L57.7 58L57.7 78L40.4 68zM40.4 68L57.7 78L57.7 98L40.4 88z"/><path class="cO" d="M92.3 58L109.6 48L109.6 68L92.3 78zM92.3 78L109.6 68L109.6 88L92.3 98z"/><path class="cW" d="M92.3 18L109.6 28L92.3 38L75 28zM57.7 18L75 28L57.7 38L40.4 28zM92.3 38L109.6 48L92.3 58L75 48zM57.7 38L75 48L57.7 58L40.4 48z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM75 68L92.3 58L92.3 78L75 88zM109.6 28L127 38L109.6 48L92.3 38zM57.7 58L75 68L75 88L57.7 78zM109.6 48L127 38L127 58L109.6 68zM23 58L40.4 68L40.4 88L23 78zM75 88L92.3 78L92.3 98L75 108zM57.7 78L75 88L75 108L57.7 98zM109.6 68L127 58L127 78L109.6 88zM40.4 28L57.7 38L40.4 48L23 38zM23 78L40.4 88L40.4 108L23 98zM75 108L92.3 98L92.3 118L75 128zM40.4 88L57.7 98L57.7 118L40.4 108zM92.3 98L109.6 88L109.6 108L92.3 118zM75 48L92.3 58L75 68L57.7 58zM57.7 98L75 108L75 128L57.7 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg></div><figcaption><p class="case-alg"><code>F U' R</code></p><p><strong>On top, but with white facing sideways.</strong> Take it down to the middle layer, make room, and bring it back the right way up.</p></figcaption></figure>
+    </div>
+
+    <p>The one mistake to avoid is knocking out a petal you already have. Before a side face
+    turns, look at the place on top where the new edge will land. If a white petal is there,
+    turn the top until that place is free, and only then bring the edge up.</p>
+
+    <h2 id="cross">Step 2: the white cross</h2>
+
+    <p>Turn the cube over so that the <strong>white centre is on top</strong> and the daisy is
+    underneath. Each petal now goes up to the white face, but only when its other colour is
+    under the right centre.</p>
+
+    <ol>
+        <li>Pick a petal and look at the colour on its side.</li>
+        <li>Turn the bottom layer until that colour is directly under the centre of the same colour.</li>
+        <li>Turn that face twice. The edge swings up to the white face, in its place.</li>
+    </ol>
+
+    <div class="step-grid">
+        <figure class="step"><div class="step-cubes"><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="Before: The blue and white edge is under the wrong centre. D' takes it under the blue one, and F2 brings it up."><path class="cB" d="M40.4 68L57.7 78L57.7 98L40.4 88zM92.3 98L109.6 88L109.6 108L92.3 118z"/><path class="cO" d="M92.3 58L109.6 48L109.6 68L92.3 78zM92.3 78L109.6 68L109.6 88L92.3 98z"/><path class="cR" d="M40.4 88L57.7 98L57.7 118L40.4 108z"/><path class="cW" d="M75 28L92.3 38L75 48L57.7 38zM92.3 38L109.6 48L92.3 58L75 48z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM75 68L92.3 58L92.3 78L75 88zM92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM109.6 28L127 38L109.6 48L92.3 38zM57.7 58L75 68L75 88L57.7 78zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM23 58L40.4 68L40.4 88L23 78zM75 88L92.3 78L92.3 98L75 108zM57.7 78L75 88L75 108L57.7 98zM109.6 68L127 58L127 78L109.6 88zM40.4 28L57.7 38L40.4 48L23 38zM23 78L40.4 88L40.4 108L23 98zM75 108L92.3 98L92.3 118L75 128zM57.7 38L75 48L57.7 58L40.4 48zM75 48L92.3 58L75 68L57.7 58zM57.7 98L75 108L75 128L57.7 118zM109.6 88L127 78L127 98L109.6 108z"/></svg><span class="step-arrow" aria-hidden="true">→</span><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="After the moves"><path class="cB" d="M40.4 48L57.7 58L57.7 78L40.4 68zM40.4 68L57.7 78L57.7 98L40.4 88z"/><path class="cO" d="M92.3 58L109.6 48L109.6 68L92.3 78zM92.3 78L109.6 68L109.6 88L92.3 98z"/><path class="cW" d="M75 28L92.3 38L75 48L57.7 38zM92.3 38L109.6 48L92.3 58L75 48zM57.7 38L75 48L57.7 58L40.4 48z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM75 68L92.3 58L92.3 78L75 88zM92.3 18L109.6 28L92.3 38L75 28zM109.6 28L127 38L109.6 48L92.3 38zM57.7 58L75 68L75 88L57.7 78zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM23 58L40.4 68L40.4 88L23 78zM75 88L92.3 78L92.3 98L75 108zM57.7 78L75 88L75 108L57.7 98zM109.6 68L127 58L127 78L109.6 88zM40.4 28L57.7 38L40.4 48L23 38zM23 78L40.4 88L40.4 108L23 98zM75 108L92.3 98L92.3 118L75 128zM40.4 88L57.7 98L57.7 118L40.4 108zM92.3 98L109.6 88L109.6 108L92.3 118zM75 48L92.3 58L75 68L57.7 58zM57.7 98L75 108L75 128L57.7 118zM109.6 88L127 78L127 98L109.6 108z"/></svg></div><figcaption><p>The blue and white edge is under the wrong centre. <code>D'</code> takes it under the blue one, and <code>F2</code> brings it up.</p></figcaption></figure>
+        <figure class="step"><div class="step-cubes"><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="Before: The same cube, finished: two more edges were already lined up and go in with L2 and B2."><path class="cB" d="M40.4 68L57.7 78L57.7 98L40.4 88zM92.3 98L109.6 88L109.6 108L92.3 118z"/><path class="cO" d="M92.3 58L109.6 48L109.6 68L92.3 78zM92.3 78L109.6 68L109.6 88L92.3 98z"/><path class="cR" d="M40.4 88L57.7 98L57.7 118L40.4 108z"/><path class="cW" d="M75 28L92.3 38L75 48L57.7 38zM92.3 38L109.6 48L92.3 58L75 48z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM75 68L92.3 58L92.3 78L75 88zM92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM109.6 28L127 38L109.6 48L92.3 38zM57.7 58L75 68L75 88L57.7 78zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM23 58L40.4 68L40.4 88L23 78zM75 88L92.3 78L92.3 98L75 108zM57.7 78L75 88L75 108L57.7 98zM109.6 68L127 58L127 78L109.6 88zM40.4 28L57.7 38L40.4 48L23 38zM23 78L40.4 88L40.4 108L23 98zM75 108L92.3 98L92.3 118L75 128zM57.7 38L75 48L57.7 58L40.4 48zM75 48L92.3 58L75 68L57.7 58zM57.7 98L75 108L75 128L57.7 118zM109.6 88L127 78L127 98L109.6 108z"/></svg><span class="step-arrow" aria-hidden="true">→</span><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="After the moves"><path class="cB" d="M40.4 48L57.7 58L57.7 78L40.4 68zM40.4 68L57.7 78L57.7 98L40.4 88z"/><path class="cO" d="M92.3 58L109.6 48L109.6 68L92.3 78zM92.3 78L109.6 68L109.6 88L92.3 98z"/><path class="cW" d="M92.3 18L109.6 28L92.3 38L75 28zM57.7 18L75 28L57.7 38L40.4 28zM75 28L92.3 38L75 48L57.7 38zM92.3 38L109.6 48L92.3 58L75 48zM57.7 38L75 48L57.7 58L40.4 48z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM75 68L92.3 58L92.3 78L75 88zM109.6 28L127 38L109.6 48L92.3 38zM57.7 58L75 68L75 88L57.7 78zM109.6 48L127 38L127 58L109.6 68zM23 58L40.4 68L40.4 88L23 78zM75 88L92.3 78L92.3 98L75 108zM57.7 78L75 88L75 108L57.7 98zM109.6 68L127 58L127 78L109.6 88zM40.4 28L57.7 38L40.4 48L23 38zM23 78L40.4 88L40.4 108L23 98zM75 108L92.3 98L92.3 118L75 128zM40.4 88L57.7 98L57.7 118L40.4 108zM92.3 98L109.6 88L109.6 108L92.3 118zM75 48L92.3 58L75 68L57.7 58zM57.7 98L75 108L75 128L57.7 118zM109.6 88L127 78L127 98L109.6 108z"/></svg></div><figcaption><p>The same cube, finished: two more edges were already lined up and go in with <code>L2</code> and <code>B2</code>.</p></figcaption></figure>
+    </div>
+
+    <p>Check your cross from the side as well as from the top. Four white stickers in a plus are
+    not enough: each arm must also match the centre next to it. If one does not match, send it
+    back to the daisy with a half turn and place it again. A wrong cross is a common
+    reason for the next steps not working.</p>
+
+    <p>When all four match, turn the cube over once more, so <strong>white is at the
+    bottom</strong>. It stays there until the last step.</p>
+
+    <h2 id="first-layer">Step 3: the first layer</h2>
+
+    <p>Now the four white corners. Look in the top layer for a corner with white on it, and read
+    its other two colours: it belongs between those two centres. Turn the top layer until the
+    corner is right above that place, and hold the cube with it at the
+    <strong>front right</strong>. Then do these four moves, and repeat them until the corner
+    is in, with white facing down:</p>
+
+    <p class="alg-line"><code>R U R' U'</code></p>
+
+    <p>It takes one, three or five rounds, depending on where the white sticker was looking:</p>
+
+    <div class="step-grid">
+        <figure class="step"><div class="step-cubes"><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="Before: White on the right: once."><path class="cG" d="M57.7 58L75 68L75 88L57.7 78zM40.4 68L57.7 78L57.7 98L40.4 88zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108z"/><path class="cO" d="M92.3 78L109.6 68L109.6 88L92.3 98zM92.3 98L109.6 88L109.6 108L92.3 118zM75 48L92.3 58L75 68L57.7 58zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M75 68L92.3 58L92.3 78L75 88z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM23 58L40.4 68L40.4 88L23 78zM75 88L92.3 78L92.3 98L75 108zM92.3 38L109.6 48L92.3 58L75 48zM57.7 78L75 88L75 108L57.7 98zM109.6 68L127 58L127 78L109.6 88zM40.4 28L57.7 38L40.4 48L23 38zM75 108L92.3 98L92.3 118L75 128zM57.7 38L75 48L57.7 58L40.4 48zM57.7 98L75 108L75 128L57.7 118z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg><span class="step-arrow" aria-hidden="true">→</span><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="After the moves"><path class="cG" d="M40.4 68L57.7 78L57.7 98L40.4 88zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108zM57.7 98L75 108L75 128L57.7 118z"/><path class="cO" d="M92.3 78L109.6 68L109.6 88L92.3 98zM75 108L92.3 98L92.3 118L75 128zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM75 68L92.3 58L92.3 78L75 88zM92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM57.7 58L75 68L75 88L57.7 78zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM23 58L40.4 68L40.4 88L23 78zM75 88L92.3 78L92.3 98L75 108zM92.3 38L109.6 48L92.3 58L75 48zM57.7 78L75 88L75 108L57.7 98zM109.6 68L127 58L127 78L109.6 88zM40.4 28L57.7 38L40.4 48L23 38zM57.7 38L75 48L57.7 58L40.4 48zM75 48L92.3 58L75 68L57.7 58z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg></div><figcaption><p class="case-alg"><code>R U R' U'</code></p><p>White on the right: <strong>once</strong>.</p></figcaption></figure>
+        <figure class="step"><div class="step-cubes"><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="Before: White on top: three times."><path class="cG" d="M75 68L92.3 58L92.3 78L75 88zM40.4 68L57.7 78L57.7 98L40.4 88zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108z"/><path class="cO" d="M57.7 58L75 68L75 88L57.7 78zM92.3 78L109.6 68L109.6 88L92.3 98zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M75 48L92.3 58L75 68L57.7 58z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM23 58L40.4 68L40.4 88L23 78zM75 88L92.3 78L92.3 98L75 108zM92.3 38L109.6 48L92.3 58L75 48zM57.7 78L75 88L75 108L57.7 98zM109.6 68L127 58L127 78L109.6 88zM40.4 28L57.7 38L40.4 48L23 38zM75 108L92.3 98L92.3 118L75 128zM57.7 38L75 48L57.7 58L40.4 48zM57.7 98L75 108L75 128L57.7 118z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg><span class="step-arrow" aria-hidden="true">→</span><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="After the moves"><path class="cG" d="M40.4 68L57.7 78L57.7 98L40.4 88zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108zM57.7 98L75 108L75 128L57.7 118z"/><path class="cO" d="M92.3 78L109.6 68L109.6 88L92.3 98zM75 108L92.3 98L92.3 118L75 128zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM75 68L92.3 58L92.3 78L75 88zM92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM57.7 58L75 68L75 88L57.7 78zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM23 58L40.4 68L40.4 88L23 78zM75 88L92.3 78L92.3 98L75 108zM92.3 38L109.6 48L92.3 58L75 48zM57.7 78L75 88L75 108L57.7 98zM109.6 68L127 58L127 78L109.6 88zM40.4 28L57.7 38L40.4 48L23 38zM57.7 38L75 48L57.7 58L40.4 48zM75 48L92.3 58L75 68L57.7 58z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg></div><figcaption><p class="case-alg"><code>R U R' U' R U R' U' R U R' U'</code></p><p>White on top: <strong>three times</strong>.</p></figcaption></figure>
+        <figure class="step"><div class="step-cubes"><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="Before: White in front: five times."><path class="cG" d="M40.4 68L57.7 78L57.7 98L40.4 88zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108zM75 48L92.3 58L75 68L57.7 58z"/><path class="cO" d="M75 68L92.3 58L92.3 78L75 88zM92.3 78L109.6 68L109.6 88L92.3 98zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M57.7 58L75 68L75 88L57.7 78z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM23 58L40.4 68L40.4 88L23 78zM75 88L92.3 78L92.3 98L75 108zM92.3 38L109.6 48L92.3 58L75 48zM57.7 78L75 88L75 108L57.7 98zM109.6 68L127 58L127 78L109.6 88zM40.4 28L57.7 38L40.4 48L23 38zM75 108L92.3 98L92.3 118L75 128zM57.7 38L75 48L57.7 58L40.4 48zM57.7 98L75 108L75 128L57.7 118z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg><span class="step-arrow" aria-hidden="true">→</span><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="After the moves"><path class="cG" d="M40.4 68L57.7 78L57.7 98L40.4 88zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108zM57.7 98L75 108L75 128L57.7 118z"/><path class="cO" d="M92.3 78L109.6 68L109.6 88L92.3 98zM75 108L92.3 98L92.3 118L75 128zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM75 68L92.3 58L92.3 78L75 88zM92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM57.7 58L75 68L75 88L57.7 78zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM23 58L40.4 68L40.4 88L23 78zM75 88L92.3 78L92.3 98L75 108zM92.3 38L109.6 48L92.3 58L75 48zM57.7 78L75 88L75 108L57.7 98zM109.6 68L127 58L127 78L109.6 88zM40.4 28L57.7 38L40.4 48L23 38zM57.7 38L75 48L57.7 58L40.4 48zM75 48L92.3 58L75 68L57.7 58z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg></div><figcaption><p class="case-alg"><code>R U R' U' R U R' U' R U R' U' R U R' U' R U R' U'</code></p><p>White in front: <strong>five times</strong>.</p></figcaption></figure>
+    </div>
+
+    <p>You do not have to count. Look at the corner after each round, and stop when it is right.
+    What does matter is finishing all four moves every time. Halfway through, the layer you have
+    built is broken on purpose, and the rest of the moves repair it.</p>
+
+    <p><strong>No white corners left on top, but the layer is not done?</strong> Then one is
+    already at the bottom, in the wrong place or twisted. Hold it at the front right, do the four
+    moves once to bring it up, and place it like the others.</p>
+
+    <div class="step-grid">
+        <figure class="step"><div class="step-cubes"><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="Before: A twisted corner: one round takes it out, and one more puts it in properly."><path class="cG" d="M40.4 68L57.7 78L57.7 98L40.4 88zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108z"/><path class="cO" d="M92.3 78L109.6 68L109.6 88L92.3 98zM92.3 98L109.6 88L109.6 108L92.3 118zM57.7 98L75 108L75 128L57.7 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M75 108L92.3 98L92.3 118L75 128z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM75 68L92.3 58L92.3 78L75 88zM92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM57.7 58L75 68L75 88L57.7 78zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM23 58L40.4 68L40.4 88L23 78zM75 88L92.3 78L92.3 98L75 108zM92.3 38L109.6 48L92.3 58L75 48zM57.7 78L75 88L75 108L57.7 98zM109.6 68L127 58L127 78L109.6 88zM40.4 28L57.7 38L40.4 48L23 38zM57.7 38L75 48L57.7 58L40.4 48zM75 48L92.3 58L75 68L57.7 58z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg><span class="step-arrow" aria-hidden="true">→</span><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="After the moves"><path class="cG" d="M40.4 68L57.7 78L57.7 98L40.4 88zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108zM57.7 98L75 108L75 128L57.7 118z"/><path class="cO" d="M92.3 78L109.6 68L109.6 88L92.3 98zM75 108L92.3 98L92.3 118L75 128zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM75 68L92.3 58L92.3 78L75 88zM92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM57.7 58L75 68L75 88L57.7 78zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM23 58L40.4 68L40.4 88L23 78zM75 88L92.3 78L92.3 98L75 108zM92.3 38L109.6 48L92.3 58L75 48zM57.7 78L75 88L75 108L57.7 98zM109.6 68L127 58L127 78L109.6 88zM40.4 28L57.7 38L40.4 48L23 38zM57.7 38L75 48L57.7 58L40.4 48zM75 48L92.3 58L75 68L57.7 58z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg></div><figcaption><p class="case-alg"><code>R U R' U' R U R' U'</code></p><p>A twisted corner: one round takes it out, and one more puts it in properly.</p></figcaption></figure>
+        <figure class="step step--one"><div class="step-cubes"><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="The first layer done, with white at the bottom."><path class="cG" d="M40.4 68L57.7 78L57.7 98L40.4 88zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108zM57.7 98L75 108L75 128L57.7 118z"/><path class="cO" d="M92.3 78L109.6 68L109.6 88L92.3 98zM75 108L92.3 98L92.3 118L75 128zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM75 68L92.3 58L92.3 78L75 88zM92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM57.7 58L75 68L75 88L57.7 78zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM23 58L40.4 68L40.4 88L23 78zM75 88L92.3 78L92.3 98L75 108zM92.3 38L109.6 48L92.3 58L75 48zM57.7 78L75 88L75 108L57.7 98zM109.6 68L127 58L127 78L109.6 88zM40.4 28L57.7 38L40.4 48L23 38zM57.7 38L75 48L57.7 58L40.4 48zM75 48L92.3 58L75 68L57.7 58z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg></div><figcaption><p>The first layer done, with white at the bottom.</p></figcaption></figure>
+    </div>
+
+    <h2 id="second-layer">Step 4: the second layer</h2>
+
+    <p>Four edges are left to place in the middle layer. They are the ones
+    <strong>without yellow</strong>. Find one in the top layer and turn the top until its side
+    sticker is above the centre of the same colour, so that you see an upside-down T on that
+    face. Hold that face towards you.</p>
+
+    <p>Now look at the sticker on top of the edge. It matches either the centre on your right or
+    the centre on your left, and that is where the edge has to go.</p>
+
+    <div class="step-grid">
+        <figure class="step"><div class="step-cubes"><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="Before: To the right: U R U R' U' y L' U' L U"><path class="cG" d="M92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM75 108L92.3 98L92.3 118L75 128zM57.7 38L75 48L57.7 58L40.4 48zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cR" d="M40.4 48L57.7 58L57.7 78L40.4 68zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108zM57.7 98L75 108L75 128L57.7 118z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM75 68L92.3 58L92.3 78L75 88zM92.3 18L109.6 28L92.3 38L75 28zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM57.7 58L75 68L75 88L57.7 78zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM75 88L92.3 78L92.3 98L75 108zM92.3 38L109.6 48L92.3 58L75 48zM57.7 78L75 88L75 108L57.7 98zM40.4 28L57.7 38L40.4 48L23 38zM75 48L92.3 58L75 68L57.7 58z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg><span class="step-arrow" aria-hidden="true">→</span><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="After the moves"><path class="cG" d="M23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM57.7 78L75 88L75 108L57.7 98zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108zM57.7 98L75 108L75 128L57.7 118z"/><path class="cO" d="M75 88L92.3 78L92.3 98L75 108zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM75 108L92.3 98L92.3 118L75 128zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM75 68L92.3 58L92.3 78L75 88zM92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM57.7 58L75 68L75 88L57.7 78zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM92.3 38L109.6 48L92.3 58L75 48zM40.4 28L57.7 38L40.4 48L23 38zM57.7 38L75 48L57.7 58L40.4 48zM75 48L92.3 58L75 68L57.7 58z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg></div><figcaption><p><strong>To the right:</strong> <code>U R U R' U' y L' U' L U</code></p></figcaption></figure>
+        <figure class="step"><div class="step-cubes"><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="Before: To the left: U' L' U' L U y' R U R' U'"><path class="cB" d="M75 88L92.3 78L92.3 98L75 108zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM75 108L92.3 98L92.3 118L75 128zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cG" d="M57.7 38L75 48L57.7 58L40.4 48z"/><path class="cO" d="M40.4 48L57.7 58L57.7 78L40.4 68zM40.4 68L57.7 78L57.7 98L40.4 88zM57.7 78L75 88L75 108L57.7 98zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108zM57.7 98L75 108L75 128L57.7 118z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM75 68L92.3 58L92.3 78L75 88zM92.3 18L109.6 28L92.3 38L75 28zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM57.7 58L75 68L75 88L57.7 78zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM23 58L40.4 68L40.4 88L23 78zM92.3 38L109.6 48L92.3 58L75 48zM40.4 28L57.7 38L40.4 48L23 38zM75 48L92.3 58L75 68L57.7 58z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg><span class="step-arrow" aria-hidden="true">→</span><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="After the moves"><path class="cG" d="M23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM57.7 78L75 88L75 108L57.7 98zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108zM57.7 98L75 108L75 128L57.7 118z"/><path class="cO" d="M75 88L92.3 78L92.3 98L75 108zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM75 108L92.3 98L92.3 118L75 128zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cX" d="M75 8L92.3 18L75 28L57.7 18zM23 38L40.4 48L40.4 68L23 58zM75 68L92.3 58L92.3 78L75 88zM92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38zM57.7 58L75 68L75 88L57.7 78zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM92.3 38L109.6 48L92.3 58L75 48zM40.4 28L57.7 38L40.4 48L23 38zM57.7 38L75 48L57.7 58L40.4 48zM75 48L92.3 58L75 68L57.7 58z"/><path class="cY" d="M75 28L92.3 38L75 48L57.7 38z"/></svg></div><figcaption><p><strong>To the left:</strong> <code>U' L' U' L U y' R U R' U'</code></p></figcaption></figure>
+    </div>
+
+    <p>These look long, but you know them already. The first is: move the edge away, do the four
+    moves of step 3, turn the whole cube, and do the same four moves in a mirror with your left
+    hand. The second is the same thing starting from the left.</p>
+
+    <p><strong>If every edge on top has yellow</strong> and the middle layer is still wrong, an
+    edge is sitting in the wrong slot, or is flipped in the right one. Hold it at the front right
+    and do the first sequence once. It throws that edge out to the top, and you can place it
+    properly.</p>
+
+    <h2 id="yellow-cross">Step 5: the yellow cross</h2>
+
+    <p>Two layers are done, and from here on every sequence has to put them back. Look only at
+    the yellow <strong>edges</strong> on top and ignore the corners completely. You will see a
+    dot, an L, a line or a cross, and one sequence takes you from each to the next:</p>
+
+    <p class="alg-line"><code>F R U R' U' F'</code></p>
+
+    <div class="step-grid">
+        <figure class="step"><div class="step-cubes"><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="Before: Dot. Hold it any way. The moves give you an L, and U2 turns it into the right position."><path class="cB" d="M57.7 58L75 68L75 88L57.7 78zM92.3 38L109.6 48L92.3 58L75 48z"/><path class="cG" d="M57.7 18L75 28L57.7 38L40.4 28zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM57.7 78L75 88L75 108L57.7 98zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108zM57.7 98L75 108L75 128L57.7 118z"/><path class="cO" d="M92.3 18L109.6 28L92.3 38L75 28zM109.6 28L127 38L109.6 48L92.3 38zM75 88L92.3 78L92.3 98L75 108zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM75 108L92.3 98L92.3 118L75 128zM92.3 98L109.6 88L109.6 108L92.3 118zM75 48L92.3 58L75 68L57.7 58zM109.6 88L127 78L127 98L109.6 108z"/><path class="cR" d="M23 38L40.4 48L40.4 68L23 58zM57.7 38L75 48L57.7 58L40.4 48z"/><path class="cY" d="M75 8L92.3 18L75 28L57.7 18zM75 68L92.3 58L92.3 78L75 88zM40.4 48L57.7 58L57.7 78L40.4 68zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 48L127 38L127 58L109.6 68zM75 28L92.3 38L75 48L57.7 38zM40.4 28L57.7 38L40.4 48L23 38z"/></svg><span class="step-arrow" aria-hidden="true">→</span><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="After the moves"><path class="cB" d="M75 8L92.3 18L75 28L57.7 18zM109.6 48L127 38L127 58L109.6 68zM57.7 38L75 48L57.7 58L40.4 48z"/><path class="cG" d="M75 68L92.3 58L92.3 78L75 88zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM92.3 38L109.6 48L92.3 58L75 48zM57.7 78L75 88L75 108L57.7 98zM40.4 28L57.7 38L40.4 48L23 38zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108zM57.7 98L75 108L75 128L57.7 118z"/><path class="cO" d="M109.6 28L127 38L109.6 48L92.3 38zM75 88L92.3 78L92.3 98L75 108zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM75 108L92.3 98L92.3 118L75 128zM92.3 98L109.6 88L109.6 108L92.3 118zM75 48L92.3 58L75 68L57.7 58zM109.6 88L127 78L127 98L109.6 108z"/><path class="cR" d="M23 38L40.4 48L40.4 68L23 58z"/><path class="cY" d="M92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM92.3 58L109.6 48L109.6 68L92.3 78zM57.7 58L75 68L75 88L57.7 78zM57.7 18L75 28L57.7 38L40.4 28zM75 28L92.3 38L75 48L57.7 38z"/></svg></div><figcaption><p><strong>Dot.</strong> Hold it any way. The moves give you an L, and <code>U2</code> turns it into the right position.</p></figcaption></figure>
+        <figure class="step"><div class="step-cubes"><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="Before: L. Hold it with the two arms at the back and on the left. The moves give you a line."><path class="cB" d="M75 8L92.3 18L75 28L57.7 18zM109.6 48L127 38L127 58L109.6 68zM57.7 38L75 48L57.7 58L40.4 48z"/><path class="cG" d="M75 68L92.3 58L92.3 78L75 88zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM92.3 38L109.6 48L92.3 58L75 48zM57.7 78L75 88L75 108L57.7 98zM40.4 28L57.7 38L40.4 48L23 38zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108zM57.7 98L75 108L75 128L57.7 118z"/><path class="cO" d="M109.6 28L127 38L109.6 48L92.3 38zM75 88L92.3 78L92.3 98L75 108zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM75 108L92.3 98L92.3 118L75 128zM92.3 98L109.6 88L109.6 108L92.3 118zM75 48L92.3 58L75 68L57.7 58zM109.6 88L127 78L127 98L109.6 108z"/><path class="cR" d="M23 38L40.4 48L40.4 68L23 58z"/><path class="cY" d="M92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM92.3 58L109.6 48L109.6 68L92.3 78zM57.7 58L75 68L75 88L57.7 78zM57.7 18L75 28L57.7 38L40.4 28zM75 28L92.3 38L75 48L57.7 38z"/></svg><span class="step-arrow" aria-hidden="true">→</span><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="After the moves"><path class="cB" d="M92.3 58L109.6 48L109.6 68L92.3 78zM109.6 48L127 38L127 58L109.6 68z"/><path class="cG" d="M23 38L40.4 48L40.4 68L23 58zM75 68L92.3 58L92.3 78L75 88zM92.3 18L109.6 28L92.3 38L75 28zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM57.7 78L75 88L75 108L57.7 98zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108zM57.7 98L75 108L75 128L57.7 118z"/><path class="cO" d="M75 8L92.3 18L75 28L57.7 18zM75 88L92.3 78L92.3 98L75 108zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM40.4 28L57.7 38L40.4 48L23 38zM75 108L92.3 98L92.3 118L75 128zM57.7 38L75 48L57.7 58L40.4 48zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cR" d="M57.7 58L75 68L75 88L57.7 78z"/><path class="cY" d="M40.4 48L57.7 58L57.7 78L40.4 68zM109.6 28L127 38L109.6 48L92.3 38zM57.7 18L75 28L57.7 38L40.4 28zM75 28L92.3 38L75 48L57.7 38zM92.3 38L109.6 48L92.3 58L75 48zM75 48L92.3 58L75 68L57.7 58z"/></svg></div><figcaption><p class="case-alg"><code>F R U R' U' F'</code></p><p><strong>L.</strong> Hold it with the two arms at the back and on the left. The moves give you a line.</p></figcaption></figure>
+        <figure class="step"><div class="step-cubes"><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="Before: Line. Hold it from left to right, not front to back. The moves give you the cross."><path class="cB" d="M92.3 58L109.6 48L109.6 68L92.3 78zM109.6 48L127 38L127 58L109.6 68z"/><path class="cG" d="M23 38L40.4 48L40.4 68L23 58zM75 68L92.3 58L92.3 78L75 88zM92.3 18L109.6 28L92.3 38L75 28zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM57.7 78L75 88L75 108L57.7 98zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108zM57.7 98L75 108L75 128L57.7 118z"/><path class="cO" d="M75 8L92.3 18L75 28L57.7 18zM75 88L92.3 78L92.3 98L75 108zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM40.4 28L57.7 38L40.4 48L23 38zM75 108L92.3 98L92.3 118L75 128zM57.7 38L75 48L57.7 58L40.4 48zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cR" d="M57.7 58L75 68L75 88L57.7 78z"/><path class="cY" d="M40.4 48L57.7 58L57.7 78L40.4 68zM109.6 28L127 38L109.6 48L92.3 38zM57.7 18L75 28L57.7 38L40.4 28zM75 28L92.3 38L75 48L57.7 38zM92.3 38L109.6 48L92.3 58L75 48zM75 48L92.3 58L75 68L57.7 58z"/></svg><span class="step-arrow" aria-hidden="true">→</span><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="After the moves"><path class="cG" d="M23 38L40.4 48L40.4 68L23 58zM40.4 48L57.7 58L57.7 78L40.4 68zM57.7 58L75 68L75 88L57.7 78zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM57.7 78L75 88L75 108L57.7 98zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108zM57.7 98L75 108L75 128L57.7 118z"/><path class="cO" d="M75 68L92.3 58L92.3 78L75 88zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 48L127 38L127 58L109.6 68zM75 88L92.3 78L92.3 98L75 108zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM75 108L92.3 98L92.3 118L75 128zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cY" d="M75 8L92.3 18L75 28L57.7 18zM92.3 18L109.6 28L92.3 38L75 28zM109.6 28L127 38L109.6 48L92.3 38zM57.7 18L75 28L57.7 38L40.4 28zM75 28L92.3 38L75 48L57.7 38zM92.3 38L109.6 48L92.3 58L75 48zM40.4 28L57.7 38L40.4 48L23 38zM57.7 38L75 48L57.7 58L40.4 48zM75 48L92.3 58L75 68L57.7 58z"/></svg></div><figcaption><p class="case-alg"><code>F R U R' U' F'</code></p><p><strong>Line.</strong> Hold it from left to right, not front to back. The moves give you the cross.</p></figcaption></figure>
+    </div>
+
+    <p>The angle is the whole difficulty here. If you seem to be going round in circles, you are
+    almost certainly holding the line or the L the wrong way.</p>
+
+    <h2 id="yellow-edges">Step 6: the yellow edges</h2>
+
+    <p>The cross is yellow, but its arms may not match the centres on the sides. Turn the top
+    layer until at least two of them do. That is always possible. If all four match, go to
+    step 7.</p>
+
+    <p class="alg-line"><code>R U R' U R U2 R' U</code></p>
+
+    <div class="step-grid">
+        <figure class="step"><div class="step-cubes"><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="Before: Two neighbours match. Hold them at the back and on the right, and do the moves once."><path class="cB" d="M75 48L92.3 58L75 68L57.7 58z"/><path class="cG" d="M75 8L92.3 18L75 28L57.7 18zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM57.7 78L75 88L75 108L57.7 98zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108zM57.7 98L75 108L75 128L57.7 118z"/><path class="cO" d="M23 38L40.4 48L40.4 68L23 58zM75 68L92.3 58L92.3 78L75 88zM92.3 58L109.6 48L109.6 68L92.3 78zM75 88L92.3 78L92.3 98L75 108zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM75 108L92.3 98L92.3 118L75 128zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cR" d="M40.4 48L57.7 58L57.7 78L40.4 68zM109.6 28L127 38L109.6 48L92.3 38z"/><path class="cY" d="M92.3 18L109.6 28L92.3 38L75 28zM57.7 58L75 68L75 88L57.7 78zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM75 28L92.3 38L75 48L57.7 38zM92.3 38L109.6 48L92.3 58L75 48zM40.4 28L57.7 38L40.4 48L23 38zM57.7 38L75 48L57.7 58L40.4 48z"/></svg><span class="step-arrow" aria-hidden="true">→</span><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="After the moves"><path class="cG" d="M23 38L40.4 48L40.4 68L23 58zM40.4 48L57.7 58L57.7 78L40.4 68zM57.7 58L75 68L75 88L57.7 78zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM57.7 78L75 88L75 108L57.7 98zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108zM57.7 98L75 108L75 128L57.7 118z"/><path class="cO" d="M75 68L92.3 58L92.3 78L75 88zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 48L127 38L127 58L109.6 68zM75 88L92.3 78L92.3 98L75 108zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM75 108L92.3 98L92.3 118L75 128zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cY" d="M75 8L92.3 18L75 28L57.7 18zM92.3 18L109.6 28L92.3 38L75 28zM109.6 28L127 38L109.6 48L92.3 38zM57.7 18L75 28L57.7 38L40.4 28zM75 28L92.3 38L75 48L57.7 38zM92.3 38L109.6 48L92.3 58L75 48zM40.4 28L57.7 38L40.4 48L23 38zM57.7 38L75 48L57.7 58L40.4 48zM75 48L92.3 58L75 68L57.7 58z"/></svg></div><figcaption><p class="case-alg"><code>R U R' U R U2 R' U</code></p><p><strong>Two neighbours match.</strong> Hold them at the back and on the right, and do the moves once.</p></figcaption></figure>
+        <figure class="step"><div class="step-cubes"><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="Before: Two opposite arms match. Do the moves once from any side, line up again, and you have two neighbours."><path class="cB" d="M75 8L92.3 18L75 28L57.7 18zM109.6 48L127 38L127 58L109.6 68z"/><path class="cG" d="M75 68L92.3 58L92.3 78L75 88zM92.3 58L109.6 48L109.6 68L92.3 78zM75 88L92.3 78L92.3 98L75 108zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM40.4 28L57.7 38L40.4 48L23 38zM75 108L92.3 98L92.3 118L75 128zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cO" d="M40.4 48L57.7 58L57.7 78L40.4 68zM109.6 28L127 38L109.6 48L92.3 38zM75 48L92.3 58L75 68L57.7 58z"/><path class="cR" d="M23 38L40.4 48L40.4 68L23 58zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM57.7 78L75 88L75 108L57.7 98zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108zM57.7 98L75 108L75 128L57.7 118z"/><path class="cY" d="M92.3 18L109.6 28L92.3 38L75 28zM57.7 58L75 68L75 88L57.7 78zM57.7 18L75 28L57.7 38L40.4 28zM75 28L92.3 38L75 48L57.7 38zM92.3 38L109.6 48L92.3 58L75 48zM57.7 38L75 48L57.7 58L40.4 48z"/></svg><span class="step-arrow" aria-hidden="true">→</span><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="After the moves"><path class="cG" d="M23 38L40.4 48L40.4 68L23 58zM40.4 48L57.7 58L57.7 78L40.4 68zM57.7 58L75 68L75 88L57.7 78zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM57.7 78L75 88L75 108L57.7 98zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108zM57.7 98L75 108L75 128L57.7 118z"/><path class="cO" d="M75 68L92.3 58L92.3 78L75 88zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 48L127 38L127 58L109.6 68zM75 88L92.3 78L92.3 98L75 108zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM75 108L92.3 98L92.3 118L75 128zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cY" d="M75 8L92.3 18L75 28L57.7 18zM92.3 18L109.6 28L92.3 38L75 28zM109.6 28L127 38L109.6 48L92.3 38zM57.7 18L75 28L57.7 38L40.4 28zM75 28L92.3 38L75 48L57.7 38zM92.3 38L109.6 48L92.3 58L75 48zM40.4 28L57.7 38L40.4 48L23 38zM57.7 38L75 48L57.7 58L40.4 48zM75 48L92.3 58L75 68L57.7 58z"/></svg></div><figcaption><p class="case-alg"><code>R U R' U R U2 R' U U y R U R' U R U2 R' U</code></p><p><strong>Two opposite arms match.</strong> Do the moves once from any side, line up again, and you have two neighbours.</p></figcaption></figure>
+    </div>
+
+    <p>Without the last <code>U</code>, this sequence is called the Sune. It comes back in every faster
+    method, so it is worth getting smooth.</p>
+
+    <h2 id="yellow-corners">Step 7: placing the yellow corners</h2>
+
+    <p>Now the corners go to their homes. They do not have to face the right way yet. A corner is
+    in place when its three colours are the three colours of the faces around it, even if it is
+    twisted. Look for one that is, and hold it on top at the <strong>front right</strong>:</p>
+
+    <p class="alg-line"><code>U R U' L' U R' U' L</code></p>
+
+    <div class="step-grid">
+        <figure class="step"><div class="step-cubes"><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="Before: One corner is in place, at the front right. The other three change places. Do it once, or twice if they went the wrong way."><path class="cB" d="M40.4 28L57.7 38L40.4 48L23 38z"/><path class="cG" d="M75 8L92.3 18L75 28L57.7 18zM40.4 48L57.7 58L57.7 78L40.4 68zM57.7 58L75 68L75 88L57.7 78zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM57.7 78L75 88L75 108L57.7 98zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108zM57.7 98L75 108L75 128L57.7 118z"/><path class="cO" d="M23 38L40.4 48L40.4 68L23 58zM75 68L92.3 58L92.3 78L75 88zM92.3 58L109.6 48L109.6 68L92.3 78zM75 88L92.3 78L92.3 98L75 108zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM75 108L92.3 98L92.3 118L75 128zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cR" d="M109.6 28L127 38L109.6 48L92.3 38z"/><path class="cY" d="M92.3 18L109.6 28L92.3 38L75 28zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM75 28L92.3 38L75 48L57.7 38zM92.3 38L109.6 48L92.3 58L75 48zM57.7 38L75 48L57.7 58L40.4 48zM75 48L92.3 58L75 68L57.7 58z"/></svg><span class="step-arrow" aria-hidden="true">→</span><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="After the moves"><path class="cG" d="M23 38L40.4 48L40.4 68L23 58zM40.4 48L57.7 58L57.7 78L40.4 68zM57.7 58L75 68L75 88L57.7 78zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM57.7 78L75 88L75 108L57.7 98zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108zM57.7 98L75 108L75 128L57.7 118z"/><path class="cO" d="M75 68L92.3 58L92.3 78L75 88zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 48L127 38L127 58L109.6 68zM75 88L92.3 78L92.3 98L75 108zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM75 108L92.3 98L92.3 118L75 128zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cY" d="M75 8L92.3 18L75 28L57.7 18zM92.3 18L109.6 28L92.3 38L75 28zM109.6 28L127 38L109.6 48L92.3 38zM57.7 18L75 28L57.7 38L40.4 28zM75 28L92.3 38L75 48L57.7 38zM92.3 38L109.6 48L92.3 58L75 48zM40.4 28L57.7 38L40.4 48L23 38zM57.7 38L75 48L57.7 58L40.4 48zM75 48L92.3 58L75 68L57.7 58z"/></svg></div><figcaption><p class="case-alg"><code>U R U' L' U R' U' L</code></p><p>One corner is in place, at the front right. The other three change places. Do it once, or twice if they went the wrong way.</p></figcaption></figure>
+        <figure class="step"><div class="step-cubes"><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="Before: No corner in place? Do it once from any side. One will be, and you carry on with it at the front right."><path class="cB" d="M109.6 28L127 38L109.6 48L92.3 38zM75 48L92.3 58L75 68L57.7 58z"/><path class="cG" d="M23 38L40.4 48L40.4 68L23 58zM92.3 58L109.6 48L109.6 68L92.3 78zM75 88L92.3 78L92.3 98L75 108zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM75 108L92.3 98L92.3 118L75 128zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cO" d="M75 68L92.3 58L92.3 78L75 88zM40.4 28L57.7 38L40.4 48L23 38z"/><path class="cR" d="M75 8L92.3 18L75 28L57.7 18zM40.4 48L57.7 58L57.7 78L40.4 68zM109.6 48L127 38L127 58L109.6 68zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM57.7 78L75 88L75 108L57.7 98zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108zM57.7 98L75 108L75 128L57.7 118z"/><path class="cY" d="M92.3 18L109.6 28L92.3 38L75 28zM57.7 58L75 68L75 88L57.7 78zM57.7 18L75 28L57.7 38L40.4 28zM75 28L92.3 38L75 48L57.7 38zM92.3 38L109.6 48L92.3 58L75 48zM57.7 38L75 48L57.7 58L40.4 48z"/></svg><span class="step-arrow" aria-hidden="true">→</span><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="After the moves"><path class="cG" d="M23 38L40.4 48L40.4 68L23 58zM40.4 48L57.7 58L57.7 78L40.4 68zM57.7 58L75 68L75 88L57.7 78zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM57.7 78L75 88L75 108L57.7 98zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108zM57.7 98L75 108L75 128L57.7 118z"/><path class="cO" d="M75 68L92.3 58L92.3 78L75 88zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 48L127 38L127 58L109.6 68zM75 88L92.3 78L92.3 98L75 108zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM75 108L92.3 98L92.3 118L75 128zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cY" d="M75 8L92.3 18L75 28L57.7 18zM92.3 18L109.6 28L92.3 38L75 28zM109.6 28L127 38L109.6 48L92.3 38zM57.7 18L75 28L57.7 38L40.4 28zM75 28L92.3 38L75 48L57.7 38zM92.3 38L109.6 48L92.3 58L75 48zM40.4 28L57.7 38L40.4 48L23 38zM57.7 38L75 48L57.7 58L40.4 48zM75 48L92.3 58L75 68L57.7 58z"/></svg></div><figcaption><p class="case-alg"><code>U R U' L' U R' U' L y U R U' L' U R' U' L</code></p><p>No corner in place? Do it once from any side. One will be, and you carry on with it at the front right.</p></figcaption></figure>
+    </div>
+
+    <h2 id="twist">Step 8: turning the yellow corners</h2>
+
+    <p>Turn the cube over so that <strong>white is on top and yellow is at the bottom</strong>.
+    Hold a corner that is not finished at the <strong>bottom, front right</strong>, and repeat
+    the four moves from step 3 until its yellow sticker faces the floor:</p>
+
+    <p class="alg-line"><code>R U R' U'</code></p>
+
+    <div class="step-grid">
+        <figure class="step step--one"><div class="step-cubes"><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="Yellow on the right: twice."><path class="cG" d="M23 38L40.4 48L40.4 68L23 58zM40.4 48L57.7 58L57.7 78L40.4 68zM57.7 58L75 68L75 88L57.7 78zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM57.7 78L75 88L75 108L57.7 98zM40.4 88L57.7 98L57.7 118L40.4 108z"/><path class="cO" d="M23 78L40.4 88L40.4 108L23 98z"/><path class="cR" d="M75 68L92.3 58L92.3 78L75 88zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 48L127 38L127 58L109.6 68zM75 88L92.3 78L92.3 98L75 108zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM92.3 98L109.6 88L109.6 108L92.3 118zM57.7 98L75 108L75 128L57.7 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M75 8L92.3 18L75 28L57.7 18zM92.3 18L109.6 28L92.3 38L75 28zM109.6 28L127 38L109.6 48L92.3 38zM57.7 18L75 28L57.7 38L40.4 28zM75 28L92.3 38L75 48L57.7 38zM92.3 38L109.6 48L92.3 58L75 48zM40.4 28L57.7 38L40.4 48L23 38zM57.7 38L75 48L57.7 58L40.4 48zM75 48L92.3 58L75 68L57.7 58z"/><path class="cY" d="M75 108L92.3 98L92.3 118L75 128z"/></svg></div><figcaption><p>Yellow on the right: <strong>twice</strong>.</p></figcaption></figure>
+        <figure class="step step--one"><div class="step-cubes"><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="Yellow in front: four times."><path class="cB" d="M92.3 58L109.6 48L109.6 68L92.3 78zM109.6 28L127 38L109.6 48L92.3 38z"/><path class="cG" d="M23 38L40.4 48L40.4 68L23 58zM92.3 18L109.6 28L92.3 38L75 28zM40.4 48L57.7 58L57.7 78L40.4 68zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM92.3 98L109.6 88L109.6 108L92.3 118zM75 48L92.3 58L75 68L57.7 58zM109.6 88L127 78L127 98L109.6 108z"/><path class="cO" d="M75 8L92.3 18L75 28L57.7 18zM23 78L40.4 88L40.4 108L23 98zM75 108L92.3 98L92.3 118L75 128zM40.4 88L57.7 98L57.7 118L40.4 108z"/><path class="cR" d="M57.7 58L75 68L75 88L57.7 78zM75 88L92.3 78L92.3 98L75 108zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88z"/><path class="cW" d="M75 68L92.3 58L92.3 78L75 88zM109.6 48L127 38L127 58L109.6 68zM57.7 18L75 28L57.7 38L40.4 28zM75 28L92.3 38L75 48L57.7 38zM92.3 38L109.6 48L92.3 58L75 48zM57.7 78L75 88L75 108L57.7 98zM40.4 28L57.7 38L40.4 48L23 38zM57.7 38L75 48L57.7 58L40.4 48z"/><path class="cY" d="M57.7 98L75 108L75 128L57.7 118z"/></svg></div><figcaption><p>Yellow in front: <strong>four times</strong>.</p></figcaption></figure>
+        <figure class="step"><div class="step-cubes"><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="Before: A full example with two corners. After the last one, turn the bottom to line everything up."><path class="cG" d="M23 38L40.4 48L40.4 68L23 58zM40.4 48L57.7 58L57.7 78L40.4 68zM57.7 58L75 68L75 88L57.7 78zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM57.7 78L75 88L75 108L57.7 98zM40.4 88L57.7 98L57.7 118L40.4 108z"/><path class="cO" d="M23 78L40.4 88L40.4 108L23 98z"/><path class="cR" d="M75 68L92.3 58L92.3 78L75 88zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 48L127 38L127 58L109.6 68zM75 88L92.3 78L92.3 98L75 108zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM92.3 98L109.6 88L109.6 108L92.3 118zM57.7 98L75 108L75 128L57.7 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M75 8L92.3 18L75 28L57.7 18zM92.3 18L109.6 28L92.3 38L75 28zM109.6 28L127 38L109.6 48L92.3 38zM57.7 18L75 28L57.7 38L40.4 28zM75 28L92.3 38L75 48L57.7 38zM92.3 38L109.6 48L92.3 58L75 48zM40.4 28L57.7 38L40.4 48L23 38zM57.7 38L75 48L57.7 58L40.4 48zM75 48L92.3 58L75 68L57.7 58z"/><path class="cY" d="M75 108L92.3 98L92.3 118L75 128z"/></svg><span class="step-arrow" aria-hidden="true">→</span><svg class="cube-iso" viewBox="0 0 150 138" role="img" aria-label="After the moves"><path class="cG" d="M23 38L40.4 48L40.4 68L23 58zM40.4 48L57.7 58L57.7 78L40.4 68zM57.7 58L75 68L75 88L57.7 78zM23 58L40.4 68L40.4 88L23 78zM40.4 68L57.7 78L57.7 98L40.4 88zM57.7 78L75 88L75 108L57.7 98zM23 78L40.4 88L40.4 108L23 98zM40.4 88L57.7 98L57.7 118L40.4 108zM57.7 98L75 108L75 128L57.7 118z"/><path class="cR" d="M75 68L92.3 58L92.3 78L75 88zM92.3 58L109.6 48L109.6 68L92.3 78zM109.6 48L127 38L127 58L109.6 68zM75 88L92.3 78L92.3 98L75 108zM92.3 78L109.6 68L109.6 88L92.3 98zM109.6 68L127 58L127 78L109.6 88zM75 108L92.3 98L92.3 118L75 128zM92.3 98L109.6 88L109.6 108L92.3 118zM109.6 88L127 78L127 98L109.6 108z"/><path class="cW" d="M75 8L92.3 18L75 28L57.7 18zM92.3 18L109.6 28L92.3 38L75 28zM109.6 28L127 38L109.6 48L92.3 38zM57.7 18L75 28L57.7 38L40.4 28zM75 28L92.3 38L75 48L57.7 38zM92.3 38L109.6 48L92.3 58L75 48zM40.4 28L57.7 38L40.4 48L23 38zM57.7 38L75 48L57.7 58L40.4 48zM75 48L92.3 58L75 68L57.7 58z"/></svg></div><figcaption><p class="case-alg"><code>R U R' U' R U R' U' D R U R' U' R U R' U' R U R' U' R U R' U' D'</code></p><p>A full example with two corners. After the last one, turn the bottom to line everything up.</p></figcaption></figure>
+    </div>
+
+    <p>Then turn <strong>only the bottom layer</strong> until the next unfinished corner is at
+    the front right, and do the same. Keep holding the cube the same way, with the same colour
+    facing you.</p>
+
+    <div class="page-note">
+        <p><strong>The cube will look ruined halfway through.</strong> It is not. The upper
+        layers come apart after the first corner and go back together after the last, so do not
+        stop one corner from the end. Two things really do break it:
+        turning the whole cube between corners, and stopping before the fourth move.</p>
+    </div>
+
+    <h2 id="wrong">When it goes wrong</h2>
+
+    <h3>One corner is twisted and everything else is solved</h3>
+    <p>No sequence of turns can cause that, and none can fix it. A corner has been twisted by
+    hand or in a fall. Twist it back with your fingers. The same goes for a single flipped edge,
+    or for two pieces that need to swap while the rest is solved: the cube has been taken apart
+    and put together wrong. Of all the ways to put a cube back together at random, only one in
+    twelve can be solved by turning it.</p>
+
+    <h3>I lost my place in the middle of a sequence</h3>
+    <p>Do not guess the rest. Look for the last step that is still complete, usually the cross
+    or the first layer, and carry on from there.</p>
+
+    <h3>The second layer keeps breaking</h3>
+    <p>Check the corners of the first layer, not only their white stickers. If the colours on the
+    side do not match the centres, the layer looks finished from below but is not.</p>
+
+    <h3>The step says "at the back left" and nothing matches</h3>
+    <p>You may have a side face slightly turned, or the top layer out of line. Straighten the
+    cube, find the centre colours, and look again.</p>
+
+    <h2 id="next">What to do next</h2>
+
+    <p>Solve it again today, with this page open, and again tomorrow. The first goal is to get
+    through a whole solve without reading. Steps 3 and 8 are the same four moves, so learn those
+    first.</p>
+
+    <p>After that, the improvements come in this order:</p>
+
+    <ol>
+        <li><strong>Drop the daisy.</strong> Put the white edges straight into the cross, at the bottom, so you do not have to turn the cube over.</li>
+        <li><strong>Put corners and edges in together.</strong> Steps 3 and 4 become one: that is <a href="/algorithms/f2l.html">F2L</a>, and it saves more time than anything else on this list.</li>
+        <li><strong>Learn 2-look last layer.</strong> <a href="/algorithms/2-look-oll-pll.html">Sixteen algorithms</a> replace steps 5 to 8.</li>
+    </ol>
+
+    <p><a class="page-cta" href="/#tutorial">Watch every move in 3D</a></p>
+
+    <p>The interactive version shows the same steps on cubes you can turn, one move at a time.
+    When you can finish a solve on your own, <a href="/timer.html">time one</a>. The number does
+    not matter yet, but you will want to know it in a month.</p>
+
+    <div class="page-next">
+        <h2>Read next</h2>
+        <ul>
+            <li><a href="/algorithms/2-look-oll-pll.html">2-look OLL and PLL</a>: the whole last layer with sixteen algorithms</li>
+            <li><a href="/guides/cfop-roux-zz.html">CFOP, Roux or ZZ?</a>: which method to grow into</li>
+        </ul>
+    </div>
+</main>
+
+<footer class="site-footer">
+    <div class="site-footer-inner">
+        <nav class="site-footer-nav" aria-label="Footer">
+            <a href="/">Home</a>
+            <a href="/timer.html">Timer</a>
+            <a href="/guides/">Guides</a>
+            <a href="/algorithms/">Algorithms</a>
+            <a href="/about.html">About</a>
+            <a href="/contact.html">Contact</a>
+            <a href="/privacy.html">Privacy</a>
+            <a href="/cookies.html">Cookies</a>
+            <a href="/terms.html">Terms</a>
+            <button type="button" class="site-footer-linkbtn" onclick="window.CubingConsent &amp;&amp; window.CubingConsent.reopen()">Cookie settings</button>
+        </nav>
+        <div class="site-footer-legal">
+            <span><strong>CubingHQ</strong> — an unofficial fan project, not affiliated with the <a href="https://www.worldcubeassociation.org" target="_blank" rel="noopener noreferrer">WCA</a>. "Rubik's Cube" is a trademark of Spin Master.</span>
+            <span>Algorithms sourced from <a href="https://speedcubedb.com" target="_blank" rel="noopener noreferrer">SpeedCubeDB</a> · Scrambles &amp; puzzle rendering by <a href="https://js.cubing.net" target="_blank" rel="noopener noreferrer">cubing.js</a> · Inspired by <a href="https://cstimer.net" target="_blank" rel="noopener noreferrer">csTimer</a>.</span>
+        </div>
+        <p class="vg-motto">Road to sub-10</p>
+    </div>
+</footer>
+
+</body>
+</html>

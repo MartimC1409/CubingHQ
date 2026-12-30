@@ -42,8 +42,10 @@ function pages() {
     for (const entry of fs.readdirSync(ROOT)) {
         if (entry.endsWith('.html') && !entry.startsWith('admin')) out.push(entry);
     }
-    for (const entry of fs.readdirSync(path.join(ROOT, 'guides'))) {
-        if (entry.endsWith('.html')) out.push(`guides/${entry}`);
+    for (const dir of ['guides', 'algorithms']) {
+        for (const entry of fs.readdirSync(path.join(ROOT, dir))) {
+            if (entry.endsWith('.html')) out.push(`${dir}/${entry}`);
+        }
     }
     return out;
 }

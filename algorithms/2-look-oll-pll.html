@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<!-- Written by scripts/build_learn_pages.js: edit scripts/learn_pages.js or learn_content.js, not this file. -->
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>2-look OLL and PLL: the last layer with 16 algorithms | CubingHQ</title>
+    <meta name="description" content="All 16 algorithms of 2-look OLL and 2-look PLL with drawings: the yellow cross, the seven corner cases, two corner swaps and four edge cases, how often each one appears, and the order to learn them in.">
+    <link rel="canonical" href="https://www.cubinghq.online/algorithms/2-look-oll-pll.html">
+
+    <script>
+        (function () {
+            try {
+                var m = localStorage.getItem('sc-theme');
+                var a = localStorage.getItem('sc-accent');
+                document.documentElement.setAttribute('data-theme',
+                    (m === 'light' || m === 'dark') ? m : 'dark');
+                document.documentElement.setAttribute('data-accent',
+                    ['orange', 'green', 'blue', 'red'].indexOf(a) !== -1 ? a : 'green');
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                document.documentElement.setAttribute('data-accent', 'green');
+            }
+        })();
+    </script>
+
+    <meta property="og:title" content="2-look OLL and PLL: the last layer with 16 algorithms">
+    <meta property="og:description" content="Sixteen algorithms with drawings, how often each appears, and the order to learn them in.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://www.cubinghq.online/algorithms/2-look-oll-pll.html">
+    <meta property="og:site_name" content="CubingHQ">
+    <link rel="icon" href="/icons/icon-192.png">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/style.css?v=5057d77d">
+    <link rel="stylesheet" href="/page.css?v=c3da21cf">
+    <link rel="stylesheet" href="/emerald-ui.css?v=fc5caad4">
+    <script src="/emerald-ui.js?v=1f743b0e" defer></script>
+
+    <script src="/analytics.js?v=93ef4ca4"></script>
+    <script src="/consent.js?v=a649cc15"></script>
+    <meta name="google-adsense-account" content="ca-pub-1447384831345579">
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1447384831345579"
+     crossorigin="anonymous"></script>
+    <script defer src="/_vercel/speed-insights/script.js"></script>
+</head>
+<body class="page-body">
+
+<header class="page-topbar">
+    <a class="page-topbar-brand" href="/">Cubing<span class="brand-accent">HQ</span></a>
+    <nav class="page-topbar-links" aria-label="Site pages">
+        <a href="/guides/">Guides</a>
+        <a href="/algorithms/">Algorithms</a>
+        <a href="/about.html">About</a>
+        <a href="/contact.html">Contact</a>
+    </nav>
+</header>
+
+<main class="page-wrap page-wrap--ref">
+    <p class="page-crumb"><a href="/">Home</a> → <a href="/algorithms/">Algorithms</a> → 2-look OLL and PLL</p>
+
+    <h1>2-look OLL and PLL</h1>
+    <p class="page-meta">Reference · 16 algorithms · published 30 December 2026</p>
+
+    <p class="page-lede">Full OLL and PLL take 78 algorithms. Splitting each of them into two
+    easier steps brings that down to 16, and costs you one extra look per step. For most people
+    this is the right last layer for a long time.</p>
+
+    <p>You look at the last layer four times. First make the yellow cross, then turn the corners
+    so the whole top is yellow. Then put the corners in their places, and finally the edges.
+    Each look asks one small question, and ignores everything else.</p>
+
+    <h2 id="edges">Look 1: the yellow cross</h2>
+
+    <p>Look only at the four edges on top. The grey corners can be anything. You have the cross
+    already in 1 solve out of 8. An L comes up half of the time, a line in a quarter of solves
+    and a dot in 1 out of 8.</p>
+
+    <div class="case-grid">
+        <article class="case">
+            <svg class="cube-ll" viewBox="0 0 110 110" role="img" aria-label="Line: the yellow edges from above"><path class="cX" d="M12 12h28v28h-28zM41 12h28v28h-28zM70 12h28v28h-28zM12 70h28v28h-28zM41 70h28v28h-28zM70 70h28v28h-28zM12 101h28v7h-28zM101 70h7v28h-7zM70 2h28v7h-28zM2 12h7v28h-7zM101 41h7v28h-7zM2 41h7v28h-7zM70 101h28v7h-28zM101 12h7v28h-7zM12 2h28v7h-28zM2 70h7v28h-7z"/><path class="cY" d="M12 41h28v28h-28zM41 41h28v28h-28zM70 41h28v28h-28zM41 101h28v7h-28zM41 2h28v7h-28z"/></svg>
+            <div class="case-text">
+                <h3>Line <span class="case-meta">6 moves · 1 in 4</span></h3>
+                <p class="case-alg"><code>F R U R' U' F'</code></p>
+                <p>Hold it from left to right.</p>
+            </div>
+        </article>
+        <article class="case">
+            <svg class="cube-ll" viewBox="0 0 110 110" role="img" aria-label="L: the yellow edges from above"><path class="cX" d="M12 12h28v28h-28zM41 12h28v28h-28zM70 12h28v28h-28zM12 41h28v28h-28zM12 70h28v28h-28zM70 70h28v28h-28zM12 101h28v7h-28zM101 70h7v28h-7zM70 2h28v7h-28zM2 12h7v28h-7zM41 101h28v7h-28zM101 41h7v28h-7zM70 101h28v7h-28zM101 12h7v28h-7zM12 2h28v7h-28zM2 70h7v28h-7z"/><path class="cY" d="M41 41h28v28h-28zM70 41h28v28h-28zM41 70h28v28h-28zM41 2h28v7h-28zM2 41h7v28h-7z"/></svg>
+            <div class="case-text">
+                <h3>L <span class="case-meta">6 moves · 1 in 2</span></h3>
+                <p class="case-alg"><code>f R U R' U' f'</code></p>
+                <p>Hold it with the arms in front and on the right. The same moves as the line, with a wide <code>f</code>.</p>
+            </div>
+        </article>
+        <article class="case">
+            <svg class="cube-ll" viewBox="0 0 110 110" role="img" aria-label="Dot: the yellow edges from above"><path class="cX" d="M12 12h28v28h-28zM41 12h28v28h-28zM70 12h28v28h-28zM12 41h28v28h-28zM70 41h28v28h-28zM12 70h28v28h-28zM41 70h28v28h-28zM70 70h28v28h-28zM12 101h28v7h-28zM101 70h7v28h-7zM70 2h28v7h-28zM2 12h7v28h-7zM70 101h28v7h-28zM101 12h7v28h-7zM12 2h28v7h-28zM2 70h7v28h-7z"/><path class="cY" d="M41 41h28v28h-28zM41 101h28v7h-28zM101 41h7v28h-7zM41 2h28v7h-28zM2 41h7v28h-7z"/></svg>
+            <div class="case-text">
+                <h3>Dot <span class="case-meta">12 moves · 1 in 8</span></h3>
+                <p class="case-alg"><code>F R U R' U' F' f R U R' U' f'</code></p>
+                <p>One after the other: the line, then the L. You do not need to turn the top in between.</p>
+            </div>
+        </article>
+    </div>
+
+    <h2 id="corners">Look 2: turn the corners</h2>
+
+    <p>The cross is done, and there are seven ways the corners can be turned. Learn the Sune and
+    the Anti-Sune first, because they do more than their own two cases: <strong>the Sune alone
+    solves all seven</strong>, if you repeat it up to three times with the right turn of the top
+    in between. So you can use this step from the first day and replace the slow cases one by
+    one. Once the cross is there, each case appears in 4 solves out of 27, except 21, which is
+    half as common.</p>
+
+    <div class="case-grid">
+        <article class="case" id="oll-27">
+            <svg class="cube-ll" viewBox="0 0 110 110" role="img" aria-label="OLL 27 from above. Yellow on top at the centre, back, left, right, front left and front."><path class="cX" d="M12 12h28v28h-28zM70 12h28v28h-28zM70 70h28v28h-28zM12 101h28v7h-28zM101 70h7v28h-7zM70 2h28v7h-28zM2 12h7v28h-7zM41 101h28v7h-28zM101 41h7v28h-7zM41 2h28v7h-28zM2 41h7v28h-7zM2 70h7v28h-7z"/><path class="cY" d="M41 12h28v28h-28zM12 41h28v28h-28zM41 41h28v28h-28zM70 41h28v28h-28zM12 70h28v28h-28zM41 70h28v28h-28zM70 101h28v7h-28zM101 12h7v28h-7zM12 2h28v7h-28z"/></svg>
+            <div class="case-text">
+                <h3>OLL 27 <span class="case-meta">7 moves</span></h3>
+                <p class="case-alg"><code>R U R' U R U2 R'</code></p>
+                <p>Corner up at the front left, and the front right corner points at you. This is the Sune, the most useful algorithm on the page.</p>
+            </div>
+        </article>
+        <article class="case" id="oll-26">
+            <svg class="cube-ll" viewBox="0 0 110 110" role="img" aria-label="OLL 26 from above. Yellow on top at the centre, back, back right, left, right and front."><path class="cX" d="M12 12h28v28h-28zM12 70h28v28h-28zM70 70h28v28h-28zM70 2h28v7h-28zM41 101h28v7h-28zM101 41h7v28h-7zM41 2h28v7h-28zM2 41h7v28h-7zM70 101h28v7h-28zM101 12h7v28h-7zM12 2h28v7h-28zM2 70h7v28h-7z"/><path class="cY" d="M41 12h28v28h-28zM70 12h28v28h-28zM12 41h28v28h-28zM41 41h28v28h-28zM70 41h28v28h-28zM41 70h28v28h-28zM12 101h28v7h-28zM101 70h7v28h-7zM2 12h7v28h-7z"/></svg>
+            <div class="case-text">
+                <h3>OLL 26 <span class="case-meta">7 moves</span></h3>
+                <p class="case-alg"><code>R U2 R' U' R U' R'</code></p>
+                <p>Corner up at the back right, and the front left corner points at you. The Anti-Sune, the Sune played backwards.</p>
+            </div>
+        </article>
+        <article class="case" id="oll-24">
+            <svg class="cube-ll" viewBox="0 0 110 110" role="img" aria-label="OLL 24 from above. Yellow on top at the centre, back, back right, left, right, front and front right."><path class="cX" d="M12 12h28v28h-28zM12 70h28v28h-28zM101 70h7v28h-7zM70 2h28v7h-28zM2 12h7v28h-7zM41 101h28v7h-28zM101 41h7v28h-7zM41 2h28v7h-28zM2 41h7v28h-7zM70 101h28v7h-28zM101 12h7v28h-7zM2 70h7v28h-7z"/><path class="cY" d="M41 12h28v28h-28zM70 12h28v28h-28zM12 41h28v28h-28zM41 41h28v28h-28zM70 41h28v28h-28zM41 70h28v28h-28zM70 70h28v28h-28zM12 101h28v7h-28zM12 2h28v7h-28z"/></svg>
+            <div class="case-text">
+                <h3>OLL 24 <span class="case-meta">8 moves</span></h3>
+                <p class="case-alg"><code>r U R' U' r' F R F'</code></p>
+                <p>The two right corners are up. The loose ones point to the front and to the back. Known as T.</p>
+            </div>
+        </article>
+        <article class="case" id="oll-23">
+            <svg class="cube-ll" viewBox="0 0 110 110" role="img" aria-label="OLL 23 from above. Yellow on top at the centre, back left, back, back right, left, right and front."><path class="cX" d="M12 70h28v28h-28zM70 70h28v28h-28zM101 70h7v28h-7zM70 2h28v7h-28zM2 12h7v28h-7zM41 101h28v7h-28zM101 41h7v28h-7zM41 2h28v7h-28zM2 41h7v28h-7zM101 12h7v28h-7zM12 2h28v7h-28zM2 70h7v28h-7z"/><path class="cY" d="M12 12h28v28h-28zM41 12h28v28h-28zM70 12h28v28h-28zM12 41h28v28h-28zM41 41h28v28h-28zM70 41h28v28h-28zM41 70h28v28h-28zM12 101h28v7h-28zM70 101h28v7h-28z"/></svg>
+            <div class="case-text">
+                <h3>OLL 23 <span class="case-meta">9 moves</span></h3>
+                <p class="case-alg"><code>R2 D R' U2 R D' R' U2 R'</code></p>
+                <p>The two back corners are up, with headlights in front. Known as U.</p>
+            </div>
+        </article>
+        <article class="case" id="oll-25">
+            <svg class="cube-ll" viewBox="0 0 110 110" role="img" aria-label="OLL 25 from above. Yellow on top at the centre, back left, back, left, right, front and front right."><path class="cX" d="M70 12h28v28h-28zM12 70h28v28h-28zM101 70h7v28h-7zM70 2h28v7h-28zM2 12h7v28h-7zM41 101h28v7h-28zM101 41h7v28h-7zM41 2h28v7h-28zM2 41h7v28h-7zM70 101h28v7h-28zM12 2h28v7h-28zM2 70h7v28h-7z"/><path class="cY" d="M12 12h28v28h-28zM41 12h28v28h-28zM12 41h28v28h-28zM41 41h28v28h-28zM70 41h28v28h-28zM41 70h28v28h-28zM70 70h28v28h-28zM12 101h28v7h-28zM101 12h7v28h-7z"/></svg>
+            <div class="case-text">
+                <h3>OLL 25 <span class="case-meta">9 moves</span></h3>
+                <p class="case-alg"><code>R U2 R D R' U2 R D' R2</code></p>
+                <p>Two corners up on a diagonal. The loose ones point to the front and to the right. Known as L, or bowtie.</p>
+            </div>
+        </article>
+        <article class="case" id="oll-22">
+            <svg class="cube-ll" viewBox="0 0 110 110" role="img" aria-label="OLL 22 from above. Yellow on top at the centre, back, left, right and front."><path class="cX" d="M12 12h28v28h-28zM70 12h28v28h-28zM12 70h28v28h-28zM70 70h28v28h-28zM12 101h28v7h-28zM101 70h7v28h-7zM41 101h28v7h-28zM101 41h7v28h-7zM41 2h28v7h-28zM2 41h7v28h-7zM101 12h7v28h-7zM12 2h28v7h-28z"/><path class="cY" d="M41 12h28v28h-28zM12 41h28v28h-28zM41 41h28v28h-28zM70 41h28v28h-28zM41 70h28v28h-28zM70 2h28v7h-28zM2 12h7v28h-7zM70 101h28v7h-28zM2 70h7v28h-7z"/></svg>
+            <div class="case-text">
+                <h3>OLL 22 <span class="case-meta">9 moves</span></h3>
+                <p class="case-alg"><code>R U2 R2 U' R2 U' R2 U2 R</code></p>
+                <p>No corners up, headlights on the left only. The other two corners point to the front and to the back. Known as Pi.</p>
+            </div>
+        </article>
+        <article class="case" id="oll-21">
+            <svg class="cube-ll" viewBox="0 0 110 110" role="img" aria-label="OLL 21 from above. Yellow on top at the centre, back, left, right and front."><path class="cX" d="M12 12h28v28h-28zM70 12h28v28h-28zM12 70h28v28h-28zM70 70h28v28h-28zM12 101h28v7h-28zM70 2h28v7h-28zM41 101h28v7h-28zM101 41h7v28h-7zM41 2h28v7h-28zM2 41h7v28h-7zM70 101h28v7h-28zM12 2h28v7h-28z"/><path class="cY" d="M41 12h28v28h-28zM12 41h28v28h-28zM41 41h28v28h-28zM70 41h28v28h-28zM41 70h28v28h-28zM101 70h7v28h-7zM2 12h7v28h-7zM101 12h7v28h-7zM2 70h7v28h-7z"/></svg>
+            <div class="case-text">
+                <h3>OLL 21 <span class="case-meta">11 moves</span></h3>
+                <p class="case-alg"><code>R U R' U R U' R' U R U2 R'</code></p>
+                <p>No corners up, and headlights on the left and on the right. Known as H.</p>
+            </div>
+        </article>
+    </div>
+
+    <p>To tell them apart, count the yellow corners on top. One means Sune or Anti-Sune, and two
+    means 23, 24 or 25. None means 21 or 22. That leaves at most three cases to choose from, and
+    the sides decide.</p>
+
+    <h2 id="corner-places">Look 3: put the corners in place</h2>
+
+    <p>The top is yellow. Look at the two corners on each side of the cube. If they show the same
+    colour, those are <strong>headlights</strong>, and the two corners are right relative to each
+    other.</p>
+
+    <div class="case-grid">
+        <article class="case">
+            <svg class="cube-ll" viewBox="0 0 110 110" role="img" aria-label="T perm from above. back right swaps with front right, left swaps with right."><path class="cB" d="M101 70h7v28h-7zM41 2h28v7h-28zM12 2h28v7h-28z"/><path class="cG" d="M12 101h28v7h-28zM41 101h28v7h-28zM101 12h7v28h-7z"/><path class="cO" d="M70 2h28v7h-28zM2 41h7v28h-7zM70 101h28v7h-28z"/><path class="cR" d="M2 12h7v28h-7zM101 41h7v28h-7zM2 70h7v28h-7z"/><path class="cY" d="M12 12h28v28h-28zM41 12h28v28h-28zM70 12h28v28h-28zM12 41h28v28h-28zM41 41h28v28h-28zM70 41h28v28h-28zM12 70h28v28h-28zM41 70h28v28h-28zM70 70h28v28h-28z"/><path class="go" d="M84 31L84 79M84 79L79.5 71L88.5 71zM84 31L79.5 39L88.5 39z"/><path class="go go-e" d="M31 55L79 55M79 55L71 59.5L71 50.5zM31 55L39 59.5L39 50.5z"/></svg>
+            <div class="case-text">
+                <h3>Headlights on one side <span class="case-meta">14 moves</span></h3>
+                <p class="case-alg"><code>R U R' U' R' F R2 U' R' U' R U R' F'</code></p>
+                <p>Hold the headlights on the left and do a T perm. This is the case in 4 solves out of 6.</p>
+            </div>
+        </article>
+        <article class="case">
+            <svg class="cube-ll" viewBox="0 0 110 110" role="img" aria-label="Y perm from above. back swaps with left, back left swaps with front right."><path class="cB" d="M70 2h28v7h-28zM2 41h7v28h-7zM70 101h28v7h-28z"/><path class="cG" d="M12 101h28v7h-28zM41 101h28v7h-28zM12 2h28v7h-28z"/><path class="cO" d="M2 12h7v28h-7zM101 41h7v28h-7zM101 12h7v28h-7z"/><path class="cR" d="M101 70h7v28h-7zM41 2h28v7h-28zM2 70h7v28h-7z"/><path class="cY" d="M12 12h28v28h-28zM41 12h28v28h-28zM70 12h28v28h-28zM12 41h28v28h-28zM41 41h28v28h-28zM70 41h28v28h-28zM12 70h28v28h-28zM41 70h28v28h-28zM70 70h28v28h-28z"/><path class="go go-e" d="M51.5 29.5L29.5 51.5M29.5 51.5L32 42.6L38.4 49zM51.5 29.5L42.6 32L49 38.4z"/><path class="go" d="M29.5 29.5L80.5 80.5M80.5 80.5L71.6 78L78 71.6zM29.5 29.5L32 38.4L38.4 32z"/></svg>
+            <div class="case-text">
+                <h3>No headlights <span class="case-meta">17 moves</span></h3>
+                <p class="case-alg"><code>F R U' R' U' R U R' F' R U R' U' R' F R F'</code></p>
+                <p>The corners swap on a diagonal. Do a Y perm from any side. This is 1 solve out of 6.</p>
+            </div>
+        </article>
+    </div>
+
+    <p>In the remaining 1 out of 6, all four sides have headlights already and you go straight to
+    the edges. Both algorithms also move two edges, which does not matter here, because the edges
+    come next. If you only know the T perm, do it twice for the diagonal case: after the first
+    one you will have headlights somewhere.</p>
+
+    <h2 id="edge-places">Look 4: put the edges in place</h2>
+
+    <p>All the corners are right, so every side has headlights. Look for a side where the edge
+    matches them too. If there is one, hold that finished side at the back, and it is a U perm:
+    check which way the other three have to travel. If there is none, all four edges have to
+    move. The U perms are 2 out of 3 of these solves, half of them each way. Z is 1 out of 6, H is 1
+    out of 12, and in the other 1 out of 12 there is nothing left to do.</p>
+
+    <div class="case-grid">
+        <article class="case" id="pll-ua">
+            <svg class="cube-ll" viewBox="0 0 110 110" role="img" aria-label="Ua perm from above. front goes to right, right goes to left, left goes to front."><path class="cB" d="M70 2h28v7h-28zM41 2h28v7h-28zM12 2h28v7h-28z"/><path class="cG" d="M12 101h28v7h-28zM2 41h7v28h-7zM70 101h28v7h-28z"/><path class="cO" d="M101 70h7v28h-7zM41 101h28v7h-28zM101 12h7v28h-7z"/><path class="cR" d="M2 12h7v28h-7zM101 41h7v28h-7zM2 70h7v28h-7z"/><path class="cY" d="M12 12h28v28h-28zM41 12h28v28h-28zM70 12h28v28h-28zM12 41h28v28h-28zM41 41h28v28h-28zM70 41h28v28h-28zM12 70h28v28h-28zM41 70h28v28h-28zM70 70h28v28h-28z"/><path class="go go-e" d="M58.5 80.5L80.5 58.5M80.5 58.5L78 67.4L71.6 61z"/><path class="go go-e" d="M79 55L31 55M31 55L39 50.5L39 59.5z"/><path class="go go-e" d="M29.5 58.5L51.5 80.5M51.5 80.5L42.6 78L49 71.6z"/></svg>
+            <div class="case-text">
+                <h3>Ua perm <span class="case-meta">7 moves</span></h3>
+                <p class="case-alg"><code>M2 U M U2 M' U M2</code></p>
+                <p>A bar at the back and headlights on the other sides. The front edge has the colour of the right side, so the three edges travel anticlockwise.</p>
+            </div>
+        </article>
+        <article class="case" id="pll-ub">
+            <svg class="cube-ll" viewBox="0 0 110 110" role="img" aria-label="Ub perm from above. front goes to left, right goes to front, left goes to right."><path class="cB" d="M70 2h28v7h-28zM41 2h28v7h-28zM12 2h28v7h-28z"/><path class="cG" d="M12 101h28v7h-28zM101 41h7v28h-7zM70 101h28v7h-28z"/><path class="cO" d="M101 70h7v28h-7zM2 41h7v28h-7zM101 12h7v28h-7z"/><path class="cR" d="M2 12h7v28h-7zM41 101h28v7h-28zM2 70h7v28h-7z"/><path class="cY" d="M12 12h28v28h-28zM41 12h28v28h-28zM70 12h28v28h-28zM12 41h28v28h-28zM41 41h28v28h-28zM70 41h28v28h-28zM12 70h28v28h-28zM41 70h28v28h-28zM70 70h28v28h-28z"/><path class="go go-e" d="M51.5 80.5L29.5 58.5M29.5 58.5L38.4 61L32 67.4z"/><path class="go go-e" d="M80.5 58.5L58.5 80.5M58.5 80.5L61 71.6L67.4 78z"/><path class="go go-e" d="M31 55L79 55M79 55L71 59.5L71 50.5z"/></svg>
+            <div class="case-text">
+                <h3>Ub perm <span class="case-meta">7 moves</span></h3>
+                <p class="case-alg"><code>M2 U' M U2 M' U' M2</code></p>
+                <p>A bar at the back again, but the front edge has the colour of the left side: the edges travel clockwise. It is Ua with the <code>U</code> turns reversed.</p>
+            </div>
+        </article>
+        <article class="case" id="pll-h">
+            <svg class="cube-ll" viewBox="0 0 110 110" role="img" aria-label="H perm from above. back swaps with front, left swaps with right."><path class="cB" d="M70 2h28v7h-28zM41 101h28v7h-28zM12 2h28v7h-28z"/><path class="cG" d="M12 101h28v7h-28zM41 2h28v7h-28zM70 101h28v7h-28z"/><path class="cO" d="M101 70h7v28h-7zM2 41h7v28h-7zM101 12h7v28h-7z"/><path class="cR" d="M2 12h7v28h-7zM101 41h7v28h-7zM2 70h7v28h-7z"/><path class="cY" d="M12 12h28v28h-28zM41 12h28v28h-28zM70 12h28v28h-28zM12 41h28v28h-28zM41 41h28v28h-28zM70 41h28v28h-28zM12 70h28v28h-28zM41 70h28v28h-28zM70 70h28v28h-28z"/><path class="go go-e" d="M55 31L55 79M55 79L50.5 71L59.5 71zM55 31L50.5 39L59.5 39z"/><path class="go go-e" d="M31 55L79 55M79 55L71 59.5L71 50.5zM31 55L39 59.5L39 50.5z"/></svg>
+            <div class="case-text">
+                <h3>H perm <span class="case-meta">7 moves</span></h3>
+                <p class="case-alg"><code>M2 U' M2 U2 M2 U' M2</code></p>
+                <p>Headlights on all four sides, each with the opposite colour in the middle. Rare, and one of the fastest to turn.</p>
+            </div>
+        </article>
+        <article class="case" id="pll-z">
+            <svg class="cube-ll" viewBox="0 0 110 110" role="img" aria-label="Z perm from above. front swaps with right, back swaps with left."><path class="cB" d="M70 2h28v7h-28zM2 41h7v28h-7zM12 2h28v7h-28z"/><path class="cG" d="M12 101h28v7h-28zM101 41h7v28h-7zM70 101h28v7h-28z"/><path class="cO" d="M101 70h7v28h-7zM41 101h28v7h-28zM101 12h7v28h-7z"/><path class="cR" d="M2 12h7v28h-7zM41 2h28v7h-28zM2 70h7v28h-7z"/><path class="cY" d="M12 12h28v28h-28zM41 12h28v28h-28zM70 12h28v28h-28zM12 41h28v28h-28zM41 41h28v28h-28zM70 41h28v28h-28zM12 70h28v28h-28zM41 70h28v28h-28zM70 70h28v28h-28z"/><path class="go go-e" d="M58.5 80.5L80.5 58.5M80.5 58.5L78 67.4L71.6 61zM58.5 80.5L67.4 78L61 71.6z"/><path class="go go-e" d="M51.5 29.5L29.5 51.5M29.5 51.5L32 42.6L38.4 49zM51.5 29.5L42.6 32L49 38.4z"/></svg>
+            <div class="case-text">
+                <h3>Z perm <span class="case-meta">9 moves</span></h3>
+                <p class="case-alg"><code>M' U' M2 U' M2 U' M' U2 M2</code></p>
+                <p>Headlights on all four sides, each with a neighbour's colour in the middle. Hold it so that the front edge has the colour of the right side.</p>
+            </div>
+        </article>
+    </div>
+
+    <p>Here too one algorithm is enough to begin with. Doing Ua twice gives you Ub, and H and Z
+    also fall to two U perms.</p>
+
+    <h2 id="order">The order to learn them in</h2>
+
+    <ol>
+        <li><strong>The line, then Sune, T perm and Ua.</strong> With these four you can solve any last layer, slowly.</li>
+        <li><strong>Ub and the L case.</strong> Both are small changes to something you now know, and both come up often.</li>
+        <li><strong>Anti-Sune, then 24 and 23.</strong></li>
+        <li><strong>Y perm, H and Z.</strong></li>
+        <li><strong>25, 22 and 21</strong>, which finishes the set.</li>
+    </ol>
+
+    <p>Learn each one in the solve where it appears. When you meet a case you do not have yet,
+    solve it the slow way, then look up its algorithm and do it five times before the next
+    scramble.</p>
+
+    <h2 id="when">When to move on</h2>
+
+    <p>Move on when you no longer stop between the four looks, not when you reach some time on
+    the clock. The next step is <a href="/algorithms/pll.html">full PLL</a>: you already have six
+    of its 21 algorithms, and it removes look 4 entirely.
+    <a href="/algorithms/oll.html">Full OLL</a> can wait until your
+    <a href="/algorithms/f2l.html">F2L</a> no longer has long pauses in it.</p>
+
+    <div class="page-next">
+        <h2>Read next</h2>
+        <ul>
+            <li><a href="/algorithms/pll.html">PLL: all 21 cases</a>, with how to recognise each</li>
+            <li><a href="/guides/learn-oll-pll.html">Learning OLL and PLL without burning out</a></li>
+        </ul>
+    </div>
+</main>
+
+<footer class="site-footer">
+    <div class="site-footer-inner">
+        <nav class="site-footer-nav" aria-label="Footer">
+            <a href="/">Home</a>
+            <a href="/timer.html">Timer</a>
+            <a href="/guides/">Guides</a>
+            <a href="/algorithms/">Algorithms</a>
+            <a href="/about.html">About</a>
+            <a href="/contact.html">Contact</a>
+            <a href="/privacy.html">Privacy</a>
+            <a href="/cookies.html">Cookies</a>
+            <a href="/terms.html">Terms</a>
+            <button type="button" class="site-footer-linkbtn" onclick="window.CubingConsent &amp;&amp; window.CubingConsent.reopen()">Cookie settings</button>
+        </nav>
+        <div class="site-footer-legal">
+            <span><strong>CubingHQ</strong> — an unofficial fan project, not affiliated with the <a href="https://www.worldcubeassociation.org" target="_blank" rel="noopener noreferrer">WCA</a>. "Rubik's Cube" is a trademark of Spin Master.</span>
+            <span>Algorithms sourced from <a href="https://speedcubedb.com" target="_blank" rel="noopener noreferrer">SpeedCubeDB</a> · Scrambles &amp; puzzle rendering by <a href="https://js.cubing.net" target="_blank" rel="noopener noreferrer">cubing.js</a> · Inspired by <a href="https://cstimer.net" target="_blank" rel="noopener noreferrer">csTimer</a>.</span>
+        </div>
+        <p class="vg-motto">Road to sub-10</p>
+    </div>
+</footer>
+
+</body>
+</html>
