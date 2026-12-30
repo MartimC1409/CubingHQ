@@ -2,8 +2,13 @@
 
 ## 30 de dezembro de 2026
 
+### Novo endereço
+- **O CubingHQ passa a ser `thecubinghq.com`.** Quem abre `cubinghq.online` vai para a mesma página no endereço novo.
+- **Os teus dados vêm contigo:** o browser guarda os tempos, os algoritmos e as definições por endereço. Se tens alguma coisa guardada no antigo, um botão copia tudo para o novo, sem passar por nenhum servidor e sem apagar nada. Fazer duas vezes não duplica tempos.
+- **Noutro aparelho ou na app instalada:** podes guardar os dados num ficheiro e abri-lo em `thecubinghq.com/move.html`.
+
 ### Preparar o site para o Google AdSense
-- **Um só endereço:** o canonical, o sitemap e o RSS passam a usar `www.cubinghq.online`, que é para onde o domínio redireciona.
+- **Um só endereço:** o canonical, o sitemap e o RSS usam o mesmo endereço, `www.thecubinghq.com`, que é para onde o domínio redireciona.
 - **Código de anúncios só onde há texto para ler:** página inicial, Sobre e guias. Sai do cronómetro, do contacto e das páginas legais.
 - **Guias no menu principal**, no computador e no telemóvel.
 - **Políticas sem contradições:** privacidade, cookies, termos, Sobre e o aviso de cookies dizem o mesmo sobre a publicidade. Como o aviso mudou, a escolha de cookies é pedida outra vez.

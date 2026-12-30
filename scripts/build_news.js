@@ -55,7 +55,7 @@ const RecordFormat = require('../record-format.js');
 const ROOT = path.join(__dirname, '..');
 const SOURCES = JSON.parse(fs.readFileSync(path.join(__dirname, 'news_sources.json'), 'utf8'));
 const WCA_COMP_URL = 'https://www.worldcubeassociation.org/competitions/';
-const SITE = 'https://www.cubinghq.online/';
+const SITE = 'https://www.thecubinghq.com/';
 const NOTICE = 'This information is based on competition results owned and maintained by the World Cube Association, published at https://worldcubeassociation.org/results';
 const DAY = 86400000;
 
@@ -138,7 +138,7 @@ async function fetchText(url, { tries = 3, timeout = 20000 } = {}) {
         try {
             const res = await fetch(url, {
                 signal: ctl.signal,
-                headers: { 'User-Agent': 'CubingHQ news builder (+https://www.cubinghq.online)' },
+                headers: { 'User-Agent': 'CubingHQ news builder (+https://www.thecubinghq.com)' },
             });
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             return await res.text();

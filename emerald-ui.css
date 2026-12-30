@@ -4994,6 +4994,26 @@ html[data-effects="lite"] .hx-chip { background: color-mix(in srgb, var(--vg-bg-
 /* Above the phone's bottom tab bar. */
 @media (max-width: 900px) { .install-band { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); } }
 [data-theme="light"] .install-band { background: #fff; box-shadow: 0 18px 40px -18px rgba(0, 0, 0, .3); }
+/* One band at a time: bringing the times comes before installing. */
+#move-band:not([hidden]) ~ #install-band { display: none; }
+a.install-go { text-decoration: none; }
+
+/* ---- /move.html (move.js) ---- */
+.move-page [hidden] { display: none; }
+.move-page p a.page-cta { color: var(--clr-on-primary, #fff); text-decoration: none; }
+.move-found:empty { display: none; }
+.move-page .move-found { font-size: 1.15rem; font-weight: 600; color: var(--vg-ink); }
+.move-page button.page-cta:disabled { opacity: .6; cursor: default; }
+.move-file { margin: 0 0 1.25rem; }
+.move-file summary { cursor: pointer; margin-bottom: .75rem; }
+.move-pick { cursor: pointer; }
+.move-pick input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.move-pick:focus-within { outline: 2px solid var(--vg-a2); outline-offset: 3px; }
+.move-status { min-height: 1.6em; font-weight: 600; }
+.move-page .move-status { color: var(--vg-a2); }
+.move-page .move-status.is-bad { color: #ff8a7a; }
+[data-theme="light"] .move-page .move-status { color: var(--vg-btn-3); }
+[data-theme="light"] .move-page .move-status.is-bad { color: #a8231a; }
 
 /* ---- Language menu (i18n.js) ---- */
 .lang-menu {
