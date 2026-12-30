@@ -194,8 +194,8 @@ ok('a yes given while the banner said "no ads" is asked again', /var POLICY_VERS
 
 /* ---- one address for every page ---------------------------------- */
 
-// The domain sends everything to www. A canonical without it points at an
-// address that redirects back, which is a contradiction for a search engine.
+// thecubinghq.com redirects to www. A canonical without it would point at an
+// address that redirects back, a contradiction for a search engine.
 const HOST = 'https://www.thecubinghq.com/';
 const urlOf = (p) => HOST + p.replace(/(^|\/)index\.html$/, '$1');
 for (const page of PAGES) {

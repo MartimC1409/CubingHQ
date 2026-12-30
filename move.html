@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-no-sync>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>New address — CubingHQ</title>
+    <meta name="robots" content="noindex">
+    <!-- cubinghq.online → thecubinghq.com: carries what the browser keeps
+         from one address to the other (move.js, moved.js). It handles the
+         visitor's sign-in and times, so nothing from outside runs here: no
+         analytics, no ads. -->
+    <script>
+        (function () {
+            try {
+                var m = localStorage.getItem('sc-theme');
+                var a = localStorage.getItem('sc-accent');
+                document.documentElement.setAttribute('data-theme',
+                    (m === 'light' || m === 'dark') ? m : 'dark');
+                document.documentElement.setAttribute('data-accent',
+                    ['orange', 'green', 'blue', 'red'].indexOf(a) !== -1 ? a : 'green');
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                document.documentElement.setAttribute('data-accent', 'green');
+            }
+        })();
+    </script>
+    <link rel="icon" href="/icons/icon-192.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/style.css?v=5057d77d">
+    <link rel="stylesheet" href="/page.css?v=3104419d">
+    <link rel="stylesheet" href="/emerald-ui.css?v=8ec56adc">
+    <link rel="x-chq-dict" hreflang="es" href="/i18n-es.js?v=b5a31f22">
+    <link rel="x-chq-dict" hreflang="pt-BR" href="/i18n-pt-br.js?v=c98c8c34">
+    <link rel="x-chq-dict" hreflang="pl" href="/i18n-pl.js?v=d4c67ff6">
+    <script src="/i18n.js?v=c2995a05"></script>
+    <script src="/moved.js?v=0596d963"></script>
+    <script src="/sync.js?v=59e776a0"></script>
+    <script src="/move.js?v=52404349"></script>
+</head>
+<body class="page-body">
+
+<header class="page-topbar">
+    <a class="page-topbar-brand" href="https://www.thecubinghq.com/">Cubing<span class="brand-accent">HQ</span></a>
+</header>
+
+<main class="page-wrap move-page">
+    <!-- At cubinghq.online, with something to bring. -->
+    <section id="move-out" hidden>
+        <h1 data-i18n="move.title">CubingHQ has a new address</h1>
+        <p class="page-lede" data-i18n="move.lede">It is now at thecubinghq.com. Your browser keeps your times, algorithms and settings per address, so they have to be brought across once.</p>
+        <p class="move-found" id="move-found"></p>
+        <p><button type="button" class="page-cta" id="move-go" data-i18n="move.go">Bring everything and continue</button></p>
+        <p data-i18n="move.how">A small window opens, copies everything and closes. Nothing goes through a server, and nothing here is deleted.</p>
+        <p id="move-app" hidden data-i18n="move.app">You are in the installed app, which stays at the old address. Afterwards, install it again from thecubinghq.com and remove this one. On an iPhone, use a file.</p>
+        <details class="move-file">
+            <summary data-i18n="move.file.title">Use a file instead</summary>
+            <p data-i18n="move.file.text">For another browser or device, or if the window does not work. Save the file here, then open it at thecubinghq.com/move.html. It does not include your sign-in or your videos.</p>
+            <p><button type="button" class="page-cta" id="move-save" data-i18n="move.file.save">Save the file</button></p>
+        </details>
+        <p><a data-move-skip href="https://www.thecubinghq.com/" data-i18n="move.skip">Continue without it for now</a></p>
+    </section>
+
+    <!-- At cubinghq.online, with nothing to bring. -->
+    <section id="move-none" hidden>
+        <h1 data-i18n="move.title">CubingHQ has a new address</h1>
+        <p class="page-lede" data-i18n="move.none">There is nothing saved for cubinghq.online in this browser.</p>
+        <p><a class="page-cta" data-move-skip href="https://www.thecubinghq.com/" data-i18n="move.open">Open thecubinghq.com</a></p>
+    </section>
+
+    <!-- At thecubinghq.com. -->
+    <section id="move-in" hidden>
+        <h1 data-i18n="move.in.title">Bring your data from cubinghq.online</h1>
+        <div id="move-choices">
+            <p class="page-lede" data-i18n="move.in.lede">Used CubingHQ at its old address? Your times, algorithms and settings can come with you. They are added to what is already here.</p>
+            <p><a class="page-cta" id="move-browser" href="https://www.cubinghq.online/move.html" data-i18n="move.in.browser">Bring them from this browser</a></p>
+            <p><label class="page-cta move-pick"><span data-i18n="move.in.file">Open a file saved there</span><input type="file" id="move-file" accept=".json,application/json"></label></p>
+        </div>
+        <p id="move-open" hidden><a class="page-cta" href="/timer.html" data-i18n="move.in.open">Open the timer</a></p>
+    </section>
+
+    <p class="move-status" id="move-status" role="status" aria-live="polite"></p>
+</main>
+
+</body>
+</html>
