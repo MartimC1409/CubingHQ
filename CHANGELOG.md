@@ -12,6 +12,10 @@
 - **Ainda não funciona sozinho:** precisa de uma chave da Anthropic na Vercel e de "Configurar agentes", nas Definições.
 - **Testes novos** com uma Anthropic a fingir: não fazem pedidos reais nem gastam dinheiro.
 
+### Guias assinados
+- **Autor e data em todos os guias e páginas de algoritmos**, com ligação para "Who builds it" na página Sobre, que passa a dizer quem faz o site.
+- **A mesma informação para os motores de busca** (dados estruturados de artigo). `scripts/test_learn_pages.js` confirma que coincide com o que se lê na página.
+
 ### Painel de gestão: entrada
 - **`/admin/`** é uma página nova, só para quem gere o site. Pede a conta do CubingHQ e uma password só do painel, e a sessão termina ao fim de 8 horas ou de 60 minutos sem uso.
 - **Cinco passwords erradas** fecham a entrada durante 15 minutos. Mudar a password termina todas as sessões.
