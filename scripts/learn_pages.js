@@ -13,7 +13,7 @@ const tutorial = {
     crumb: '<a href="/">Home</a> → <a href="/guides/">Guides</a> → How to solve a Rubik\'s Cube',
     body: h => `
     <h1>How to solve a Rubik's Cube</h1>
-    <p class="page-meta">Guide for complete beginners · published ${h.date}</p>
+    <p class="page-meta">${h.by} · Guide for complete beginners · published ${h.date}</p>
 
     <p class="page-lede">You do not need to be good at maths, and you do not need a trick. You
     need eight small jobs done in order, and six short sequences of turns, some of which are
@@ -308,7 +308,7 @@ const hub = {
     crumb: '<a href="/">Home</a> → Algorithms',
     body: h => `
     <h1>3x3 algorithms, and what they are for</h1>
-    <p class="page-meta">Reference · published ${h.date}</p>
+    <p class="page-meta">${h.by} · Reference · published ${h.date}</p>
 
     <p class="page-lede">An algorithm is a sequence of turns that moves a few pieces and leaves
     the rest alone. CFOP, the method most speedcubers use, needs ${h.count.F2L + h.count.OLL + h.count.PLL} of them if you
@@ -430,7 +430,7 @@ const twoLook = {
     crumb: ALGS_CRUMB + '2-look OLL and PLL',
     body: h => `
     <h1>2-look OLL and PLL</h1>
-    <p class="page-meta">Reference · 16 algorithms · published ${h.date}</p>
+    <p class="page-meta">${h.by} · Reference · 16 algorithms · published ${h.date}</p>
 
     <p class="page-lede">Full OLL and PLL take ${h.count.OLL + h.count.PLL} algorithms. Splitting each of them into two
     easier steps brings that down to 16, and costs you one extra look per step. For most people
@@ -539,7 +539,7 @@ const oll = {
     crumb: ALGS_CRUMB + 'OLL',
     body: h => `
     <h1>OLL: all ${h.count.OLL} cases</h1>
-    <p class="page-meta">Reference · ${h.count.OLL} algorithms · published ${h.date}</p>
+    <p class="page-meta">${h.by} · Reference · ${h.count.OLL} algorithms · published ${h.date}</p>
 
     <p class="page-lede">OLL makes the whole top of the cube yellow in one algorithm. The hard
     part is not remembering ${h.count.OLL} sequences. It is seeing, in a moment, which one you need.</p>
@@ -611,7 +611,7 @@ const pll = {
     crumb: ALGS_CRUMB + 'PLL',
     body: h => `
     <h1>PLL: all ${h.count.PLL} cases</h1>
-    <p class="page-meta">Reference · ${h.count.PLL} algorithms · published ${h.date}</p>
+    <p class="page-meta">${h.by} · Reference · ${h.count.PLL} algorithms · published ${h.date}</p>
 
     <p class="page-lede">PLL is the last algorithm of the solve. The top is already yellow, and
     the pieces only have to trade places. There are ${h.count.PLL} ways they can be wrong, and each has a
@@ -700,7 +700,7 @@ const f2l = {
     crumb: ALGS_CRUMB + 'F2L',
     body: h => `
     <h1>F2L: all ${h.count.F2L} cases</h1>
-    <p class="page-meta">Reference · ${h.count.F2L} cases · published ${h.date}</p>
+    <p class="page-meta">${h.by} · Reference · ${h.count.F2L} cases · published ${h.date}</p>
 
     <p class="page-lede">F2L puts a white corner and the edge that goes above it into their slot
     in one go, four times. It replaces two steps of the beginner's method, and it is the longest
