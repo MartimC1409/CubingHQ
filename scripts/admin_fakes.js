@@ -1,6 +1,7 @@
 /* What the admin panel's tests run against instead of the outside world:
    the Firebase REST dialect the panel uses (versions, conditional writes,
-   key ranges), the WCA's "who am I", and a clock that can be moved.
+   key ranges), the WCA's "who am I", the part of the Claude API the panel
+   talks to (scripts/anthropic_fake.js) and a clock that can be moved.
 
    Used by scripts/test_admin_*.js and scripts/admin_e2e.js. Nothing here
    reaches the network: an address it does not know throws. */
@@ -13,11 +14,14 @@ process.env.FIREBASE_DB_SECRET = 'legacy-secret';
 const HOST = 'www.thecubinghq.com';
 const OWNER = 'acct_owner';
 const PASSWORD = 'uma password só de testes';
+const claude = require('./anthropic_fake.js');
 
 function configure() {
     process.env.ADMIN_UIDS = `${OWNER}, wca_2020TEST01`;
     process.env.ADMIN_PASSWORD = PASSWORD;
     process.env.ADMIN_SESSION_SECRET = 'test-admin-session-secret-of-32-chars-or-more';
+    process.env.ANTHROPIC_API_KEY = claude.KEY;
+    process.env.ANTHROPIC_WEBHOOK_SIGNING_KEY = claude.WEBHOOK_KEY;
 }
 
 /* ---- the clock ---------------------------------------------------- */
@@ -36,12 +40,18 @@ const versionOf = (value) => (value === undefined ? 'null_etag'
 function at(parts) {
     return parts.reduce((node, key) => (node && typeof node === 'object' ? node[key] : undefined), data);
 }
+/** Firebase keeps no nulls, no empty objects and no empty lists, at any depth. */
+function stored(value) {
+    if (value === null || typeof value !== 'object') return value;
+    if (Array.isArray(value)) return value.length ? value.map(stored) : null;
+    const kept = Object.entries(value).map(([k, v]) => {
+        if (/[.$#[\]/]/.test(k)) throw new Error(`Firebase does not take the key ${k}`);
+        return [k, stored(v)];
+    }).filter(([, v]) => v !== null);
+    return kept.length ? Object.fromEntries(kept) : null;
+}
 function put(parts, value) {
-    if (value !== null && typeof value === 'object') {
-        // Firebase keeps no nulls and no empty objects.
-        value = Object.fromEntries(Object.entries(value).filter(([, v]) => v !== null));
-        if (!Object.keys(value).length) value = null;
-    }
+    value = stored(value);
     const parent = parts.slice(0, -1).reduce((node, key) => (node[key] = node[key] || {}), data);
     if (value === null) delete parent[parts[parts.length - 1]];
     else parent[parts[parts.length - 1]] = value;
@@ -59,9 +69,12 @@ function range(node, query) {
 
 const db = {
     down: false,
+    /** Called before each request; may throw, or wait. */
+    before: null,
     reset() { data = {}; },
     async fetch(url, { method = 'GET', headers = {}, body } = {}) {
         if (db.down) throw new Error('unreachable');
+        if (db.before) await db.before(method, url.pathname);
         const parts = url.pathname.replace(/\.json$/, '').split('/').filter(Boolean);
         const now = at(parts);
         if (headers['if-match'] && headers['if-match'] !== versionOf(now)) return new Response('{}', { status: 412 });
@@ -77,6 +90,7 @@ const db = {
 global.fetch = async (address, options = {}) => {
     const url = new URL(address);
     if (url.hostname === 'db.example.com') return db.fetch(url, options);
+    if (url.hostname === 'api.anthropic.com') return claude.fetch(url, options);
     if (url.hostname === 'www.worldcubeassociation.org' && url.pathname === '/api/v0/me') {
         return options.headers.Authorization === 'Bearer wca-token'
             ? Response.json({ me: { id: 1, wca_id: '2020TEST01', name: 'Wanda' } })
@@ -89,6 +103,7 @@ global.fetch = async (address, options = {}) => {
 
 const siteSession = require('../api/_lib/session.js');
 const rate = require('../api/_lib/ratelimit.js');
+require('../api/admin/_lib/runs.js').timing.fileWait = 1;
 
 const tokenFor = (uid, extra) => siteSession.issue({ uid, name: 'Ana', ...extra });
 
@@ -96,6 +111,8 @@ const tokenFor = (uid, extra) => siteSession.issue({ uid, name: 'Ana', ...extra 
 function fresh() {
     db.reset();
     db.down = false;
+    db.before = null;
+    claude.reset();
     rate._reset();
     configure();
     data.accounts = { [OWNER]: { name: 'Ana', email: 'ana@example.test' }, acct_other: { name: 'Bea', email: 'bea@example.test' } };
@@ -112,13 +129,15 @@ async function call(action, { method = 'POST', token, cookie, body = {}, headers
         authorization: token && `Bearer ${token}`, cookie, ...headers,
     };
     const sent = {};
-    const res = { statusCode: 200, setHeader(name, value) { sent[name.toLowerCase()] = value; }, end(text) { this.text = text; } };
+    const res = { statusCode: 200, writableEnded: false, setHeader(name, value) { sent[name.toLowerCase()] = value; }, end(text) { this.text = text; this.writableEnded = true; } };
     await route({
         method, url: `/api/admin/${action}${query}`, body, socket: {},
         headers: Object.fromEntries(Object.entries(all).filter(([, value]) => value != null)),
     }, res);
     const set = sent['set-cookie'] || '';
-    return { status: res.statusCode, body: JSON.parse(res.text), text: res.text, headers: sent, setCookie: set, cookie: set.split(';')[0] };
+    // A file comes as bytes; everything else is JSON.
+    const isFile = Buffer.isBuffer(res.text);
+    return { status: res.statusCode, body: isFile ? res.text : JSON.parse(res.text), text: String(res.text), headers: sent, setCookie: set, cookie: set.split(';')[0] };
 }
 
 /** Signs the owner in and returns the cookie to send back. */
@@ -128,4 +147,4 @@ async function signIn() {
     return r.cookie;
 }
 
-module.exports = { HOST, OWNER, PASSWORD, configure, clock, db, fresh, tokenFor, call, signIn };
+module.exports = { claude, HOST, OWNER, PASSWORD, configure, clock, db, fresh, tokenFor, call, signIn };
