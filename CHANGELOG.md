@@ -2,6 +2,16 @@
 
 ## 31 de dezembro de 2026
 
+### Painel de gestão: entrada
+- **`/admin/`** é uma página nova, só para quem gere o site. Pede a conta do CubingHQ e um código do telemóvel, e a sessão termina ao fim de 8 horas ou de 60 minutos sem uso.
+- **Cinco códigos errados** fecham a entrada durante 15 minutos. Um código só serve uma vez.
+- **Registo de atividade** com as entradas, as recusas e as saídas dos últimos 180 dias, e um botão para terminar todas as sessões.
+- **Sem configuração, ninguém entra:** a página diz que variáveis faltam na Vercel e cria os segredos no próprio browser. `scripts/admin_totp_setup.js` faz o mesmo no terminal.
+
+### Testes automáticos
+- **Cada pull request** corre agora todos os testes no GitHub, tal como cada publicação em `main`.
+- **Testes novos** para o painel: quem entra, todas as ações sem sessão ou vindas de outro site, e a página. `npm run test:admin-e2e` percorre-o num browser.
+
 ### Três guias novos
 - **Como treinar** (`/guides/how-to-practise-speedcubing.html`): um teste de dez minutos que mostra se perdes tempo a rodar ou a procurar peças, o que treinar em cada nível, uma sessão de 45 minutos e quantos solves são precisos para uma média querer dizer alguma coisa.
 - **Finger tricks** (`/guides/finger-tricks.html`): que dedo faz cada movimento, as sequências a repetir até o cubo voltar a ficar resolvido, e a contagem do que os 78 algoritmos de OLL e PLL pedem às mãos.

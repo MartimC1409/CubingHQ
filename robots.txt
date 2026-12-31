@@ -8,6 +8,10 @@ Allow: /
 Disallow: /admin.html
 Disallow: /admin_records.html
 
+# The admin panel. Published, and closed by its own sign-in; this only keeps
+# an empty page out of search results.
+Disallow: /admin/
+
 # One-off development scripts, kept in the repo but not part of the site.
 Disallow: /scripts/
 

@@ -52,7 +52,13 @@ function url(path, query) {
     return `${DB_URL()}/${clean}.json${query ? `?${query}` : ''}`;
 }
 
-async function request(path, method, body) {
+/**
+ * One round trip. `query` is a raw query string (orderBy and friends),
+ * `etag` asks for the node's version and `ifMatch` makes a write
+ * conditional on it; a write refused for that reason is a conflict, not
+ * an error.
+ */
+async function exchange(path, method, body, { query, etag, ifMatch } = {}) {
     const auth = await authorize();
     if (auth.kind === 'service_account_failed') {
         // Configured but unusable — a wrong or mangled key. Distinct from
@@ -61,9 +67,11 @@ async function request(path, method, body) {
         console.error(`[rtdb] ${CREDENTIAL_VAR} is set but could not be used`);
         throw new StorageError('denied', 'Storage rejected the request.');
     }
-    const target = url(path, auth.query);
+    const target = url(path, [auth.query, query].filter(Boolean).join('&'));
     const headers = Object.assign({}, auth.headers);
     if (body !== undefined) headers['Content-Type'] = 'application/json';
+    if (etag) headers['X-Firebase-ETag'] = 'true';
+    if (ifMatch) headers['if-match'] = ifMatch;
 
     let res;
     try {
@@ -76,6 +84,7 @@ async function request(path, method, body) {
     } catch (e) {
         throw new StorageError('unreachable', 'Storage is temporarily unreachable.');
     }
+    if (ifMatch && res.status === 412) return { conflict: true };
     if (!res.ok) {
         // 401 here means the secret is wrong or the rules changed —
         // an operator problem, so make it loud in the logs.
@@ -85,18 +94,41 @@ async function request(path, method, body) {
         }
         throw new StorageError('http_' + res.status, `Storage returned ${res.status}.`);
     }
-    if (method === 'DELETE') return null;
+    const version = etag ? res.headers.get('etag') : null;
+    if (method === 'DELETE') return { value: null };
     const text = await res.text();
-    if (!text || text === 'null') return null;
-    try { return JSON.parse(text); } catch (e) {
+    if (!text || text === 'null') return { value: null, etag: version };
+    try { return { value: JSON.parse(text), etag: version }; } catch (e) {
         throw new StorageError('malformed', 'Storage returned an unreadable response.');
     }
 }
 
-const get = (path) => request(path, 'GET');
+const request = async (path, method, body, opts) => (await exchange(path, method, body, opts)).value;
+
+/**
+ * Read, decide, write only if nobody wrote in between; retried on a
+ * conflict. `fn` gets the current value and returns the next one, or
+ * undefined to leave it alone. It can run more than once, so it must not
+ * do anything but decide.
+ */
+async function transact(path, fn, tries = 8) {
+    for (let i = 0; i < tries; i++) {
+        const { value, etag } = await exchange(path, 'GET', undefined, { etag: true });
+        // Without a version the write below would be unconditional, and the
+        // caller is here precisely because that is not good enough.
+        if (!etag) throw new StorageError('no_etag', 'Storage did not say which version it returned.');
+        const next = fn(value);
+        if (next === undefined) return value;
+        const done = await exchange(path, 'PUT', next, { ifMatch: etag });
+        if (!done.conflict) return next;
+    }
+    throw new StorageError('busy', 'Storage is busy. Try again.');
+}
+
+const get = (path, query) => request(path, 'GET', undefined, { query });
 const set = (path, value) => request(path, 'PUT', value);
 const patch = (path, value) => request(path, 'PATCH', value);
 const push = (path, value) => request(path, 'POST', value);
 const del = (path) => request(path, 'DELETE');
 
-module.exports = { get, set, patch, push, del, isConfigured, StorageError };
+module.exports = { get, set, patch, push, del, transact, isConfigured, StorageError };

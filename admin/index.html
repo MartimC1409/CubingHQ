@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Painel do CubingHQ</title>
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="color-scheme" content="light dark">
+    <link rel="icon" href="/icons/icon-192.png">
+    <link rel="stylesheet" href="/admin/admin.css?v=d674d804">
+    <!-- Not deferred: it sets the chosen theme before anything is drawn. -->
+    <script src="/admin/admin.js?v=6699f8c4"></script>
+</head>
+<body>
+    <header class="bar">
+        <span class="bar-name">CubingHQ <span class="bar-what">Painel</span></span>
+        <label class="theme" for="theme"><span>Tema</span>
+            <select id="theme">
+                <option value="">Sistema</option>
+                <option value="light">Claro</option>
+                <option value="dark">Escuro</option>
+            </select>
+        </label>
+        <button type="button" class="btn" id="logout" hidden>Sair</button>
+    </header>
+    <main id="view" tabindex="-1">
+        <noscript><p>O painel precisa de JavaScript.</p></noscript>
+    </main>
+    <p id="live" class="unseen" role="status"></p>
+</body>
+</html>

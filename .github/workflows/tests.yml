@@ -1,0 +1,32 @@
+# Every test, on every pull request and on what reaches main. Reads the
+# code and nothing else: no secrets, so a pull request from anybody can
+# run it. The browser tests (npm run test:*-e2e) are run by hand.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  # A newer push to a pull request replaces the run; on main each one counts.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Every ?v= matches its file
+        run: node scripts/version_assets.js --check
