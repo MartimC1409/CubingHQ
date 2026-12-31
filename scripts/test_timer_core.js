@@ -133,7 +133,7 @@ h.t.startInspection(0);
 h.at(16900); h.t.press(); h.advance(300);
 eq('holding past 17s is a DNF too', h.t.phase, 'inspection_dnf');
 
-// The solo timer keeps its strict 15s rule.
+// The strict 15s rule, which the solo timer still offers.
 h = harness({ holdMs: 300, inspection: true, inspectionRule: 'strict' });
 h.t.startInspection(0);
 h.at(15000); h.t.tick();
@@ -182,7 +182,6 @@ ok('no external start while running', !h.t.externalStart(10));
 /* ---- the solo timer uses it ------------------------------------- */
 const TIMER = fs.readFileSync(path.join(__dirname, '..', 'timer.js'), 'utf8');
 ok('timer.js builds on TimerCore', /Core\.createSolveTimer\(/.test(TIMER));
-ok('...keeping the strict rule', /inspectionRule: 'strict'/.test(TIMER));
 ok('and has no phase machine of its own', !/function beginHold|function goReady|function inspectionTick/.test(TIMER));
 for (const page of ['index.html', 'timer.html']) {
     const html = fs.readFileSync(path.join(__dirname, '..', page), 'utf8');
