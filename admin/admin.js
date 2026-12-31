@@ -4,9 +4,11 @@
    A page of its own: it shares no script with the site, and the headers
    it is served with let it load and talk to nothing but this origin.
 
-   This file is the way in, the address of each screen (#bugs/<id>) and
-   what they are built with, on window.Panel. The screens themselves are
-   in runs.js, items.js and settings.js.
+   This file is the way in, the address of each screen (#bugs/<id>), what
+   they are built with, on window.Panel, and the one question asked over
+   and over while the panel is open: what is going on. The screens
+   themselves are in home.js, agents.js, changes.js, items.js, site.js and
+   settings.js, and what they draw charts with in charts.js.
 
    Everything on screen is built with el(), which puts text in as text.
    What people and agents write ends up here, so there is no HTML from
@@ -41,6 +43,26 @@
         node.append(...children.filter(child => child != null && child !== false));
         return node;
     }
+
+    const SVG = 'http://www.w3.org/2000/svg';
+    /** The same for a drawing; what is in it is described by its `aria-label`, or it is hidden. */
+    function svg(tag, props, ...children) {
+        const node = document.createElementNS(SVG, tag);
+        for (const [key, value] of Object.entries(props || {})) if (value != null && value !== false) node.setAttribute(key, value);
+        node.append(...children.filter(child => child != null && child !== false));
+        return node;
+    }
+    // Lines on a 24 by 24 square.
+    const ICONS = {
+        home: 'M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z', agents: 'M12 4V2M6 8h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM9 13v1M15 13v1M12 8V4',
+        pull: 'M6 8v8M6 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 16v-6a3 3 0 0 0-3-3h-4M13 4l-3 3 3 3',
+        bug: 'M8 9a4 4 0 0 1 8 0M7 9h10v5a5 5 0 0 1-10 0zM12 9v10M3 13h4M17 13h4M4 7l3 3M20 7l-3 3M4 20l3-3M20 20l-3-3', idea: 'M9 18h6M10 21h4M8 14a6 6 0 1 1 8 0c-.7.6-1 1.200-1 2H9c0-.8-.3-1.400-1-2z',
+        site: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18', history: 'M4 5v5h5M4.500 14a8 8 0 1 0 1-7L4 10M12 8v4l3 2',
+        settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM9 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', more: 'M5 12h.01M12 12h.01M19 12h.01', bell: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',
+        play: 'M8 5v14l11-7z', stop: 'M7 7h10v10H7z', check: 'M5 13l4 4L19 7', warning: 'M12 4 2.500 20h19zM12 10v4M12 17h.01', merge: 'M7 8v8M7 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM7 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM7 8c0 3 4 4 8 4',
+        users: 'M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 20a6.500 6.500 0 0 1 13 0M16 4.500a3.500 3.500 0 0 1 0 6.500M18 14.500a6 6 0 0 1 3.500 5.500', timer: 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2 2M10 2h4', screen: 'M4 5h16v11H4zM9 20h6M12 16v4', plus: 'M12 5v14M5 12h14', close: 'M6 6l12 12M18 6 6 18',
+    };
+    const icon = (name) => svg('svg', { class: 'icon', viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' }, svg('path', { d: ICONS[name] }));
 
     /* ---- talking to the server ------------------------------------ */
 
@@ -79,15 +101,24 @@
         visit++;
         screen = name;
         const heading = el('h1', { tabindex: '-1' }, title);
-        $('view').replaceChildren(heading, ...children.filter(Boolean));
         const inside = name === 'inside';
-        $('logout').hidden = !inside;
-        $('nav').hidden = !inside;
-        document.title = `${title} · Painel do CubingHQ`;
+        $('view').replaceChildren(el('div', { class: 'head' }, heading, el('div', { class: 'actions lead' })), ...(inside ? children : [el('div', { class: 'card door' }, ...children.filter(Boolean))]));
+        for (const id of ['side', 'tabs', 'bell']) $(id).hidden = !inside;
+        root.classList.toggle('is-inside', inside);
+        openSide(false);
+        if (!inside) { $('working').hidden = true; if ($('news').matches(':popover-open')) $('news').hidePopover(); $('toasts').replaceChildren(); }
+        titled(title);
         scrollTo(0, 0);
         heading.focus({ preventScroll: true });
     }
     const announce = (text) => { $('live').textContent = text; };
+    /** What this screen is mostly for, next to its title. */
+    const lead = (...nodes) => $('view').querySelector('.lead').replaceChildren(...nodes.filter(Boolean));
+    let unread = 0, called = '';
+    function titled(text = called) {
+        called = text;
+        document.title = `${unread ? `(${unread}) ` : ''}${text} · Painel do CubingHQ`;
+    }
 
     async function boot(notice) {
         show('loading', 'A abrir o painel…');
@@ -195,6 +226,13 @@
     const dateTime = inLisbon({ day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
     const day = inLisbon({ day: 'numeric', month: 'short', year: 'numeric' });
     const time = inLisbon({ hour: '2-digit', minute: '2-digit' });
+    /** How long ago, as somebody would say it; after a day, the date. */
+    function ago(at) {
+        const minutes = Math.floor((Date.now() - at) / 60000);
+        if (minutes < 1) return 'agora mesmo';
+        if (minutes < 60) return `há ${minutes} min`;
+        return minutes < 24 * 60 ? `há ${Math.floor(minutes / 60)} h` : dateTime.format(at);
+    }
     const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
     let me = null;
@@ -203,20 +241,108 @@
     function enter(who) {
         me = who;
         go();
+        pulse();
     }
 
-    /** Draws the screen the address asks for: #name or #name/param. */
+    /** Draws the screen the address asks for: #name or #name/what/it/is/about. */
     function go() {
-        const [name, param = ''] = location.hash.slice(1).split('/');
+        const [name, ...params] = location.hash.slice(1).split('/');
         const known = Object.hasOwn(screens, name) ? name : 'inicio';
-        screens[known](/^[A-Za-z0-9-]*$/.test(param) ? param : '');
-        const section = { 'nova-execucao': 'execucoes', 'novo-bug': 'bugs', 'nova-ideia': 'ideias' }[known] || known;
-        for (const a of $('nav').children) {
+        screens[known](...params.map(param => (/^[A-Za-z0-9-]*$/.test(param) ? param : '')));
+        const section = { lancar: 'agentes', agente: 'agentes', 'novo-bug': 'bugs', 'nova-ideia': 'ideias' }[known] || known;
+        for (const a of document.querySelectorAll('#nav a, #tabs a')) {
             if (a.hash === `#${section}`) a.setAttribute('aria-current', 'page');
             else a.removeAttribute('aria-current');
         }
+        $('more').classList.toggle('is-current', !document.querySelector('#tabs [aria-current]'));
     }
     const isInside = () => screen === 'inside';
+
+    /** On a phone the menu is behind “Mais”. */
+    function openSide(open) {
+        const side = $('side'), was = side.classList.contains('is-open');
+        side.classList.toggle('is-open', open);
+        $('more').setAttribute('aria-expanded', String(open));
+        if (open) side.querySelector('a').focus();
+        else if (was && side.contains(document.activeElement)) $('more').focus();
+    }
+
+    /* ---- what is going on ------------------------------------------------ */
+
+    const SOON = 5000, LATER = 20000, IDLE_MS = 15 * 60 * 1000;
+    const SEEN_KEY = 'chq_admin_seen';
+    const NEWS = {
+        'run-started': ['play', 'Começou a trabalhar'], 'run-done': ['check', 'Acabou'], 'run-stopped': ['stop', 'Parou'], 'change-ready': ['pull', 'Trouxe uma proposta'],
+        'pull-opened': ['pull', 'Pull request aberto'], merged: ['merge', 'Merge feito'], published: ['check', 'Já está no site'], 'release-problem': ['warning', 'Problema na publicação'],
+    };
+    let latest = null, watchers = [], timer = 0, asking = false, touched = Date.now(), slow = false;
+
+    /** Calls fn with what is going on, now and at every change, until this screen is left. */
+    function onLive(fn) {
+        watchers.push(fn);
+        onLeave(() => { watchers = watchers.filter(w => w !== fn); });
+        if (latest) fn(latest);
+    }
+    /** For a screen that asks by itself what matters to it. */
+    function slowDown() { slow = true; onLeave(() => { slow = false; pulse(); }); }
+
+    // Left alone with nothing to follow, it stops asking, and the session ends as it should.
+    const needed = () => isInside() && document.visibilityState === 'visible' && ((latest && latest.runs.length > 0) || Date.now() - touched < IDLE_MS);
+    async function pulse() {
+        clearTimeout(timer);
+        if (asking || !needed()) return;
+        asking = true;
+        try {
+            const data = await api('live');
+            if (isInside()) { tellNews(data.feed); latest = data; drawLive(); watchers.forEach(fn => fn(data)); }
+        } catch (err) {
+            // The screens say what they could not load; this only tries again.
+            if (isInside()) sessionOver(err);
+        } finally {
+            asking = false;
+            clearTimeout(timer);
+            timer = setTimeout(pulse, latest && latest.runs.length && !slow ? SOON : LATER);
+        }
+    }
+
+    function drawLive() {
+        const { runs, feed, waiting } = latest;
+        const seen = stored(SEEN_KEY) || '';
+        unread = feed.filter(line => line.id > seen).length;
+        titled();
+        $('working').hidden = !runs.length;
+        $('working').replaceChildren(el('span', { class: 'dot' }), el('span', {}, String(runs.length), el('span', { class: 'working-who' }, runs.length === 1 ? ' agente' : ' agentes'), ' a trabalhar'));
+        $('bell').replaceChildren(icon('bell'), ...(unread ? [el('span', { class: 'count' }, String(unread))] : []));
+        $('bell').setAttribute('aria-label', unread ? `Notícias, ${plural(unread, 'nova', 'novas')}` : 'Notícias');
+        for (const [hash, n, words] of [['#agentes', runs.length, 'a trabalhar'], ['#alteracoes', waiting, 'à tua espera']]) {
+            for (const a of document.querySelectorAll(`#nav a[href="${hash}"], #tabs a[href="${hash}"]`)) {
+                a.querySelector('.count')?.remove();
+                if (n) a.append(el('span', { class: 'count' }, String(n), el('span', { class: 'unseen' }, ` ${words}`)));
+            }
+        }
+        if ($('news').matches(':popover-open')) drawNews();
+    }
+    const newsRows = (feed) => el('ul', { class: 'feed' }, ...feed.map((line) => {
+        const [picture, words] = NEWS[line.what] || ['bell', line.what];
+        return el('li', { class: line.what === 'release-problem' && 'is-bad' }, link(line.to, { class: 'feed-row' }, el('span', { class: 'feed-icon' }, icon(picture)),
+            el('span', { class: 'feed-text' }, el('strong', {}, words), el('span', {}, line.title)), el('time', { class: 'soft', datetime: new Date(line.at).toISOString() }, ago(line.at))));
+    }));
+    function drawNews() {
+        const { feed } = latest || { feed: [] };
+        $('news').replaceChildren(el('h2', {}, 'Notícias'), feed.length ? newsRows(feed) : el('p', { class: 'soft' }, 'Ainda não aconteceu nada. Aqui aparece o que os agentes vão fazendo e o que é publicado.'));
+        if (feed.length) { try { localStorage.setItem(SEEN_KEY, feed[0].id); } catch (e) { /* private mode: they show as new next time */ } }
+    }
+    /** What came since the last time, in a corner for a while. */
+    function tellNews(feed) {
+        if (!latest) return;
+        const last = latest.feed.length ? latest.feed[0].id : '';
+        const fresh = feed.filter(line => line.id > last && line.what !== 'run-started').slice(0, 3);
+        if (!fresh.length || $('news').matches(':popover-open')) return;
+        const toast = el('div', { class: 'toast' }, newsRows(fresh), el('button', { type: 'button', class: 'btn round', 'aria-label': 'Fechar', onclick: () => toast.remove() }, icon('close')));
+        $('toasts').append(toast);
+        announce(fresh.map(line => `${(NEWS[line.what] || [])[1]}: ${line.title}`).join('. '));
+        setTimeout(() => toast.remove(), 12000);
+    }
 
     /**
      * A screen that asks the server before it has anything to show: loading,
@@ -229,7 +355,7 @@
         show('inside', title, body);
         const mine = visit;
         const heading = $('view').querySelector('h1');
-        const rename = (text) => { heading.textContent = text; document.title = `${text} · Painel do CubingHQ`; };
+        const rename = (text) => { heading.textContent = text; titled(text); };
         const put = (...nodes) => {
             const lostFocus = body.contains(document.activeElement);
             body.replaceChildren(...nodes.flat().filter(Boolean));
@@ -297,6 +423,7 @@
 
     const card = (title, ...children) => el('section', { class: 'card' }, title && el('h2', {}, title), ...children);
     const chip = (text, tone = '') => el('span', { class: `chip ${tone}`.trim() }, text);
+    const wide = (...children) => el('div', { class: 'columns' }, ...children.filter(Boolean));
     const bullets = (items, tag = 'ul') => el(tag, { class: 'bullets' }, ...items.map(item => el('li', {}, item)));
     const when = (at, format = dateTime) => el('time', { datetime: new Date(at).toISOString() }, format.format(at));
     /** [[label, value], …], without the ones that have no value */
@@ -340,7 +467,7 @@
         try { return await action(); } catch (err) { if (err.code !== 'password_needed') throw err; }
         const input = el('input', { type: 'password', autocomplete: 'current-password', required: true });
         const given = await ask('Escreve a password outra vez', [
-            el('p', {}, 'Esta ação mexe no que o agente pode ver. A password vale durante 10 minutos.'),
+            el('p', {}, 'Esta ação é importante, por isso confirma que és tu. A password vale durante 10 minutos.'),
             field('Password do painel', input),
         ], 'Continuar', { submit: () => api('login', { method: 'POST', body: { password: input.value }, asSiteUser: true }).catch((err) => {
             // Said in the dialog: a 401 here is about the site's account, not this session.
@@ -350,42 +477,18 @@
         return action();
     }
 
-    /* ---- the first screen -------------------------------------------------- */
-
-    screens.inicio = () => page(`Olá, ${me.name}`, async () => {
-        const [runs, bugs, ideas] = await Promise.all([api('runs'), api('findings', { query: { status: 'new' } }), api('ideas', { query: { status: 'new' } })]);
-        return { runs, bugs, ideas };
-    }, ({ runs, bugs, ideas }) => {
-        const urgent = bugs.rows.filter(b => b.severity === 'critical' || b.severity === 'high').length;
-        const open = runs.rows.filter(r => !r.ended);
-        Panel.learn(runs);
-        const quiet = open.filter(r => r.quiet);
-        const waiting = [
-            quiet.length && link(quiet.length > 1 ? 'execucoes' : `execucoes/${quiet[0].id}`, {}, plural(quiet.length, 'execução sem notícias', 'execuções sem notícias')),
-            urgent && link('bugs', {}, plural(urgent, 'bug crítico ou alto por ver', 'bugs críticos ou altos por ver')),
-            bugs.total > urgent && link('bugs', {}, urgent ? plural(bugs.total - urgent, 'outro bug novo', 'outros bugs novos') : plural(bugs.total, 'bug novo', 'bugs novos')),
-            ideas.total && link('ideias', {}, plural(ideas.total, 'ideia nova', 'ideias novas')),
-        ].filter(Boolean);
-        return [
-            Panel.agentNotice(runs),
-            card('Precisa de ti', waiting.length ? bullets(waiting) : el('p', {}, 'Nada por ver. Podes lançar uma execução para procurar bugs ou ideias.'),
-                el('div', { class: 'actions' },
-                    link('nova-execucao/bugs', { class: 'btn main' }, 'Procurar bugs'), link('nova-execucao/features', { class: 'btn' }, 'Procurar ideias'))),
-            card('Agente', open.length ? Panel.runRows(open) : el('p', {}, 'Nada a decorrer.')),
-            el('p', { class: 'soft' }, `A sessão termina às ${time.format(me.endsAt)}, ou depois de ${me.idleMs / 60000} minutos sem uso.`),
-        ];
-    });
-
     /* ---- the way out ----------------------------------------------------------- */
 
     async function leave(action, notice) {
         await api(action, { method: 'POST' }).catch((err) => { if (err.status !== 401) throw err; });
+        latest = null;
         askPassword(notice);
     }
 
     const Panel = window.Panel = {
-        el, api, announce, page, screens, onLeave, isInside, leave, sessionOver, withPassword, ask,
-        problem, button, busy, link, outside, card, chip, copyable, bullets, facts, field, choice, when, plural, day, time, dateTime,
+        el, svg, icon, api, announce, page, lead, screens, onLeave, onLive, slowDown, pulse, newsRows, isInside, leave, sessionOver, withPassword, ask,
+        problem, button, busy, link, outside, card, chip, wide, copyable, bullets, facts, field, choice, when, ago, plural, day, time, dateTime,
+        me: () => me,
         go: (to) => { if (location.hash === `#${to}`) go(); else location.hash = to; },
         /** Whether the screen that asked is still the one on show. */
         here: () => { const mine = visit; return () => mine === visit; },
@@ -399,6 +502,21 @@
             try { localStorage.setItem(THEME_KEY, theme.value); } catch (e) { /* private mode: lasts until the page closes */ }
         });
         $('logout').addEventListener('click', () => busy($('logout'), () => leave('logout')));
+        for (const node of document.querySelectorAll('[data-icon]')) node.prepend(icon(node.dataset.icon));
+        $('bell').append(icon('bell'));
+        $('news').addEventListener('beforetoggle', (event) => { if (event.newState === 'open') { drawNews(); if (latest) drawLive(); } });
+        $('news').addEventListener('click', (event) => { if (event.target.closest('a')) $('news').hidePopover(); });
+        $('more').addEventListener('click', () => openSide(!$('side').classList.contains('is-open')));
+        $('side').addEventListener('click', (event) => { if (event.target.closest('a')) openSide(false); });
+        document.addEventListener('keydown', (event) => { if (event.key === 'Escape') openSide(false); });
+        document.addEventListener('pointerdown', (event) => { if (!event.target.closest('#side, #more')) openSide(false); });
+        for (const kind of ['pointerdown', 'keydown', 'wheel']) {
+            document.addEventListener(kind, () => {
+                const rested = !needed();
+                touched = Date.now();
+                if (rested) pulse();
+            }, { passive: true });
+        }
         window.addEventListener('hashchange', () => { if (isInside()) go(); });
         boot();
     });
@@ -407,7 +525,7 @@
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState !== 'visible') return;
         if (screen === 'signin' && siteToken()) boot();
-        else if (isInside()) api('me').catch(sessionOver);
+        else if (isInside()) { touched = Date.now(); api('me').catch(sessionOver); pulse(); }
     });
     window.addEventListener('pageshow', (event) => { if (event.persisted) boot(); });
 })();

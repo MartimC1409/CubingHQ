@@ -17,6 +17,7 @@ const config = require('./_lib/config.js');
 const attempts = require('./_lib/attempts.js');
 const session = require('./_lib/session.js');
 const audit = require('./_lib/audit.js');
+const feed = require('./_lib/feed.js');
 
 const SIGNED_OUT = 'Entra primeiro na tua conta do CubingHQ e volta a esta página.';
 const UNAVAILABLE = 'Não consegui confirmar a tua conta. Tenta outra vez daqui a pouco.';
@@ -62,6 +63,6 @@ module.exports = route('POST', async ({ req, res, body }) => {
     // The line goes in first: an entry that could not be recorded does not happen.
     await audit.record(user.uid, 'login');
     const live = await session.start(res, user);
-    try { await audit.prune(); } catch (e) { console.error('[admin] could not prune the log:', e.message); }
+    try { await audit.prune(); await feed.prune(); } catch (e) { console.error('[admin] could not prune the log:', e.message); }
     return session.describe(live);
 }, { open: true });

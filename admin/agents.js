@@ -1,0 +1,446 @@
+/* ============================================================
+   Admin panel — the agents, and what each one is doing
+   ------------------------------------------------------------
+   #agentes          who is at work, live, and all the agents there are
+   #lancar/<agent>   gives one of them something to do; with /bug/<id> or
+                     /idea/<id> it is about that one
+   #agente/<id>      makes an agent, or changes one
+   #execucoes        every time one of them worked, and each of those
+   ============================================================ */
+(function () {
+    'use strict';
+
+    const { el, icon, api, announce, page, lead, screens, onLeave, onLive, slowDown, pulse, ask, problem, button, busy, link, outside, card, chip, bullets, facts, field, choice, when, ago, plural, day, time, dateTime, sessionOver, go, here } = window.Panel;
+
+    const WORKS = { bugs: 'Procura bugs', features: 'Procura ideias', both: 'Procura bugs e ideias', change: 'Muda o site' };
+    const TONES = ['Verde', 'Violeta', 'Laranja', 'Azul', 'Rosa', 'Cinzento'];
+    const STATES = {
+        starting: ['A arrancar'], running: ['A decorrer', 'good'], collecting: ['A guardar', 'good'],
+        done: ['Concluída', 'good'], partial: ['Parcial'], stopped: ['Parada'], failed: ['Falhou', 'bad'],
+    };
+
+    const stateChip = (run) => (run.quiet ? chip('Sem notícias', 'bad') : chip(...STATES[run.status]));
+    const lasted = (ms) => { const all = Math.round(ms / 60000); return all < 1 ? 'menos de 1 min' : all < 60 ? `${all} min` : `${Math.floor(all / 60)} h ${all % 60} min`; };
+    // What the server calls the areas, from the last list it sent.
+    let names = {};
+    const nameOf = (id) => (id === 'site' ? 'Todo o site' : names[id] || id);
+    const learn = ({ areas }) => { names = Object.fromEntries((areas || []).map(x => [x.id, x.name])); };
+    const face = ({ name, tone }) => el('span', { class: `face tone-${tone || 0}`, 'aria-hidden': 'true' }, name.slice(0, 1).toUpperCase());
+    // Runs from before there were several agents have none.
+    const agentOf = (run) => run.agent || { id: null, name: 'Scout', tone: 0 };
+    const subject = (run) => (run.item ? run.item.title : run.mode === 'change' ? 'Alteração ao site' : `${{ bugs: 'Bugs', features: 'Ideias', both: 'Bugs e ideias' }[run.mode]} em ${nameOf(run.area)}`);
+
+    function counted({ counts: c, mode, change, ended }) {
+        if (mode === 'change') return change ? 'entregou uma proposta' : ended ? 'sem proposta' : null;
+        if (!c) return null;
+        const parts = [c.bugs && plural(c.bugs, 'bug', 'bugs'), c.ideas && plural(c.ideas, 'ideia', 'ideias'), c.suspicions && plural(c.suspicions, 'suspeita', 'suspeitas')].filter(Boolean);
+        return parts.join(', ') || 'nada a apontar';
+    }
+
+    const runRows = (runs) => el('ul', { class: 'rows' }, ...runs.map(run => el('li', {}, link(`execucoes/${run.id}`, { class: 'row with-face' }, face(agentOf(run)),
+        el('span', { class: 'row-title' }, subject(run)), stateChip(run),
+        el('span', { class: 'row-facts' }, [agentOf(run).name, dateTime.format(run.at), counted(run)].filter(Boolean).join(' · '))))));
+
+    /** What stops an agent from starting, and where to go about it. */
+    function agentNotice({ ready, paused, canChange }, work) {
+        const say = (text) => el('p', { class: 'notice' }, `${text} `, link('definicoes', {}, 'Abrir as Definições'));
+        if (paused) return say('Os agentes estão em pausa.');
+        if (!ready) return say('O painel ainda não está ligado ao Claude.');
+        return work === 'change' && !canChange ? say('Para mudar o site falta ligar o GitHub.') : null;
+    }
+
+    const fileUrl = (id, name) => `/api/admin/run-file?${new URLSearchParams({ id, name })}`;
+    const screenUrl = (id, at) => `/api/admin/run-screen?${new URLSearchParams({ id, at })}`;
+    const fileLink = (id, name) => el('a', { href: fileUrl(id, name), target: '_blank', rel: 'noopener' }, name);
+
+    async function stopRun(id) {
+        const sure = await ask('Parar este agente?', [
+            el('p', {}, 'O que ele já guardou no painel fica. O resto perde-se.'),
+            el('p', {}, 'Ele só dá por isso no passo seguinte. Para o parares já, abre a conversa no Claude e para-a lá.'),
+        ], 'Parar este agente', { bad: true });
+        if (!sure) return false;
+        await api('run-stop', { method: 'POST', body: { id } });
+        announce('Agente parado');
+        pulse();
+        return true;
+    }
+
+    /* ---- one agent at work ---------------------------------------------- */
+
+    /**
+     * What its browser last showed. The picture is only changed when the new
+     * one is ready, so it never blinks.
+     */
+    function monitor() {
+        const empty = el('div', { class: 'monitor-empty' }, icon('screen'), el('span', {}, 'Ainda não abriu o browser'));
+        const caption = el('p', { class: 'monitor-caption' });
+        const open = el('button', { type: 'button', class: 'monitor-screen', hidden: true, onclick: () => ask(caption.dataset.title || 'Ecrã do agente', [el('img', { src: screenUrl(shown.id, shown.at), alt: 'O que o agente está a ver' })], null, { no: 'Fechar' }) });
+        const node = el('div', { class: 'monitor' }, empty, open, caption);
+        let shown = {}, wanted = 0;
+        return { node, update({ id, screenAt: at, screenTitle: title, ended }) {
+            if (!at) { empty.lastChild.textContent = ended ? 'Não abriu o browser' : 'Ainda não abriu o browser'; return; }
+            caption.dataset.title = title || '';
+            caption.replaceChildren(el('span', {}, title || 'Página sem título'), el('span', { class: 'soft' }, ago(at)));
+            if (at === wanted) return;
+            wanted = at;
+            const next = el('img', { src: screenUrl(id, at), alt: '' });
+            next.decode().then(() => {
+                if (wanted !== at) return;
+                shown = { id, at };
+                open.replaceChildren(next);
+                open.setAttribute('aria-label', `Ampliar o ecrã do agente${title ? `: ${title}` : ''}`);
+                open.hidden = false;
+                empty.hidden = true;
+            }).catch(() => { if (wanted === at) wanted = 0; });
+        } };
+    }
+
+    /** The end of what its last command wrote. */
+    function terminal() {
+        const command = el('p', { class: 'term-command' }), state = el('span', { class: 'term-state' }), out = el('pre', { tabindex: '0', 'aria-label': 'Terminal do agente' });
+        const node = el('div', { class: 'term' }, el('div', { class: 'term-top' }, command, state), out);
+        let at = 0;
+        const update = (term) => {
+            command.textContent = term ? `$ ${term.command}` : 'Terminal';
+            state.textContent = !term ? '' : term.running ? 'a correr' : term.code === 0 ? 'terminou bem' : 'terminou com erro';
+            if (term && term.at === at) return;
+            at = term ? term.at : 0;
+            // Kept at the end, unless somebody went up to read.
+            const following = out.scrollHeight - out.scrollTop - out.clientHeight < 40;
+            out.textContent = term ? term.text || '' : 'Ainda não correu nenhum comando.';
+            // Drawn first: before that it has no height to scroll.
+            if (following) requestAnimationFrame(() => { out.scrollTop = out.scrollHeight; });
+        };
+        update(null);
+        return { node, update };
+    }
+
+    const stepRow = (step) => el('li', {}, el('time', { class: 'soft', datetime: new Date(step.at).toISOString() }, time.format(step.at)), el('span', { class: 'what' }, step.text));
+
+    /** A card that follows one of the open runs. */
+    function station(first) {
+        const eye = monitor(), term = terminal();
+        const state = el('span'), facts = el('p', { class: 'soft' }), title = el('h3'), steps = el('ol', { class: 'timeline' });
+        const agent = agentOf(first);
+        const node = el('article', { class: `card station tone-${agent.tone || 0}`, 'data-run': first.id },
+            el('div', { class: 'station-top' }, face(agent), el('div', {}, title, facts), state),
+            eye.node, term.node, steps,
+            el('div', { class: 'actions' }, link(`execucoes/${first.id}`, { class: 'btn main' }, 'Ver tudo'), button('Parar', () => stopRun(first.id), { kind: 'bad' })));
+        function update(run) {
+            title.textContent = subject(run);
+            facts.textContent = `${agent.name} · começou ${ago(run.at)}`;
+            state.replaceChildren(stateChip(run));
+            eye.update(run);
+            term.update(run.term);
+            const last = run.last.slice(0, 3);
+            if (steps.dataset.last !== String(last[0] && last[0].id)) {
+                steps.dataset.last = String(last[0] && last[0].id);
+                steps.replaceChildren(...(last.length ? last.map(stepRow) : [el('li', { class: 'soft' }, 'O agente demora uns minutos a arrancar.')]));
+            }
+        }
+        update(first);
+        return { node, update };
+    }
+
+    /** All of them, kept as they are from one answer to the next. @param none  what to say when there is nobody */
+    function stations(none) {
+        const list = el('div', { class: 'stations' }), known = new Map();
+        const empty = el('div', {}, none);
+        onLive((live) => {
+            learn(live);
+            for (const [id, one] of known) if (!live.runs.some(run => run.id === id)) { one.node.remove(); known.delete(id); }
+            for (const run of live.runs) {
+                if (known.has(run.id)) known.get(run.id).update(run);
+                else { const one = station(run); known.set(run.id, one); list.append(one.node); }
+            }
+            empty.hidden = live.runs.length > 0;
+        });
+        return el('div', {}, empty, list);
+    }
+
+    /* ---- the agents ----------------------------------------------------------- */
+
+    function agents() {
+        page('Agentes', () => api('agents'), (data) => {
+            learn(data);
+            lead(link('agente', { class: 'btn main' }, icon('plus'), 'Criar um agente'));
+            return [
+                agentNotice(data),
+                el('section', {}, el('h2', {}, 'A trabalhar agora'), stations(card(null, el('p', {}, 'Ninguém está a trabalhar. Escolhe um agente aqui em baixo e lança-o: vês aqui o ecrã, o terminal e o que ele diz, em direto.')))),
+                el('section', {}, el('h2', {}, 'Os teus agentes'), el('div', { class: 'team' }, ...data.rows.map(agent => el('article', { class: 'card member' },
+                    el('div', { class: 'station-top' }, face(agent), el('div', {}, el('h3', {}, agent.name), el('p', { class: 'soft' }, WORKS[agent.work]))),
+                    el('p', { class: 'mission' }, agent.about || agent.mission),
+                    el('p', { class: 'soft' }, agent.last ? link(`execucoes/${agent.last.id}`, {}, agent.last.ended ? `Última vez: ${ago(agent.last.at)}` : 'Está a trabalhar agora') : 'Ainda não trabalhou.'),
+                    el('div', { class: 'actions' }, link(`lancar/${agent.id}`, { class: 'btn main', 'aria-label': `Lançar: ${agent.name}` }, icon('play'), 'Lançar'),
+                        !agent.builtIn && link(`agente/${agent.id}`, { class: 'btn', 'aria-label': `Editar: ${agent.name}` }, 'Editar')))))),
+            ].filter(Boolean);
+        });
+    }
+
+    /* ---- something to do ---------------------------------------------------------- */
+
+    const ITEMS = { bug: ['finding', 'bugs', 'Corrigir este bug'], idea: ['idea', 'ideias', 'Fazer esta ideia'] };
+
+    function launch(chosen, kind, itemId) {
+        const about = Object.hasOwn(ITEMS, kind || '') && itemId ? { kind, id: itemId } : null;
+        page('Lançar um agente', async () => {
+            const [team, runs, item] = await Promise.all([api('agents'), api('runs'), about && api(ITEMS[kind][0], { query: { id: itemId } })]);
+            return { ...runs, team: team.rows.filter(a => !about || a.work === 'change'), item: item && item.item };
+        }, (data) => {
+            learn(data);
+            // The same for every try of this form, so a click that was sent twice is one run.
+            const key = crypto.randomUUID();
+            const seen = (area, work) => {
+                const last = { bugs: area.bugs, features: area.features, both: Math.min(area.bugs || 0, area.features || 0) }[work];
+                return last ? `analisada a ${day.format(last)}` : 'ainda não analisada';
+            };
+            const first = data.team.find(a => a.id === chosen) || data.team.find(a => a.id === 'construtor' && about) || data.team[0];
+            const who = choice(data.team.map(a => [a.id, a.name]), first.id, { onchange: refresh });
+            const area = el('select'), notes = el('textarea', { rows: 5, maxlength: 2000 });
+            const start = el('button', { class: 'btn main' }), blocked = el('div'), does = el('p', { class: 'soft' });
+            const where = field('Área', area);
+            const wish = field(about ? 'Notas para o agente (opcional)' : 'O que queres que ele faça?', notes, ' ');
+            const [wishLabel, , wishHint] = wish.children;
+            let agent;
+
+            function refresh() {
+                const before = agent;
+                agent = data.team.find(a => a.id === who.value);
+                const change = agent.work === 'change';
+                const old = before && (before.work === 'change') === change ? area.value : agent.area;
+                area.replaceChildren(change ? el('option', { value: 'site' }, 'Todo o site') : el('option', { value: 'auto' }, 'Automática: a que está há mais tempo por ver'),
+                    ...data.areas.map(a => el('option', { value: a.id }, change ? a.name : `${a.name} (${seen(a, agent.work)})`)));
+                area.value = old;
+                where.hidden = !!about;
+                does.textContent = agent.about || agent.mission;
+                // An agent with a mission of its own knows what to do without being told.
+                const needed = change && !about && !agent.mission;
+                notes.required = needed;
+                wishLabel.textContent = needed ? 'O que queres que ele mude?' : 'Notas para o agente (opcional)';
+                wishHint.textContent = change ? 'Por exemplo: “Troca o texto do botão de começar para Iniciar”. No fim vês a proposta e decides.' : 'Por exemplo: “Confirma as médias com DNF”.';
+                start.textContent = about ? ITEMS[kind][2] : { bugs: 'Procurar bugs', features: 'Procurar ideias', both: 'Procurar bugs e ideias', change: 'Pedir a alteração' }[agent.work];
+                const notice = agentNotice(data, agent.work);
+                blocked.replaceChildren(...(notice ? [notice] : []));
+                start.disabled = !!notice;
+            }
+            refresh();
+
+            const asked = () => ({ agent: agent.id, area: about ? undefined : area.value, notes: notes.value, item: about || undefined });
+            const preview = button('Ver o que vai ser enviado', async () => {
+                const { text } = await api('run-context', { method: 'POST', body: asked() });
+                await ask('Mensagem para o agente', [
+                    el('p', {}, 'Isto segue para o Claude no início. As instruções do agente e o código vêm do repositório público.'),
+                    el('pre', { tabindex: '0' }, text),
+                ], null, { no: 'Fechar' });
+            });
+            const submit = (event) => {
+                event.preventDefault();
+                busy(start, async () => {
+                    const { id } = await api('run-start', { method: 'POST', body: { ...asked(), key } });
+                    pulse();
+                    go(`execucoes/${id}`);
+                });
+            };
+            return [blocked,
+                data.item && card(kind === 'bug' ? 'O bug' : 'A ideia', el('p', {}, link(`${ITEMS[kind][1]}/${itemId}`, {}, data.item.title)),
+                    data.item.visibility === 'private' && el('p', { class: 'notice' }, 'É privado. A correção vai para um repositório público, por isso o agente não explica nela o problema em pormenor. Lê bem o texto da proposta antes de aprovares.')),
+                el('form', { class: 'card form', onsubmit: submit },
+                    field('Agente', who), does, where, wish,
+                    el('p', { class: 'soft' }, 'Conta para os limites do teu plano do Claude, como uma conversa longa. O modelo é o que escolheste na tarefa, em ', outside('https://claude.ai/code/routines', 'claude.ai'), '.'),
+                    el('div', { class: 'actions' }, start, preview))];
+        });
+    }
+
+    /* ---- making one ------------------------------------------------------------------ */
+
+    function edit(id) {
+        page(id ? 'Editar agente' : 'Criar um agente', () => api('agents'), (data) => {
+            const old = id ? data.rows.find(a => a.id === id && !a.builtIn) : null;
+            if (id && !old) return [problem({ message: 'Esse agente não existe.' }), link('agentes', { class: 'btn' }, 'Ver os agentes')];
+            const name = el('input', { type: 'text', maxlength: 40, required: true, value: old && old.name });
+            const work = choice(Object.entries(WORKS), old ? old.work : 'bugs', { onchange: refresh });
+            const area = el('select');
+            const mission = el('textarea', { rows: 8, maxlength: 4000, required: true });
+            mission.value = old ? old.mission : '';
+            const tone = choice(TONES.map((label, n) => [String(n), label]), String(old ? old.tone : 3), { onchange: refresh, oninput: refresh });
+            const look = el('div', { class: 'station-top' }), missionField = field('Missão', mission, ' ');
+            function refresh() {
+                const change = work.value === 'change', chosen = area.value || (old && old.area);
+                const all = [change ? ['site', 'Todo o site'] : ['auto', 'Automática: a que está há mais tempo por ver'], ...data.areas.map(a => [a.id, a.name])];
+                area.replaceChildren(...all.map(([value, text]) => el('option', { value }, text)));
+                area.value = all.some(([value]) => value === chosen) ? chosen : all[0][0];
+                missionField.lastChild.textContent = change ? 'O que deve fazer sempre que o lançares. Por exemplo: “Revê os textos em espanhol e corrige os erros de escrita.”' : 'A que deve estar atento. Por exemplo: “Usa o site só com o teclado, num ecrã de telemóvel, e vê onde uma pessoa fica presa.”';
+                look.replaceChildren(face({ name: name.value.trim() || '?', tone: tone.value }), el('div', {}, el('strong', {}, name.value.trim() || 'Sem nome'), el('p', { class: 'soft' }, WORKS[work.value])));
+            }
+            name.addEventListener('input', refresh);
+            refresh();
+            const save = el('button', { class: 'btn main' }, old ? 'Guardar' : 'Criar o agente');
+            return [el('form', { class: 'card form', onsubmit: (event) => {
+                event.preventDefault();
+                busy(save, async () => {
+                    await api('agent-save', { method: 'POST', body: { ...(id && { id }), name: name.value, work: work.value, area: area.value, mission: mission.value, tone: Number(tone.value) } });
+                    announce(old ? 'Agente guardado' : 'Agente criado');
+                    go('agentes');
+                });
+            } }, look, field('Nome', name), field('O que faz', work, 'Os que procuram só trazem o que encontraram. Os que mudam o site preparam uma proposta, que só segue se a aprovares.'), missionField,
+            field('Área onde costuma trabalhar', area), field('Cor', tone),
+            el('p', { class: 'soft' }, 'A missão segue para o Claude e pode aparecer no repositório público. Não escrevas aqui passwords nem dados de pessoas.'),
+            el('div', { class: 'actions' }, save, link('agentes', { class: 'btn' }, 'Cancelar'), old && button('Apagar', async () => {
+                const sure = await ask('Apagar este agente?', [el('p', {}, `${old.name} deixa de existir. O que ele já fez fica guardado.`)], 'Apagar este agente', { bad: true });
+                if (!sure) return;
+                await api('agent-remove', { method: 'POST', body: { id } });
+                announce('Agente apagado');
+                go('agentes');
+            }, { kind: 'bad' })))];
+        });
+    }
+
+    /* ---- every run ------------------------------------------------------------------------ */
+
+    function list() {
+        page('Execuções', () => api('runs'), (data) => {
+            learn(data);
+            lead(link('lancar', { class: 'btn main' }, icon('play'), 'Lançar um agente'));
+            const rows = el('div', { class: 'card' }, runRows(data.rows));
+            let next = data.next;
+            const more = button('Mostrar mais', async () => {
+                const older = await api('runs', { query: { before: next } });
+                rows.append(runRows(older.rows));
+                next = older.next;
+                more.hidden = !next;
+            }, { hidden: !next });
+            return [
+                agentNotice(data),
+                data.rows.length ? rows : card(null, el('p', {}, 'Ainda não houve nenhuma execução. Cada vez que lanças um agente fica aqui o que ele fez, do princípio ao fim.')),
+                more,
+            ];
+        });
+    }
+
+    const SOON = 4000, LATER = 20000, SLOW = 10 * 60 * 1000;
+
+    /** What the agent says it is doing, followed while the run lasts. */
+    function follow(id, first, onChange) {
+        const lines = el('ol', { class: 'timeline' });
+        const state = el('p', { class: 'soft' }, 'A carregar…');
+        const stillHere = here();
+        let after = null, timer, last = Date.now(), run = first, stopped = false;
+
+        async function poll() {
+            clearTimeout(timer);
+            let failed = false;
+            try {
+                const answer = await api('run-steps', { query: { id, ...(after && { after }) } });
+                if (stopped || !stillHere()) return;
+                for (const step of answer.steps) {
+                    lines.prepend(stepRow(step));
+                    after = step.id;
+                    last = Date.now();
+                }
+                const before = run.status;
+                run = answer.run;
+                state.textContent = lines.children.length ? '' : run.ended ? 'O agente não deixou notícias.' : 'Ainda não há notícias. O agente demora uns minutos a arrancar.';
+                if (run.status !== before) announce(`A execução está agora: ${STATES[run.status][0].toLowerCase()}`);
+                onChange(run, answer.term);
+            } catch (err) {
+                if (stopped || !stillHere() || sessionOver(err)) return;
+                failed = true;
+                state.textContent = `${err.message} Volto a tentar daqui a pouco.`;
+            }
+            if (watching() && (!run.ended || failed)) timer = setTimeout(poll, failed || Date.now() - last > SLOW ? LATER : SOON);
+        }
+        // Nobody is looking: nothing is asked until they are back.
+        const watching = () => !stopped && document.visibilityState === 'visible';
+        const visible = () => {
+            clearTimeout(timer);
+            if (watching() && !run.ended) poll();
+        };
+        document.addEventListener('visibilitychange', visible);
+        const stop = () => { stopped = true; clearTimeout(timer); document.removeEventListener('visibilitychange', visible); };
+        onLeave(stop);
+        return { node: el('div', {}, state, lines), start: poll, stop };
+    }
+
+    function detail(id) {
+        let line = null;
+        const redraw = page('Execução', async () => {
+            const [{ run, suspicions }, bugs, ideas, overview] = await Promise.all([
+                api('run', { query: { id } }), api('findings', { query: { run: id } }), api('ideas', { query: { run: id } }), Object.keys(names).length ? null : api('runs'),
+            ]);
+            if (overview) learn(overview);
+            return { run, suspicions, bugs, ideas };
+        }, ({ run, suspicions, bugs, ideas }, rename) => {
+            rename(subject(run));
+            const eye = monitor(), term = terminal();
+            const status = el('div');
+            const describe = (now) => {
+                status.replaceChildren(facts([
+                    ['Agente', el('span', { class: 'who-is' }, face(agentOf(now)), agentOf(now).name)],
+                    ['Estado', stateChip(now)],
+                    ['Lançada', when(now.at)],
+                    ['Última notícia', !now.ended && now.seenAt && ago(now.seenAt)],
+                    ['Duração', now.ended && now.status !== 'failed' && lasted(now.endedAt - now.at)],
+                    ['Conversa', now.session && outside(`https://claude.ai/code/${now.session}`, 'Abrir no Claude')],
+                    ['Sobre', now.item && link(`${ITEMS[now.item.kind][1]}/${now.item.id}`, {}, now.item.kind === 'bug' ? 'Um bug' : 'Uma ideia')],
+                    ['Notas', now.notes],
+                ]), ...[
+                    now.error && problem({ message: now.error }),
+                    now.quiet && el('p', { class: 'notice' }, now.seenAt ? 'O agente não dá notícias há mais de 2 horas. Pode ter chegado ao limite do teu plano, ou estar à espera de ti na conversa.' : 'O agente ainda não deu sinal. Abre a conversa no Claude para veres se arrancou.'),
+                ].filter(Boolean));
+                eye.update(now);
+            };
+            describe(run);
+
+            if (line) line.stop();   // the page is being drawn again
+            line = follow(id, run, (now, written) => {
+                describe(now);
+                term.update(written);
+                // Over: the rest of the page is another one.
+                if (now.ended && !run.ended) redraw({ quietly: true });
+            });
+
+            if (!run.ended) {
+                lead(button('Parar', async () => { if (await stopRun(id)) await redraw({ quietly: true }); }, { kind: 'bad' }));
+                line.start();
+                return [status, el('div', { class: 'live' }, card('O ecrã do agente', eye.node), card('O que está a acontecer', line.node), card('O terminal', term.node))];
+            }
+
+            lead();
+            const history = el('details', { class: 'card', ontoggle: () => { if (history.open && !history.dataset.asked) { history.dataset.asked = '1'; line.start(); } } },
+                el('summary', {}, el('h2', {}, 'O que o agente foi fazendo')), run.screenAt && eye.node, line.node, run.screenAt && term.node);
+            return [status, ...results(run, suspicions, bugs, ideas), run.steps > 0 && history];
+        });
+        slowDown();   // it follows its own run
+    }
+
+    function results(run, suspicions, bugs, ideas) {
+        const { itemRows } = window.Panel;
+        const c = run.coverage || {}, counts = run.counts || {};
+        const refused = run.refused || [], cut = run.cut || [], files = run.files || [];
+        const covered = [['Visto a fundo', c.deep], ['Visto por alto', c.light], ['Não foi visto', c.notChecked]].filter(([, items]) => items && items.length);
+        return [
+            run.change && card('A proposta', el('p', {}, 'O agente entregou o que lhe pediste. Lê, e decide se segue.'), el('div', { class: 'actions' }, link(`alteracoes/${run.change}`, { class: 'btn main' }, 'Ver a proposta'))),
+            run.mode === 'change' && !run.change && run.status !== 'failed' && card(null, el('p', {}, 'Acabou sem entregar uma proposta. O site ficou como estava.')),
+            run.summary && card('Resumo', el('p', { class: 'text' }, run.summary),
+                counts.again > 0 && el('p', { class: 'soft' }, `${plural(counts.again, 'item já era conhecido e não foi repetido', 'itens já eram conhecidos e não foram repetidos')}.`),
+                counts.returned > 0 && el('p', {}, `${plural(counts.returned, 'bug que estava corrigido voltou a aparecer', 'bugs que estavam corrigidos voltaram a aparecer')}.`)),
+            bugs.rows.length > 0 && card('Bugs', itemRows('bug', bugs.rows)),
+            ideas.rows.length > 0 && card('Ideias', itemRows('idea', ideas.rows)),
+            run.mode !== 'change' && run.counts && !bugs.rows.length && !ideas.rows.length && card(null, el('p', {}, 'Não trouxe bugs nem ideias. Vê abaixo o que foi analisado.')),
+            suspicions.length > 0 && card('Suspeitas por confirmar', el('p', { class: 'soft' }, 'O agente desconfia, mas não conseguiu provar.'),
+                el('ul', { class: 'bullets' }, ...suspicions.map(s => el('li', {}, el('strong', {}, s.title), s.why && el('p', { class: 'text' }, s.why), s.toConfirm && el('p', { class: 'text soft' }, `Para confirmar: ${s.toConfirm}`))))),
+            covered.length > 0 && card('O que foi analisado', ...covered.flatMap(([title, items]) => [el('h3', {}, title), bullets(items)]),
+                run.commit && el('p', { class: 'soft' }, 'Versão do código: ', outside(`https://github.com/MartimC1409/CubingHQ/commit/${run.commit}`, run.commit.slice(0, 7)))),
+            (refused.length > 0 || cut.length > 0) && card('Itens recusados', el('p', { class: 'soft' }, 'Não cumpriam o formato pedido e não foram guardados.'),
+                bullets([...refused.map(r => `${r.title}: ${r.reason}`), ...cut])),
+            files.length > 0 && el('details', { class: 'card' }, el('summary', {}, el('h2', {}, `Ficheiros (${files.length})`)),
+                el('ul', { class: 'bullets' }, ...files.map(f => el('li', {}, fileLink(run.id, f.name))))),
+        ];
+    }
+    Object.assign(window.Panel, { agentNotice, learn, nameOf, face, stations, fileUrl, fileLink });
+
+    screens.agentes = agents;
+    screens.agente = edit;
+    screens.lancar = launch;
+    screens.execucoes = (id) => (id ? detail(id) : list());
+})();

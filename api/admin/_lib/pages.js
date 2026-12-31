@@ -40,9 +40,15 @@ async function after(root, id) {
     return Object.entries(all || {}).filter(([key]) => key !== id).sort(([a], [b]) => (a < b ? -1 : 1)).map(([key, row]) => ({ id: key, ...row }));
 }
 
+/** The last few, newest first. */
+async function latest(root, count) {
+    const all = await rtdb.get(root, `orderBy=${quoted('$key')}&limitToLast=${count}`);
+    return Object.entries(all || {}).sort(([a], [b]) => (a < b ? 1 : -1)).map(([id, row]) => ({ id, ...row }));
+}
+
 async function dropBefore(root, time) {
     const old = await rtdb.get(root, `orderBy=${quoted('$key')}&limitToFirst=200&endAt=${quoted(String(time))}`);
     if (old) await rtdb.patch(root, Object.fromEntries(Object.keys(old).map(id => [id, null])));
 }
 
-module.exports = { newId, newest, after, dropBefore, ID };
+module.exports = { newId, newest, latest, after, dropBefore, ID };

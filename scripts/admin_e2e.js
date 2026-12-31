@@ -5,13 +5,14 @@
 
    Needs Playwright (not a dependency of the site) and openssl:
      npm run test:admin-e2e
+   One part alone: node scripts/admin_e2e.js looking|changing|watching
    ADMIN_SHOTS=<dir> saves a screenshot of each screen. */
 'use strict';
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const https = require('https');
-const { execSync, execFileSync } = require('child_process');
+const { execSync, execFile, execFileSync } = require('child_process');
 let playwright;
 try { playwright = require('playwright'); } catch (e) {
     playwright = require(path.join(execSync('npm root -g').toString().trim(), 'playwright'));
@@ -76,7 +77,21 @@ const inspect = (page) => page.evaluate(() => {
     return found;
 });
 
-(async () => {
+/** The three parts do not depend on each other, so each has its own process and they run together. */
+async function all() {
+    const parts = await Promise.all(['looking', 'changing', 'watching'].map(part => new Promise(done => {
+        execFile(process.execPath, [__filename, part], { maxBuffer: 1e8 }, (err, out, errors) => {
+            console.log(`\n${part}\n${out.trimEnd()}${errors && `\n${errors.trimEnd()}`}`);
+            const [, passed = 0, failed = 1] = /(\d+) passed, (\d+) failed/.exec(out) || [];
+            done([Number(passed), Number(failed)]);
+        });
+    })));
+    const [passed, failed] = [0, 1].map(i => parts.reduce((sum, part) => sum + part[i], 0));
+    console.log(`\n${passed} passed, ${failed} failed`);
+    process.exit(failed ? 1 : 0);
+}
+
+async function one() {
     const quiet = console.error;
     console.error = (...args) => (/^\[(admin|api|rtdb)\]/.test(String(args[0])) ? undefined : quiet(...args));
     const server = await serve();
@@ -113,13 +128,46 @@ const inspect = (page) => page.evaluate(() => {
     }
     /** Opens a screen from the menu and waits for it, not for one with a title that starts the same. */
     async function menu(page, name) {
-        await page.click(`nav >> text=${name}`);
+        const seen = page.locator(`#nav a:visible, #tabs a:visible`, { hasText: name });
+        // On a phone only four are at hand; the rest are behind “Mais”.
+        if (!await seen.count()) await page.click('#more');
+        await seen.first().click();
         await page.locator('h1', { hasText: name === 'Início' ? /^Olá, / : new RegExp(`^${name}$`) }).waitFor();
     }
     const enter = async (page, password) => { await page.fill('#password', password); await page.keyboard.press('Enter'); };
     const owner = () => fakes.tokenFor(fakes.OWNER);
+    const nasty = '<img src=x onerror="document.title=1"><b>x</b>';
 
-    try {
+    /** Straight in, with two bugs and two ideas already found: where the second and the third part start. */
+    async function inside() {
+        fakes.fresh();
+        const page = await open({ token: owner() });
+        await page.goto(`${origin}/admin/`);
+        await title(page, 'Entrar no painel');
+        await enter(page, fakes.PASSWORD);
+        await title(page, 'Olá, Ana');
+        const png = await page.screenshot({ clip: { x: 0, y: 0, width: 300, height: 200 } });
+        const cookie = await fakes.signIn();
+        await fakes.call('run-start', { cookie, body: { agent: 'bugs', area: 'timer', key: crypto.randomUUID() } });
+        const code = fakes.codeIn(fakes.claude.sessions[0].text);
+        await fakes.tell(code, { step: 'O agente começou' });
+        await give(code, png);
+        await fakes.call('finding-update', { cookie, body: { id: 'bug-mau', severity: 'medium' } });
+        return { page, png, cookie };
+    }
+    /** What an agent that was looking for bugs and ideas brings back; one of them is no good. */
+    async function give(code, png) {
+        const example = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/agente-scout.md'), 'utf8').match(/```json\n([\s\S]*?)\n```/)[1]);
+        const bug = example.bugs[0];
+        for (const [name, bytes] of [['evidence/ecra.png', png], ['evidence/prova.js', Buffer.from('assert(false)')]]) await fakes.tell(code, { file: { name, data: bytes.toString('base64') } });
+        return fakes.tell(code, { final: true, report: JSON.stringify({ ...example, bugs: [
+            { ...bug, key: 'bug-mau', title: `Média errada ${nasty}`, severity: 'high', category: 'security', evidence: [{ type: 'screenshot', file: 'evidence/ecra.png', note: 'O ecrã' }, { type: 'test', file: 'evidence/prova.js', note: 'O teste' }] },
+            { ...bug, key: 'bug-pequeno', title: 'Texto cortado', severity: 'low', category: 'visual', visibility: 'public' }, { title: 'Sem nada' },
+        ], ideas: [example.ideas[0], { ...example.ideas[0], key: 'outra-ideia', title: 'Outra ideia', evidence: [{ source: 'web', ref: 'javascript:alert(1)', note: 'má' }, { source: 'web', ref: 'https://example.com/x', note: 'boa' }] }] }) });
+    }
+
+    /* ==== the way in, the settings, an agent at work and what it found ==== */
+    async function looking() {
         /* ---- before it is configured --------------------------------- */
         fakes.fresh();
         for (const name of ['ADMIN_UIDS', 'ADMIN_PASSWORD', 'ADMIN_SESSION_SECRET']) process.env[name] = '';
@@ -173,11 +221,11 @@ const inspect = (page) => page.evaluate(() => {
         ok('and no script can read it', await page.evaluate(() => document.cookie) === '');
 
         await screen(page, 'home-empty', 'Olá, Ana');
-        ok('without an agent the first screen says where to go', await page.locator('.notice', { hasText: 'ainda não está ligado ao Claude' }).isVisible());
+        ok('without an agent the first screen says where to go', await page.locator('.notice', { hasText: 'ainda não está ligado ao Claude' }).waitFor().then(() => true, () => false));
+        ok('and draws no chart of nothing', await page.locator('.plot').count() === 0 && await page.locator('.figure').count() === 5);
 
         /* ---- settings: connecting the agent, and the log ------------------------- */
         const lines = {}, now = Date.now();
-        const nasty = '<img src=x onerror="document.title=1"><b>x</b>';
         for (let i = 1; i <= 40; i++) lines[`${now - i * 1000}-0000000a`] = { at: now - i * 1000, uid: i === 1 ? nasty : fakes.OWNER, action: i === 1 ? nasty : 'login', result: ['ok', 'wrong_password', 'locked'][i % 3] };
         await rtdb.patch('coach/_admin/audit', lines);
         await page.setViewportSize({ width: 360, height: 800 });
@@ -192,6 +240,10 @@ const inspect = (page) => page.evaluate(() => {
         await page.locator('.log li').nth(41).waitFor();
         ok('and the rest on request', await page.locator('.log li').count() === 42 && !(await page.locator('text=Mostrar mais').isVisible()));
         const card = page.locator('.card', { hasText: 'Ligação ao Claude' });
+        const hub = page.locator('.card', { hasText: 'Ligação ao GitHub' });
+        ok('the way to connect GitHub is only open while it is not', await hub.locator('.chip').textContent() === 'Configurado' && !(await hub.locator('.steps').isVisible()));
+        const form = new URL(await hub.locator('.steps a').first().getAttribute('href'));
+        ok('its form asks for what the panel uses and nothing else', form.origin + form.pathname === 'https://github.com/settings/personal-access-tokens/new' && ['contents:write', 'pull_requests:write', 'actions:read', 'statuses:read', 'deployments:read'].every(p => form.searchParams.get(p.split(':')[0]) === p.split(':')[1]) && [...form.searchParams].length === 8, form.search);
         ok('it says what is missing and what is wrong', await card.locator('li', { hasText: 'SCOUT_URL, ' }).first().locator('.chip').textContent() === 'Em falta' && await card.locator('li', { hasText: 'SCOUT_TOKEN, ' }).first().locator('.chip').textContent() === 'Valor errado');
         ok('and opens the way to connect it', await card.locator('.steps > li').count() === 4 && await card.locator('.steps > li').last().isVisible());
         await card.locator('button', { hasText: 'Copiar' }).nth(1).click();
@@ -204,12 +256,32 @@ const inspect = (page) => page.evaluate(() => {
         /* ---- a run, from the click to the results ------------------------------ */
         await menu(page, 'Execuções');
         await screen(page, 'runs-empty', 'Execuções');
-        await page.click('text=Nova execução');
-        await screen(page, 'new-run', 'Nova execução');
-        await page.selectOption('text=O que procurar', 'features');
-        ok('the button follows what is asked for', await page.locator('.btn.main').textContent() === 'Procurar ideias');
-        await page.selectOption('text=O que procurar', 'both');
-        await page.selectOption('text=Área', 'timer');
+        await menu(page, 'Agentes');
+        ok('with nobody at work it says so', await page.locator('.card', { hasText: 'Ninguém está a trabalhar' }).isVisible());
+        await screen(page, 'agents', 'Agentes');
+        await page.click('text=Criar um agente');
+        await screen(page, 'new-agent', 'Criar um agente');
+        await page.getByLabel('Nome', { exact: true }).fill('Olho de lince');
+        await page.getByLabel('O que faz', { exact: true }).selectOption('both');
+        await page.getByLabel('Área onde costuma trabalhar', { exact: true }).selectOption('timer');
+        await page.getByLabel('Cor', { exact: true }).selectOption('4');
+        await page.getByLabel('Missão', { exact: true }).fill(`Vê as médias ${nasty}`);
+        ok('the form shows how it will look', await page.locator('form .face.tone-4').textContent() === 'O' && await page.locator('form strong', { hasText: 'Olho de lince' }).isVisible());
+        await page.click('text=Criar o agente');
+        await title(page, 'Agentes');
+        const lynx = page.locator('.member', { hasText: 'Olho de lince' });
+        ok('the new agent is with the others', await lynx.waitFor().then(() => true, () => false) && await page.locator('.member').count() === 4 && await lynx.locator('img, b').count() === 0);
+        await lynx.locator('text=Editar').click();
+        await title(page, 'Editar agente');
+        ok('it can be changed', await page.getByLabel('Nome', { exact: true }).inputValue() === 'Olho de lince' && await page.getByLabel('Área onde costuma trabalhar', { exact: true }).inputValue() === 'timer' && await page.getByLabel('Cor', { exact: true }).inputValue() === '4');
+        await page.getByLabel('Nome', { exact: true }).fill('Lince');
+        await page.click('text=Guardar');
+        await page.locator('.member', { hasText: 'Lince' }).locator('.btn.main').click();
+        await screen(page, 'new-run', 'Lançar um agente');
+        ok('it opens with its own agent and area', await page.locator('.btn.main').textContent() === 'Procurar bugs e ideias' && await page.getByLabel('Área', { exact: true }).inputValue() === 'timer');
+        await page.getByLabel('Agente', { exact: true }).selectOption('ideias');
+        ok('the button follows who is chosen', await page.locator('.btn.main').textContent() === 'Procurar ideias');
+        await page.getByLabel('Agente', { exact: true }).selectOption({ label: 'Lince' });
         await page.fill('textarea', 'Vê as médias');
         await page.click('text=Ver o que vai ser enviado');
         ok('it shows what would be sent', (await page.locator('dialog pre').textContent()).includes('Vê as médias'));
@@ -218,7 +290,8 @@ const inspect = (page) => page.evaluate(() => {
         await page.click('form .btn.main');
         await title(page, 'Bugs e ideias em Timer');
         const [session] = fakes.claude.sessions, code = fakes.codeIn(session.text);
-        ok('the run opens and is starting', session.text.includes('Vê as médias') && await page.locator('.chip', { hasText: 'A arrancar' }).isVisible());
+        const first = page.url().split('/').pop();
+        ok('the run opens and is starting', session.text.includes('Vê as médias') && await page.locator('.facts .chip', { hasText: 'A arrancar' }).isVisible());
         ok('with a way to its conversation', await page.locator('a', { hasText: 'Abrir no Claude' }).getAttribute('href') === `https://claude.ai/code/${session.id}`);
 
         await fakes.tell(code, { step: 'O agente começou' });
@@ -228,24 +301,43 @@ const inspect = (page) => page.evaluate(() => {
         await fakes.tell(code, { step: 'Encontrei um bug nas médias' });
         await page.locator('.timeline li', { hasText: 'nas médias' }).waitFor({ timeout: 8000 });
         ok('the newest first, each of them once', (await page.locator('.timeline .what').allTextContents()).map(x => x.slice(0, 8)).join() === 'Encontre,Vou corr,O agente');
-        await screen(page, 'run-live', 'Bugs e ideias em Timer');
-
-        const example = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/agente-scout.md'), 'utf8').match(/```json\n([\s\S]*?)\n```/)[1]);
+        /* ---- live: what it sees and what it runs ------------------------------- */
         const png = await page.screenshot({ clip: { x: 0, y: 0, width: 300, height: 200 } });
-        const bug = example.bugs[0];
-        for (const [name, bytes] of [['evidence/ecra.png', png], ['evidence/prova.js', Buffer.from('assert(false)')]]) await fakes.tell(code, { file: { name, data: bytes.toString('base64') } });
-        const report = JSON.stringify({ ...example, bugs: [
-            { ...bug, key: 'bug-mau', title: `Média errada ${nasty}`, severity: 'high', category: 'security', evidence: [{ type: 'screenshot', file: 'evidence/ecra.png', note: 'O ecrã' }, { type: 'test', file: 'evidence/prova.js', note: 'O teste' }] },
-            { ...bug, key: 'bug-pequeno', title: 'Texto cortado', severity: 'low', category: 'visual', visibility: 'public' }, { title: 'Sem nada' },
-        ], ideas: [example.ideas[0], { ...example.ideas[0], key: 'outra-ideia', title: 'Outra ideia', evidence: [{ source: 'web', ref: 'javascript:alert(1)', note: 'má' }, { source: 'web', ref: 'https://example.com/x', note: 'boa' }] }] });
-        await fakes.tell(code, { report, final: true });
-        ok('the end shows up by itself', await page.locator('.chip', { hasText: 'Concluída' }).waitFor({ timeout: 8000 }).then(() => true, () => false));
+        await fakes.tell(code, { term: { command: 'npm test', text: `ok 1\n${nasty}`, code: null, running: true } });
+        await fakes.tell(code, { screen: { data: png.toString('base64'), title: 'O timer' } });
+        ok('its screen shows up by itself', await page.locator('.monitor-screen img').waitFor({ timeout: 8000 }).then(() => page.locator('.monitor-screen img').evaluate(async i => { await i.decode(); return i.naturalWidth === 300; }), () => false) && await page.locator('.monitor-caption', { hasText: 'O timer' }).isVisible());
+        ok('and its terminal', (await page.locator('.term').textContent()).startsWith('$ npm testa correrok 1') && await page.locator('.term img, .term b').count() === 0, await page.locator('.term').textContent());
+        await page.click('.monitor-screen');
+        ok('the screen can be seen bigger', await page.locator('dialog img').waitFor().then(() => true, () => false));
+        await page.keyboard.press('Escape');
+        await screen(page, 'run-live', 'Bugs e ideias em Timer', '.monitor-screen');
+        await menu(page, 'Agentes');
+        const station = page.locator('.station');
+        await station.locator('.monitor-screen img').waitFor();
+        ok('everybody at work is on one screen', await station.count() === 1 && (await station.textContent()).includes('Lince') && await station.locator('.timeline li').count() === 3 && await page.locator('#working', { hasText: '1 agente a trabalhar' }).isVisible());
+        await screen(page, 'agents-live', 'Agentes');
+        await page.evaluate(() => { document.querySelector('.station').kept = true; });
+        await fakes.tell(code, { step: 'Vou confirmar noutro browser' });
+        await fakes.tell(code, { term: { command: 'npm test', text: 'tudo certo', code: 0, running: false } });
+        ok('the card changes in place', await station.locator('.timeline li', { hasText: 'noutro browser' }).waitFor({ timeout: 8000 }).then(() => true, () => false) && await station.locator('.term', { hasText: 'terminou bem' }).isVisible() && await page.evaluate(() => document.querySelector('.station').kept === true));
+        await menu(page, 'Início');
+        ok('the first screen shows it too', await station.locator('.monitor-screen img').waitFor().then(() => true, () => false));
+        await page.click('#bell');
+        ok('the news are at the bell', await page.locator('#news .feed-row', { hasText: 'Começou a trabalhar' }).isVisible() && !(await inspect(page)).length, await inspect(page));
+        ok('and once seen they are no longer new', await page.locator('#bell .count').count() === 0);
+        await page.locator('#news .feed-row').first().click();
+        ok('each leads to what it is about', page.url().endsWith(`#execucoes/${first}`) && !(await page.locator('#news').isVisible()));
+        await title(page, 'Bugs e ideias em Timer');
+
+        await give(code, png);
+        ok('the end shows up by itself', await page.locator('.facts .chip', { hasText: 'Concluída' }).waitFor({ timeout: 8000 }).then(() => true, () => false));
         await page.locator('.row', { hasText: 'Texto cortado' }).waitFor();
-        await fakes.tell(code, { report, final: true });
+        await give(code, png);
         ok('delivering again repeats nothing', await page.locator('.row').count() === 4 && Object.keys(await rtdb.get('coach/_admin/findings')).length === 2 && Object.values(await rtdb.get('coach/_admin/findings')).every(b => b.times === 1), await page.locator('.row').allTextContents());
         ok('what was refused is said', await page.locator('.card', { hasText: 'Itens recusados' }).locator('li', { hasText: 'Sem nada' }).isVisible());
         await screen(page, 'run-done', 'Bugs e ideias em Timer');
         await page.click('text=O que o agente foi fazendo');
+        ok('and the news come to the corner', await page.locator('.toast', { hasText: 'Acabou' }).waitFor({ timeout: 22000 }).then(() => true, () => false));
         ok('what it did can still be read', await page.locator('.timeline li', { hasText: 'O agente começou' }).waitFor().then(() => true, () => false));
 
         /* ---- bugs ------------------------------------------------------------------ */
@@ -304,7 +396,7 @@ const inspect = (page) => page.evaluate(() => {
         await menu(page, 'Ideias');
         await page.locator('.row', { hasText: 'Outra ideia' }).waitFor();
         await screen(page, 'ideas', 'Ideias');
-        await page.locator('li', { hasText: 'Outra ideia' }).dragTo(page.locator('.column', { hasText: 'Aprovadas' }));
+        await page.locator('.board li', { hasText: 'Outra ideia' }).dragTo(page.locator('.column', { hasText: 'Aprovadas' }));
         ok('an idea can be dragged to another column', await page.locator('.column', { hasText: 'Aprovadas (1)' }).locator('.row', { hasText: 'Outra ideia' }).waitFor({ timeout: 5000 }).then(() => true, () => false));
         await page.click('text=Outra ideia');
         await title(page, 'Outra ideia');
@@ -320,9 +412,127 @@ const inspect = (page) => page.evaluate(() => {
         await page.goto(`${origin}/admin/#nova-ideia`);
         await screen(page, 'new-idea', 'Registar uma ideia');
 
+    }
+
+    /* ==== changes: from a bug to the site, and back ==== */
+    async function changing() {
+        const { page, png } = await inside();
+        const lastCode = () => fakes.codeIn(fakes.claude.sessions.at(-1).text);
+        const text = (name, content) => ({ path: name, op: 'put', mode: '100644', encoding: 'utf-8', content });
+        const proposal = (more) => JSON.stringify({
+            result: 'ready', title: 'O texto deixa de ficar cortado', summary: `O botão cresce com o texto. ${nasty}`, cause: 'A largura era fixa.', tested: ['O botão em polaco'], notTested: ['No Safari'], revert: 'Reverter.',
+            checks: [{ command: 'npm test', exitCode: 0 }], evidence: [{ file: 'evidence/depois.png', note: 'Como ficou' }], baseCommit: fakes.github.refs.get('main'),
+            files: [text('timer.js', `const a = 1;\nconst c = '${nasty}';\n`), text('sw.js', 'const EXCLUDED = [];\n')], ...more,
+        });
+        await page.goto(`${origin}/admin/#bugs/bug-pequeno`);
+        await title(page, 'Texto cortado');
+        await page.click('text=Corrigir com um agente');
+        await title(page, 'Lançar um agente');
+        await page.locator('form .btn.main').waitFor();
+        ok('from a bug, only agents that change things are offered', await page.locator('form select').first().locator('option').count() === 1 && await page.locator('.btn.main').textContent() === 'Corrigir este bug' && await page.locator('.card a', { hasText: 'Texto cortado' }).isVisible());
+        await screen(page, 'new-change', 'Lançar um agente');
+        await page.click('form .btn.main');
+        await title(page, 'Texto cortado');
+        await page.locator('.live').waitFor();
+        const builder = lastCode();
+        await fakes.tell(builder, { file: { name: 'evidence/depois.png', data: png.toString('base64') } });
+        const given = await fakes.tell(builder, { change: proposal(), final: true });
+        ok('the proposal is taken', given.status === 200, given.text);
+        await page.locator('.btn.main', { hasText: 'Ver a proposta' }).click({ timeout: 8000 });
+        await title(page, 'O texto deixa de ficar cortado');
+        ok('it says what changes, as text', await page.locator('.diff .is-new', { hasText: '<img src=x' }).isVisible() && await page.locator('.diff .is-old', { hasText: 'const b = 2;' }).isVisible() && await page.locator('.diff img, .text img').count() === 0);
+        ok('with what to look at twice, and the proof', await page.locator('.card', { hasText: 'Vê com atenção' }).locator('text=sw.js').isVisible() && await page.locator('.shot img').evaluate(async i => { await i.decode(); return i.naturalWidth > 0; }));
+        await screen(page, 'proposal', 'O texto deixa de ficar cortado');
+        await page.click('text=Aprovar e abrir o pull request');
+        ok('a sensitive file has to be seen first', await page.locator('dialog li', { hasText: 'sw.js' }).isVisible() && fakes.github.pulls.size === 0);
+        await page.click('dialog button.main');
+        await page.locator('.road').waitFor();
+        const [[number, opened]] = fakes.github.pulls, head = fakes.github.refs.get(opened.branch);
+        ok('approving opens the pull request, and main stays as it was', opened.state === 'open' && !fakes.github.read('main', 'sw.js') && page.url().endsWith(`#alteracoes/pr-${number}`));
+        ok('it cannot be merged before the tests', await page.locator('button', { hasText: 'Fazer o merge' }).isDisabled() && await page.locator('.stops', { hasText: 'ainda não foi testado' }).isVisible());
+        fakes.github.tests(head);
+        fakes.github.vercel(head, 'success');
+        ok('when they pass it shows by itself', await page.locator('.road', { hasText: 'À tua espera' }).waitFor({ timeout: 15000 }).then(() => true, () => false) && await page.locator('button', { hasText: 'Fazer o merge' }).isEnabled());
+        ok('with a way to see how it will be', await page.locator('a.btn', { hasText: 'Ver como fica' }).getAttribute('href') === 'https://preview.example.vercel.app/');
+        await screen(page, 'pull', 'O texto deixa de ficar cortado');
+        fakes.clock.advance(11 * 60 * 1000);
+        await page.click('text=Fazer o merge');
+        await page.click('dialog button.main');
+        await page.locator('dialog h2', { hasText: 'Escreve a password outra vez' }).waitFor();
+        ok('merging asks for the password', opened.state === 'open');
+        await page.fill('dialog input', fakes.PASSWORD);
+        await page.keyboard.press('Enter');
+        await page.locator('.road', { hasText: 'A publicar' }).waitFor();
+        ok('and then it is in main', !!opened.merged_at && fakes.github.read('main', 'sw.js') === 'const EXCLUDED = [];\n');
+        fakes.pages.broken = { '/timer.html': 500 };
+        fakes.github.vercel(fakes.github.refs.get('main'), 'success');
+        ok('if the site breaks it says what and how to go back', await page.locator('.stops', { hasText: 'Timer: respondeu 500' }).waitFor({ timeout: 15000 }).then(() => true, () => false) && await page.locator('.stops', { hasText: 'Instant Rollback' }).isVisible());
+        await screen(page, 'release-problem', 'O texto deixa de ficar cortado');
+        fakes.pages.broken = {};
+        await page.click('text=Verificar outra vez');
+        ok('and when it is well again', await page.locator('.road', { hasText: 'Publicada' }).waitFor().then(() => true, () => false) && (await rtdb.get('coach/_admin/findings/bug-pequeno')).status === 'resolved');
+        await page.click('text=Desfazer esta alteração');
+        await page.click('dialog button.main');
+        await title(page, 'Reverter: O texto');
+        ok('undoing it is another pull request', fakes.github.pulls.size === 2 && fakes.github.read('main', 'sw.js') !== null);
+        await page.click('text=Fechar sem merge');
+        await page.click('dialog button.main');
+        ok('which can be closed', await page.locator('.road', { hasText: 'Fechado sem merge' }).waitFor().then(() => true, () => false));
+
+        /* ---- a change the agent has a question about ------------------------------------------- */
+        await menu(page, 'Alterações');
+        await page.click('text=Pedir uma alteração');
+        await title(page, 'Lançar um agente');
+        await page.click('form .btn.main');
+        ok('a change needs to be described', await page.evaluate(() => document.activeElement.matches('textarea:invalid')));
+        await page.fill('textarea', 'Muda o texto do botão');
+        await page.click('form .btn.main');
+        await title(page, 'Alteração ao site');
+        await fakes.tell(lastCode(), { change: proposal({ result: 'question', question: 'Que botão?', files: [], evidence: [], title: 'Que botão é para mudar' }), final: true });
+        await page.locator('.btn.main', { hasText: 'Ver a proposta' }).click({ timeout: 8000 });
+        await title(page, 'Que botão é para mudar');
+        ok('a question is shown as one', await page.locator('.card', { hasText: 'precisa de uma resposta tua' }).locator('text=Que botão?').isVisible() && await page.locator('text=Aprovar e abrir').count() === 0);
+        await page.click('text=Responder');
+        await page.fill('dialog textarea', 'O de começar');
+        await page.click('dialog button.main');
+        await title(page, 'Alteração ao site');
+        ok('the answer goes with a new try', fakes.claude.sessions.at(-1).text.includes('O de começar'));
+        await fakes.tell(lastCode(), { change: proposal({ title: 'Outro texto no botão', evidence: [], files: [text('timer.js', 'const a = 9;\n')] }), final: true });
+        await page.locator('.btn.main', { hasText: 'Ver a proposta' }).click({ timeout: 8000 });
+        await title(page, 'Outro texto no botão');
+        await page.click('text=Rejeitar');
+        await page.click('dialog button.main');
+        ok('a proposal can be turned down', await page.locator('.facts .chip', { hasText: 'Rejeitada' }).waitFor().then(() => true, () => false));
+        fakes.github.open({ branch: 'mine', title: 'Feito à mão' });
+        await menu(page, 'Alterações');
+        await page.locator('.row', { hasText: 'Feito à mão' }).waitFor();
+        ok('the list has what waits, what is open and what came of the rest', await page.locator('.card', { hasText: 'Últimas publicações' }).locator('.chip', { hasText: 'Publicada' }).count() === 1 && await page.locator('.card', { hasText: 'Já decididas' }).locator('.row').count() === 3 && await page.locator('.card', { hasText: 'Nenhuma proposta por decidir' }).isVisible());
+        await screen(page, 'changes', 'Alterações');
+
+    }
+
+    /* ==== the site, what goes wrong and the way out ==== */
+    async function watching() {
+        const { page, cookie } = await inside();
+        await fakes.call('finding-update', { cookie, body: { id: 'bug-pequeno', status: 'resolved' } });
+
+        /* ---- the site ------------------------------------------------------------------------------ */
+        const hour = 36e5, today = Date.now();
+        await rtdb.set('coach/_errors', { e1: { msg: `TypeError ${nasty}`, src: 'timer.js@12', line: 3, count: 4, first: today - hour, last: today - 1000, pages: ['/timer.html'], stack: 'at x (timer.js:3)' } });
+        await rtdb.set('coach/_bugs', { p1: { at: today - hour, reason: 'Não grava', details: nasty, email: 'rita@example.test', context: { page: '/timer.html', browser: 'Safari' }, status: 'open' } });
+        await rtdb.set('contact_messages', { m1: { sentAt: today - hour, name: 'Rita', email: 'rita@example.test', subject: 'Olá', message: 'Bom dia' } });
+        await menu(page, 'Site');
+        await page.locator('.letter').nth(1).waitFor();
+        ok('it says how the site is', await page.locator('.card', { hasText: 'O site agora' }).locator('.chip', { hasText: 'Funciona' }).count() === 5);
+        ok('and what visitors ran into, as text', await page.locator('.errors li').count() === 1 && await page.locator('main .letter img, main .errors img').count() === 0);
+        await page.click('.errors summary');
+        await screen(page, 'site', 'Site', 'summary');
+        await page.locator('.letter', { hasText: 'Não grava' }).locator('button').click();
+        ok('a message can be marked as dealt with', await page.locator('details', { hasText: '1 já tratado' }).waitFor().then(() => true, () => false) && (await rtdb.get('coach/_bugs/p1')).status === 'done');
+
         /* ---- going quiet, stopping and the switch ------------------------------------------ */
-        await page.goto(`${origin}/admin/#nova-execucao/bugs`);
-        await title(page, 'Nova execução');
+        await page.goto(`${origin}/admin/#lancar/bugs`);
+        await title(page, 'Lançar um agente');
         await page.click('form .btn.main');
         await title(page, 'Bugs em');
         const second = fakes.codeIn(fakes.claude.sessions.at(-1).text);
@@ -331,27 +541,27 @@ const inspect = (page) => page.evaluate(() => {
         ok('one that never spoke says where to look', await page.locator('.notice', { hasText: 'ainda não deu sinal' }).isVisible());
         await screen(page, 'run-quiet', 'Bugs em');
         await menu(page, 'Início');
-        ok('and it shows on the first screen', await page.locator('main li a', { hasText: '1 execução sem notícias' }).waitFor().then(() => true, () => false));
+        ok('and it shows on the first screen', await page.locator('.todo a', { hasText: '1 execução sem notícias' }).waitFor().then(() => true, () => false));
         await page.click('text=1 execução sem notícias');
         await title(page, 'Bugs em');
         await fakes.tell(second, { step: 'O agente começou' });
         await page.locator('.chip', { hasText: 'A decorrer' }).waitFor({ timeout: 8000 });
         ok('when it speaks the warning goes', await page.locator('.notice').count() === 0);
-        await page.click('.actions >> text=Parar');
+        await page.click('.lead >> text=Parar');
         ok('stopping asks first', await page.evaluate(() => document.activeElement.textContent) === 'Cancelar' && Object.keys(await rtdb.get('coach/_admin/open')).length === 1);
         ok('and the question fits', !(await inspect(page)).length, await inspect(page));
         if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'stop.png') });
-        await page.click('dialog >> text=Parar esta execução >> nth=-1');
+        await page.click('dialog button.main');
         ok('and then it stops', await page.locator('.chip', { hasText: 'Parada' }).waitFor({ timeout: 8000 }).then(() => true, () => false) && (await fakes.tell(second, { step: 'x' })).status === 410);
         fakes.claude.next = () => fakes.claude.problem(429, 'rate_limit_error', 'x', { 'retry-after': '1500' });
-        await page.goto(`${origin}/admin/#nova-execucao/bugs`);
-        await title(page, 'Nova execução');
+        await page.goto(`${origin}/admin/#lancar/bugs`);
+        await title(page, 'Lançar um agente');
         await page.setViewportSize({ width: 360, height: 640 });
         await page.click('form .btn.main');
         await page.locator('.problem', { hasText: 'limite de utilização' }).waitFor();
-        ok('on a phone what went wrong is not under the menu', await page.evaluate(() => document.querySelector('.problem').getBoundingClientRect().bottom <= document.querySelector('nav').getBoundingClientRect().top));
+        ok('on a phone what went wrong is not under the menu', await page.evaluate(() => document.querySelector('.problem').getBoundingClientRect().bottom <= document.querySelector('#tabs').getBoundingClientRect().top));
         ok('when Claude says no the form says why', await page.locator('.problem', { hasText: 'limite de utilização' }).waitFor().then(() => true, () => false));
-        await screen(page, 'run-refused', 'Nova execução', 'form .btn.main');
+        await screen(page, 'run-refused', 'Lançar um agente', 'form .btn.main');
         await menu(page, 'Execuções');
         await page.locator('.row').nth(1).waitFor();
         await screen(page, 'runs', 'Execuções');
@@ -366,19 +576,34 @@ const inspect = (page) => page.evaluate(() => {
         await page.fill('dialog input', fakes.PASSWORD);
         await page.keyboard.press('Enter');
         ok('and then they go', await page.locator('text=Deixar de incluir').waitFor().then(() => true, () => false));
-        await page.click('.actions >> text=Pausar o agente');
+        await page.click('.actions >> text=Pausar os agentes');
         await page.click('dialog button.main');
         await page.locator('text=Tirar a pausa').waitFor();
         await menu(page, 'Início');
-        ok('it says what is new', await page.locator('main li', { hasText: /^2 bugs novos$/ }).waitFor().then(() => true, () => false));
+        ok('it says what is new', await page.locator('main li', { hasText: /^1 bug novo$/ }).waitFor().then(() => true, () => false));
         ok('the switch shows on the first screen', await page.locator('.notice', { hasText: 'em pausa' }).waitFor().then(() => true, () => false));
         await screen(page, 'home', 'Olá, Ana');
-        await page.goto(`${origin}/admin/#nova-execucao/bugs`);
+        // A phone being turned: measured at once, before anything has had the time to be drawn again.
+        ok('a chart is never wider than its place', await page.evaluate(() => {
+            const plot = document.querySelector('.plot'), was = document.documentElement.scrollWidth;
+            plot.style.width = '200px';
+            const wide = plot.querySelector('svg').getBoundingClientRect().width;
+            plot.style.width = '';
+            return wide === 200 && document.documentElement.scrollWidth === was;
+        }));
+        const chart = page.locator('.chart', { hasText: 'Encontrados e corrigidos' });
+        await chart.scrollIntoViewIfNeeded();
+        const box = await chart.locator('svg').boundingBox();
+        await page.mouse.move(box.x + box.width - 14, box.y + 60);
+        ok('pointing at a chart says the numbers', /Encontrados: \d+Corrigidos: 1/.test(await chart.locator('.tip').textContent()), await chart.locator('.tip').textContent());
+        await chart.locator('summary').click();
+        ok('and they are in a table too', await chart.locator('tbody tr').count() === 14 && await chart.locator('tbody tr').first().locator('td').nth(1).textContent() === '1');
+        await page.goto(`${origin}/admin/#lancar/bugs`);
         await page.locator('.notice', { hasText: 'em pausa' }).waitFor();
         ok('and nothing can be started', await page.locator('form .btn.main').isDisabled());
 
         /* ---- when a screen cannot load ------------------------------------------------------ */
-        for (const [hash, name] of [['inicio', 'Olá, Ana'], ['execucoes', 'Execuções'], ['bugs', 'Bugs'], ['ideias', 'Ideias'], ['definicoes', 'Definições']]) {
+        for (const [hash, name] of [['inicio', 'Olá, Ana'], ['agentes', 'Agentes'], ['alteracoes', 'Alterações'], ['site', 'Site'], ['execucoes', 'Execuções'], ['bugs', 'Bugs'], ['ideias', 'Ideias'], ['definicoes', 'Definições']]) {
             await page.goto(`${origin}/admin/#robots`);
             fakes.db.before = (method, at) => { if (!/sessions/.test(at)) throw new Error('down'); };
             await page.goto(`${origin}/admin/#${hash}`);
@@ -398,7 +623,7 @@ const inspect = (page) => page.evaluate(() => {
         await page.emulateMedia({ colorScheme: 'dark' });
         await page.reload();
         await title(page, 'Olá');
-        ok('a chosen theme wins over the system and is remembered', await page.evaluate(() => getComputedStyle(document.body).backgroundColor) === 'rgb(244, 247, 245)');
+        ok('a chosen theme wins over the system and is remembered', await page.evaluate(() => getComputedStyle(document.body).backgroundColor) === 'rgb(242, 245, 243)');
 
         fakes.db.down = true;
         await page.reload();
@@ -430,6 +655,7 @@ const inspect = (page) => page.evaluate(() => {
             && await page.locator('.notice', { hasText: 'terminou' }).isVisible());
         await enter(page, fakes.PASSWORD);
         await title(page, 'Definições');
+        await page.click('#more');
         await page.click('#logout');
         ok('“Sair” leaves', (await title(page, 'Entrar no painel')) === 'Entrar no painel' && (await page.context().cookies()).length === 0);
 
@@ -441,6 +667,10 @@ const inspect = (page) => page.evaluate(() => {
         const kept = await page.evaluate(async () => { const urls = []; for (const n of await caches.keys()) for (const r of await (await caches.open(n)).keys()) urls.push(new URL(r.url).pathname); return { controlled: !!navigator.serviceWorker.controller, urls }; });
         ok('it is in charge of the page and keeps none of it', kept.controlled && !kept.urls.some(u => /^\/(api\/)?admin/.test(u)), kept);
 
+    }
+
+    try {
+        await { looking, changing, watching }[process.argv[2]]();
         ok('no script errors, no policy violations, nothing asked of another site', !problems.length, problems);
     } catch (err) {
         ok('every step could be taken', false, err.message.split('\n').slice(0, 4).join(' ') + (err.stack.match(/admin_e2e\.js:\d+/) || [''])[0]);
@@ -451,4 +681,6 @@ const inspect = (page) => page.evaluate(() => {
     }
     console.log(`\n${pass} passed, ${fail} failed`);
     process.exit(fail ? 1 : 0);
-})().catch(e => { console.log(e); process.exit(1); });
+}
+
+(process.argv[2] ? one() : all()).catch(e => { console.log(e); process.exit(1); });

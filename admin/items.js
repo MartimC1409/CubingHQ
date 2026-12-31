@@ -4,7 +4,7 @@
 (function () {
     'use strict';
 
-    const { el, api, announce, page, screens, ask, button, busy, link, outside, card, chip, bullets, facts, field, choice, when, plural, day, go, here, sessionOver, problem } = window.Panel;
+    const { el, icon, api, announce, page, lead, screens, ask, button, busy, link, outside, card, chip, bullets, facts, field, choice, when, plural, day, go, here, sessionOver, problem } = window.Panel;
 
     const SEVERITIES = { critical: 'Crítico', high: 'Alto', medium: 'Médio', low: 'Baixo' };
     const CATEGORIES = {
@@ -58,7 +58,7 @@
                 } finally { results.removeAttribute('aria-busy'); }
             }
             function draw(data) {
-                const rows = el('div', {}, itemRows('bug', data.rows));
+                const rows = el('div', { class: 'card' }, itemRows('bug', data.rows));
                 let next = data.next;
                 const more = button('Mostrar mais', async () => {
                     const page = await api('findings', { query: { ...filters, from: next } });
@@ -69,15 +69,15 @@
                 const filtered = filters.severity || filters.area || filters.category || filters.q;
                 const known = Object.keys(data.tally).length > 0;
                 results.replaceChildren(el('p', { class: 'soft' }, plural(data.total, 'bug', 'bugs')), data.total ? rows : card(null,
-                    el('p', {}, filtered ? 'Nenhum bug com estes filtros.' : known ? 'Não há bugs neste estado.' : 'Ainda não há bugs. Lança uma execução para os procurar, ou regista um que tenhas visto.'),
-                    !filtered && !known && el('div', { class: 'actions' }, link('nova-execucao/bugs', { class: 'btn main' }, 'Procurar bugs'))), more);
+                    el('p', {}, filtered ? 'Nenhum bug com estes filtros.' : known ? 'Não há bugs neste estado.' : 'Ainda não há bugs. Lança um agente para os procurar, ou regista um que tenhas visto.'),
+                    !filtered && !known && el('div', { class: 'actions' }, link('lancar/bugs', { class: 'btn main' }, 'Procurar bugs'))), more);
             }
             const pick = (name, label, options) => field(label, choice(options, filters[name], { onchange: (e) => { filters[name] = e.target.value; refresh(); } }));
             let typing;
             const search = el('input', { type: 'search', maxlength: 100, value: filters.q, oninput: () => { clearTimeout(typing); typing = setTimeout(() => { filters.q = search.value; refresh(); }, 300); } });
             draw(first);
+            lead(link('novo-bug', { class: 'btn main' }, icon('plus'), 'Registar um bug'));
             return [
-                el('div', { class: 'actions' }, link('novo-bug', { class: 'btn' }, 'Registar um bug')),
                 el('div', { class: 'filters', role: 'search' },
                     field('Procurar', search),
                     pick('status', 'Estado', [['open', 'Por resolver'], ['', 'Todos'], ...Object.entries(BUG)]),
@@ -103,14 +103,14 @@
             }
             return rows;
         }, (rows) => {
-            const add = el('div', { class: 'actions' }, link('nova-ideia', { class: 'btn' }, 'Registar uma ideia'));
+            lead(link('nova-ideia', { class: 'btn main' }, icon('plus'), 'Registar uma ideia'));
             if (!rows.length) {
-                return [add, card(null, el('p', {}, 'Ainda não há ideias. Lança uma execução para as procurar, ou regista uma tua.'),
-                    el('div', { class: 'actions' }, link('nova-execucao/features', { class: 'btn main' }, 'Procurar ideias')))];
+                return [card(null, el('p', {}, 'Ainda não há ideias. Lança um agente para as procurar, ou regista uma tua.'),
+                    el('div', { class: 'actions' }, link('lancar/ideias', { class: 'btn main' }, 'Procurar ideias')))];
             }
             const board = el('div', { class: 'board' }, ...COLUMNS.map(([target, title, states]) => {
                 const mine = rows.filter(item => states.includes(item.status));
-                const column = el('section', { class: 'column' }, el('h2', {}, `${title} (${mine.length})`), mine.length ? itemRows('idea', mine) : el('p', { class: 'soft' }, 'Nenhuma'));
+                const column = el('section', { class: 'card column' }, el('h2', {}, `${title} (${mine.length})`), mine.length ? itemRows('idea', mine) : el('p', { class: 'soft' }, 'Nenhuma'));
                 if (target) accept(column, target);
                 return column;
             }));
@@ -132,7 +132,7 @@
                     try { if (await setIdea(item, status)) await redraw({ quietly: true }); } catch (err) { if (!sessionOver(err)) board.before(problem(err)); }
                 });
             }
-            return [add, board];
+            return [board];
         });
     }
 
@@ -204,6 +204,16 @@
             { submit: () => post('bug', { id: item.id, status: 'duplicate', duplicateOf: original.value }) });
     }
 
+    /** What an agent can do about it, or is doing. */
+    function work(kind, item) {
+        const proposal = item.change && link(`alteracoes/${item.change}`, { class: 'btn' }, 'Ver a proposta');
+        if (item.status === 'in_progress') return el('div', { class: 'card' }, el('p', {}, item.change ? 'Há uma proposta de um agente para isto. Vê-a e decide.' : 'Um agente está a tratar disto. Quando acabar, recebes a proposta em Alterações.'), el('div', { class: 'actions' }, proposal, link('agentes', { class: 'btn' }, 'Ver os agentes')));
+        if (item.status === 'in_review') return el('div', { class: 'card' }, el('p', {}, 'Já há um pull request aberto com isto.'), el('div', { class: 'actions' }, proposal));
+        const can = { bug: ['new', 'confirmed'], idea: ['new', 'approved', 'later'] }[kind].includes(item.status);
+        if (!can && !proposal) return null;
+        return el('div', { class: 'actions' }, can && link(`lancar/construtor/${kind}/${item.id}`, { class: 'btn main' }, icon('play'), kind === 'bug' ? 'Corrigir com um agente' : 'Fazer com um agente'), proposal);
+    }
+
     function bug(id) {
         const redraw = page('Bug', () => api('finding', { query: { id } }), ({ item, files, areaName }, rename) => {
             rename(item.title);
@@ -219,7 +229,8 @@
                 item.returned && el('p', { class: 'notice' }, 'Regressou: já esteve corrigido e voltou a aparecer.'),
                 facts([['Gravidade', severityChip(item.severity)], ['Estado', chip(BUG[item.status])], ['Repetido de', item.duplicateOf && link(`bugs/${item.duplicateOf}`, {}, item.duplicateOf)],
                     ['Área', areaName], ['Categoria', CATEGORIES[item.category]], ['Visto', plural(item.times, 'vez', 'vezes')], ['Última vez', when(item.lastSeen)], ['Trabalho para corrigir', EFFORTS[item.effort]]]),
-                el('div', { class: 'actions' }, open && item.status === 'new' && set('confirmed', 'Confirmar', { kind: 'main' }), open && set('resolved', 'Já está corrigido'), open && set('not_a_bug', 'Não é um bug'), open && set('wont_fix', 'Não vou corrigir'),
+                work('bug', item),
+                el('div', { class: 'actions' }, open && item.status === 'new' && set('confirmed', 'Confirmar'), open && set('resolved', 'Já está corrigido'), open && set('not_a_bug', 'Não é um bug'), open && set('wont_fix', 'Não vou corrigir'),
                     open && button('Repetido de…', async () => { if (await pickTwin(item)) await redraw({ quietly: true }); }), !open && set('new', 'Reabrir')),
                 together('O problema', text('O que acontece', item.actual), text('O que devia acontecer', item.expected), list('Como repetir', item.steps, 'ol'),
                     text('Impacto em quem usa o site', item.userImpact), text('Onde foi testado', item.environment)),
@@ -240,7 +251,8 @@
             return [
                 facts([['Estado', chip(IDEA[item.status])], ['Motivo', item.reason], ['Prioridade', number.format(item.priority)], ...Object.entries(SCORES).map(([name, label]) => [label, `${item.score[name]} de 5`]), ['Área', areaName], ['Proposta', plural(item.times, 'vez', 'vezes')]]),
                 el('p', { class: 'soft' }, 'Prioridade é impacto × alcance × confiança ÷ esforço.'),
-                !working && el('div', { class: 'actions' }, set('approved', 'Aprovar', { kind: 'main' }), set('later', 'Mais tarde'), set('rejected', 'Rejeitar'), set('shipped', 'Já está feita'), item.status !== 'new' && set('new', 'Voltar a nova')),
+                work('idea', item),
+                !working && el('div', { class: 'actions' }, set('approved', 'Aprovar'), set('later', 'Mais tarde'), set('rejected', 'Rejeitar'), set('shipped', 'Já está feita'), item.status !== 'new' && set('new', 'Voltar a nova')),
                 together('A ideia', text('Problema', item.problem), text('Proposta', item.proposal), text('Para quem', item.audience), text('O que já existe', item.existing)),
                 item.evidence && item.evidence.length > 0 && card('Em que se baseia', el('ul', { class: 'bullets' }, ...item.evidence.map(e => el('li', {},
                     `${{ report: 'Visitantes', code: 'Código', web: 'Web' }[e.source]}: `, e.ref && (e.source === 'web' ? outside(e.ref) : el('span', {}, e.ref)), e.note && el('p', { class: 'text' }, e.note))))),
@@ -258,7 +270,7 @@
         page(title, () => api('ideas'), ({ areas }) => {
             const { nodes, read } = build(areas.map(a => [a.id, a.name]));
             const save = el('button', { class: 'btn main' }, label);
-            return [el('form', { class: 'form', onsubmit: (event) => {
+            return [el('form', { class: 'card form', onsubmit: (event) => {
                 event.preventDefault();
                 busy(save, async () => { const { id } = await post(kind, { create: read() }); go(`${ADDRESS[kind]}/${id}`); });
             } }, ...nodes, el('div', { class: 'actions' }, save, link(ADDRESS[kind], { class: 'btn' }, 'Cancelar')))];

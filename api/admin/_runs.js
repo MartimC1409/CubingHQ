@@ -1,36 +1,46 @@
 /* ============================================================
-   Runs of the Scout
+   Runs of the agents
 
-     GET  runs?before=<id>             → { rows, next, areas, paused, ready }
+     GET  runs?before=<id>             → { rows, next, areas, paused, ready, max }
      GET  run?id=                      → { run, suspicions }
-     GET  run-steps?id=&after=<step>   → { run, steps }
+     GET  run-steps?id=&after=<step>   → { run, steps, term }
      GET  run-file?id=&name=           → the file
-     POST run-context { mode, area, notes, reports } → { area, text }
+     GET  run-screen?id=&at=           → what its browser last showed
+     GET  live                         → { runs, feed, waiting, … }: everything that is
+                      going on, and how many proposals wait for the owner
+     POST run-context { agent, area, notes, item, reports } → { area, text }
                       exactly what would be sent; nothing is started
-     POST run-start   { mode, area, notes, key } → { id }
+     POST run-start   { agent, area, notes, item, key } → { id }
      POST run-stop    { id }           → { run }
+   `item` is { kind: bug | idea, id }: what the change is about.
    ============================================================ */
 'use strict';
 
 const rtdb = require('../_lib/rtdb.js');
 const { route, query, refuse } = require('./_lib/guard.js');
-const { oneOf, text, match } = require('./_lib/input.js');
+const { oneOf, text, match, bad } = require('./_lib/input.js');
 const { ID } = require('./_lib/pages.js');
 const audit = require('./_lib/audit.js');
 const settings = require('./_lib/settings.js');
 const claude = require('./_lib/claude.js');
 const context = require('./_lib/context.js');
 const runs = require('./_lib/runs.js');
+const agents = require('./_lib/team.js');
+const changes = require('./_lib/changes.js');
+const feed = require('./_lib/feed.js');
+const github = require('./_lib/github.js');
 const { AREAS } = require('./_agents/areas.js');
-const { MODES } = require('./_agents/scout.js');
+const { KEY } = require('./_report-schema.js');
 
-const AREA_IDS = [...AREAS.map(a => a.id), 'auto'];
+// To look for something it is one area at a time; a change can be anywhere.
+const AREA_IDS = { look: [...AREAS.map(a => a.id), 'auto'], change: [...AREAS.map(a => a.id), 'site'] };
 
 const runId = (value) => match(value, ID, 'O identificador da execução');
 /** A run as the page may see it. */
 const shown = ({ claim, by, collectingAt, files, ...run }) => ({
     ...run, files: Object.values(files || {}), ended: runs.ENDED.includes(run.status), quiet: runs.isQuiet(run),
 });
+const places = (seen) => AREAS.map(({ id, name }) => ({ id, name, ...(seen || {})[id] }));
 
 const list = route('GET', async ({ req }) => {
     const before = query(req).get('before');
@@ -38,7 +48,7 @@ const list = route('GET', async ({ req }) => {
     // Finishes any that was cut short. A failure here only means old news.
     else await Promise.all((await runs.open()).map(({ id }) => runs.current(id).catch(err => console.error('[admin] run:', id, err.message))));
     const [{ rows, next }, { paused }, seen] = await Promise.all([runs.page(before), settings.load(), runs.areas()]);
-    return { rows: rows.map(shown), next, paused, ready: claude.isReady(), areas: AREAS.map(({ id, name }) => ({ id, name, ...seen[id] })) };
+    return { rows: rows.map(shown), next, paused, ready: claude.isReady(), canChange: github.isReady(), max: runs.MAX_OPEN, areas: places(seen) };
 });
 
 const detail = route('GET', async ({ req }) => {
@@ -53,26 +63,45 @@ const timeline = route('GET', async ({ req }) => {
     const last = q.get('after') && match(q.get('after'), ID, 'O passo');
     // The run first: if it has ended, no step comes after the ones read here.
     const run = await runs.current(id);
-    const steps = await runs.steps(id, last);
-    return { run: shown(run), steps: steps.map(step => ({ id: step.id, at: Number(step.id.split('-')[0]), text: step.text })) };
+    const [steps, term] = await Promise.all([runs.steps(id, last), runs.term(id)]);
+    return { run: shown(run), steps: steps.map(told), term };
+});
+const told = (step) => ({ id: step.id, at: Number(step.id.split('-')[0]), text: step.text });
+
+/** Everything the page follows while it is open, in one answer: asked every few seconds. */
+const live = route('GET', async () => {
+    const [open, { paused }, { rows: news }, { rows: proposals }] = await Promise.all([runs.open(), settings.load(), feed.page(), changes.page()]);
+    const going = await Promise.all(open.map(async ({ id }) => {
+        const [run, steps, term] = await Promise.all([runs.current(id), runs.lastSteps(id), runs.term(id)]);
+        const { coverage, refused, cut, notes, mission, ...brief } = shown(run);
+        return { ...brief, last: steps.map(told), term };
+    }));
+    return { runs: going.sort((a, b) => b.at - a.at), feed: news.slice(0, 15), waiting: proposals.filter(c => ['pending', 'answer'].includes(c.status)).length, paused, ready: claude.isReady(), areas: places() };
 });
 
-const preview = route('POST', async ({ body }) => {
-    const mode = oneOf(body.mode, MODES, 'Modo');
-    const asked = oneOf(body.area, AREA_IDS, 'Área');
+/** What the form asks for, with what the agent brings of its own. */
+async function asked(body) {
+    const agent = await agents.get(text(body.agent, 40, 'O agente', { required: true }));
+    const change = agent.work === 'change';
+    const item = body.item == null ? null : { kind: oneOf((body.item || {}).kind, ['bug', 'idea'], 'O pedido'), id: match((body.item || {}).id, KEY, 'O pedido') };
+    if (item && !change) throw bad('Este agente não muda o site.');
     const notes = text(body.notes, 2000, 'Notas');
-    const area = asked === 'auto' ? await runs.pickArea(mode) : asked;
+    if (change && !item && !notes && !agent.mission) throw bad('Diz o que queres que o agente faça.');
+    return {
+        mode: agent.work, agent: { id: agent.id, name: agent.name, tone: agent.tone }, mission: agent.mission || null, notes, item,
+        area: item ? 'site' : oneOf(body.area, change ? AREA_IDS.change : AREA_IDS.look, 'Área'),
+    };
+}
+
+const preview = route('POST', async ({ body }) => {
+    const ask = await asked(body);
+    const area = ask.area === 'auto' ? await runs.pickArea(ask.mode) : ask.area;
     const { visitorReports } = await settings.load();
-    return { area, text: await context.build({ mode, area, notes }, visitorReports || body.reports === true) };
+    return { area, text: await context.build({ ...ask, area }, visitorReports || body.reports === true) };
 });
 
 const start = route('POST', async ({ body, admin }) => {
-    const id = await runs.start({
-        mode: oneOf(body.mode, MODES, 'Modo'),
-        area: oneOf(body.area, AREA_IDS, 'Área'),
-        notes: text(body.notes, 2000, 'Notas'),
-        key: match(body.key, /^[A-Za-z0-9-]{16,64}$/, 'O pedido'),
-    }, admin.uid);
+    const id = await runs.start({ ...await asked(body), key: match(body.key, /^[A-Za-z0-9-]{16,64}$/, 'O pedido') }, admin.uid);
     await audit.record(admin.uid, 'run-start', { target: id });
     return { id };
 });
@@ -85,22 +114,9 @@ const stop = route('POST', async ({ body, admin }) => {
     return { run: shown(run) };
 });
 
-/** What a picture is, by its first bytes: the name is the agent's word for it. */
-function pictureType(bytes) {
-    if (bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'image/png';
-    if (bytes.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))) return 'image/jpeg';
-    if (bytes.toString('latin1', 0, 4) === 'RIFF' && bytes.toString('latin1', 8, 12) === 'WEBP') return 'image/webp';
-    return null;
-}
-
-const file = route('GET', async ({ req, res }) => {
-    const q = query(req);
-    const run = await runs.get(runId(q.get('id')));
-    const name = text(q.get('name'), 200, 'Ficheiro', { required: true });
-    const bytes = await runs.readFile(run, name);
-    if (!bytes) throw refuse(404, 'no_file', 'Este ficheiro não está entre os que o agente deixou.');
-
-    const picture = pictureType(bytes);
+/** Bytes an agent sent, to be shown or kept but never opened as a page. */
+function sendBytes(res, bytes, name) {
+    const picture = runs.pictureType(bytes);
     // Never as a page: whatever is not a picture is plain text to download.
     res.setHeader('Content-Type', picture || 'text/plain; charset=utf-8');
     res.setHeader('Content-Disposition', `${picture ? 'inline' : 'attachment'}; filename="${name.slice(name.lastIndexOf('/') + 1).replace(/[^A-Za-z0-9_.-]/g, '_') || 'ficheiro'}"`);
@@ -109,9 +125,24 @@ const file = route('GET', async ({ req, res }) => {
     res.setHeader('Cache-Control', 'private, no-store');
     res.statusCode = 200;
     res.end(bytes);
+}
+
+const file = route('GET', async ({ req, res }) => {
+    const q = query(req);
+    const run = await runs.get(runId(q.get('id')));
+    const name = text(q.get('name'), 200, 'Ficheiro', { required: true });
+    const bytes = await runs.readFile(run, name);
+    if (!bytes) throw refuse(404, 'no_file', 'Este ficheiro não está entre os que o agente deixou.');
+    sendBytes(res, bytes, name);
+});
+
+const screen = route('GET', async ({ req, res }) => {
+    const bytes = await runs.screen(runId(query(req).get('id')));
+    if (!bytes) throw refuse(404, 'no_screen', 'Este agente ainda não abriu o browser.');
+    sendBytes(res, bytes, 'ecra');
 });
 
 module.exports = {
-    runs: list, run: detail, 'run-steps': timeline, 'run-file': file,
+    runs: list, run: detail, 'run-steps': timeline, 'run-file': file, 'run-screen': screen, live,
     'run-context': preview, 'run-start': start, 'run-stop': stop,
 };

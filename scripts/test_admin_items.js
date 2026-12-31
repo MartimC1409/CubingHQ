@@ -3,7 +3,7 @@
    Run: node scripts/test_admin_items.js */
 'use strict';
 
-const { claude, clock, fresh, call, signIn } = require('./admin_fakes.js');
+const { claude, github, clock, fresh, call, signIn } = require('./admin_fakes.js');
 const rtdb = require('../api/_lib/rtdb.js');
 const settings = require('../api/admin/_lib/settings.js');
 
@@ -92,12 +92,12 @@ const bug = (more) => ({ title: 'Um bug', status: 'new', severity: 'low', catego
     await start();
     r = await get('settings');
     check('settings start closed and running', JSON.stringify(r.body.settings) === '{"paused":false,"visitorReports":false}', r.body.settings);
-    check('the connection is there or missing, never shown', JSON.stringify(r.body.connections) === '{"SCOUT_URL":"ok","SCOUT_TOKEN":"ok"}' && !r.text.includes(claude.TASK) && !r.text.includes(claude.TOKEN));
+    check('the connection is there or missing, never shown', JSON.stringify(r.body.connections) === '{"SCOUT_URL":"ok","SCOUT_TOKEN":"ok","GITHUB_ADMIN_TOKEN":"ok"}' && ![claude.TASK, claude.TOKEN, github.TOKEN].some(x => r.text.includes(x)));
     check('the text for the task comes along', /docs\/agente-scout\.md/.test(r.body.prompt) && r.body.open === 0);
     process.env.SCOUT_URL = 'https://api.anthropic.com/v1/messages';
     delete process.env.SCOUT_TOKEN;
     r = await get('settings');
-    check('it says what is wrong and what is missing', JSON.stringify(r.body.connections) === '{"SCOUT_URL":"invalid","SCOUT_TOKEN":"missing"}', r.body.connections);
+    check('it says what is wrong and what is missing', JSON.stringify(r.body.connections) === '{"SCOUT_URL":"invalid","SCOUT_TOKEN":"missing","GITHUB_ADMIN_TOKEN":"ok"}', r.body.connections);
 
     const save = (change) => post('settings-save', { change });
     for (const [what, change] of [
