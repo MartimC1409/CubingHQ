@@ -1303,3 +1303,26 @@ a.cs-btn-block { display: block; box-sizing: border-box; text-align: center; tex
     .cs-timer-display-area:has(.cs-phases:not([hidden])):has(.cs-pb-toast:not([hidden])) .cs-status-text,
     .cstimer-center:has(.cs-phases:not([hidden])):has(.cs-pb-toast:not([hidden])) .cs-mcards { display: none; }
 }
+
+/* ---- The chart of the session (timer-chart.js) ---- */
+/* Open, it is taller than the column of a laptop: the card scrolls. */
+.cstimer-left .cs-panel { overflow: hidden auto; }
+.cs-chart { flex-shrink: 0; margin: 0 var(--space-md) var(--space-md); padding-top: 4px; border-top: 1px solid var(--clr-border); }
+.cs-chart summary { padding: 8px 6px; border-radius: var(--radius-sm); font-size: 0.78rem; font-weight: 600; color: var(--clr-text-secondary); cursor: pointer; }
+.cs-chart summary:hover { color: var(--clr-text); }
+.cs-chart summary:focus-visible, .cs-chart-week:focus-visible { outline: 2px solid var(--clr-primary); outline-offset: -2px; }
+.cs-chart-svg { display: block; width: 100%; max-width: 460px; height: auto; margin: 4px auto 0; }
+.cs-chart-svg text { fill: var(--clr-text-secondary); font-size: 10px; font-variant-numeric: tabular-nums; }
+.cs-chart-grid { stroke: var(--clr-border); stroke-width: 1; }
+.cs-chart-dot { fill: var(--clr-text-muted); }
+.cs-chart-line { fill: none; stroke: var(--clr-primary); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.cs-chart-dnf { stroke: var(--clr-danger); stroke-width: 1.6; }
+.cs-chart-hits rect { fill: transparent; }
+.cs-chart-key { display: flex; justify-content: center; gap: 16px; margin: 4px 0 0; font-size: 0.74rem; color: var(--clr-text-secondary); }
+.cs-chart-key span { display: inline-flex; align-items: center; gap: 6px; }
+.cs-chart-key span::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--clr-text-muted); }
+.cs-chart-key .is-line::before { width: 14px; height: 2px; border-radius: 1px; background: var(--clr-primary); }
+.cs-chart-note { margin: 6px; font-size: 0.78rem; color: var(--clr-text-secondary); }
+.cs-chart-week { display: block; padding: 10px 6px; border-radius: var(--radius-sm); font-size: 0.82rem; font-weight: 600; color: var(--clr-primary); }
+.cs-chart-week[hidden] { display: none; }
+.cs-sheet-body .cs-chart summary { min-height: 44px; box-sizing: border-box; padding-block: 12px; }
