@@ -509,6 +509,63 @@ async function one() {
         ok('the list has what waits, what is open and what came of the rest', await page.locator('.card', { hasText: 'Últimas publicações' }).locator('.chip', { hasText: 'Publicada' }).count() === 1 && await page.locator('.card', { hasText: 'Já decididas' }).locator('.row').count() === 3 && await page.locator('.card', { hasText: 'Nenhuma proposta por decidir' }).isVisible());
         await screen(page, 'changes', 'Alterações');
 
+        /* ---- three agents at the same time ------------------------------------------------------ */
+        const { stampOf } = require('../api/_lib/stamps.js');
+        const cookie = (await page.context().cookies()).map(c => `${c.name}=${c.value}`).join('; ');
+        const lines = Array.from({ length: 9 }, (_, i) => `const n${i} = ${i};\n`), code = (n, line) => lines.map((l, i) => (i === n ? line : l)).join('');
+        const pageFor = (js) => `<script src="timer.js?v=${stampOf(js)}"></script>\n`;
+        fakes.github.push({ 'timer.js': lines.join(''), 'index.html': pageFor(lines.join('')) });
+        const waiting = [];
+        for (const [name, js] of [['Primeira', code(1, 'one();\n')], ['Segunda', code(5, 'two();\n')], ['Terceira', code(1, 'three();\n')]]) {
+            const started = await fakes.call('run-start', { cookie, body: { agent: 'construtor', area: 'site', notes: name, key: `three-at-once-${name}` } });
+            const given = await fakes.tell(lastCode(), { change: proposal({ title: `Alteração ${name}`, summary: 'Muda.', evidence: [], files: [text('timer.js', js), text('index.html', pageFor(js))] }), final: true });
+            if (started.status !== 200 || given.status !== 200) throw new Error(started.text + given.text);
+            waiting.push(started.body.run || started.body.id);
+        }
+        const opens = [];
+        for (const id of waiting) opens.push((await fakes.call('change-approve', { cookie, body: { id } })).body.pr);
+        const headOf = (n) => fakes.github.refs.get(fakes.github.pulls.get(n).branch);
+        for (const n of opens) { fakes.github.tests(headOf(n)); fakes.github.vercel(headOf(n), 'success'); }
+        const [firstHead, secondHead, thirdHead] = opens.map(headOf), sessions = fakes.claude.sessions.length;
+        // The second one is open somewhere else while the first goes in.
+        const other = await page.context().newPage();
+        await other.goto(`${origin}/admin/#alteracoes/pr-${opens[1]}`);
+        await other.locator('.road', { hasText: 'À tua espera' }).waitFor();
+        await page.goto(`${origin}/admin/#alteracoes/pr-${opens[0]}`);
+        await title(page, 'Alteração Primeira');
+        await page.locator('.road', { hasText: 'À tua espera' }).waitFor();
+        await page.click('text=Fazer o merge');
+        const mended = page.waitForResponse('**/api/admin/pulls-mend');
+        await page.click('dialog button.main');
+        await page.locator('.road', { hasText: 'A publicar' }).waitFor();
+        ok('merging one puts it into the others, without being asked', (await (await mended).json()).joined === 1 && headOf(opens[0]) === firstHead && headOf(opens[1]) !== secondHead && fakes.github.read(fakes.github.pulls.get(opens[1]).branch, 'index.html') === pageFor(code(1, 'one();\n').replace(lines[5], 'two();\n')));
+        ok('and the one that clashes goes back to an agent', fakes.claude.sessions.length === sessions + 1 && /mexe nas mesmas linhas \(timer\.js\)/.test(fakes.claude.sessions.at(-1).text) && headOf(opens[2]) === thirdHead);
+        await other.click('text=Fazer o merge');
+        await other.click('dialog button.main');
+        ok('a page left open says what changed instead of merging', await other.locator('.stops', { hasText: 'ainda não foi testado' }).waitFor().then(() => true, () => false) && await other.locator('button', { hasText: 'Fazer o merge' }).isDisabled() && fakes.github.pulls.get(opens[1]).state === 'open');
+        fakes.github.tests(headOf(opens[1]));
+        fakes.github.vercel(headOf(opens[1]), 'success');
+        ok('and is ready again by itself', await other.locator('.road', { hasText: 'À tua espera' }).waitFor({ timeout: 15000 }).then(() => true, () => false));
+        await page.goto(`${origin}/admin/#alteracoes`);
+        await title(page, 'Alterações');
+        await page.locator('.row', { hasText: 'Alteração Segunda' }).first().waitFor();
+        ok('the list tells them apart', await page.locator('.row', { hasText: 'Alteração Segunda' }).locator('.chip', { hasText: 'Pronto para o merge' }).count() === 1 && await page.locator('.row', { hasText: 'Alteração Terceira' }).locator('.chip', { hasText: 'A ser refeito' }).count() === 1);
+        await screen(page, 'three-at-once', 'Alterações');
+        await page.locator('.row', { hasText: 'Alteração Terceira' }).first().click();
+        await title(page, 'Alteração Terceira');
+        ok('the clash is explained, with the agent that is on it', await page.locator('.stops', { hasText: 'Mexe nas mesmas linhas que outra alteração que entrou primeiro (timer.js)' }).isVisible() && await page.locator('text=Pedir ao agente que refaça').count() === 0);
+        await screen(page, 'clash', 'Alteração Terceira');
+        await page.click('text=Ver o agente');
+        ok('one tap away', /#execucoes\//.test(page.url()) && await page.locator('.live').waitFor().then(() => true, () => false));
+        // Something went in from outside the panel, with nobody looking: seen on the next visit.
+        fakes.github.push({ 'timer.js': code(1, 'one();\n').replace(lines[8], 'outside();\n'), 'index.html': pageFor('outside') });
+        const before = headOf(opens[1]);
+        const late = other.waitForResponse('**/api/admin/pulls-mend');
+        await other.goto('about:blank');
+        await other.goto(`${origin}/admin/#alteracoes/pr-${opens[1]}`);
+        await late;
+        ok('what came in from outside is put in on the next visit', await other.locator('.stops', { hasText: 'ainda não foi testado' }).waitFor({ timeout: 15000 }).then(() => true, () => false) && headOf(opens[1]) !== before && fakes.github.read(fakes.github.pulls.get(opens[1]).branch, 'timer.js').includes('outside();'));
+        await other.close();
     }
 
     /* ==== as big as the window, and at work from a phone ==== */

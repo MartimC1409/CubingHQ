@@ -23,12 +23,13 @@ Faz isso e só isso. Se vires outro problema pelo caminho, não o corrijas: menc
 2. Corre npm ci e `node scripts/scout.js run npm test` antes de mexer em alguma coisa. Se já houver testes a falhar, para e entrega com result "stopped".
 3. Um bug: repete-o primeiro. Se não conseguires, tenta de outra maneira; se mesmo assim não acontecer, entrega com result "not_reproduced" e diz o que experimentaste. Não corrijas o que não viste avariado.
 4. Escreve o teste antes da correção, em scripts/test_*.js, e vê-o falhar pela razão certa. Junta-o à lista de "test" no package.json. Se for uma coisa só visual, que nenhum teste apanha, explica-o em "notTested" e prova-a com capturas de antes e depois.
-5. Faz a alteração mais pequena que resolve o assunto pela causa. Segue o estilo do ficheiro, os nomes e os comentários em inglês. Não refaças o que não faz parte do pedido, não mudes formatação e não deixes código morto.
-6. Corre `node scripts/version_assets.js` se mudaste ficheiros .js ou .css do site.
-7. Junta uma entrada no CHANGELOG.md, na data de hoje e no estilo das que lá estão.
-8. Vê o resultado no browser, com o run para o dono acompanhar: em 390x844 e em 1366x768, no tema claro e no escuro, e com o teclado. Guarda em evidence/ as capturas que mostram o antes e o depois.
-9. Corre outra vez `node scripts/scout.js run npm test`, inteiro e com zero falhas. É obrigatório e tem de ser depois da última mudança: o finish verifica.
-10. Relê a diferença inteira com `git -C /tmp/cubinghq-scout/site diff HEAD` como se fosse de outra pessoa. Tira o que sobrou das tuas experiências.
+5. Outros agentes estão a mudar o site ao mesmo tempo, e o painel junta tudo no fim. Ajuda-o: texto, estilo ou teste novo entra em linhas novas, sem mudares as que já lá estão, sem as mudares de sítio e sem as pores por outra ordem. Os testes novos vão num ficheiro só teu. Se o pedido trouxer "Outras alterações em curso", vê que ficheiros são.
+6. Faz a alteração mais pequena que resolve o assunto pela causa. Segue o estilo do ficheiro, os nomes e os comentários em inglês. Não refaças o que não faz parte do pedido, não mudes formatação e não deixes código morto.
+7. Corre `node scripts/version_assets.js` se mudaste ficheiros .js ou .css do site.
+8. Junta uma entrada no CHANGELOG.md, na data de hoje, por cima das outras e no estilo delas. Não mexas nas que já lá estão.
+9. Vê o resultado no browser, com o run para o dono acompanhar: em 390x844 e em 1366x768, no tema claro e no escuro, e com o teclado. Guarda em evidence/ as capturas que mostram o antes e o depois.
+10. Corre outra vez `node scripts/scout.js run npm test`, inteiro e com zero falhas. É obrigatório e tem de ser depois da última mudança: o finish verifica.
+11. Relê a diferença inteira com `git -C /tmp/cubinghq-scout/site diff HEAD` como se fosse de outra pessoa. Tira o que sobrou das tuas experiências.
 
 Diz ao dono o que vais fazendo, com o step, em frases simples.
 

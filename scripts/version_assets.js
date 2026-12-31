@@ -23,7 +23,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const crypto = require('crypto');
+const { REF, PAGE_DIRS, stampOf, assetOf } = require('../api/_lib/stamps.js');
 
 const ROOT = path.join(__dirname, '..');
 
@@ -31,7 +31,7 @@ const ROOT = path.join(__dirname, '..');
 function hashOf(assetPath) {
     const full = path.join(ROOT, assetPath);
     if (!fs.existsSync(full)) return null;
-    return crypto.createHash('sha1').update(fs.readFileSync(full)).digest('hex').slice(0, 8);
+    return stampOf(fs.readFileSync(full));
 }
 
 /** Every .html the site serves, admin pages included — they load assets too. */
@@ -40,17 +40,13 @@ function htmlFiles() {
     for (const entry of fs.readdirSync(ROOT)) {
         if (entry.endsWith('.html')) out.push(entry);
     }
-    for (const dir of ['guides', 'algorithms', 'admin']) {
+    for (const dir of PAGE_DIRS) {
         for (const entry of fs.readdirSync(path.join(ROOT, dir))) {
             if (entry.endsWith('.html')) out.push(path.join(dir, entry));
         }
     }
     return out;
 }
-
-// src="app.js?v=20"  href="/style.css?v=12"  — same-origin only. A version
-// on a CDN URL is that CDN's business.
-const REF = /(src|href)="(\/?[A-Za-z0-9_./-]+\.(?:js|css))\?v=([A-Za-z0-9]+)"/g;
 
 /**
  * @returns [{ file, asset, was, now }] for every reference whose version
@@ -62,8 +58,7 @@ function scan() {
         const html = fs.readFileSync(path.join(ROOT, file), 'utf8');
         for (const m of html.matchAll(REF)) {
             const [, , ref, version] = m;
-            // A leading slash is site-root, which is the repo root here.
-            const asset = ref.replace(/^\//, '');
+            const asset = assetOf(ref);
             const hash = hashOf(asset);
             if (!hash) continue;   // referenced but not in the repo; not ours to version
             if (hash !== version) stale.push({ file, asset, ref, was: version, now: hash });

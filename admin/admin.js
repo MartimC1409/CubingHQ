@@ -298,6 +298,7 @@
     const SEEN_KEY = 'chq_admin_seen';
     const NEWS = {
         'run-started': ['play', 'Começou a trabalhar'], 'run-done': ['check', 'Acabou'], 'run-stopped': ['stop', 'Parou'], 'change-ready': ['pull', 'Trouxe uma proposta'],
+        'pull-again': ['agents', 'Pedida outra vez, porque chocava com outra alteração'],
         'pull-opened': ['pull', 'Pull request aberto'], merged: ['merge', 'Merge feito'], published: ['check', 'Já está no site'], 'release-problem': ['warning', 'Problema na publicação'],
     };
     let latest = null, watchers = [], timer = 0, asking = false, touched = Date.now(), slow = false;

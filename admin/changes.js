@@ -6,7 +6,9 @@
    #alteracoes/pr-<number>  its pull request: tests, merge, publication
 
    Two decisions, both the owner's: to approve a proposal, which opens a
-   pull request, and to merge it, which publishes it.
+   pull request, and to merge it, which publishes it. That another agent's
+   change went in first is not one of them: the server puts the two
+   together, and these screens ask it to whenever they see it is needed.
    ============================================================ */
 (function () {
     'use strict';
@@ -67,25 +69,77 @@
         })));
     }
 
+    /* ---- following what ends by itself --------------------------------------------- */
+
+    const SOON = 10000, MINUTE = 60000;
+
+    let mending = null, mendedAt = 0;
+    /**
+     * Has the server put what is in main into the pull requests it left
+     * behind. Once a minute at most, unless something just went in.
+     * @returns whether any of them changed
+     */
+    function mend({ now = false } = {}) {
+        if (!mending && (now || Date.now() - mendedAt > MINUTE)) {
+            mending = api('pulls-mend', { method: 'POST', body: {} }).then(({ joined, redone }) => {
+                if (joined || redone) pulse();
+                return joined + redone > 0;
+            }).catch(() => false).finally(() => { mending = null; mendedAt = Date.now(); });   // the screen says what is missing, and it is tried again
+        }
+        return mending || Promise.resolve(false);
+    }
+
+    const isMoving = (p) => p.open && (p.mends || p.checking || (!p.conflict && (p.tests === 'missing' || p.tests === 'pending')) || p.preview === 'pending');
+
+    /**
+     * A screen with pull requests, which looks again by itself while
+     * something is still moving: tests, a preview, a publication.
+     * @param fetchIt  () => what it shows
+     * @param pullsOf  (data) => the pull requests in it
+     * @param render   (data, rename, redraw) => nodes
+     */
+    function followed(title, fetchIt, pullsOf, render) {
+        let timer = 0, fetched = null;
+        const load = async () => { const data = fetched || await fetchIt(); fetched = null; return data; };
+        const redraw = page(title, load, (data, rename) => {
+            const stillHere = here(), pulls = pullsOf(data);
+            const tend = () => { if (pulls.some(p => p.mends)) mend().then((did) => { if (did && stillHere()) redraw({ quietly: true }); }); };
+            async function look() {
+                const now = document.visibilityState === 'visible' && !document.querySelector('dialog') && await fetchIt().catch(() => null);
+                if (!stillHere()) return;
+                // Drawn again only when there is something new, so nobody loses their place for nothing.
+                if (now && JSON.stringify(now) !== JSON.stringify(data)) { fetched = now; redraw({ quietly: true }); return; }
+                if (now) tend();
+                timer = setTimeout(look, SOON);
+            }
+            clearTimeout(timer);
+            if (pulls.some(isMoving) || (data.release && data.release.state === 'publishing')) timer = setTimeout(look, SOON);
+            tend();
+            return render(data, rename, redraw);
+        });
+        onLeave(() => clearTimeout(timer));
+    }
+
     /* ---- the list ---------------------------------------------------------------- */
 
     const rows = (changes) => el('ul', { class: 'rows' }, ...changes.map(c => el('li', {}, link(c.pr ? `alteracoes/pr-${c.pr}` : `alteracoes/${c.id}`, { class: 'row with-face' }, face(c.agent || { name: 'A', tone: 0 }),
         el('span', { class: 'row-title' }, c.title), chip(...STATUS[c.status]),
         el('span', { class: 'row-facts' }, [c.agent && c.agent.name, ago(c.at), c.files > 0 && plural(c.files, 'ficheiro', 'ficheiros'), c.pr && `pull request ${c.pr}`].filter(Boolean).join(' · '))))));
 
+    const stateOf = (p) => (p.ready ? ['Pronto para o merge', 'good'] : p.clash && p.clash.run ? ['A ser refeito'] : p.mends ? ['A juntar'] : p.tests === 'failure' || p.conflict ? ['Precisa de ti', 'bad'] : ['Ainda não']);
     const pullRows = (pulls) => el('ul', { class: 'rows' }, ...pulls.map(p => el('li', {}, link(`alteracoes/pr-${p.number}`, { class: 'row' },
-        el('span', { class: 'row-title' }, p.title), p.ready ? chip('Pronto para o merge', 'good') : chip(p.tests === 'failure' || p.conflict ? 'Precisa de ti' : 'Ainda não', p.tests === 'failure' || p.conflict ? 'bad' : ''),
+        el('span', { class: 'row-title' }, p.title), chip(...stateOf(p)),
         el('span', { class: 'row-facts' }, [`Pull request ${p.number}`, p.stops[0] || 'Os testes passaram e não há conflitos.'].join(' · '))))));
 
     const releaseRows = (releases) => el('ul', { class: 'rows' }, ...releases.map(r => el('li', {}, link(`alteracoes/pr-${r.number}`, { class: 'row' },
         el('span', { class: 'row-title' }, r.title), chip(...RELEASE[r.state]), el('span', { class: 'row-facts' }, [`Pull request ${r.number}`, ago(r.at), r.problem].filter(Boolean).join(' · '))))));
 
     function list() {
-        page('Alterações', async () => {
+        followed('Alterações', async () => {
             // GitHub not answering is no reason not to show what is kept here.
             const [changes, pulls] = await Promise.all([api('changes'), api('pulls').catch((err) => { if (err.status === 401) throw err; return { rows: [], releases: [], failed: err }; })]);
             return { changes, pulls };
-        }, ({ changes, pulls }) => {
+        }, ({ pulls }) => pulls.rows, ({ changes, pulls }) => {
             lead(link('lancar/construtor', { class: 'btn main' }, icon('plus'), 'Pedir', longer(' uma alteração')));
             const waiting = changes.rows.filter(c => ['pending', 'answer', 'opening'].includes(c.status)), shownAbove = pulls.rows.map(p => p.number), past = changes.rows.filter(c => !waiting.includes(c) && !shownAbove.includes(c.pr));
             const kept = el('div', {}, rows(past));
@@ -190,8 +244,6 @@
 
     /* ---- its pull request --------------------------------------------------------------- */
 
-    const SOON = 10000;
-
     /** The four things on the way to the site, and how far it is. */
     function road(p, release) {
         const step = (name, state, tone) => el('li', { class: tone && `is-${tone}` }, el('span', { class: 'road-mark' }, icon(tone === 'good' ? 'check' : tone === 'bad' ? 'warning' : 'timer')), el('strong', {}, name), el('span', {}, state));
@@ -199,26 +251,28 @@
         return el('ol', { class: 'road' },
             step('Testes', merged && p.tests === 'missing' ? 'Feitos' : TESTS[p.tests][0], merged ? 'good' : TESTS[p.tests][1]),
             step('Pré-visualização', merged && p.preview === 'missing' ? 'Feita' : PREVIEW[p.preview][0], merged ? 'good' : PREVIEW[p.preview][1]),
-            step('Merge', merged ? 'Feito' : !p.open ? 'Fechado sem merge' : p.ready ? 'À tua espera' : 'Ainda não', merged ? 'good' : p.conflict ? 'bad' : ''),
+            step('Merge', merged ? 'Feito' : !p.open ? 'Fechado sem merge' : p.ready ? 'À tua espera' : 'Ainda não', merged ? 'good' : p.conflict && !p.mends && !(p.clash && p.clash.run) ? 'bad' : ''),
             step('No site', release ? RELEASE[release.state][0] : merged ? 'Sim' : 'Ainda não', release ? RELEASE[release.state][1] : merged ? 'good' : ''));
     }
 
     function pull(number) {
-        let timer = 0, fetched = null;
         const opened = new Map();
-        const fetchIt = () => api('pull', { query: { number } });
-        const load = async () => { const data = fetched || await fetchIt(); fetched = null; return data; };
-        const redraw = page(`Pull request ${number}`, load, (data, rename) => {
-            const { pull: p, files, release } = data;
+        followed(`Pull request ${number}`, () => api('pull', { query: { number } }), data => [data.pull], ({ pull: p, files, release }, rename, redraw) => {
             rename(p.title);
-            const stillHere = here();
             const send = (action, more) => api(action, { method: 'POST', body: { number, ...more } });
             const after = () => { pulse(); return redraw({ quietly: true }); };
             const merge = async () => {
                 const sure = await ask('Fazer o merge e publicar?', [el('p', {}, `“${p.title}” vai para o site a sério, em www.thecubinghq.com.`), el('p', {}, 'A Vercel demora um ou dois minutos a publicar. Depois o painel confirma que o site continua a funcionar.')], 'Fazer o merge');
                 if (!sure) return;
-                await withPassword(() => send('pull-merge', { sha: p.sha }));
+                try { await withPassword(() => send('pull-merge', { sha: p.sha })); } catch (err) {
+                    if (err.status !== 409) throw err;
+                    // Something changed while this was on the screen: it is drawn as it is now, with what is missing.
+                    announce(err.message);
+                    return after();
+                }
                 announce('Merge feito');
+                // The other agents' changes were made on the site as it was until now.
+                mend({ now: true });
                 await after();
             };
             const close = async () => {
@@ -234,27 +288,18 @@
                 const { number: other } = await send('pull-revert');
                 go(`alteracoes/pr-${other}`);
             };
-            // Tests, the preview and the publication end by themselves: looked at again until they have.
-            clearTimeout(timer);
-            const moving = (p.open && (p.tests !== 'success' && p.tests !== 'failure' || p.preview === 'pending' || p.checking)) || (release && release.state === 'publishing');
-            async function look() {
-                const now = document.visibilityState === 'visible' && !document.querySelector('dialog') && await fetchIt().catch(() => null);
-                if (!stillHere()) return;
-                // Drawn again only when there is something new, so nobody loses their place for nothing.
-                if (now && JSON.stringify(now) !== JSON.stringify(data)) { fetched = now; redraw({ quietly: true }); } else timer = setTimeout(look, SOON);
-            }
-            if (moving) timer = setTimeout(look, SOON);
+            const redoing = p.clash && p.clash.run;
             return [
                 road(p, release),
-                p.open && !p.ready && el('div', { class: 'card stops' }, el('h2', {}, 'O que falta para o merge'), bullets(p.stops)),
+                p.open && !p.ready && el('div', { class: 'card stops' }, el('h2', {}, 'O que falta para o merge'), bullets(p.stops), redoing && el('div', { class: 'actions' }, link(`execucoes/${redoing}`, { class: 'btn main' }, 'Ver o agente'))),
                 release && release.state === 'problem' && el('div', { class: 'card stops' }, el('h2', {}, 'Problema na publicação'), el('p', {}, release.problem),
                     release.checks && bullets(release.checks.filter(k => !k.ok).map(k => `${k.name}: ${k.problem}`)),
                     el('p', {}, 'Para voltares já à versão anterior, abre o projeto na ', outside(DASHBOARD, 'Vercel'), ' e usa “Instant Rollback”. É o caminho mais rápido.'),
                     el('div', { class: 'actions' }, button('Verificar outra vez', async () => { await send('pull-recheck'); await after(); }, { kind: 'main' }))),
                 el('div', { class: 'actions' },
                     !p.open && p.previewUrl && outsideButton(p.previewUrl, 'Ver como fica'),
-                    p.open && !p.fork && button('Trazer o que há de novo em main', async () => { await send('pull-update', { sha: p.sha }); announce('Pedido feito ao GitHub'); await after(); }),
-                    p.open && p.change && (p.conflict || p.tests === 'failure') && button('Pedir ao agente que refaça', () => again(p.change, 'Pedir ao agente que refaça?', 'Ele recomeça a partir do que está agora em main e entrega uma proposta nova, que substitui esta.', false)),
+                    p.open && !p.fork && button('Trazer o que há de novo em main', async () => { await send('pull-update', { sha: p.sha }); announce('Já tem tudo o que está em main'); await after(); }),
+                    p.open && p.change && !redoing && !p.mends && (p.conflict || p.tests === 'failure') && button('Pedir ao agente que refaça', () => again(p.change, 'Pedir ao agente que refaça?', 'Ele recomeça a partir do que está agora em main e entrega uma proposta nova, que substitui esta.', false)),
                     p.merged && release && button('Desfazer esta alteração', revert),
                     p.open && !p.fork && button('Fechar sem merge', close, { kind: 'bad' })),
                 facts([['Número', outside(p.url, `Pull request ${p.number}`)], ['Ramo', p.branch], ['Aberto', when(p.at)], ['Autor', p.author], ['Testes', p.testsUrl && outside(p.testsUrl, 'Ver no GitHub')], ['Proposta', p.change && link(`alteracoes/${p.change}`, {}, 'Ver')], ['Tamanho', `${plural(p.files, 'ficheiro', 'ficheiros')}, +${p.added} −${p.removed}`]]),
@@ -264,7 +309,6 @@
                 p.open && decide(button('Fazer o merge', merge, { kind: 'main', disabled: !p.ready }), p.previewUrl && outsideButton(p.previewUrl, 'Ver como fica')),
             ];
         });
-        onLeave(() => clearTimeout(timer));
     }
     function outsideButton(address, label) {
         const a = outside(address, label);
@@ -272,7 +316,7 @@
         return a;
     }
 
-    Object.assign(window.Panel, { changeRows: rows });
+    Object.assign(window.Panel, { changeRows: rows, mendPulls: mend });
     screens.alteracoes = (id) => {
         const pr = /^pr-(\d{1,7})$/.exec(id || '');
         if (pr) return pull(Number(pr[1]));

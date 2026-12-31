@@ -2,6 +2,14 @@
 
 ## 31 de dezembro de 2026
 
+### Painel de gestão: vários agentes ao mesmo tempo, sem conflitos para resolver
+- **A causa:** os agentes não chocavam no que faziam. Chocavam nas linhas em que todas as alterações mexem: os números de versão (`?v=`) nas páginas, o topo deste ficheiro e a lista de testes do `package.json`. Bastava uma entrar para as outras ficarem bloqueadas.
+- **O painel junta sozinho:** ao abrir um pull request e logo depois de cada merge, põe o que há de novo em main nos outros pull requests abertos nele. Escreve outra vez as versões, guarda as novidades de todos e soma os testes, os textos e os estilos novos. Os testes correm outra vez sobre o resultado.
+- **O que não encaixa volta ao agente:** quando duas alterações mexem mesmo nas mesmas linhas, ou quando juntas deixam de passar nos testes, o painel pede-a outra vez ao agente, uma vez, e avisa. A proposta nova continua a precisar da tua aprovação.
+- **Um agente novo sabe o que os outros têm em curso**, para não fazer o mesmo nem mexer no que não precisa.
+- **As Alterações atualizam-se sozinhas** enquanto houver testes a correr ou alguma coisa a juntar.
+- **O merge continua a ser só teu**, com password e com os testes a passar.
+
 ### Painel de gestão: tudo à vista, e pronto para trabalhar no telemóvel
 - **Agentes sem scroll:** os que estão a trabalhar e a lista de todos os teus agentes cabem na janela, lado a lado. O que não cabe desliza dentro do próprio cartão, e não a página toda.
 - **De um agente para outro:** dentro de uma execução há um botão para cada um dos outros que estão a trabalhar.

@@ -122,6 +122,9 @@ const claude = {
 const sha1 = (text) => require('crypto').createHash('sha1').update(text).digest('hex');
 const blobSha = (bytes) => sha1(Buffer.concat([Buffer.from(`blob ${bytes.length}\0`), bytes]));
 
+const { merge } = require('../api/admin/_lib/join.js');
+const { linesOf } = require('../api/admin/_lib/diff.js');
+
 /** Objects by their content, branches, pull requests; what the real one refuses, this refuses. */
 const github = {
     TOKEN: 'github_pat_11TESTTOKEN0123456789_abcdefghij', EXPIRES: '2027-03-31 10:00:00 UTC',
@@ -149,6 +152,24 @@ const github = {
     /** Puts more in main, as somebody else would. */
     push(files, message = 'Something else') { github.refs.set('main', github.commit(files, github.refs.get('main'), message)); return github.refs.get('main'); },
     read(branch, name) { const entry = github.trees.get(github.commits.get(github.refs.get(branch)).tree).get(name); return entry ? github.blobs.get(entry.sha).toString() : null; },
+    /** A commit and all that came before it. */
+    before(sha) { const all = new Set(), next = [sha]; while (next.length) { const at = next.shift(); if (!all.has(at)) { all.add(at); next.push(...github.commits.get(at).parents); } } return all; },
+    /** Where two commits part. */
+    baseOf(a, b) { const known = github.before(b); return [...github.before(a)].find(sha => known.has(sha)); },
+    treeOf: (sha) => github.trees.get(github.commits.get(sha).tree),
+    /** What git makes of main and a branch: a tree, or null when it stops at a conflict. */
+    together(head) {
+        const main = github.refs.get('main'), [base, ours, theirs] = [github.baseOf(main, head), main, head].map(github.treeOf), tree = new Map(ours);
+        for (const name of new Set([...base.keys(), ...theirs.keys()])) {
+            const [b, o, t] = [base, ours, theirs].map(x => (x.get(name) || {}).sha);
+            if (t === b || t === o) continue;
+            if (o === b) { if (t) tree.set(name, theirs.get(name)); else tree.delete(name); continue; }
+            const { lines, clash } = b && o && t ? merge(...[b, o, t].map(sha => linesOf(github.blobs.get(sha).toString()))) : { clash: true };
+            if (clash) return null;
+            tree.set(name, { mode: '100644', sha: github.blob(lines.join('')) });
+        }
+        return tree;
+    },
     line(sha) { const out = []; for (let at = sha; at; at = github.commits.get(at).parents[0]) out.push(at); return out; },
     /** The tests of a commit, and what Vercel says of it. */
     tests(sha, conclusion = 'success', more) { github.runs.push({ id: github.runId++, event: 'pull_request', head_sha: sha, path: '.github/workflows/tests.yml', status: conclusion ? 'completed' : 'in_progress', conclusion, html_url: 'https://github.com/run', ...more }); },
@@ -167,7 +188,7 @@ const github = {
         return {
             number: pull.number, title: pull.title, body: pull.body, state: pull.state, draft: pull.draft, merged_at: pull.merged_at, created_at: pull.created_at, html_url: `https://github.com/MartimC1409/CubingHQ/pull/${pull.number}`,
             head: { ref: pull.branch, sha, repo: { full_name: pull.fork ? 'somebody/CubingHQ' : 'MartimC1409/CubingHQ' } }, base: { ref: pull.base }, user: { login: 'MartimC1409' },
-            mergeable: github.computing > 0 ? (github.computing--, null) : !github.conflicts.has(pull.number), additions: 1, deletions: 1, changed_files: 1,
+            mergeable: github.computing > 0 ? (github.computing--, null) : !github.conflicts.has(pull.number) && (pull.state !== 'open' || !!github.together(sha)), additions: 1, deletions: 1, changed_files: 1,
         };
     },
     problem: (status, message, headers) => Response.json({ message }, { status, headers }),
@@ -188,6 +209,17 @@ const github = {
         const is = (verb, pattern) => (method === verb ? pattern.exec(path) : null);
         let m;
         if ((m = is('GET', /^\/compare\/(\w{40})\.\.\.main$/))) return !github.commits.has(m[1]) ? missing : { status: github.refs.get('main') === m[1] ? 'identical' : github.line(github.refs.get('main')).includes(m[1]) ? 'ahead' : 'diverged' };
+        if ((m = is('GET', /^\/compare\/main\.\.\.(\w{40})$/))) {
+            if (!github.commits.has(m[1])) return missing;
+            const main = github.refs.get('main'), there = github.before(m[1]);
+            return { behind_by: [...github.before(main)].filter(sha => !there.has(sha)).length, base_commit: { sha: main, commit: { tree: { sha: github.commits.get(main).tree } } }, merge_base_commit: { sha: github.baseOf(main, m[1]) } };
+        }
+        if ((m = is('PATCH', /^\/git\/refs\/heads\/(.+)$/))) {
+            if (!github.refs.has(m[1])) return github.problem(422, 'Reference does not exist');
+            if (body.force || !github.before(body.sha).has(github.refs.get(m[1]))) return github.problem(422, 'Update is not a fast forward');
+            github.refs.set(m[1], body.sha);
+            return { object: { sha: body.sha } };
+        }
         if ((m = is('GET', /^\/git\/trees\/(\w{40})$/))) return github.commits.has(m[1]) ? { truncated: false, tree: [...github.trees.get(github.commits.get(m[1]).tree)].map(([name, e]) => ({ path: name, type: 'blob', ...e })) } : missing;
         if ((m = is('GET', /^\/git\/blobs\/(\w{40})$/))) return github.blobs.has(m[1]) && /raw/.test(headers.Accept) ? github.blobs.get(m[1]) : missing;
         if ((m = is('GET', /^\/git\/commits\/(\w{40})$/))) { const c = github.commits.get(m[1]); return c ? { sha: m[1], tree: { sha: c.tree }, parents: c.parents.map(sha => ({ sha })), message: c.message } : missing; }
@@ -205,14 +237,17 @@ const github = {
         if (pull && m[2] === '/files' && method === 'GET') return [{ filename: 'timer.js', status: 'modified', additions: 1, deletions: 2, patch: '@@ -1,2 +1 @@\n-const a = 1;\n-const b = 2;\n+const a = 3;\n\\ No newline at end of file' }];
         if (pull && m[2] === '/update-branch' && method === 'PUT') {
             if (body.expected_head_sha !== github.refs.get(pull.branch)) return github.problem(422, 'expected head sha didn’t match current head ref.');
-            github.refs.set(pull.branch, github.keepCommit(github.commits.get(github.refs.get(pull.branch)).tree, [github.refs.get('main'), github.refs.get(pull.branch)], 'Merge main'));
+            const head = github.refs.get(pull.branch), tree = github.together(head);
+            if (!tree) return github.problem(422, 'merge conflict between base and head');
+            github.refs.set(pull.branch, github.keepCommit(github.keepTree(tree), [head, github.refs.get('main')], 'Merge main'));
             return { message: 'Updating pull request branch.' };
         }
         if (pull && m[2] === '/merge' && method === 'PUT') {
             const head = github.refs.get(pull.branch);
             if (body.sha !== head) return github.problem(409, 'Head branch was modified. Review and try the merge again.');
-            if (pull.state !== 'open' || pull.draft || github.conflicts.has(pull.number)) return github.problem(405, 'Pull Request is not mergeable');
-            const sha = github.keepCommit(github.commits.get(head).tree, [github.refs.get('main')], body.commit_title);
+            const tree = github.together(head);
+            if (pull.state !== 'open' || pull.draft || github.conflicts.has(pull.number) || !tree) return github.problem(405, 'Pull Request is not mergeable');
+            const sha = github.keepCommit(github.keepTree(tree), [github.refs.get('main')], body.commit_title);
             github.refs.set('main', sha);
             Object.assign(pull, { state: 'closed', merged_at: new Date().toISOString(), method: body.merge_method });
             return { sha, merged: true };

@@ -51,6 +51,8 @@
             const notices = el('div'), todo = el('div', { class: 'scrolls' }), news = el('div', { class: 'scrolls' }), numbers = el('div', { class: 'top' }, figures(o));
             const stillHere = here();
             let told = null;
+            // A merge made outside the panel leaves the others behind just the same.
+            if (o.pulls && o.pulls.mends) window.Panel.mendPulls();
             const drawTodo = (live) => {
                 const list = pending(o, live);
                 todo.replaceChildren(list.length ? el('ul', { class: 'todo' }, ...list.map(([text, to, picture, urgent]) => el('li', { class: urgent && 'is-bad' }, link(to, {}, icon(picture), el('span', {}, text))))) : el('p', { class: 'soft' }, 'Nada à tua espera. Está tudo em dia.'));
