@@ -86,6 +86,7 @@ a { color: var(--accent); }
 .btn.main.bad { background: var(--bad-solid); border-color: var(--bad-solid); color: #fff; }
 .btn:disabled { opacity: .6; cursor: default; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.value + .actions { margin-bottom: 16px; }
 
 select, input { border: 1px solid var(--field); background: var(--card); color: var(--ink); padding: 8px 12px; }
 .field { display: block; margin-bottom: 16px; font-weight: 600; }
