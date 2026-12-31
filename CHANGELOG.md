@@ -2,6 +2,11 @@
 
 ## 31 de dezembro de 2026
 
+### Timer: o Clock passa a usar a média de 5
+- **Clock como nas regras da WCA:** a média tira o melhor e o pior tempo, como no 3x3. Antes era uma média simples dos cinco tempos, e um só DNF estragava-a. Vale para a sessão, para os recordes pessoais e para o perfil público.
+- **Os tempos guardados não mudam:** as médias são calculadas outra vez a partir deles. Só o 6x6 e o 7x7 continuam com média de 3.
+- **Teste novo:** `scripts/test_timer_pbs.js` confirma que o timer e o perfil usam a mesma lista.
+
 ### Painel de gestão: desenho novo, agentes em direto e alterações aprovadas por ti
 - **Desenho novo em todos os ecrãs:** menu ao lado no computador e em baixo no telemóvel, cartões, números e gráficos, com tema claro e escuro.
 - **Início:** contas, desafio diário, bugs, o que está à tua espera, se o site responde, as últimas notícias e os agentes que estão a trabalhar.
