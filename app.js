@@ -423,6 +423,25 @@
     };
     function announceAuthChange() {
         document.dispatchEvent(new CustomEvent('chq-auth-changed', { detail: { signedIn: isSignedIn() } }));
+        if (isSignedIn()) goBackSignedIn();
+    }
+
+    // Another page of ours that needs an account sends people here and
+    // writes down where to bring them back to. Installed on a phone there
+    // is no address bar to find that page again with. It only lasts half
+    // an hour, and only a path on this site is taken.
+    const RETURN_KEY = 'chq_return';
+    function askedToReturn() {
+        try {
+            const { to, at } = JSON.parse(sessionStorage.getItem(RETURN_KEY)) || {};
+            return Date.now() - at < 30 * 60 * 1000 && /^\/[a-z]+\/$/.test(to) ? to : null;
+        } catch (e) { return null; }
+    }
+    function goBackSignedIn() {
+        const to = askedToReturn();
+        if (!to) return;
+        sessionStorage.removeItem(RETURN_KEY);
+        window.location.assign(to);
     }
 
     function setAccountProfile(user, extra) {
@@ -1288,6 +1307,7 @@
                 return;
             }
         }
+        if (askedToReturn() && !authToken()) openLoginModal();
         fetchWCAProfile();
     }
 

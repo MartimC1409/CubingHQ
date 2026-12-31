@@ -4,7 +4,7 @@
 (function () {
     'use strict';
 
-    const { el, icon, api, announce, page, lead, screens, ask, button, busy, link, outside, card, chip, bullets, facts, field, choice, when, plural, day, go, here, sessionOver, problem } = window.Panel;
+    const { el, icon, api, announce, page, lead, screens, ask, button, busy, link, outside, card, chip, bullets, facts, field, choice, longer, when, plural, day, go, here, sessionOver, problem } = window.Panel;
 
     const SEVERITIES = { critical: 'Crítico', high: 'Alto', medium: 'Médio', low: 'Baixo' };
     const CATEGORIES = {
@@ -76,16 +76,15 @@
             let typing;
             const search = el('input', { type: 'search', maxlength: 100, value: filters.q, oninput: () => { clearTimeout(typing); typing = setTimeout(() => { filters.q = search.value; refresh(); }, 300); } });
             draw(first);
-            lead(link('novo-bug', { class: 'btn main' }, icon('plus'), 'Registar um bug'));
-            return [
-                el('div', { class: 'filters', role: 'search' },
-                    field('Procurar', search),
-                    pick('status', 'Estado', [['open', 'Por resolver'], ['', 'Todos'], ...Object.entries(BUG)]),
-                    pick('severity', 'Gravidade', [['', 'Todas'], ...Object.entries(SEVERITIES)]),
-                    pick('area', 'Área', [['', 'Todas'], ...first.areas.map(a => [a.id, a.name])]),
-                    pick('category', 'Categoria', [['', 'Todas'], ...Object.entries(CATEGORIES)])),
-                results,
-            ];
+            lead(link('novo-bug', { class: 'btn main' }, icon('plus'), 'Registar', longer(' um bug')));
+            // On a phone only the search is at hand; the others are a touch away.
+            const box = el('div', { class: 'filters', role: 'search' },
+                el('div', { class: 'filters-first' }, field('Procurar', search), el('button', { type: 'button', class: 'btn filters-more', 'aria-expanded': 'false', onclick: (event) => event.currentTarget.setAttribute('aria-expanded', String(box.classList.toggle('is-open'))) }, icon('filter'), 'Filtros')),
+                pick('status', 'Estado', [['open', 'Por resolver'], ['', 'Todos'], ...Object.entries(BUG)]),
+                pick('severity', 'Gravidade', [['', 'Todas'], ...Object.entries(SEVERITIES)]),
+                pick('area', 'Área', [['', 'Todas'], ...first.areas.map(a => [a.id, a.name])]),
+                pick('category', 'Categoria', [['', 'Todas'], ...Object.entries(CATEGORIES)]));
+            return [box, results];
         });
     }
 
@@ -103,14 +102,14 @@
             }
             return rows;
         }, (rows) => {
-            lead(link('nova-ideia', { class: 'btn main' }, icon('plus'), 'Registar uma ideia'));
+            lead(link('nova-ideia', { class: 'btn main' }, icon('plus'), 'Registar', longer(' uma ideia')));
             if (!rows.length) {
                 return [card(null, el('p', {}, 'Ainda não há ideias. Lança um agente para as procurar, ou regista uma tua.'),
                     el('div', { class: 'actions' }, link('lancar/ideias', { class: 'btn main' }, 'Procurar ideias')))];
             }
             const board = el('div', { class: 'board' }, ...COLUMNS.map(([target, title, states]) => {
                 const mine = rows.filter(item => states.includes(item.status));
-                const column = el('section', { class: 'card column' }, el('h2', {}, `${title} (${mine.length})`), mine.length ? itemRows('idea', mine) : el('p', { class: 'soft' }, 'Nenhuma'));
+                const column = el('section', { class: `card column ${mine.length ? '' : 'is-empty'}`.trim() }, el('h2', {}, `${title} (${mine.length})`), mine.length ? itemRows('idea', mine) : el('p', { class: 'soft' }, 'Nenhuma'));
                 if (target) accept(column, target);
                 return column;
             }));

@@ -27,18 +27,19 @@
         return out;
     }
 
-    /** Draws now and every time its place changes size. */
+    const LOWEST = 130;
+    /** Draws now and every time its place, whose height is the sheet's to say, changes size. */
     function sized(draw) {
         const node = el('div', { class: 'plot' });
-        let width = 0;
+        let width = 0, height = 0;
         new ResizeObserver(([{ contentRect }]) => {
-            const now = Math.round(contentRect.width);
-            if (now && now !== width) { width = now; draw(node, width); }
+            const wide = Math.round(contentRect.width), tall = Math.max(LOWEST, Math.floor(contentRect.height));
+            if (wide && (wide !== width || tall !== height)) { width = wide; height = tall; draw(node, width, height); }
         }).observe(node);
         return node;
     }
 
-    const HEIGHT = 200, TOP = 10, BOTTOM = 26, RIGHT = 10;
+    const TOP = 10, BOTTOM = 26, RIGHT = 10;
 
     /**
      * One value a day for one or two things.
@@ -50,13 +51,13 @@
         const max = top[top.length - 1];
         const tip = el('div', { class: 'tip', hidden: true });
 
-        const plot = sized((node, width) => {
+        const plot = sized((node, width, height) => {
             const left = 12 + short.format(max).length * 8;
             const x = (i) => (kind === 'columns' ? left + (i + 0.5) * (width - left - RIGHT) / dates.length : left + 4 + i * (width - left - RIGHT - 8) / (dates.length - 1));
-            const y = (v) => TOP + (HEIGHT - TOP - BOTTOM) * (1 - v / max);
+            const y = (v) => TOP + (height - TOP - BOTTOM) * (1 - v / max);
             const every = Math.ceil(dates.length / Math.max(2, Math.floor((width - left) / 72)));
             const labelled = dates.map((date, i) => i).filter(i => (dates.length - 1 - i) % every === 0);
-            const cursor = svg('line', { class: 'cursor', y1: TOP, y2: HEIGHT - BOTTOM, visibility: 'hidden' });
+            const cursor = svg('line', { class: 'cursor', y1: TOP, y2: height - BOTTOM, visibility: 'hidden' });
             const dots = series.map((s, n) => svg('circle', { class: `dot-${n + 1}`, r: 4.5, visibility: 'hidden' }));
             const bar = Math.min(24, (width - left - RIGHT) / dates.length - 4);
 
@@ -71,12 +72,12 @@
                     ];
                 });
 
-            const drawing = svg('svg', { width, height: HEIGHT, viewBox: `0 0 ${width} ${HEIGHT}`, role: 'img', 'aria-label': `${title}. ${summary()}` },
+            const drawing = svg('svg', { width, height, viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': `${title}. ${summary()}` },
                 ...top.flatMap(v => [
                     svg('line', { class: v ? 'grid' : 'axis', x1: left, x2: width - RIGHT, y1: y(v), y2: y(v) }),
                     svg('text', { x: left - 8, y: y(v) + 4, 'text-anchor': 'end' }, short.format(v)),
                 ]),
-                ...labelled.map(i => svg('text', { x: x(i), y: HEIGHT - 6, 'text-anchor': i === dates.length - 1 && kind === 'lines' ? 'end' : 'middle' }, dayName(dates[i]))),
+                ...labelled.map(i => svg('text', { x: x(i), y: height - 6, 'text-anchor': i === dates.length - 1 && kind === 'lines' ? 'end' : 'middle' }, dayName(dates[i]))),
                 cursor, ...marks, ...dots);
 
             function point(event) {

@@ -11,7 +11,7 @@
 (function () {
     'use strict';
 
-    const { el, icon, api, announce, page, lead, screens, onLeave, pulse, ask, problem, button, link, outside, card, chip, bullets, facts, field, when, ago, plural, withPassword, go, here, face } = window.Panel;
+    const { el, icon, api, announce, page, lead, screens, onLeave, pulse, ask, problem, button, link, outside, card, chip, bullets, facts, field, longer, when, ago, plural, withPassword, go, here, face } = window.Panel;
 
     const REPO = 'https://github.com/MartimC1409/CubingHQ';
     const DASHBOARD = 'https://vercel.com/dashboard';
@@ -86,7 +86,7 @@
             const [changes, pulls] = await Promise.all([api('changes'), api('pulls').catch((err) => { if (err.status === 401) throw err; return { rows: [], releases: [], failed: err }; })]);
             return { changes, pulls };
         }, ({ changes, pulls }) => {
-            lead(link('lancar/construtor', { class: 'btn main' }, icon('plus'), 'Pedir uma alteração'));
+            lead(link('lancar/construtor', { class: 'btn main' }, icon('plus'), 'Pedir', longer(' uma alteração')));
             const waiting = changes.rows.filter(c => ['pending', 'answer', 'opening'].includes(c.status)), shownAbove = pulls.rows.map(p => p.number), past = changes.rows.filter(c => !waiting.includes(c) && !shownAbove.includes(c.pr));
             const kept = el('div', {}, rows(past));
             let next = changes.next;
@@ -112,6 +112,9 @@
     const part = (title, ...content) => [el('h3', {}, title), ...content];
     const text = (title, value) => (value ? part(title, el('p', { class: 'text' }, value)) : []);
     const listed = (title, items) => (items && items.length ? part(title, bullets(items)) : []);
+
+    /** The decision, always at hand at the foot of the window while the rest is read. */
+    const decide = (...buttons) => el('div', { class: 'decide' }, el('div', { class: 'actions' }, ...buttons));
 
     /** Another try, with what should be different. @param required  whether it makes no sense without words */
     async function again(id, title, words, required) {
@@ -148,10 +151,6 @@
                     ['Como foi feita', link(`execucoes/${c.id}`, {}, 'Ver a execução')], ['Tentativa anterior', c.from && link(`alteracoes/${c.from}`, {}, 'Ver')], ['Nova tentativa', c.next && link(`execucoes/${c.next}`, {}, 'Ver')], ['A tua resposta', c.reason], ['O que pediste', c.notes]]),
                 c.error && problem({ message: `O pull request não foi aberto. ${c.error}` }),
                 c.status === 'pending' && c.item && c.item.private && el('p', { class: 'notice' }, 'O bug é privado. Se aprovares, o título, o texto e o código desta proposta ficam públicos no GitHub antes de a correção estar no site. Confirma que não explicam como abusar do problema.'),
-                undecided && el('div', { class: 'actions' },
-                    c.status === 'pending' && button('Aprovar e abrir o pull request', approve, { kind: 'main' }),
-                    button(c.status === 'answer' ? 'Responder' : 'Pedir diferente', () => again(id, c.status === 'answer' ? 'Responder ao agente' : 'O que deve ficar diferente?', c.status === 'answer' ? 'Ele recomeça com a tua resposta.' : 'O agente recomeça a partir desta proposta, com o que escreveres.', true), { kind: c.status === 'answer' ? 'main' : '' }),
-                    button('Rejeitar', reject, { kind: 'bad' })),
                 c.pr && el('div', { class: 'actions' }, link(`alteracoes/pr-${c.pr}`, { class: 'btn main' }, 'Ver o pull request')),
                 c.status === 'opening' && el('p', { class: 'notice' }, 'O pull request está a ser criado. Se continuar assim daqui a dois minutos, volta a abrir este ecrã.'),
                 c.status === 'opening' && button('Ver outra vez', () => redraw({ quietly: true })),
@@ -163,6 +162,10 @@
                     (c.checks || []).length > 0 && el('ul', { class: 'plain checks' }, ...c.checks.map(k => el('li', {}, chip(k.exitCode === 0 ? 'Passou' : 'Falhou', k.exitCode === 0 ? 'good' : 'bad'), ' ', el('code', {}, k.command)))),
                     ...listed('Experimentado', c.tested), ...listed('Por testar', c.notTested)),
                 (c.evidence || []).length > 0 && evidence(c),
+                undecided && decide(
+                    c.status === 'pending' && button('Aprovar e abrir o pull request', approve, { kind: 'main' }),
+                    button(c.status === 'answer' ? 'Responder' : 'Pedir diferente', () => again(id, c.status === 'answer' ? 'Responder ao agente' : 'O que deve ficar diferente?', c.status === 'answer' ? 'Ele recomeça com a tua resposta.' : 'O agente recomeça a partir desta proposta, com o que escreveres.', true), { kind: c.status === 'answer' ? 'main' : '' }),
+                    button('Rejeitar', reject, { kind: 'bad' })),
             ];
         });
     }
@@ -249,8 +252,7 @@
                     el('p', {}, 'Para voltares já à versão anterior, abre o projeto na ', outside(DASHBOARD, 'Vercel'), ' e usa “Instant Rollback”. É o caminho mais rápido.'),
                     el('div', { class: 'actions' }, button('Verificar outra vez', async () => { await send('pull-recheck'); await after(); }, { kind: 'main' }))),
                 el('div', { class: 'actions' },
-                    p.open && button('Fazer o merge', merge, { kind: 'main', disabled: !p.ready }),
-                    p.previewUrl && outsideButton(p.previewUrl, 'Ver como fica'),
+                    !p.open && p.previewUrl && outsideButton(p.previewUrl, 'Ver como fica'),
                     p.open && !p.fork && button('Trazer o que há de novo em main', async () => { await send('pull-update', { sha: p.sha }); announce('Pedido feito ao GitHub'); await after(); }),
                     p.open && p.change && (p.conflict || p.tests === 'failure') && button('Pedir ao agente que refaça', () => again(p.change, 'Pedir ao agente que refaça?', 'Ele recomeça a partir do que está agora em main e entrega uma proposta nova, que substitui esta.', false)),
                     p.merged && release && button('Desfazer esta alteração', revert),
@@ -259,6 +261,7 @@
                 p.body && card('O que diz', ...written(p.body)),
                 filesCard(files, f => f.hunks, opened),
                 files.length < p.files && el('p', { class: 'soft' }, 'Há mais ficheiros do que os que cabem aqui. ', outside(`${REPO}/pull/${p.number}/files`, 'Ver todos no GitHub')),
+                p.open && decide(button('Fazer o merge', merge, { kind: 'main', disabled: !p.ready }), p.previewUrl && outsideButton(p.previewUrl, 'Ver como fica')),
             ];
         });
         onLeave(() => clearTimeout(timer));

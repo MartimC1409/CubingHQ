@@ -2,6 +2,16 @@
 
 ## 31 de dezembro de 2026
 
+### Painel de gestão: tudo à vista, e pronto para trabalhar no telemóvel
+- **Agentes sem scroll:** os que estão a trabalhar e a lista de todos os teus agentes cabem na janela, lado a lado. O que não cabe desliza dentro do próprio cartão, e não a página toda.
+- **De um agente para outro:** dentro de uma execução há um botão para cada um dos outros que estão a trabalhar.
+- **Início:** números, agentes, o que precisa de ti, gráfico e notícias na mesma janela. Numa janela baixa, o gráfico e as notícias passam para baixo.
+- **Sem ninguém a trabalhar** aparecem as últimas execuções.
+- **No telemóvel:** cada agente fica a um toque, "Em direto" e "Equipa" separam quem trabalha de quem podes lançar, há sempre um botão para voltar, e as decisões (aprovar, rejeitar, fazer o merge) ficam fixas em baixo enquanto lês. Tocar no separador já aberto atualiza o ecrã.
+- **Ícone próprio:** o cubo dentro de um escudo verde, com o nome "CHQ Admin". Adicionado ao ecrã principal do telemóvel, o painel abre como uma aplicação separada da do site.
+- **Iniciar sessão a partir do painel:** quem não tem sessão vai ao site, entra, e volta sozinho ao painel.
+- `scripts/admin_icons.js` faz os ícones a partir de `admin/icons/logo.svg`.
+
 ### Painel de gestão: desenho novo, agentes em direto e alterações aprovadas por ti
 - **Desenho novo em todos os ecrãs:** menu ao lado no computador e em baixo no telemóvel, cartões, números e gráficos, com tema claro e escuro.
 - **Início:** contas, desafio diário, bugs, o que está à tua espera, se o site responde, as últimas notícias e os agentes que estão a trabalhar.

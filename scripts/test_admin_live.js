@@ -70,13 +70,13 @@ const mine = (more) => ({ name: 'Revisor de textos', work: 'both', area: 'auto',
     db.before = null;
     check('news that could not be written stop nothing', a && !(await get('live')).body.feed.length);
     const [b, two] = await running({ area: 'api' });
-    for (const step of ['Um', 'Dois', 'Três', 'Quatro', 'Cinco']) await tell(one, { step });
+    for (let i = 1; i <= 10; i++) await tell(one, { step: `Passo ${i}` });
     check('there is no screen yet', (await get('run-screen', `?id=${a}`)).status === 404);
     await tell(one, { screen: { data: JPEG.toString('base64'), title: 'Timer' } });
     await tell(one, { term: { command: 'npm test', text: 'ok 1\nok 2', running: true } });
     r = await get('live');
     const live = r.body.runs.find(x => x.id === a);
-    check('all of them, with the last things said', r.body.runs.length === 2 && live.last.map(s => s.text).join() === 'Cinco,Quatro,Três,Dois', live);
+    check('all of them, with the last things said', r.body.runs.length === 2 && live.last.map(s => s.text).join() === [10, 9, 8, 7, 6, 5, 4, 3].map(i => `Passo ${i}`).join(), live);
     check('its terminal', live.term.command === 'npm test' && live.term.text === 'ok 1\nok 2' && live.term.running === true, live.term);
     check('and that there is a screen', live.screenAt > 1e12 && live.screenTitle === 'Timer' && !r.text.includes(JPEG.toString('base64')));
     check('the other one has none of it', !r.body.runs.find(x => x.id === b).screenAt && !r.body.runs.find(x => x.id === b).term);

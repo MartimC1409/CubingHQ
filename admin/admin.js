@@ -27,8 +27,11 @@
     const siteToken = () => stored('chq_auth_token') || stored('wca_access_token');
 
     function applyTheme(theme) {
-        if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
+        const chosen = theme === 'light' || theme === 'dark';
+        if (chosen) root.dataset.theme = theme;
         else delete root.dataset.theme;
+        // The strip a phone draws around the page: the --bg of the sheet.
+        for (const meta of document.querySelectorAll('meta[name="theme-color"]')) meta.content = { light: '#f2f5f3', dark: '#070b0a' }[chosen ? theme : meta.media.includes('dark') ? 'dark' : 'light'];
     }
     applyTheme(stored(THEME_KEY));
 
@@ -61,6 +64,7 @@
         settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM9 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', more: 'M5 12h.01M12 12h.01M19 12h.01', bell: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',
         play: 'M8 5v14l11-7z', stop: 'M7 7h10v10H7z', check: 'M5 13l4 4L19 7', warning: 'M12 4 2.500 20h19zM12 10v4M12 17h.01', merge: 'M7 8v8M7 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM7 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM7 8c0 3 4 4 8 4',
         users: 'M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 20a6.500 6.500 0 0 1 13 0M16 4.500a3.500 3.500 0 0 1 0 6.500M18 14.500a6 6 0 0 1 3.500 5.500', timer: 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2 2M10 2h4', screen: 'M4 5h16v11H4zM9 20h6M12 16v4', plus: 'M12 5v14M5 12h14', close: 'M6 6l12 12M18 6 6 18',
+        back: 'M15 5l-7 7 7 7', edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', expand: 'M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7', filter: 'M4 6h16M7 12h10M10 18h4',
     };
     const icon = (name) => svg('svg', { class: 'icon', viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' }, svg('path', { d: ICONS[name] }));
 
@@ -102,7 +106,8 @@
         screen = name;
         const heading = el('h1', { tabindex: '-1' }, title);
         const inside = name === 'inside';
-        $('view').replaceChildren(el('div', { class: 'head' }, heading, el('div', { class: 'actions lead' })), ...(inside ? children : [el('div', { class: 'card door' }, ...children.filter(Boolean))]));
+        const { section, within } = address();
+        $('view').replaceChildren(el('div', { class: 'head' }, inside && within && backLink(section), heading, el('div', { class: 'actions lead' })), ...(inside ? children : [el('div', { class: 'card door' }, ...children.filter(Boolean))]));
         for (const id of ['side', 'tabs', 'bell']) $(id).hidden = !inside;
         root.classList.toggle('is-inside', inside);
         openSide(false);
@@ -114,6 +119,14 @@
     const announce = (text) => { $('live').textContent = text; };
     /** What this screen is mostly for, next to its title. */
     const lead = (...nodes) => $('view').querySelector('.lead').replaceChildren(...nodes.filter(Boolean));
+    // Opened from a phone's home screen the panel has no browser around it,
+    // so the way back has to be on the page.
+    const backLink = (section) => {
+        const name = [...document.querySelector(`#nav a[href="#${section}"]`).childNodes].find(n => n.nodeType === 3).data.trim();
+        return link(section, { class: 'btn round back', 'aria-label': `Voltar a ${name}` }, icon('back'), el('span', { class: 'back-word' }, name));
+    };
+    /** For what belongs to another entry of the menu than its address says. */
+    const backTo = (section) => { $('view').querySelector('.back').replaceWith(backLink(section)); lightUp(section); };
     let unread = 0, called = '';
     function titled(text = called) {
         called = text;
@@ -141,7 +154,11 @@
         show('signin', 'Entra na tua conta',
             notice && el('p', { class: 'notice' }, notice),
             el('p', {}, 'O painel usa a tua conta do CubingHQ. Entra no site e depois volta a esta página.'),
-            el('a', { class: 'btn main', href: '/' }, 'Ir para o CubingHQ'));
+            el('a', { class: 'btn main', href: '/', onclick: comeBack }, 'Ir para o CubingHQ'));
+    }
+    /** Asks the site to bring them back here once they are signed in (app.js, goBackSignedIn). */
+    function comeBack() {
+        try { sessionStorage.setItem('chq_return', JSON.stringify({ to: location.pathname, at: Date.now() })); } catch (e) { /* private mode: they find their own way */ }
     }
 
     function askPassword(notice) {
@@ -205,7 +222,7 @@
             const item = el('li', {}, el('h2', {}, name), problem === 'invalid' && el('p', { class: 'problem' }, 'Já existe, mas o valor não serve. Troca-o.'));
             if (name === 'ADMIN_UIDS') {
                 if (err.uid) item.append(el('p', {}, 'O identificador da tua conta:'), copyable(err.uid));
-                else item.append(el('p', {}, 'Entra na tua conta do CubingHQ e volta a esta página para veres aqui o teu identificador.'), el('a', { class: 'btn', href: '/' }, 'Ir para o CubingHQ'));
+                else item.append(el('p', {}, 'Entra na tua conta do CubingHQ e volta a esta página para veres aqui o teu identificador.'), el('a', { class: 'btn', href: '/', onclick: comeBack }, 'Ir para o CubingHQ'));
             } else if (name === 'ADMIN_PASSWORD') {
                 item.append(el('p', {}, 'Escolhe uma password só para o painel, com pelo menos 12 caracteres, e escreve-a no valor da variável. Não uses a de outra conta nem a dos painéis antigos.'));
             } else if (name === 'ADMIN_SESSION_SECRET') {
@@ -244,12 +261,20 @@
         pulse();
     }
 
-    /** Draws the screen the address asks for: #name or #name/what/it/is/about. */
-    function go() {
+    // Screens that belong to another one of the menu.
+    const OWNER = { lancar: 'agentes', agente: 'agentes', 'novo-bug': 'bugs', 'nova-ideia': 'ideias' };
+    /** What the address asks for: #name or #name/what/it/is/about, and the entry of the menu it is under. */
+    function address() {
         const [name, ...params] = location.hash.slice(1).split('/');
-        const known = Object.hasOwn(screens, name) ? name : 'inicio';
-        screens[known](...params.map(param => (/^[A-Za-z0-9-]*$/.test(param) ? param : '')));
-        const section = { lancar: 'agentes', agente: 'agentes', 'novo-bug': 'bugs', 'nova-ideia': 'ideias' }[known] || known;
+        const known = Object.hasOwn(screens, name) ? name : 'inicio', section = OWNER[known] || known;
+        return { known, params: params.map(param => (/^[A-Za-z0-9-]*$/.test(param) ? param : '')), section, within: section !== known || (known !== 'inicio' && params.some(Boolean)) };
+    }
+    function go() {
+        const { known, params, section } = address();
+        screens[known](...params);
+        lightUp(section);
+    }
+    function lightUp(section) {
         for (const a of document.querySelectorAll('#nav a, #tabs a')) {
             if (a.hash === `#${section}`) a.setAttribute('aria-current', 'page');
             else a.removeAttribute('aria-current');
@@ -430,6 +455,21 @@
     const facts = (pairs) => el('dl', { class: 'facts' }, ...pairs.filter(([, value]) => value != null && value !== false && value !== '')
         .map(([label, value]) => el('div', {}, el('dt', {}, label), el('dd', {}, value))));
 
+    /**
+     * Parts of a screen that a phone shows one at a time and a computer all at once.
+     * @param parts  [[name, label, node], …]
+     * @returns { node, show, label }: the buttons, and ways to press and to rename one from outside
+     */
+    function parts(all, first, onpick) {
+        const buttons = {};
+        const show = (name) => { for (const [n, , node] of all) { buttons[n].setAttribute('aria-pressed', String(n === name)); node.classList.toggle('is-away', n !== name); } };
+        const node = el('div', { class: 'parts', role: 'group', 'aria-label': 'O que mostrar' }, ...all.map(([name, label]) => (buttons[name] = el('button', { type: 'button', onclick: () => { show(name); if (onpick) onpick(name); } }, label))));
+        show(first);
+        return { node, show, label: (name, text) => { buttons[name].textContent = text; } };
+    }
+    /** What a phone has no room for in a button that says enough without it. */
+    const longer = (text) => el('span', { class: 'longer' }, text);
+
     let fields = 0;
     /** A label around its control, with a hint the control is described by. */
     function field(label, control, hint) {
@@ -487,7 +527,7 @@
 
     const Panel = window.Panel = {
         el, svg, icon, api, announce, page, lead, screens, onLeave, onLive, slowDown, pulse, newsRows, isInside, leave, sessionOver, withPassword, ask,
-        problem, button, busy, link, outside, card, chip, wide, copyable, bullets, facts, field, choice, when, ago, plural, day, time, dateTime,
+        problem, button, busy, link, outside, card, chip, wide, copyable, bullets, facts, field, choice, parts, longer, backTo, when, ago, plural, day, time, dateTime,
         me: () => me,
         go: (to) => { if (location.hash === `#${to}`) go(); else location.hash = to; },
         /** Whether the screen that asked is still the one on show. */
@@ -518,6 +558,8 @@
             }, { passive: true });
         }
         window.addEventListener('hashchange', () => { if (isInside()) go(); });
+        // The entry that is already open: drawn again, which is how a phone's own apps do it.
+        for (const id of ['nav', 'tabs']) $(id).addEventListener('click', (event) => { const a = event.target.closest('a'); if (a && a.hash === location.hash && isInside()) go(); });
         boot();
     });
 
