@@ -367,6 +367,7 @@
             case 'running':
                 // A tap anywhere stops the clock: nothing may be in its way.
                 hideUndo();
+                closeSolveCard();
                 setDisplayClass('cs-running');
                 renderPhaseBadge();
                 startFrames();
@@ -624,6 +625,16 @@
         // Only handle when on timer view
         const timerView = $('#timer-view');
         if (!timerView || !timerView.classList.contains('active')) return;
+        if (_card && _card.el.contains(e.target)) {
+            if (e.key === 'Escape') {
+                // Back to the list, and not out of the phone's sheet as well.
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                closeSolveCard();
+                return;
+            }
+            if (isCardKey(e)) return;
+        }
         // Don't intercept typing
         if (isTypingTarget(e.target)) return;
         // Keys pressed on the Undo button are the button's.
@@ -675,6 +686,7 @@
         if (!timerView || !timerView.classList.contains('active')) return;
         if (isTypingTarget(e.target)) return;
         if (_undo && _undo.bar.contains(e.target)) return;
+        if (isCardKey(e)) return;
         if (TSTATE.settings.useManualEntry) return;
         if (e.code === 'Space') {
             e.preventDefault();
@@ -849,11 +861,8 @@
         renderStatsPanel();
     }
 
-    async function manualEntrySubmit() {
-        const input = $('#cs-manual-input');
-        if (!input) return;
-        const raw = input.value.trim();
-        if (!raw) return;
+    /** A typed time → ms; NaN, 0 or less when it is not one. */
+    function parseTime(raw) {
         // Accept formats: "1234" = 12.34s, "1.23", "12:34.5"
         let ms = null;
         if (raw.includes(':')) {
@@ -886,6 +895,15 @@
                 ms = parseInt(raw, 10) * 1000;
             }
         }
+        return ms;
+    }
+
+    async function manualEntrySubmit() {
+        const input = $('#cs-manual-input');
+        if (!input) return;
+        const raw = input.value.trim();
+        if (!raw) return;
+        const ms = parseTime(raw);
         if (!ms || ms <= 0) {
             input.value = '';
             input.placeholder = 'Invalid';
@@ -1071,6 +1089,7 @@
         const sess = getSession();
         const list = $('#cs-solve-list');
         if (!list || !sess) return;
+        refreshSolveCard();
         const visible = TSTATE.settings.showAllSolves > 0
             ? sess.solves.slice(-TSTATE.settings.showAllSolves)
             : sess.solves;
@@ -1115,10 +1134,11 @@
             numEl.textContent = String(num);
             div.appendChild(numEl);
 
-            const timeEl = document.createElement('span');
+            // A button, so the keyboard opens the card too.
+            const timeEl = document.createElement('button');
+            timeEl.type = 'button';
             timeEl.className = 'cs-solve-time';
-            timeEl.dataset.solveId = solve.id;
-            timeEl.title = T('title.editTime', 'Click to edit time (centiseconds)');
+            timeEl.title = T('solve.open', 'See the scramble, the date and the comment');
             timeEl.textContent = fmt(ms);
             div.appendChild(timeEl);
 
@@ -1149,19 +1169,6 @@
                     if (row) deleteSolveById(row.dataset.solveId);
                     return;
                 }
-                const timeEl = target.closest('.cs-solve-time');
-                if (timeEl) {
-                    e.stopPropagation();
-                    const sid = timeEl.dataset.solveId;
-                    const cur = getSession()?.solves.find(x => x.id === sid);
-                    if (!cur) return;
-                    const ans = prompt(T('timer.editPrompt', 'Edit time for solve (centiseconds):'), Math.round(cur.time / 10));
-                    if (ans !== null) {
-                        const v = parseInt(ans, 10);
-                        if (!isNaN(v) && v > 0) setSolveTime(sid, v * 10);
-                    }
-                    return;
-                }
                 const penEl = target.closest('.cs-solve-pen');
                 if (penEl) {
                     e.stopPropagation();
@@ -1171,10 +1178,166 @@
                     // Cycle: OK -> +2 -> DNF -> OK
                     const cycle = { '': '+2', '+2': 'DNF', 'DNF': '' };
                     setSolvePenalty(sid, cycle[cur.penalty || ''] || '');
+                    return;
                 }
+                const row = target.closest('.cs-solve');
+                if (row) openSolveCard(row.dataset.solveId);
             });
             list._csSolveListBound = true;
         }
+    }
+
+    // ========== ONE SOLVE ==========
+    // What a row of the list opens: the solve whole, in the list's own
+    // place, so on a phone it is inside the sheet and not over it.
+    const COMMENT_MAX = 200;       // what the csTimer import and the account keep
+    let _card = null;              // { el, id, refresh }
+
+    /** Keys pressed in the card are not for the last solve, nor for the timer; Space outside its controls still is. */
+    function isCardKey(e) {
+        return !!_card && _card.el.contains(e.target) && !(e.code === 'Space' && e.target === _card.el);
+    }
+
+    function setSolveComment(solveId, text) {
+        const sess = getSession();
+        const s = sess && sess.solves.find(x => x.id === solveId);
+        if (!s) return;
+        const comment = text.trim().slice(0, COMMENT_MAX);
+        if (comment === (s.comment || '')) return;
+        if (comment) s.comment = comment; else delete s.comment;
+        s.editedAt = Date.now();
+        saveState(300);
+    }
+
+    function closeSolveCard() {
+        if (!_card) return;
+        const { el, id } = _card;
+        const focused = el.contains(document.activeElement);
+        _card = null;
+        el.parentNode.classList.remove('is-solve-open');
+        el.remove();
+        const row = focused && [...$$('.cs-solve')].find(r => r.dataset.solveId === id);
+        if (row) row.querySelector('.cs-solve-time').focus();
+    }
+
+    function refreshSolveCard() {
+        if (!_card) return;
+        const solve = getSession().solves.find(s => s.id === _card.id);
+        if (solve) _card.refresh(solve); else closeSolveCard();
+    }
+
+    function openSolveCard(solveId) {
+        const panel = $('.cs-solve-list-panel');
+        const solve = getSession()?.solves.find(s => s.id === solveId);
+        if (!panel || !solve) return;
+        closeSolveCard();
+
+        // Text only through textContent and value: scrambles and comments
+        // come from imported files.
+        const make = (tag, cls, text) => {
+            const n = document.createElement(tag);
+            n.className = cls;
+            if (text !== undefined) n.textContent = text;
+            return n;
+        };
+        const button = (cls, text, onClick) => {
+            const n = make('button', cls, text);
+            n.type = 'button';
+            n.addEventListener('click', onClick);
+            return n;
+        };
+        const field = (tag, cls, text) => {
+            const label = make('label', 'cs-card-label', text), input = make(tag, `cs-input ${cls}`);
+            label.append(input);
+            return { label, input };
+        };
+
+        const el = make('div', 'cs-card');
+        el.tabIndex = -1;
+        el.setAttribute('role', 'group');
+        el.setAttribute('aria-label', T('solve.details', 'Solve details'));
+
+        const time = make('strong', 'cs-card-time');
+        el.append(button('cs-btn-ghost cs-card-back', T('solve.back', 'Back to the list'), closeSolveCard), time);
+        if (solve.timestamp) {
+            const locale = window.AppI18N && window.AppI18N.locale ? window.AppI18N.locale() : 'en-GB';
+            el.append(make('span', 'cs-card-date', new Date(solve.timestamp).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })));
+        }
+
+        const pens = make('div', 'cs-card-pens');
+        pens.setAttribute('role', 'group');
+        pens.setAttribute('aria-label', T('solve.penalty', 'Penalty'));
+        const penButtons = ['', '+2', 'DNF'].map(p => button('cs-btn-ghost cs-card-pen', p || 'OK', () => setSolvePenalty(solveId, p)));
+        pens.append(...penButtons);
+        el.append(pens);
+
+        if (solve.scramble) {
+            const scramble = make('p', 'cs-card-scramble', solve.scramble);
+            const copy = button('cs-btn-ghost cs-card-copy', T('algs.copy', 'Copy'), async () => {
+                let done = T('fight.copied', 'Copied');
+                try {
+                    await navigator.clipboard.writeText(solve.scramble);
+                } catch (e) {
+                    // Selected, it takes one more press.
+                    done = T('toast.copyFailed', 'Failed to copy');
+                    window.getSelection().selectAllChildren(scramble);
+                }
+                copy.textContent = done;
+                setTimeout(() => { copy.textContent = T('algs.copy', 'Copy'); }, 2000);
+            });
+            copy.setAttribute('aria-live', 'polite');
+            const head = make('div', 'cs-card-head');
+            head.append(make('span', 'cs-card-label', T('common.scramble', 'Scramble')), copy);
+            el.append(head, scramble);
+        }
+
+        if (Array.isArray(solve.phases) && solve.phases.length === 4) {
+            const phases = make('ol', 'cs-ph cs-card-phases');
+            [['cross', 'Cross'], ['f2l', 'F2L'], ['oll', 'OLL'], ['pll', 'PLL']].forEach(([key, name], i) => {
+                const item = make('li', 'cs-ph-i');
+                item.append(make('span', '', T(`phases.${key}`, name)), make('b', '', fmt(Number(solve.phases[i]))));
+                phases.append(item);
+            });
+            el.append(phases);
+        }
+
+        const comment = field('textarea', 'cs-card-comment', T('solve.comment', 'Comment (up to {n} characters)').replace('{n}', COMMENT_MAX));
+        comment.input.maxLength = COMMENT_MAX;
+        comment.input.rows = 3;
+        comment.input.addEventListener('input', () => setSolveComment(solveId, comment.input.value));
+
+        const raw = field('input', 'cs-card-raw', T('solve.rawTime', 'Time without the penalty'));
+        raw.input.type = 'text';
+        raw.input.autocomplete = 'off';
+        const error = make('span', 'cs-card-error', T('solve.badTime', 'That is not a time. Try 12.34 or 1:02.34.'));
+        error.setAttribute('role', 'alert');
+        const valid = (ok) => { error.hidden = ok; raw.input.setAttribute('aria-invalid', String(!ok)); };
+        valid(true);
+        raw.input.addEventListener('change', () => {
+            const ms = parseTime(raw.input.value.trim().replace(',', '.'));
+            valid(ms > 0);
+            if (!(ms > 0)) return;
+            raw.input.value = fmt(ms);
+            setSolveTime(solveId, ms);
+        });
+
+        el.append(comment.label, raw.label, error,
+            button('cs-btn-ghost cs-card-delete', T('timer.delete', 'Delete').trim(), () => deleteSolveById(solveId)));
+
+        _card = {
+            el, id: solveId,
+            refresh(now) {
+                time.textContent = fmt(effectiveMs(now));
+                penButtons.forEach((b, i) => b.setAttribute('aria-pressed', String(['', '+2', 'DNF'][i] === (now.penalty || ''))));
+                // Not under somebody writing.
+                if (document.activeElement !== comment.input) comment.input.value = now.comment || '';
+                if (error.hidden && document.activeElement !== raw.input) raw.input.value = fmt(now.time);
+            },
+        };
+        _card.refresh(solve);
+        panel.appendChild(el);
+        panel.classList.add('is-solve-open');
+        el.focus();
     }
 
     // The four headline averages the mobile layout shows. Kept here so the
@@ -1639,6 +1802,7 @@
     function onExit() {
         resetPhaseToIdle();
         hideUndo();
+        closeSolveCard();
         const display = setDisplayClass(null);
         if (display) display.textContent = '0.00';
     }
@@ -1646,6 +1810,7 @@
     // Re-render translated UI when the language changes.
     document.addEventListener('app-language-changed', () => {
         if (!TSTATE.loaded) return;
+        closeSolveCard();
         renderAll();
         renderPhaseBadge();
     });
@@ -1740,6 +1905,7 @@
         exportJSON,
         exportCSV,
         getHeadlineStats: () => _headlineStats,
+        closeSolve: closeSolveCard,
         // Smart cube integration
         smartStart,
         smartStop,

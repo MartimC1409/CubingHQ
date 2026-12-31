@@ -2,6 +2,13 @@
 
 ## 31 de dezembro de 2026
 
+### Timer: ficha de cada tempo
+- **Tocar num tempo da lista abre a ficha dele:** tempo, data, scramble completo com o botão Copiar, fases (quando existem), penalização, comentário e Apagar. No telemóvel abre dentro do painel da lista.
+- **Comentários:** os que vieram do csTimer passam a ver-se, e podes escrever os teus, até 200 caracteres. Ficam no aparelho e, com sessão iniciada, na conta. Não entram no perfil público.
+- **Corrigir um tempo** faz-se na ficha, escrevendo 12.34 ou 1:02.34. A caixa que pedia centésimos desapareceu.
+- **Com o teclado:** Enter no tempo abre a ficha e Escape volta à lista. **Num ecrã tátil**, o × de cada linha passa a estar sempre visível.
+- `scripts/test_timer_solve_card.js` confirma tudo isto.
+
 ### Timer: gráfico da sessão e ligação ao diagnóstico da semana
 - **Gráfico da sessão:** um painel que se abre por baixo das estatísticas, com cada tempo num ponto e a linha do Ao12. No telemóvel está na lista de tempos, por baixo dos números.
 - **Os DNF** aparecem marcados por baixo do gráfico e não contam para a escala. Com menos de 12 tempos aparece uma frase a dizer quantos faltam.

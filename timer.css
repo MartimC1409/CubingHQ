@@ -1326,3 +1326,46 @@ a.cs-btn-block { display: block; box-sizing: border-box; text-align: center; tex
 .cs-chart-week { display: block; padding: 10px 6px; border-radius: var(--radius-sm); font-size: 0.82rem; font-weight: 600; color: var(--clr-primary); }
 .cs-chart-week[hidden] { display: none; }
 .cs-sheet-body .cs-chart summary { min-height: 44px; box-sizing: border-box; padding-block: 12px; }
+
+/* ---- One solve (timer.js) ----
+   In the place of the list: the rest of the panel steps aside. */
+.cs-solve { cursor: pointer; }
+.cs-solve .cs-solve-scramb { cursor: inherit; }
+button.cs-solve-time { padding: 0; border: 0; background: none; font: inherit; font-weight: 700; }
+button.cs-solve-time:focus-visible { outline: 2px solid var(--clr-primary); outline-offset: 3px; border-radius: 3px; }
+/* A finger has no hover to find the × with, and a row now asks to be tapped. */
+@media (hover: none) { .cs-solve-del { opacity: 1; } }
+.cs-solve-list-panel.is-solve-open > :not(.cs-card) { display: none; }
+/* All of it if the column has the height; the settings scroll in what is left. */
+.cstimer-right .is-solve-open { flex: 0 0 auto; max-height: 100%; }
+.cstimer-right .is-solve-open + .cs-settings-panel { flex-shrink: 1; min-height: 0; }
+.cs-card {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 12px;
+    outline: none;
+}
+.cs-card > * { flex-shrink: 0; }
+.cs-card button { min-height: 40px; justify-content: center; }
+.cs-card button:focus-visible { outline: 2px solid var(--clr-primary); outline-offset: 2px; }
+.cs-card .cs-card-back { align-self: flex-start; }
+.cs-card-back::before { content: "‹"; margin-right: 6px; }
+.cs-card-time { font-family: var(--font-mono); font-size: 1.9rem; line-height: 1.1; color: var(--clr-text); }
+.cs-card-date { font-size: 0.8rem; color: var(--clr-text-secondary); }
+.cs-card-pens { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.cs-card-pen[aria-pressed="true"] { color: var(--clr-text); border-color: var(--clr-primary); background: var(--clr-primary-glow); font-weight: 800; }
+.cs-card-label { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; color: var(--clr-text-secondary); }
+.cs-card-head { display: flex; align-items: center; justify-content: space-between; }
+.cs-card-scramble { margin: 0; font-family: var(--font-mono); font-size: 1rem; line-height: 1.6; color: var(--clr-text); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+/* 16px: under it, iOS zooms the page in to write. */
+.cs-card .cs-input { width: 100%; max-width: none; box-sizing: border-box; font-size: 16px; }
+.cs-card-comment { resize: vertical; }
+.cs-card-raw { font-family: var(--font-mono); }
+.cs-card-error { font-size: 0.8rem; color: var(--clr-danger); }
+.cs-card-error[hidden] { display: none; }
+.cs-card .cs-card-delete { color: var(--clr-danger); }
