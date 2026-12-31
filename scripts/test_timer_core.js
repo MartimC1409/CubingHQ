@@ -10,6 +10,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const vm = require('vm');
 const C = require('../timer-core.js');
 
 let pass = 0, fail = 0;
@@ -133,11 +134,30 @@ h.t.startInspection(0);
 h.at(16900); h.t.press(); h.advance(300);
 eq('holding past 17s is a DNF too', h.t.phase, 'inspection_dnf');
 
-// The solo timer keeps its strict 15s rule.
+// The strict 15s rule, which the solo timer still offers.
 h = harness({ holdMs: 300, inspection: true, inspectionRule: 'strict' });
 h.t.startInspection(0);
 h.at(15000); h.t.tick();
 eq('strict: DNF at 15s', h.t.phase, 'inspection_dnf');
+
+// The rule can be a getter, read once as each inspection begins.
+let rule = 'strict';
+h = harness({ holdMs: 0, inspection: true, inspectionRule: () => rule });
+h.t.startInspection(0);
+rule = 'wca';
+h.at(15000); h.t.tick();
+eq('a rule changed during inspection waits for the next solve', h.t.phase, 'inspection_dnf');
+h.t.reset();
+h.at(20000); h.t.press();
+h.at(36000); h.t.tick();
+eq('the next solve reads the new rule', h.t.phase, 'inspecting');
+eq('...and 16s is a pending +2', h.t.pendingPenalty(), '+2');
+h.t.press(); h.t.release();
+eq('...kept by the start', h.t.startPenalty, '+2');
+h.t.reset();
+rule = 'strict';
+h.at(40000); h.t.press(); h.at(55000); h.t.tick();
+eq('and back to strict', h.t.phase, 'inspection_dnf');
 
 // A scheduled start: two timers given the same instant agree to the ms.
 const a = harness({ inspection: true }), b = harness({ inspection: true });
@@ -182,13 +202,75 @@ ok('no external start while running', !h.t.externalStart(10));
 /* ---- the solo timer uses it ------------------------------------- */
 const TIMER = fs.readFileSync(path.join(__dirname, '..', 'timer.js'), 'utf8');
 ok('timer.js builds on TimerCore', /Core\.createSolveTimer\(/.test(TIMER));
-ok('...keeping the strict rule', /inspectionRule: 'strict'/.test(TIMER));
 ok('and has no phase machine of its own', !/function beginHold|function goReady|function inspectionTick/.test(TIMER));
 for (const page of ['index.html', 'timer.html']) {
     const html = fs.readFileSync(path.join(__dirname, '..', page), 'utf8');
     const core = html.indexOf('timer-core.js?v=');
     const timer = html.indexOf('timer.js?v=');
     ok(`${page} loads timer-core.js before timer.js`, core !== -1 && core < timer);
+}
+
+/* ---- the inspection setting, in the solo timer's own code -------- */
+/** timer.js's phase section on a fake clock, display and animation frame. */
+function soloTimer(inspection) {
+    const from = TIMER.indexOf('// ========== PHASE / TIMER LOGIC');
+    const to = TIMER.indexOf('// ---------- Post-solve actions');
+    if (from === -1 || to <= from) throw new Error('timer.js: phase section not found');
+    let clock = 0, frame = null;
+    const display = { textContent: '', isConnected: true, classList: { add() {}, remove() {} } };
+    const solves = [];
+    const noop = () => {};
+    const ctx = {
+        Core: C, window: {}, performance: { now: () => clock },
+        document: { dispatchEvent: noop }, CustomEvent: function () {},
+        requestAnimationFrame: fn => { frame = fn; return 1; },
+        cancelAnimationFrame: () => { frame = null; },
+        setTimeout: () => 1, clearTimeout: noop,
+        TSTATE: { settings: { spacebarHold: 300, inspection, voiceCues: 'off' }, frameRaf: null },
+        $: () => display, fmt: C.fmt, T: (key, en) => en, speak: noop,
+        hideSolveActions: noop, hidePBToast: noop, renderPhaseBadge: noop,
+        recordSolve: (ms, penalty) => solves.push({ ms, penalty }),
+    };
+    vm.runInNewContext(TIMER.slice(from, to) + '\n;this.timer = solveTimer;', ctx, { filename: 'timer.js:phases' });
+    return {
+        timer: ctx.timer, solves,
+        press: () => ctx.timer.press(clock),
+        release: () => ctx.timer.release(clock),
+        /** What the display shows once the frame at `ms` has run. */
+        at(ms) { clock = ms; const fn = frame; frame = null; if (fn) fn(); return display.textContent; },
+    };
+}
+let solo = soloTimer('wca');
+solo.press();
+eq('WCA: counts down', solo.at(14000), '1.00');
+eq('WCA: +2 on screen after 15s', solo.at(15001), '+2');
+solo.press();
+eq('WCA: still +2 while holding', solo.at(15900), '+2');
+solo.at(16200); solo.release();
+solo.at(26200); solo.press();
+eq('WCA: started at 16.2s, recorded once', solo.solves.length, 1);
+eq('...with its own time', solo.solves[0] && solo.solves[0].ms, 10000);
+eq('...and +2', solo.solves[0] && solo.solves[0].penalty, '+2');
+solo = soloTimer('wca');
+solo.press();
+eq('WCA: +2 until 17s', solo.at(16999), '+2');
+eq('WCA: DNF at 17s', solo.at(17000), 'DNF');
+solo = soloTimer('on');
+solo.press();
+solo.at(14999);
+eq('a saved "on" is still strict: DNF at 15s', solo.at(15000), 'DNF');
+solo = soloTimer('off');
+solo.press();
+eq('off: straight to the hold', solo.timer.phase, 'holding');
+for (const page of ['index.html', 'timer.html']) {
+    const html = fs.readFileSync(path.join(__dirname, '..', page), 'utf8');
+    const select = (html.match(/<select id="cs-setting-inspection"[\s\S]*?<\/select>/) || [''])[0];
+    eq(`${page} offers the three inspection choices`, (select.match(/value="[^"]*"/g) || []).join(' '), 'value="off" value="wca" value="on"');
+}
+for (const file of ['timer.js', 'i18n.js', 'i18n-es.js', 'i18n-pl.js', 'i18n-pt-br.js']) {
+    const src = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+    const labels = src.match(/'timer\.phase\.dnf'.*/g) || [];
+    ok(`${file}: the DNF badge never says +2`, !labels.some(l => l.includes('+2')), labels.join(' | '));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

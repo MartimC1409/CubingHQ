@@ -398,7 +398,6 @@
         'timer.group.timer': "Cronômetro",
         'timer.set.event': "Modalidade",
         'timer.opt.off': "Desativado",
-        'timer.opt.on15': "Ativada (15s)",
         'timer.opt.on812': "Ativados (8s, 12s)",
         'timer.data.desc': "Salvo neste dispositivo; com sua conta conectada, também nela.",
         'timer.submit': "Enviar",

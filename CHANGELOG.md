@@ -2,6 +2,12 @@
 
 ## 31 de dezembro de 2026
 
+### Timer: inspeção com as regras da WCA
+- **Três escolhas em Inspeção:** "Desligado", "WCA (15 s)" e "Rigorosa (15 s)".
+- **Regras da WCA:** passados os 15 segundos o ecrã mostra "+2", e começar nessa altura regista o tempo já com a penalização. Aos 17 segundos é DNF.
+- **Quem já tinha a inspeção ligada** fica com a rigorosa, que dá DNF aos 15 segundos, até escolher a outra.
+- **O estado do timer** diz "DNF" em vez de "DNF (+2)", que misturava duas penalizações diferentes.
+
 ### Painel de gestão: desenho novo, agentes em direto e alterações aprovadas por ti
 - **Desenho novo em todos os ecrãs:** menu ao lado no computador e em baixo no telemóvel, cartões, números e gráficos, com tema claro e escuro.
 - **Início:** contas, desafio diário, bugs, o que está à tua espera, se o site responde, as últimas notícias e os agentes que estão a trabalhar.
