@@ -43,7 +43,7 @@ function requireOwnPage(req) {
 /**
  * The live admin session behind a request, or an error.
  * @param fresh  also ask for the password to have been typed in the last 10
- *               minutes, for what is public, costs money or cannot be undone
+ *               minutes, for what lets an agent read more or cannot be undone
  */
 async function requireAdmin(req, { fresh = false } = {}) {
     const signIn = () => refuse(401, 'admin_required', 'A sessão do painel terminou. Entra outra vez.');
@@ -53,11 +53,18 @@ async function requireAdmin(req, { fresh = false } = {}) {
     const live = await session.load(claims);
     // Checked on every request, so taking a uid out of ADMIN_UIDS is enough.
     if (!live || !config.isAdmin(live.uid)) throw signIn();
-    if (fresh && Date.now() - live.passwordAt > FRESH_MS) {
-        throw refuse(403, 'password_needed', 'Esta ação pede a password do painel outra vez.');
-    }
+    if (fresh) requireFresh(live);
     return live;
 }
+
+/** For an action that only sometimes needs it: see `fresh` above. */
+function requireFresh(admin) {
+    if (Date.now() - admin.passwordAt > FRESH_MS) {
+        throw refuse(403, 'password_needed', 'Esta ação pede a password do painel outra vez.');
+    }
+}
+
+const query = (req) => new URLSearchParams(String(req.url || '').split('?')[1] || '');
 
 /** 503 with what is missing and, for whoever is signed in, their own uid: it is what goes in ADMIN_UIDS. */
 async function notReady(req, problems) {
@@ -106,11 +113,13 @@ function route(method, action, { open = false, fresh = false } = {}) {
             if (open && method !== 'GET') requireOwnPage(req);
             const admin = open ? null : await requireAdmin(req, { fresh });
             const body = method === 'GET' ? null : await jsonBody(req);
-            sendJson(res, 200, await action({ req, res, body, admin }) || { ok: true });
+            const answer = await action({ req, res, body, admin });
+            // An action that sends a file ends the response itself.
+            if (!res.writableEnded) sendJson(res, 200, answer || { ok: true });
         } catch (err) {
             fail(res, err);
         }
     };
 }
 
-module.exports = { route, requireAdmin, refuse, mayAskWho };
+module.exports = { route, requireAdmin, requireFresh, query, refuse, fail, jsonBody, mayAskWho };

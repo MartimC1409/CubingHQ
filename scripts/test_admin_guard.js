@@ -6,7 +6,7 @@
    Run: node scripts/test_admin_guard.js */
 'use strict';
 
-const { fresh, signIn, call } = require('./admin_fakes.js');
+const { fresh, signIn, call, claude } = require('./admin_fakes.js');
 const rtdb = require('../api/_lib/rtdb.js');
 const { route } = require('../api/admin/_lib/guard.js');
 const { ROUTES } = require('../api/admin/[action].js')._internal;
@@ -18,8 +18,9 @@ function check(label, cond, extra) {
 console.error = ((log) => (...args) => (/^\[(admin|api|rtdb)\]/.test(String(args[0])) ? undefined : log(...args)))(console.error);
 
 // The only actions that may answer without a session, each with a check of
-// its own: login asks for the account and the password.
-const OPEN = ['login'];
+// its own: login asks for the account and the password, and agent for the
+// code of a run (scripts/test_admin_runs.js).
+const OPEN = ['login', 'agent'];
 
 const everything = async () => JSON.stringify(await rtdb.get('coach'));
 
@@ -47,7 +48,9 @@ const everything = async () => JSON.stringify(await rtdb.get('coach'));
             const naked = await call(name, { method, headers: { origin: null, 'x-chq-admin': null, 'content-type': null } });
             check(`${name} without anything is still a 401`, naked.status === 401);
         }
-        if (method === 'POST') {
+        if (name === 'agent') {
+            check('the agent without a code is a 401', bare.POST.status === 401 && bare.POST.body.error.code === 'bad_code', bare.POST.body);
+        } else if (method === 'POST') {
             for (const [what, headers] of [
                 ['from another site', { origin: 'https://evil.example' }],
                 ['from a lookalike', { origin: 'https://www.thecubinghq.com.evil.example' }],
@@ -65,6 +68,7 @@ const everything = async () => JSON.stringify(await rtdb.get('coach'));
                 && (await call(name, { cookie, body: '{' })).status === 400);
         }
         check(`none of that changed anything through ${name}`, await everything() === before);
+        check(`nor asked Claude for anything through ${name}`, claude.asked === 0);
     }
 
     for (const name of ['', 'constructor', '__proto__', 'toString', '_login', '_lib', 'login.js']) {

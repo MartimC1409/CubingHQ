@@ -46,8 +46,9 @@ main:focus, h1:focus { outline: none; }
 .theme { display: flex; align-items: center; gap: 8px; color: var(--ink-2); font-size: 14px; }
 
 main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
-h1 { margin: 0 0 8px; font-size: 26px; line-height: 1.25; }
+h1 { margin: 0 0 16px; font-size: 26px; line-height: 1.25; overflow-wrap: anywhere; }
 h2 { margin: 0 0 8px; font-size: 18px; line-height: 1.3; }
+h3 { margin: 0 0 4px; font-size: 16px; line-height: 1.4; }
 p { margin: 0 0 16px; }
 a { color: var(--accent); }
 .soft { color: var(--ink-2); }
@@ -90,7 +91,7 @@ a { color: var(--accent); }
 
 select, input { border: 1px solid var(--field); background: var(--card); color: var(--ink); padding: 8px 12px; }
 .field { display: block; margin-bottom: 16px; font-weight: 600; }
-.field input { display: block; width: 100%; margin-top: 4px; }
+.field input { display: block; width: 100%; margin-top: 4px; font-weight: 400; }
 /* An empty alert keeps its place in the page, not its margin. */
 .problem:empty { margin: 0; }
 .notice { font-weight: 600; }
@@ -105,6 +106,7 @@ select, input { border: 1px solid var(--field); background: var(--card); color: 
     background: var(--bg);
     font: 14px/1.5 var(--mono);
     overflow-wrap: anywhere;
+    white-space: pre-line;
 }
 ol.steps { margin: 0; padding-left: 24px; }
 ol.steps > li + li { margin-top: 24px; }
@@ -114,7 +116,7 @@ ol.steps > li + li { margin-top: 24px; }
 .log li:first-child { border-top: 0; }
 .log .who { font: 13px/1.5 var(--mono); overflow-wrap: anywhere; }
 .log .is-bad { color: var(--bad); }
-@media (min-width: 600px) { .log li { grid-template-columns: 1fr auto; } .log .who { grid-column: 1; } .log time { grid-area: 1 / 2; } }
+@media (min-width: 600px) { .log li { grid-template-columns: minmax(0, 1fr) auto; } .log .who { grid-column: 1; } }
 
 dialog {
     max-width: 440px;
@@ -128,5 +130,82 @@ dialog {
 dialog::backdrop { background: rgb(0 0 0 / .55); }
 
 .unseen { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* ---- inside: the screens and how to get to them ---- */
+
+/* On a phone the five of them are always at the thumb. */
+nav { position: fixed; z-index: 1; inset: auto 0 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: var(--card); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+nav a { display: flex; align-items: center; justify-content: center; min-height: 52px; color: var(--ink-2); font-size: 13px; text-decoration: none; }
+nav a:hover { color: var(--ink); }
+nav a[aria-current] { color: var(--accent); font-weight: 700; box-shadow: inset 0 3px var(--accent); }
+nav:not([hidden]) + main { padding-bottom: 96px; }
+@media (min-width: 900px) {
+    .frame:has(> nav:not([hidden])) { display: grid; grid-template-columns: 200px minmax(0, 1fr); align-items: start; }
+    nav { position: sticky; top: 0; display: flex; flex-direction: column; gap: 4px; padding: 24px 16px; border: 0; background: none; }
+    nav a { justify-content: flex-start; min-height: 44px; padding: 0 12px; border-radius: 8px; font-size: 16px; }
+    nav a[aria-current] { background: var(--card); box-shadow: inset 3px 0 var(--accent); }
+    nav:not([hidden]) + main { width: 100%; max-width: 1120px; margin: 0; padding: 24px 32px 64px 16px; }
+}
+
+.chip { display: inline-block; justify-self: start; padding: 0 8px; border: 1px solid var(--field); border-radius: 999px; color: var(--ink); font-size: 13px; font-weight: 600; line-height: 22px; white-space: nowrap; }
+.chip.good { border-color: var(--accent); color: var(--accent); }
+.chip.bad { border-color: var(--bad); color: var(--bad); }
+
+.rows { list-style: none; margin: 0 0 16px; padding: 0; }
+.rows li { border-top: 1px solid var(--line); }
+.rows li:first-child { border-top: 0; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: start; padding: 12px 8px; border-radius: 8px; color: var(--ink); text-decoration: none; }
+.row:hover { background: light-dark(#eaf0ed, #131d1a); }
+.row-title { font-weight: 600; overflow-wrap: anywhere; }
+.row-facts { grid-column: 1 / -1; color: var(--ink-2); font-size: 14px; }
+
+.facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px 24px; margin: 0 0 24px; }
+.facts dt { color: var(--ink-2); font-size: 14px; }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+.text { white-space: pre-line; overflow-wrap: anywhere; }
+.bullets { margin: 0 0 16px; padding-left: 24px; overflow-wrap: anywhere; }
+.bullets > li + li { margin-top: 8px; }
+.bullets p { margin: 4px 0 0; }
+.plain { list-style: none; margin: 0 0 16px; padding: 0; }
+.plain > li + li { margin-top: 16px; }
+
+pre { max-width: 100%; max-height: 60vh; margin: 8px 0 0; padding: 12px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font: 13px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+summary { display: flex; align-items: center; min-height: 44px; color: var(--ink-2); font-size: 14px; cursor: pointer; }
+summary::before { content: '+'; width: 20px; font: 18px/1 var(--mono); }
+details[open] > summary::before { content: '−'; }
+summary h2 { margin: 0; color: var(--ink); }
+details.card { padding-block: 8px; }
+/* Scrolled to, it stays clear of the bars at the top and bottom of a phone. */
+.problem-box { margin: 12px 0 16px; scroll-margin: 80px 0; }
+.problem-box > .problem { margin: 0; }
+
+.form { max-width: 560px; }
+.field select, .field textarea { display: block; width: 100%; margin-top: 4px; font-weight: 400; }
+.card + p { margin-top: 16px; }
+.field label { display: block; }
+.hint { margin: 4px 0 0; color: var(--ink-2); font-size: 14px; font-weight: 400; }
+textarea { padding: 8px 12px; border: 1px solid var(--field); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; resize: vertical; }
+.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 12px; margin-top: 16px; }
+
+.timeline { list-style: none; margin: 0; padding: 0; }
+.timeline li { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 0 8px; padding: 6px 0; border-top: 1px solid var(--line); }
+.timeline time { font-size: 14px; line-height: 24px; }
+.timeline .what { grid-column: 2; overflow-wrap: anywhere; white-space: pre-line; }
+
+.proofs { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; overflow-wrap: anywhere; }
+.proofs p { margin: 0 0 4px; }
+.shot { display: block; width: 100%; margin: 0 0 8px; padding: 0; border: 1px solid var(--field); border-radius: 8px; background: var(--bg); overflow: hidden; cursor: zoom-in; }
+.shot img { display: block; width: 100%; height: 140px; object-fit: cover; object-position: top; }
+dialog img { display: block; max-width: 100%; margin: 0 auto 16px; }
+dialog:has(pre, img) { max-width: 900px; }
+dialog pre { margin-bottom: 16px; }
+
+/* One under the other on a phone, side by side when there is room. */
+.column { margin-top: 24px; }
+.column.is-over { outline: 2px dashed var(--accent); outline-offset: 4px; }
+@media (min-width: 1100px) {
+    .board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 24px; }
+    .column { margin: 0; }
+}
+
 /* On a phone the word goes, for the eye only, so the bar is one line. */
 @media (max-width: 479px) { .theme span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
