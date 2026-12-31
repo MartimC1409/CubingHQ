@@ -111,7 +111,7 @@
         // Settings (global + per-session overrides handled inside session)
         settings: {
             spacebarHold: 300,        // ms, 0 = none
-            inspection: 'off',        // 'off' | 'on'
+            inspection: 'off',        // 'off' | 'wca' (+2 at 15s, DNF at 17s) | 'on' (strict: DNF at 15s)
             voiceCues: 'off',         // 'off' | 'on'
             hideTimeDuring: false,
             hideScrambleDuring: false,
@@ -296,9 +296,9 @@
     // phase badge, voice cues, and recording the solve.
     const solveTimer = Core.createSolveTimer({
         holdMs: () => TSTATE.settings.spacebarHold,
-        inspection: () => TSTATE.settings.inspection === 'on',
-        // The solo timer has always called a solve DNF at 15s.
-        inspectionRule: 'strict',
+        inspection: () => ['wca', 'on'].includes(TSTATE.settings.inspection),
+        // 'on' is what was saved before there was a choice: DNF at 15s.
+        inspectionRule: () => (TSTATE.settings.inspection === 'wca' ? 'wca' : 'strict'),
         onChange: onPhaseChange,
     });
     Object.defineProperty(TSTATE, 'phase', { get: () => solveTimer.phase, enumerable: true });
@@ -402,7 +402,9 @@
             const t = performance.now();
             const phase = solveTimer.tick(t);
             const display = getTimerDisplay();
-            if (phase === 'inspecting') {
+            if (display && solveTimer.pendingPenalty(t) === '+2' && ['inspecting', 'holding', 'ready'].includes(phase)) {
+                display.textContent = '+2';
+            } else if (phase === 'inspecting') {
                 const remaining = Math.max(0, solveTimer.inspectionLeft(t) / 1000);
                 TSTATE.inspectionRemaining = remaining;
                 if (display) display.textContent = remaining > 0 ? remaining.toFixed(2) : '0.00';
@@ -1059,7 +1061,7 @@
             ready: T('timer.phase.ready', 'READY'),
             running: T('timer.phase.running', 'Solve!'),
             stopped: T('timer.phase.stopped', 'Stopped'),
-            inspection_dnf: T('timer.phase.dnf', 'DNF (+2)'),
+            inspection_dnf: T('timer.phase.dnf', 'DNF'),
         };
         el.textContent = phases[TSTATE.phase] || TSTATE.phase;
         el.className = 'cs-status-text cs-phase-' + TSTATE.phase;

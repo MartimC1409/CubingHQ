@@ -2,6 +2,12 @@
 
 ## 31 de dezembro de 2026
 
+### Timer: inspeção com as regras da WCA
+- **Três escolhas em Inspeção:** "Desligado", "WCA (15 s)" e "Rigorosa (15 s)".
+- **Regras da WCA:** passados os 15 segundos o ecrã mostra "+2", e começar nessa altura regista o tempo já com a penalização. Aos 17 segundos é DNF.
+- **Quem já tinha a inspeção ligada** fica com a rigorosa, que dá DNF aos 15 segundos, até escolher a outra.
+- **O estado do timer** diz "DNF" em vez de "DNF (+2)", que misturava duas penalizações diferentes.
+
 ### Painel de gestão: vários agentes ao mesmo tempo, sem conflitos para resolver
 - **A causa:** os agentes não chocavam no que faziam. Chocavam nas linhas em que todas as alterações mexem: os números de versão (`?v=`) nas páginas, o topo deste ficheiro e a lista de testes do `package.json`. Bastava uma entrar para as outras ficarem bloqueadas.
 - **O painel junta sozinho:** ao abrir um pull request e logo depois de cada merge, põe o que há de novo em main nos outros pull requests abertos nele. Escreve outra vez as versões, guarda as novidades de todos e soma os testes, os textos e os estilos novos. Os testes correm outra vez sobre o resultado.
