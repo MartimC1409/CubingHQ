@@ -86,7 +86,7 @@
      *
      * opts.holdMs          hold delay before 'ready' (number or getter), default 300
      * opts.inspection      whether pressing from idle starts inspection (bool or getter)
-     * opts.inspectionRule  'wca' (default) or 'strict'
+     * opts.inspectionRule  'wca' (default) or 'strict' (or getter, read as each inspection begins)
      * opts.now             clock, default performance.now
      * opts.schedule/cancel timer functions for the hold delay (tests swap these)
      * opts.onChange        (phase, previous, info) on every transition; `info`
@@ -96,11 +96,11 @@
         const now = opts.now || (() => (typeof performance !== 'undefined' ? performance.now() : Date.now()));
         const schedule = opts.schedule || ((fn, ms) => setTimeout(fn, ms));
         const cancel = opts.cancel || ((id) => clearTimeout(id));
-        const rule = opts.inspectionRule || 'wca';
 
         const s = {
             phase: 'idle',
             inspectionStart: null,   // null when this solve has no inspection
+            rule: 'wca',             // the inspection rule this solve began with
             holdStart: 0,
             holdTimer: null,
             runStart: 0,
@@ -127,7 +127,7 @@
         function checkInspection(t) {
             if (s.inspectionStart === null) return false;
             if (!['inspecting', 'holding', 'ready'].includes(s.phase)) return false;
-            const limit = rule === 'strict' ? INSPECTION_MS : INSPECTION_DNF_MS;
+            const limit = s.rule === 'strict' ? INSPECTION_MS : INSPECTION_DNF_MS;
             if (inspectionUsed(t) < limit) return false;
             clearHold();
             s.result = { ms: null, penalty: 'DNF' };
@@ -158,7 +158,7 @@
         }
 
         function startRun(t) {
-            s.startPenalty = inspectionPenalty(inspectionUsed(t), rule);
+            s.startPenalty = inspectionPenalty(inspectionUsed(t), s.rule);
             s.runStart = t;
             set('running');
         }
@@ -175,6 +175,7 @@
                 if (s.phase !== 'idle') return false;
                 s.result = null;
                 s.inspectionStart = t;
+                s.rule = value(opts.inspectionRule) || 'wca';
                 set('inspecting');
                 return true;
             },
@@ -281,7 +282,7 @@
 
             /** The penalty a start right now would earn. */
             pendingPenalty(t = now()) {
-                return inspectionPenalty(inspectionUsed(t), rule);
+                return inspectionPenalty(inspectionUsed(t), s.rule);
             },
         };
         return api;
