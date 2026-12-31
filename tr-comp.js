@@ -9,7 +9,7 @@
        rest of the schedule, the calendar and reminders of the phone, and a packing list. The day
        is kept in this browser, because venues have bad internet.
      - Podium: the visitor's own average against everybody registered in
-       the event. Thousands of finals are drawn at random and counted.
+       the event: the chance of each place, worked out exactly.
        Each average moves about 5% around what the person usually does,
        and a WCA personal best is a good day, not a usual one, so others
        are expected a little (6%) above theirs. The page says all this:
@@ -23,7 +23,7 @@
     if (!TR) return;
     const { t, esc } = TR;
     const Day = root.CompDay || (typeof require === 'function' ? require('./comp-day.js') : null);
-    const { evName, WCAID, normId, compIdOf, codeOf, flat, dayOf, nextUp, ics } = Day;
+    const { NAMES, evName, WCAID, normId, compIdOf, codeOf, flat, dayOf, nextUp, ics } = Day;
     const API = 'https://www.worldcubeassociation.org/api/v0';
     TR.text({
         en: {
@@ -33,7 +33,7 @@
             'day.next': 'Next', 'day.now': 'Now', 'day.in': 'in {x}', 'day.compete': 'You compete', 'day.judge': 'Judge', 'day.scramble': 'Scramble', 'day.run': 'Runner', 'day.staff': 'Staff', 'day.group': 'Group {n}', 'day.round': 'Round {n}', 'day.station': 'Station {n}', 'day.over': 'Nothing else of yours today.',
             'day.mine': 'Your groups and tasks', 'day.nogroups': 'The groups are not out yet. This is the schedule of your events; press Update closer to the day.', 'day.notreg': 'This ID is not in the list of competitors, so only the general schedule is shown.', 'day.all': 'Full schedule', 'day.cal': 'Add to my calendar', 'day.saved': 'Kept on this device, {d}. Groups can change: check the venue too.', 'day.tz': 'Times of the venue.',
             'day.pack': 'Packing list', 'day.add': 'Add something', 'day.addBtn': 'Add', 'day.del': 'Remove {x}', 'day.p.id': 'ID document', 'day.p.cube': 'Cube for {e}', 'day.p.spare': 'Spare main cube', 'day.p.lube': 'Lubricant', 'day.p.water': 'Water and something to eat', 'day.p.blind': 'Blindfold', 'day.p.warm': 'Warm layer (halls are cold)', 'day.p.charger': 'Phone charger',
-            'pod.event': 'Event', 'pod.mine': 'Your usual average (seconds)', 'pod.place': 'Most likely place: {p}', 'pod.of': 'of {n} registered. Usually between {a} and {b}.', 'pod.podium': 'Podium', 'pod.win': 'Win', 'pod.final': 'Top 8', 'pod.need': 'For the podium to be 50/50 you need an average of about {s}.', 'pod.have': 'You are where the podium is a coin toss or better.', 'pod.rivals': 'Around you', 'pod.you': 'You', 'pod.pb': 'PR average', 'pod.note': 'An estimate, not a promise: 4000 finals drawn at random, each average moving about 5% and everyone else expected 6% above their WCA record. {n} people without an average count as last.', 'pod.few': 'Nobody else is registered in this event yet.', 'pod.noavg': 'Write your usual average to estimate.', 'pod.from': 'From your last solves on the timer.', 'pod.frompb': 'From your WCA record, a little higher.',
+            'pod.event': 'Event', 'pod.mine': 'Your usual average (seconds)', 'pod.place': 'Most likely place: {p}', 'pod.of': 'of {n} registered. Usually between {a} and {b}.', 'pod.podium': 'Podium', 'pod.win': 'Win', 'pod.final': 'Top 8', 'pod.need': 'For the podium to be 50/50 you need an average of about {s}.', 'pod.have': 'You are where the podium is a coin toss or better.', 'pod.rivals': 'Around you', 'pod.you': 'You', 'pod.pb': 'PR average', 'pod.note': 'An estimate, not a promise: each average moves about 5% and everyone else is expected 6% above their WCA record. {n} people without an average count as last.', 'pod.asof': 'Registrations as of {d}.', 'pod.few': 'Nobody else is registered in this event yet.', 'pod.noavg': 'Write your usual average to estimate.', 'pod.from': 'From your last solves on the timer.', 'pod.frompb': 'From your WCA record, a little higher.',
         },
         pt: {
             'day.calTitle': 'No teu telemóvel', 'day.lead': 'Avisar-me', 'day.leadN': '{n} min antes', 'day.scope': 'O que pôr', 'day.scopeMine': 'Os meus grupos e tarefas', 'day.scopeAll': 'O horário todo', 'day.calIos': 'Calendário do iPhone', 'day.calGoogle': 'Google Calendar', 'day.calFile': 'Ficheiro de calendário', 'day.calNote': 'Nos dois calendários é uma subscrição: se o teu grupo mudar, o calendário muda. No iPhone, deixa os avisos ligados quando subscreveres. O Google pode demorar um dia a atualizar e ignora os avisos: liga as notificações desse calendário, ou junta os teus grupos um a um.', 'day.calOne': 'Um a um no Google, com o teu aviso habitual', 'day.remHow': 'Lembretes: preparar uma vez', 'day.remWhy': 'A Apple não deixa um site escrever nos Lembretes. Um atalho faz isso por ti. Os nomes das ações podem mudar com a língua do iPhone.', 'day.rem1': 'Na app Atalhos, cria um atalho chamado exatamente CubingHQ.', 'day.rem2': 'Junta "Obter dicionário da entrada" (Get Dictionary from Input), com a entrada do atalho.', 'day.rem3': 'Junta "Obter valor do dicionário" (Get Dictionary Value) para a chave items.', 'day.rem4': 'Junta "Repetir com cada" (Repeat with Each) sobre esse valor.', 'day.rem5': 'Lá dentro, obtém os valores das chaves title e when do elemento da repetição.', 'day.rem6': 'Ainda lá dentro, "Adicionar novo lembrete" (Add New Reminder): title como texto e um alerta à hora de when.', 'day.remRun': 'Enviar para os Lembretes', 'day.remOnce': 'Os lembretes não se atualizam sozinhos. Se os grupos mudarem, apaga-os e envia outra vez.',
@@ -42,7 +42,7 @@
             'day.next': 'A seguir', 'day.now': 'Agora', 'day.in': 'daqui a {x}', 'day.compete': 'Competes', 'day.judge': 'Juiz', 'day.scramble': 'Baralhar', 'day.run': 'Runner', 'day.staff': 'Staff', 'day.group': 'Grupo {n}', 'day.round': 'Ronda {n}', 'day.station': 'Mesa {n}', 'day.over': 'Já não tens mais nada.',
             'day.mine': 'Os teus grupos e tarefas', 'day.nogroups': 'Os grupos ainda não saíram. Este é o horário das tuas provas; carrega em Atualizar mais perto do dia.', 'day.notreg': 'Este ID não está na lista de competidores, por isso só aparece o horário geral.', 'day.all': 'Horário completo', 'day.cal': 'Pôr no meu calendário', 'day.saved': 'Guardado neste aparelho, {d}. Os grupos podem mudar: confirma também no local.', 'day.tz': 'Horas do local da competição.',
             'day.pack': 'O que levar', 'day.add': 'Acrescentar algo', 'day.addBtn': 'Juntar', 'day.del': 'Tirar {x}', 'day.p.id': 'Documento de identificação', 'day.p.cube': 'Cubo de {e}', 'day.p.spare': 'Cubo principal de reserva', 'day.p.lube': 'Lubrificante', 'day.p.water': 'Água e algo para comer', 'day.p.blind': 'Venda', 'day.p.warm': 'Casaco (os pavilhões são frios)', 'day.p.charger': 'Carregador do telemóvel',
-            'pod.event': 'Prova', 'pod.mine': 'A tua média habitual (segundos)', 'pod.place': 'Lugar mais provável: {p}', 'pod.of': 'de {n} inscritos. Quase sempre entre {a} e {b}.', 'pod.podium': 'Pódio', 'pod.win': 'Ganhar', 'pod.final': 'Top 8', 'pod.need': 'Para o pódio ser 50/50 precisas de uma média de cerca de {s}.', 'pod.have': 'Estás no ponto em que o pódio é 50/50 ou melhor.', 'pod.rivals': 'À tua volta', 'pod.you': 'Tu', 'pod.pb': 'Recorde de média', 'pod.note': 'É uma estimativa, não uma promessa: 4000 finais tiradas à sorte, cada média a variar cerca de 5% e os outros 6% acima do recorde WCA deles. {n} pessoas sem média contam como últimas.', 'pod.few': 'Ainda não há mais ninguém inscrito nesta prova.', 'pod.noavg': 'Escreve a tua média habitual para estimar.', 'pod.from': 'Das tuas últimas resoluções no cronómetro.', 'pod.frompb': 'Do teu recorde WCA, um pouco acima.',
+            'pod.event': 'Prova', 'pod.mine': 'A tua média habitual (segundos)', 'pod.place': 'Lugar mais provável: {p}', 'pod.of': 'de {n} inscritos. Quase sempre entre {a} e {b}.', 'pod.podium': 'Pódio', 'pod.win': 'Ganhar', 'pod.final': 'Top 8', 'pod.need': 'Para o pódio ser 50/50 precisas de uma média de cerca de {s}.', 'pod.have': 'Estás no ponto em que o pódio é 50/50 ou melhor.', 'pod.rivals': 'À tua volta', 'pod.you': 'Tu', 'pod.pb': 'Recorde de média', 'pod.note': 'É uma estimativa, não uma promessa: cada média varia cerca de 5% e conta-se com os outros 6% acima do recorde WCA deles. {n} pessoas sem média contam como últimas.', 'pod.asof': 'Inscritos vistos em {d}.', 'pod.few': 'Ainda não há mais ninguém inscrito nesta prova.', 'pod.noavg': 'Escreve a tua média habitual para estimar.', 'pod.from': 'Das tuas últimas resoluções no cronómetro.', 'pod.frompb': 'Do teu recorde WCA, um pouco acima.',
         },
         es: {
             'day.calTitle': 'En tu móvil', 'day.lead': 'Avisarme', 'day.leadN': '{n} min antes', 'day.scope': 'Qué poner', 'day.scopeMine': 'Mis grupos y tareas', 'day.scopeAll': 'Todo el horario', 'day.calIos': 'Calendario del iPhone', 'day.calGoogle': 'Google Calendar', 'day.calFile': 'Archivo de calendario', 'day.calNote': 'En los dos calendarios es una suscripción: si tu grupo cambia, el calendario cambia. En el iPhone, deja los avisos activados al suscribirte. Google puede tardar un día en actualizar e ignora los avisos: activa las notificaciones de ese calendario, o añade tus grupos uno a uno.', 'day.calOne': 'Uno a uno en Google, con tu aviso habitual', 'day.remHow': 'Recordatorios: prepararlo una vez', 'day.remWhy': 'Apple no deja que una web escriba en Recordatorios. Un atajo lo hace por ti. Los nombres de las acciones pueden cambiar con el idioma del iPhone.', 'day.rem1': 'En la app Atajos, crea un atajo llamado exactamente CubingHQ.', 'day.rem2': 'Añade "Obtener diccionario de la entrada" (Get Dictionary from Input), con la entrada del atajo.', 'day.rem3': 'Añade "Obtener valor del diccionario" (Get Dictionary Value) para la clave items.', 'day.rem4': 'Añade "Repetir con cada uno" (Repeat with Each) sobre ese valor.', 'day.rem5': 'Dentro, obtén los valores de las claves title y when del ítem de repetición.', 'day.rem6': 'También dentro, "Añadir recordatorio" (Add New Reminder): title como texto y un aviso a la hora de when.', 'day.remRun': 'Enviar a Recordatorios', 'day.remOnce': 'Los recordatorios no se actualizan solos. Si los grupos cambian, bórralos y envía otra vez.',
@@ -51,7 +51,7 @@
             'day.next': 'A continuación', 'day.now': 'Ahora', 'day.in': 'en {x}', 'day.compete': 'Compites', 'day.judge': 'Juez', 'day.scramble': 'Mezclar', 'day.run': 'Runner', 'day.staff': 'Staff', 'day.group': 'Grupo {n}', 'day.round': 'Ronda {n}', 'day.station': 'Mesa {n}', 'day.over': 'Ya no te queda nada.',
             'day.mine': 'Tus grupos y tareas', 'day.nogroups': 'Los grupos aún no han salido. Este es el horario de tus pruebas; pulsa Actualizar más cerca del día.', 'day.notreg': 'Este ID no está en la lista de competidores, así que solo se ve el horario general.', 'day.all': 'Horario completo', 'day.cal': 'Añadir a mi calendario', 'day.saved': 'Guardado en este dispositivo, {d}. Los grupos pueden cambiar: confírmalo también en el lugar.', 'day.tz': 'Horas del lugar de la competición.',
             'day.pack': 'Qué llevar', 'day.add': 'Añadir algo', 'day.addBtn': 'Añadir', 'day.del': 'Quitar {x}', 'day.p.id': 'Documento de identidad', 'day.p.cube': 'Cubo de {e}', 'day.p.spare': 'Cubo principal de repuesto', 'day.p.lube': 'Lubricante', 'day.p.water': 'Agua y algo de comer', 'day.p.blind': 'Antifaz', 'day.p.warm': 'Abrigo (los pabellones son fríos)', 'day.p.charger': 'Cargador del móvil',
-            'pod.event': 'Prueba', 'pod.mine': 'Tu media habitual (segundos)', 'pod.place': 'Puesto más probable: {p}', 'pod.of': 'de {n} inscritos. Casi siempre entre {a} y {b}.', 'pod.podium': 'Podio', 'pod.win': 'Ganar', 'pod.final': 'Top 8', 'pod.need': 'Para que el podio sea 50/50 necesitas una media de unos {s}.', 'pod.have': 'Estás en el punto en que el podio es 50/50 o mejor.', 'pod.rivals': 'A tu alrededor', 'pod.you': 'Tú', 'pod.pb': 'Récord de media', 'pod.note': 'Es una estimación, no una promesa: 4000 finales al azar, cada media varía un 5% y los demás un 6% por encima de su récord WCA. {n} personas sin media cuentan como últimas.', 'pod.few': 'Aún no hay nadie más inscrito en esta prueba.', 'pod.noavg': 'Escribe tu media habitual para estimar.', 'pod.from': 'De tus últimas resoluciones en el cronómetro.', 'pod.frompb': 'De tu récord WCA, un poco por encima.',
+            'pod.event': 'Prueba', 'pod.mine': 'Tu media habitual (segundos)', 'pod.place': 'Puesto más probable: {p}', 'pod.of': 'de {n} inscritos. Casi siempre entre {a} y {b}.', 'pod.podium': 'Podio', 'pod.win': 'Ganar', 'pod.final': 'Top 8', 'pod.need': 'Para que el podio sea 50/50 necesitas una media de unos {s}.', 'pod.have': 'Estás en el punto en que el podio es 50/50 o mejor.', 'pod.rivals': 'A tu alrededor', 'pod.you': 'Tú', 'pod.pb': 'Récord de media', 'pod.note': 'Es una estimación, no una promesa: cada media varía un 5% y se cuenta con los demás un 6% por encima de su récord WCA. {n} personas sin media cuentan como últimas.', 'pod.asof': 'Inscritos vistos el {d}.', 'pod.few': 'Aún no hay nadie más inscrito en esta prueba.', 'pod.noavg': 'Escribe tu media habitual para estimar.', 'pod.from': 'De tus últimas resoluciones en el cronómetro.', 'pod.frompb': 'De tu récord WCA, un poco por encima.',
         },
     });
 
@@ -73,35 +73,60 @@
         });
         return { list: list.sort((a, b) => a.pb - b.pb), unknown, mine };
     }
-    /** `rounds` finals drawn at random. usual: my usual average (ms). → { place, low, high, win, podium, top8 } */
-    function simulate(list, usual, rounds, rnd) {
-        const r = rnd || Math.random;
-        const gauss = () => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r());
-        const places = new Int32Array(rounds);
-        const mus = list.map(p => Math.log(p.pb * RECORD)), mu = Math.log(usual);
-        for (let k = 0; k < rounds; k++) {
-            const x = mu + SPREAD * gauss();
-            let place = 1;
-            for (const m of mus) {
-                if (m > x + 5 * SPREAD) break;               // sorted: nobody after can be faster
-                if (m + SPREAD * gauss() < x) place++;
+    /** The chance that a normal variable is below z. */
+    function below(z) {
+        const u = 1 / (1 + 0.2316419 * Math.abs(z));
+        const tail = Math.exp(-z * z / 2) * 0.3989422804 * u * (0.31938153 + u * (-0.356563782 + u * (1.781477937 + u * (-1.821255978 + u * 1.330274429))));
+        return z > 0 ? 1 - tail : tail;
+    }
+    // My own average, in steps of a quarter of its spread, and how likely each is.
+    const STEPS = Array.from({ length: 33 }, (_, i) => -4 + i / 4), WEIGHT = STEPS.map(z => Math.exp(-z * z / 2));
+    const TOTAL = WEIGHT.reduce((a, b) => a + b, 0);
+    /**
+     * The chance of each place: out[k] = k people finish ahead of me. For each
+     * average of mine, every rival is ahead with a known chance, and those
+     * chances are added up one rival at a time. `most`: the last place wanted.
+     */
+    function places(list, usual, most) {
+        const size = Math.min(list.length, most === undefined ? list.length : most) + 1, out = new Float64Array(size), row = new Float64Array(size);
+        const mu = Math.log(usual), gaps = list.map(p => (mu - Math.log(p.pb * RECORD)) / SPREAD);
+        STEPS.forEach((z, k) => {
+            row.fill(0); row[0] = 1;
+            let sure = 0, top = 0;                           // surely ahead; the most there can be of the others
+            for (const g of gaps) {
+                const d = z + g;
+                if (d > 6) { sure++; continue; }
+                if (d < -6) break;                           // sorted: nobody after can be ahead
+                const p = below(d);
+                top = Math.min(top + 1, size - 1);
+                for (let i = top; i > 0; i--) row[i] = row[i] * (1 - p) + row[i - 1] * p;
+                row[0] *= 1 - p;
             }
-            places[k] = place;
-        }
-        places.sort();
-        const at = q => places[Math.min(rounds - 1, Math.floor(q * rounds))], share = n => { let c = 0; while (c < rounds && places[c] <= n) c++; return c / rounds; };
-        const count = {}; let mode = places[0];
-        places.forEach(p => { count[p] = (count[p] || 0) + 1; if (count[p] > count[mode]) mode = p; });
-        return { place: mode, low: at(0.1), high: at(0.9), win: share(1), podium: share(3), top8: share(8) };
+            for (let i = 0; i <= top && i + sure < size; i++) out[i + sure] += row[i] * WEIGHT[k] / TOTAL;
+        });
+        return out;
+    }
+    /** usual: my usual average (ms). → { place, low, high, win, podium, top8 } */
+    function forecast(list, usual) {
+        const p = places(list, usual), share = n => Math.min(1, p.slice(0, n).reduce((a, b) => a + b, 0));
+        const at = q => { let c = 0; for (let i = 0; i < p.length; i++) { c += p[i]; if (c >= q) return i + 1; } return p.length; };
+        return { place: p.indexOf(Math.max(...p)) + 1, low: at(0.1), high: at(0.9), win: share(1), podium: share(3), top8: share(8) };
     }
     /** The usual average (ms) that makes the podium a coin toss. */
-    function needFor(list, rnd) {
+    function needFor(list) {
         if (list.length < 3) return null;
         let lo = list[2].pb * 0.7, hi = list[2].pb * 1.4;
-        for (let i = 0; i < 9; i++) { const mid = (lo + hi) / 2; if (simulate(list, mid, 1500, rnd).podium >= 0.5) lo = mid; else hi = mid; }
+        for (let i = 0; i < 14; i++) { const mid = (lo + hi) / 2, p = places(list, mid, 2); if (p[0] + p[1] + p[2] >= 0.5) lo = mid; else hi = mid; }
         return Math.round((lo + hi) / 2);
     }
-    TR.comp = { compIdOf, codeOf, flat, dayOf, nextUp, ics, field, simulate, needFor, RECORD, SINGLE, SKIP };
+    /** What the forecast needs of a competition, to keep it small on the device. until: when it is over (ms). */
+    function slim(w) {
+        const d = w.schedule || {}, start = Date.parse(d.startDate + 'T00:00:00Z');
+        return { id: w.id, name: w.name, events: (w.events || []).map(e => ({ id: e.id })), until: start ? start + ((d.numberOfDays || 1) + 1) * 864e5 : 0,
+            persons: (w.persons || []).filter(p => p.registration && p.registration.status === 'accepted').map(p => ({ name: p.name, wcaId: p.wcaId, countryIso2: p.countryIso2, registration: { status: 'accepted', eventIds: p.registration.eventIds || [] },
+                personalBests: (p.personalBests || []).filter(b => !SKIP.has(b.eventId) && b.type === (SINGLE.has(b.eventId) ? 'single' : 'average')).map(b => ({ eventId: b.eventId, type: b.type, best: b.best })) })) };
+    }
+    TR.comp = { compIdOf, codeOf, flat, dayOf, nextUp, ics, field, places, forecast, needFor, slim, RECORD, SINGLE, SKIP };
     if (typeof module !== 'undefined' && module.exports) module.exports = TR.comp;
 
     // ---- the pages ------------------------------------------------------------------------------
@@ -114,6 +139,31 @@
         if (!res.ok) { const e = new Error('http'); e.status = res.status; throw e; }
         return res.json();
     }
+    // The WCA takes seconds to send a big competition, so what was asked for once
+    // is not asked for again right away, and is asked for before the click.
+    const asked = new Map();                                 // address → { at, answer (a promise) }
+    function ask(url, maxAge) {
+        const hit = asked.get(url);
+        if (hit && Date.now() - hit.at < maxAge) return hit.answer;
+        const answer = getJson(url);
+        asked.set(url, { at: Date.now(), answer });
+        answer.catch(() => { if (asked.get(url) && asked.get(url).answer === answer) asked.delete(url); });
+        return answer;
+    }
+    const MINUTE = 60000;
+    const wcif = (id, maxAge) => ask(`${API}/competitions/${id}/wcif/public`, maxAge);
+    const ahead = id => { wcif(id, 5 * MINUTE).catch(() => {}); };
+    async function compsOf(wcaId) {
+        const u = await ask(`${API}/users/${wcaId}?upcoming_competitions=true&ongoing_competitions=true`, 5 * MINUTE);
+        return [].concat(u.ongoing_competitions || [], u.upcoming_competitions || []).filter(c => c && c.id && c.start_date && !c.cancelled_at).sort((a, b) => a.start_date.localeCompare(b.start_date));
+    }
+    // The last competition of the forecast, kept on the device (not in localStorage: that room is the timer's).
+    const KEPT = 'chq-podium', KEPT_AT = '/podium-last.json';
+    const kept = {
+        async read() { try { const r = await (await caches.open(KEPT)).match(KEPT_AT); return r ? await r.json() : null; } catch (e) { return null; } },
+        async write(v) { try { await (await caches.open(KEPT)).put(KEPT_AT, new Response(JSON.stringify(v), { headers: { 'Content-Type': 'application/json' } })); } catch (e) { /* no room or no cache: asked for again next time */ } },
+        async drop() { try { await caches.delete(KEPT); } catch (e) { /* nothing to drop */ } },
+    };
     function savedId() {
         const mine = TR.load('comp', {}).wcaId;
         if (mine) return mine;
@@ -128,9 +178,18 @@
             ${S.comps ? `<section class="tr-panel"><p class="tr-label">${esc(t('day.pick'))}</p>${S.comps.length ? `<div class="day-comps">${S.comps.map(c => `<button type="button" class="day-comp" data-comp="${esc(c.id)}"><b>${esc(c.name)}</b><span>${esc(dayName(c.start_date + 'T12:00:00Z'))}${c.city ? ' · ' + esc(c.city) : ''}</span></button>`).join('')}</div>` : `<p>${esc(t('day.none'))}</p>`}
                 <form class="day-link" data-link><input type="text" class="form-input" name="u" aria-label="${esc(t('day.link'))}" placeholder="${esc(t('day.link'))}"><button class="btn btn-secondary">${esc(t('day.open'))}</button></form></section>` : ''}`;
         const fail = e => { S.busy = false; S.msg = e && e.status === 404 ? t('day.err404') : t('day.err'); render(); };
-        async function open(id) {
+        let turn = 0;                                        // only the last thing asked for may answer
+        const listed = list => { S.comps = list; list.slice(0, 2).forEach(c => ahead(c.id)); };
+        async function open(id, fresh) {
+            const me = ++turn;
             S.busy = true; S.msg = t('day.loading'); render();
-            try { const w = await getJson(`${API}/competitions/${id}/wcif/public`); S.busy = false; S.msg = ''; onOpen(w, S.wcaId); } catch (e) { fail({}); }
+            try { const w = await wcif(id, fresh ? 0 : 5 * MINUTE); if (me !== turn) return; S.busy = false; S.msg = ''; onOpen(w, S.wcaId); } catch (e) { if (me === turn) fail({}); }
+        }
+        /** With a WCA ID already known, its competitions without a click. */
+        async function start() {
+            if (!WCAID.test(S.wcaId)) return;
+            const me = ++turn, id = S.wcaId;
+            try { const list = await compsOf(id); if (me !== turn || !el.isConnected) return; const box = el.querySelector('[name="id"]'); if (!box || box === document.activeElement || normId(box.value) !== id) return; listed(list); render(); } catch (e) { /* the button still asks */ }
         }
         el.addEventListener('submit', async e => {
             e.preventDefault();
@@ -139,15 +198,13 @@
             S.wcaId = normId(e.target.elements.id.value);
             if (!WCAID.test(S.wcaId)) { S.busy = false; S.msg = t('day.badid'); render(); return; }
             TR.save('comp', Object.assign(TR.load('comp', {}), { wcaId: S.wcaId }));
+            const me = ++turn;
             S.busy = true; S.msg = t('day.loading'); render();
-            try {
-                const u = await getJson(`${API}/users/${S.wcaId}?upcoming_competitions=true&ongoing_competitions=true`);
-                S.comps = [].concat(u.ongoing_competitions || [], u.upcoming_competitions || []).filter(c => c && c.id && c.start_date && !c.cancelled_at).sort((a, b) => a.start_date.localeCompare(b.start_date));
-                S.busy = false; S.msg = ''; render();
-            } catch (err) { fail(err); }
+            try { const list = await compsOf(S.wcaId); if (me !== turn) return; listed(list); S.busy = false; S.msg = ''; render(); } catch (err) { if (me === turn) fail(err); }
         });
         el.addEventListener('click', e => { const b = e.target.closest('[data-comp]'); if (b) open(b.dataset.comp); });
-        return { html, open };
+        ['pointerover', 'focusin'].forEach(k => el.addEventListener(k, e => { const b = e.target.closest('[data-comp]'); if (b) ahead(b.dataset.comp); }));
+        return { html, open, start, stop() { turn++; } };
     }
 
     function mountDay(el) {
@@ -212,8 +269,8 @@
         el.addEventListener('click', e => {
             const b = e.target.closest('button'); if (!b) return;
             if (b.dataset.del !== undefined) { pack.splice(+b.dataset.del, 1); TR.save('comppack', pack); render(); }
-            else if (b.dataset.a === 'change') { S.day = null; S.comps = null; S.msg = ''; render(); }
-            else if (b.dataset.a === 'refresh') P.open(S.day.id);
+            else if (b.dataset.a === 'change') { S.day = null; S.comps = null; S.msg = ''; render(); P.start(); }
+            else if (b.dataset.a === 'refresh') P.open(S.day.id, true);
             else if (b.dataset.a === 'cal') { S.cal = !S.cal; render(); el.querySelector('[data-a="cal"]').focus(); }
             else if (b.dataset.a === 'file') {
                 const url = URL.createObjectURL(new Blob([ics(S.day, calOpts())], { type: 'text/calendar' }));
@@ -221,6 +278,7 @@
             }
         });
         render();
+        if (!S.day) P.start();
         const tick = setInterval(() => { if (S.day && TR.visible(el) && !el.contains(document.activeElement)) render(); }, 30000);
         return { leave() { clearInterval(tick); } };
     }
@@ -236,8 +294,30 @@
     const ord = n => (TR.lang() === 'en' ? n + ([, 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th') : n + 'º');
     const clock = ms => { const s = ms / 1000; return s >= 60 ? `${Math.floor(s / 60)}:${(s % 60).toFixed(2).padStart(5, '0')}` : s.toFixed(2); };
     function mountPodium(el) {
-        const S = { wcaId: savedId(), comps: null, msg: '', busy: false, w: null, event: '333', usual: null, from: '' };
-        const P = picker(el, S, render, w => { S.w = w; const evs = events(); const me = (w.persons || []).find(p => p.wcaId === S.wcaId); const mine = (me && me.registration && me.registration.eventIds) || []; S.event = evs.find(x => mine.includes(x) && x === '333') || evs.find(x => mine.includes(x)) || evs[0] || '333'; guess(); render(); });
+        const S = { wcaId: savedId(), comps: null, msg: '', busy: false, w: null, event: '333', usual: null, from: '', at: 0 };
+        let gone = false;
+        const P = picker(el, S, render, w => { S.w = slim(w); S.at = Date.now(); first(); kept.write({ at: S.at, w: S.w }); });
+        /** A competition just opened: my event, my usual average. */
+        function first() {
+            const evs = events(), me = S.w.persons.find(p => p.wcaId === S.wcaId), mine = (me && me.registration.eventIds) || [];
+            S.event = evs.find(x => mine.includes(x) && x === '333') || evs.find(x => mine.includes(x)) || evs[0] || '333';
+            guess(); render();
+        }
+        /** The last competition at once, from the device; then who has registered since. */
+        async function again() {
+            const k = await kept.read();
+            if (gone || S.w || S.busy || S.comps) return;
+            if (!k || !k.w || !k.w.id || k.w.until < Date.now()) { if (k) kept.drop(); P.start(); return; }
+            S.w = k.w; S.at = k.at; first();
+            try {
+                const w = slim(await wcif(k.w.id, 5 * MINUTE));
+                if (gone || !S.w || S.w.id !== w.id) return;
+                const F = field(S.w, S.event, S.wcaId), G = field(w, S.event, S.wcaId), same = JSON.stringify(F) === JSON.stringify(G);
+                S.w = w; S.at = Date.now(); kept.write({ at: S.at, w });
+                if (!same && S.from === 'pod.frompb') { guess(); const i = el.querySelector('[data-usual]'); if (i && i !== document.activeElement && S.usual) i.value = (S.usual / 1000).toFixed(2); }
+                results();
+            } catch (e) { /* what is kept stays, with its date */ }
+        }
         const events = () => ((S.w && S.w.events) || []).map(e => e.id).filter(id => NAMES[id] && !SKIP.has(id));
         function guess() {
             const F = field(S.w, S.event, S.wcaId), T = timerAvg(S.event);
@@ -245,9 +325,18 @@
         }
         function render() {
             if (!S.w) { el.innerHTML = P.html(); return; }
+            el.innerHTML = `<div class="day-top"><h2 class="evo-h">${esc(S.w.name)}</h2><button type="button" class="tr-chip" data-a="change">${esc(t('day.change'))}</button></div>
+                <div class="tr-opts"><label class="tr-opt">${esc(t('pod.event'))}<select class="form-input" data-ev>${events().map(x => `<option value="${esc(x)}"${x === S.event ? ' selected' : ''}>${esc(evName(x))}</option>`).join('')}</select></label>
+                <label class="tr-opt">${esc(t('pod.mine'))}<input type="number" class="form-input" data-usual min="0.5" max="1200" step="0.01" inputmode="decimal" value="${S.usual ? (S.usual / 1000).toFixed(2) : ''}"></label></div>
+                <div data-out></div>`;
+            results();
+        }
+        /** Only what the average changes, so it can follow the typing. */
+        function results() {
+            const out = el.querySelector('[data-out]'); if (!out) return;
             const F = field(S.w, S.event, S.wcaId), n = F.list.length + F.unknown + 1;
-            const R = S.usual && F.list.length ? simulate(F.list, S.usual, 4000) : null, need = R ? needFor(F.list) : null;
-            const pct = x => (x > 0 && x < 0.01 ? '<1%' : x > 0.99 && x < 1 ? '>99%' : Math.round(100 * x) + '%');
+            const R = S.usual && F.list.length ? forecast(F.list, S.usual) : null, need = R ? needFor(F.list) : null;
+            const pct = x => (x > 0.0005 && x < 0.01 ? '<1%' : x > 0.99 && x < 0.9995 ? '>99%' : Math.round(100 * x) + '%');
             const meter = (k, v) => `<div class="pod-m"><span>${esc(t(k))}</span><div class="evo-track"><i style="width:${(100 * v).toFixed(1)}%"></i></div><b>${pct(v)}</b></div>`;
             let near = '';
             if (R) {
@@ -255,21 +344,19 @@
                 const idx = [...new Set([0, 1, 2].concat([i - 2, i - 1, i, i + 1, i + 2]))].filter(x => x >= 0 && x < l.length).sort((a, b) => a - b);
                 near = `<p class="tr-label">${esc(t('pod.rivals'))}</p><table class="tr-table"><thead><tr><th>#</th><th></th><th>${esc(t('pod.pb'))}</th></tr></thead><tbody>${idx.map((x, k) => `${k && idx[k - 1] !== x - 1 ? '<tr><td colspan="3" class="tr-muted">…</td></tr>' : ''}<tr${l[x].me ? ' class="is-me"' : ''}><td>${x + 1}</td><td>${esc(l[x].name)}</td><td class="num">${l[x].pb ? clock(l[x].pb) : '—'}</td></tr>`).join('')}</tbody></table>`;
             }
-            el.innerHTML = `<div class="day-top"><h2 class="evo-h">${esc(S.w.name)}</h2><button type="button" class="tr-chip" data-a="change">${esc(t('day.change'))}</button></div>
-                <div class="tr-opts"><label class="tr-opt">${esc(t('pod.event'))}<select class="form-input" data-ev>${events().map(x => `<option value="${esc(x)}"${x === S.event ? ' selected' : ''}>${esc(evName(x))}</option>`).join('')}</select></label>
-                <label class="tr-opt">${esc(t('pod.mine'))}<input type="number" class="form-input" data-usual min="0.5" max="1200" step="0.01" inputmode="decimal" value="${S.usual ? (S.usual / 1000).toFixed(2) : ''}"></label></div>
+            out.innerHTML = `
                 ${S.from ? `<p class="tr-muted">${esc(t(S.from))}</p>` : ''}
                 ${!F.list.length ? `<p class="tr-panel">${esc(t('pod.few'))}</p>` : !R ? `<p class="tr-panel">${esc(t('pod.noavg'))}</p>` : `<div class="tr-layout"><section class="tr-panel"><h2 class="evo-h pod-h" role="status">${esc(t('pod.place', { p: ord(R.place) }))}</h2><p>${esc(t('pod.of', { n, a: ord(R.low), b: ord(R.high) }))}</p>
                     ${meter('pod.win', R.win)}${meter('pod.podium', R.podium)}${meter('pod.final', R.top8)}
-                    <p>${esc(R.podium >= 0.5 || !need ? t('pod.have') : t('pod.need', { s: clock(need) }))}</p><p class="tr-muted">${esc(t('pod.note', { n: F.unknown }))}</p></section><aside class="tr-panel">${near}</aside></div>`}`;
+                    <p>${esc(R.podium >= 0.5 || !need ? t('pod.have') : t('pod.need', { s: clock(need) }))}</p><p class="tr-muted">${esc(t('pod.note', { n: F.unknown }))} ${esc(t('pod.asof', { d: new Date(S.at).toLocaleString(locale(), { dateStyle: 'short', timeStyle: 'short' }) }))}</p></section><aside class="tr-panel">${near}</aside></div>`}`;
         }
         el.addEventListener('change', e => {
             if ('ev' in e.target.dataset) { S.event = e.target.value; guess(); render(); }
-            else if ('usual' in e.target.dataset) { const v = parseFloat(e.target.value); S.usual = v > 0 ? v * 1000 : null; S.from = ''; render(); }
         });
-        el.addEventListener('click', e => { const b = e.target.closest('[data-a="change"]'); if (b) { S.w = null; S.comps = null; render(); } });
-        render();
-        return {};
+        el.addEventListener('click', e => { const b = e.target.closest('[data-a="change"]'); if (b) { S.w = null; S.comps = null; S.busy = false; S.msg = ''; kept.drop(); render(); P.start(); } });
+        el.addEventListener('input', e => { if (!('usual' in e.target.dataset)) return; const v = parseFloat(e.target.value); S.usual = v > 0 ? v * 1000 : null; S.from = ''; results(); });
+        render(); again();
+        return { leave() { gone = true; P.stop(); } };
     }
     TR.register({ id: 'compday', cat: 'comp', title: 'day.title', desc: 'day.desc', mount: mountDay });
     TR.register({ id: 'podium', cat: 'comp', title: 'pod.title', desc: 'pod.desc', mount: mountPodium });
