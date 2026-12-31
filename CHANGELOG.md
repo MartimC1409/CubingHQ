@@ -3,10 +3,10 @@
 ## 31 de dezembro de 2026
 
 ### Painel de gestão: entrada
-- **`/admin/`** é uma página nova, só para quem gere o site. Pede a conta do CubingHQ e um código do telemóvel, e a sessão termina ao fim de 8 horas ou de 60 minutos sem uso.
-- **Cinco códigos errados** fecham a entrada durante 15 minutos. Um código só serve uma vez.
+- **`/admin/`** é uma página nova, só para quem gere o site. Pede a conta do CubingHQ e uma password só do painel, e a sessão termina ao fim de 8 horas ou de 60 minutos sem uso.
+- **Cinco passwords erradas** fecham a entrada durante 15 minutos. Mudar a password termina todas as sessões.
 - **Registo de atividade** com as entradas, as recusas e as saídas dos últimos 180 dias, e um botão para terminar todas as sessões.
-- **Sem configuração, ninguém entra:** a página diz que variáveis faltam na Vercel e cria os segredos no próprio browser. `scripts/admin_totp_setup.js` faz o mesmo no terminal.
+- **Sem configuração, ninguém entra:** a página diz que variáveis faltam na Vercel e o que pôr em cada uma.
 
 ### Testes automáticos
 - **Cada pull request** corre agora todos os testes no GitHub, tal como cada publicação em `main`.

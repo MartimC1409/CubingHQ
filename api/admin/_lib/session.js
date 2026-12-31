@@ -53,7 +53,7 @@ const isLive = (row, now) => !!row && now - row.createdAt < MAX_AGE_MS && now - 
 async function start(res, { uid, name }) {
     const now = Date.now();
     const sid = crypto.randomBytes(16).toString('hex');
-    const row = { uid, name, createdAt: now, lastSeenAt: now, codeAt: now };
+    const row = { uid, name, createdAt: now, lastSeenAt: now, passwordAt: now };
     const change = { [sid]: row };
     for (const [id, old] of Object.entries(await rtdb.get(ROOT) || {})) {
         if (!isLive(old, now)) change[id] = null;

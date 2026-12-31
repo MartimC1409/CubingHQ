@@ -1,5 +1,5 @@
 /* POST /api/admin/sessions-revoke: ends every admin session, this one
-   included. For a lost phone or a computer left open. */
+   included. For a computer left open. */
 'use strict';
 
 const { route } = require('./_lib/guard.js');

@@ -12,12 +12,11 @@ process.env.FIREBASE_DB_SECRET = 'legacy-secret';
 
 const HOST = 'www.thecubinghq.com';
 const OWNER = 'acct_owner';
-// The key of the RFC 6238 test vectors, "12345678901234567890".
-const TOTP_SECRET = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
+const PASSWORD = 'uma password só de testes';
 
 function configure() {
     process.env.ADMIN_UIDS = `${OWNER}, wca_2020TEST01`;
-    process.env.ADMIN_TOTP_SECRET = TOTP_SECRET;
+    process.env.ADMIN_PASSWORD = PASSWORD;
     process.env.ADMIN_SESSION_SECRET = 'test-admin-session-secret-of-32-chars-or-more';
 }
 
@@ -90,12 +89,10 @@ global.fetch = async (address, options = {}) => {
 
 const siteSession = require('../api/_lib/session.js');
 const rate = require('../api/_lib/ratelimit.js');
-const totp = require('../api/admin/_lib/totp.js');
 
 const tokenFor = (uid, extra) => siteSession.issue({ uid, name: 'Ana', ...extra });
-const codeNow = (steps = 0) => totp.codeAt(totp.decodeBase32(TOTP_SECRET), totp.stepAt(Date.now()) + steps);
 
-/** Accounts, no sessions, no failed codes, no log. */
+/** Accounts, no sessions, no failed attempts, no log. */
 function fresh() {
     db.reset();
     db.down = false;
@@ -125,10 +122,10 @@ async function call(action, { method = 'POST', token, cookie, body = {}, headers
 }
 
 /** Signs the owner in and returns the cookie to send back. */
-async function signIn(steps = 0) {
-    const r = await call('login', { token: tokenFor(OWNER), body: { code: codeNow(steps) } });
+async function signIn() {
+    const r = await call('login', { token: tokenFor(OWNER), body: { password: PASSWORD } });
     if (r.status !== 200) throw new Error(`could not sign in: ${r.text}`);
     return r.cookie;
 }
 
-module.exports = { HOST, OWNER, TOTP_SECRET, configure, clock, db, fresh, tokenFor, codeNow, call, signIn };
+module.exports = { HOST, OWNER, PASSWORD, configure, clock, db, fresh, tokenFor, call, signIn };

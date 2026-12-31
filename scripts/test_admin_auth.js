@@ -1,15 +1,13 @@
-/* Tests who gets into the admin panel, and for how long: the phone codes,
+/* Tests who gets into the admin panel, and for how long: the password,
    the lock after five wrong ones, the cookie, and what a deployment with
    a variable missing does.
 
    Run: node scripts/test_admin_auth.js */
 'use strict';
 
-const { HOST, OWNER, clock, db, fresh, tokenFor, codeNow, call, signIn } = require('./admin_fakes.js');
+const { HOST, OWNER, PASSWORD, clock, db, fresh, tokenFor, call, signIn } = require('./admin_fakes.js');
 const rtdb = require('../api/_lib/rtdb.js');
-const totp = require('../api/admin/_lib/totp.js');
 const { requireAdmin } = require('../api/admin/_lib/guard.js');
-const { make } = require('./admin_totp_setup.js');
 
 let pass = 0, fail = 0;
 function check(label, cond, extra) {
@@ -19,49 +17,24 @@ const MIN = 60 * 1000;
 // The handlers log what they refuse to explain to the caller.
 console.error = ((log) => (...args) => (/^\[(admin|api|rtdb)\]/.test(String(args[0])) ? undefined : log(...args)))(console.error);
 
-const login = (options = {}) => call('login', { token: tokenFor(OWNER), body: { code: codeNow() }, ...options });
+const login = (options = {}) => call('login', { token: tokenFor(OWNER), body: { password: PASSWORD }, ...options });
 const me = (cookie) => call('me', { method: 'GET', cookie });
-const wrongCode = () => String((Number(codeNow()) + 1) % 1e6).padStart(6, '0');
+const wrong = () => login({ body: { password: 'uma password errada' } });
 const log = async () => Object.values(await rtdb.get('coach/_admin/audit') || {}).sort((a, b) => a.at - b.at).map(e => `${e.uid} ${e.action} ${e.result}`);
-const nextCode = () => clock.advance(totp.STEP_MS);
 
 (async () => {
-    /* ---- the codes ------------------------------------------------- */
-
-    // RFC 6238 appendix B, SHA-1. It lists eight digits; six are the last six.
-    const key = Buffer.from('12345678901234567890');
-    for (const [seconds, eight] of [[59, '94287082'], [1111111109, '07081804'], [1111111111, '14050471'],
-        [1234567890, '89005924'], [2000000000, '69279037'], [20000000000, '65353130']]) {
-        const got = totp.codeAt(key, totp.stepAt(seconds * 1000));
-        check(`the RFC's code at ${seconds} s`, got === eight.slice(2), got);
-    }
-    const T = 1111111109000, step = totp.stepAt(T);
-    for (const [away, valid] of [[-2, false], [-1, true], [0, true], [1, true], [2, false]]) {
-        check(`a code ${away} steps away is ${valid ? 'valid' : 'refused'}`, (totp.matchStep(key, totp.codeAt(key, step + away), T) === step + away) === valid);
-    }
-    check('base32 survives a round trip', totp.decodeBase32(totp.encodeBase32(key)).equals(key));
-    check('as people type it: spaces, lower case, padding', totp.decodeBase32('gezd gnbv gy3t qojq gezd gnbv gy3t qojq ==').equals(key));
-    check('and what is not base32 is refused', totp.decodeBase32('not-base32-0189') === null && totp.decodeBase32('') === null);
-    const made = make();
-    check('the setup script makes a 160-bit key and a 256-bit secret', totp.decodeBase32(made.totp).length === 20 && /^[0-9a-f]{64}$/.test(made.session) && made.link.includes(`secret=${made.totp}&`));
-
     /* ---- the way in -------------------------------------------------- */
 
     fresh();
     let r = await login();
-    check('the right account with the right code gets in', r.status === 200 && r.body.uid === OWNER && r.body.name === 'Ana', r.body);
+    check('the right account with the right password gets in', r.status === 200 && r.body.uid === OWNER && r.body.name === 'Ana', r.body);
     check('with a cookie no script, other site or plain http can use',
         /^__Host-chq_admin=[^;]+; Path=\/; HttpOnly; Secure; SameSite=Strict; Max-Age=28800$/.test(r.setCookie), r.setCookie);
     check('and the session id is only in the cookie', !/sid/.test(r.text));
     check('the cookie works', (await me(r.cookie)).status === 200);
     check('the entry is in the log', (await log()).join() === `${OWNER} login ok`, await log());
 
-    r = await login();
-    check('the same code does not work twice', r.status === 400 && r.body.error.code === 'used_code' && !r.setCookie, r.body);
-    r = await login({ body: { code: codeNow(-1) } });
-    check('nor does an older one after it', r.status === 400 && r.body.error.code === 'used_code');
-    nextCode();
-    check('the next one does', (await login()).status === 200);
+    check('the password is in no answer, no cookie and no log', ![r.text, r.setCookie, JSON.stringify(await rtdb.get('coach'))].some(x => x.includes(PASSWORD)));
 
     fresh();
     r = await login({ token: 'wca-token' });
@@ -82,21 +55,31 @@ const nextCode = () => clock.advance(totp.STEP_MS);
     await rtdb.del(`accounts/${OWNER}`);
     check('a deleted account is refused', (await login()).status === 401);
 
-    /* ---- wrong codes --------------------------------------------------- */
+    /* ---- the password -------------------------------------------------- */
 
     fresh();
-    for (const code of ['', '12345', '1234567', 'abcdef', null, { a: 1 }]) {
-        r = await login({ body: { code } });
-        check(`${JSON.stringify(code)} is not a code, and does not count as a guess`, r.status === 400 && r.body.error.code === 'bad_code');
+    for (const password of ['', '   ', null, undefined, 123456789012, { a: 1 }, [PASSWORD]]) {
+        r = await login({ body: { password } });
+        check(`${JSON.stringify(password)} is not a password, and does not count as a guess`, r.status === 400 && r.body.error.code === 'no_password', r.body);
     }
+    for (const near of [PASSWORD.toUpperCase(), PASSWORD.slice(0, -1), `${PASSWORD}x`, PASSWORD.replace('ó', 'o')]) {
+        fresh();
+        check(`“${near}” is not it`, (await login({ body: { password: near } })).status === 400);
+    }
+    fresh();
+    check('an accent typed as two characters, or a space at the end, is still it',
+        (await login({ body: { password: ` ${PASSWORD.normalize('NFD')} ` } })).status === 200 && PASSWORD.normalize('NFD') !== PASSWORD);
+
+    fresh();
     for (let left = 4; left >= 1; left--) {
-        r = await login({ body: { code: wrongCode() } });
-        check(`a wrong code leaves ${left}`, r.status === 400 && r.body.error.code === 'wrong_code' && r.body.error.message.includes(String(left)), r.body);
+        r = await wrong();
+        check(`a wrong password leaves ${left}`, r.status === 400 && r.body.error.code === 'wrong_password' && r.body.error.message.includes(String(left)), r.body);
     }
-    r = await login({ body: { code: wrongCode() } });
+    check('a wrong one is written nowhere: it is often nearly the right one', !JSON.stringify(await rtdb.get('coach')).includes('uma password errada'));
+    r = await wrong();
     check('the fifth shuts the door', r.status === 429 && r.body.error.code === 'locked' && Number(r.headers['retry-after']) === 900, r.body);
     r = await login();
-    check('even for the right code', r.status === 429 && !r.setCookie);
+    check('even for the right password', r.status === 429 && !r.setCookie);
     clock.advance(14 * MIN);
     check('for all of the 15 minutes', (await login()).status === 429);
     check('the log says so once', (await log()).filter(x => /locked/.test(x)).length === 1, await log());
@@ -104,19 +87,24 @@ const nextCode = () => clock.advance(totp.STEP_MS);
     check('and then it opens', (await login()).status === 200);
 
     fresh();
-    for (let i = 0; i < 4; i++) await login({ body: { code: wrongCode() } });
+    for (let i = 0; i < 4; i++) await wrong();
     await login();
-    nextCode();
-    r = await login({ body: { code: wrongCode() } });
+    r = await wrong();
     check('getting in clears the count', r.status === 400 && r.body.error.message.includes('4'), r.body);
+    fresh();
+    for (let i = 0; i < 4; i++) await wrong();
+    clock.advance(15 * MIN);
+    r = await wrong();
+    check('and so do 15 minutes', r.status === 400 && r.body.error.message.includes('4'), r.body);
+    fresh();
+    await rtdb.set(`coach/_admin/login/${OWNER}`, { wrong: 4, lastStep: 1 });
+    r = await wrong();
+    check('wrong phone codes from before do not count', r.status === 400 && r.body.error.message.includes('4'), r.body);
 
     fresh();
-    const burst = await Promise.all(Array.from({ length: 12 }, () => login({ body: { code: wrongCode() } })));
+    const burst = await Promise.all(Array.from({ length: 12 }, wrong));
     check('guesses sent all at once are counted one by one', burst.filter(x => x.status === 400).length <= 4, burst.map(x => x.status));
     check('and end in the lock', (await login()).status === 429);
-    fresh();
-    const twice = await Promise.all([login(), login(), login()]);
-    check('one code sent three times at once opens one session', twice.filter(x => x.status === 200).length === 1, twice.map(x => x.status));
 
     /* ---- the cookie ------------------------------------------------------ */
 
@@ -137,6 +125,10 @@ const nextCode = () => clock.advance(totp.STEP_MS);
     check('it is found among others', (await me(`a=1; ${cookie}; b=2`)).status === 200);
     process.env.ADMIN_SESSION_SECRET += '-changed';
     check('changing the secret ends every session', (await me(cookie)).status === 401);
+    fresh();
+    const before = await signIn();
+    process.env.ADMIN_PASSWORD = 'outra password qualquer';
+    check('and so does changing the password', (await me(before)).status === 401 && (await login()).status === 400);
 
     fresh();
     let c = await signIn();
@@ -177,7 +169,7 @@ const nextCode = () => clock.advance(totp.STEP_MS);
 
     fresh();
     const one = await signIn();
-    const two = await signIn(1);
+    const two = await signIn();
     check('two sessions can be open', (await me(one)).status === 200 && (await me(two)).status === 200);
     r = await call('sessions-revoke', { cookie: two });
     check('ending all of them ends both', r.status === 200 && (await me(one)).status === 401 && (await me(two)).status === 401);
@@ -188,27 +180,26 @@ const nextCode = () => clock.advance(totp.STEP_MS);
 
     fresh();
     const old = await signIn();
-    r = await login({ cookie: old, body: { code: codeNow(1) } });
+    r = await login({ cookie: old });
     check('signing in again replaces the session', r.status === 200 && (await me(old)).status === 401 && (await me(r.cookie)).status === 200);
 
-    /* ---- a fresh code, for what cannot be undone ------------------------------ */
+    /* ---- the password again, for what cannot be undone ------------------------------ */
 
     fresh();
     c = await signIn();
     const ask = (options) => requireAdmin({ method: 'GET', headers: { host: HOST, cookie: c } }, options).then(() => 'ok', e => e.code);
-    check('a code typed just now is fresh', await ask({ fresh: true }) === 'ok');
+    check('a password typed just now is fresh', await ask({ fresh: true }) === 'ok');
     clock.advance(11 * MIN);
-    check('one from 11 minutes ago is not', await ask({ fresh: true }) === 'code_needed');
+    check('one from 11 minutes ago is not', await ask({ fresh: true }) === 'password_needed');
     check('though the session itself goes on', await ask() === 'ok');
 
     /* ---- not configured --------------------------------------------------------- */
 
-    for (const name of ['ADMIN_UIDS', 'ADMIN_TOTP_SECRET', 'ADMIN_SESSION_SECRET']) {
+    for (const name of ['ADMIN_UIDS', 'ADMIN_PASSWORD', 'ADMIN_SESSION_SECRET']) {
         for (const [problem, value] of [['missing', ''], ['invalid', '!!']]) {
             fresh();
             const cookieBefore = await signIn();
             process.env[name] = value;
-            nextCode();
             const answers = [await login(), await me(cookieBefore), await call('sessions-revoke', { cookie: cookieBefore })];
             check(`${name} ${problem}: nobody gets in and it is named`, answers.every(x => x.status === 503 && !x.setCookie
                 && x.body.error.problems.length === 1 && x.body.error.problems[0].name === name && x.body.error.problems[0].problem === problem), answers.map(x => x.body));
@@ -219,6 +210,9 @@ const nextCode = () => clock.advance(totp.STEP_MS);
     check('whoever is signed in is told their uid', (await login()).body.error.uid === OWNER);
     check('and nobody else is told anything', (await login({ token: undefined })).body.error.uid === null);
     fresh();
+    process.env.ADMIN_PASSWORD = 'onze letras';
+    check('a password shorter than 12 characters does not open the panel', (await login({ body: { password: 'onze letras' } })).status === 503);
+    fresh();
     delete process.env.FIREBASE_DB_URL;
     check('no database is a 503 too', (await login()).body.error.problems.some(p => p.name === 'FIREBASE_DB_URL'));
     process.env.FIREBASE_DB_URL = 'https://db.example.com';
@@ -228,7 +222,6 @@ const nextCode = () => clock.advance(totp.STEP_MS);
     fresh();
     c = await signIn();
     db.down = true;
-    nextCode();
     for (const x of [await login(), await me(c)]) check('a database that does not answer lets nobody in', x.status === 503 && x.body.error.code === 'storage' && !x.setCookie, x.body);
     db.down = false;
 
@@ -243,20 +236,19 @@ const nextCode = () => clock.advance(totp.STEP_MS);
     lines[`${now - 181 * day}-0000000c`] = { at: now - 181 * day, uid: OWNER, action: 'login', result: 'ok' };
     await rtdb.patch('coach/_admin/audit', lines);
     const seen = [];
-    let before = '';
-    for (let pages = 0; before !== null && pages < 9; pages++) {
-        const x = await call('audit', { method: 'GET', cookie: c, query: before && `?before=${before}` });
+    let from = '';
+    for (let pages = 0; from !== null && pages < 9; pages++) {
+        const x = await call('audit', { method: 'GET', cookie: c, query: from && `?before=${from}` });
         check('a page of the log has at most 30 lines', x.status === 200 && x.body.entries.length <= 30, x.body);
         seen.push(...x.body.entries);
-        before = x.body.next;
+        from = x.body.next;
     }
     check('every line is there once, newest first', seen.length === 73 && new Set(seen.map(e => e.id)).size === 73
         && seen.every((e, i) => !i || e.at <= seen[i - 1].at), seen.length);
     check('a page that is not an id is refused', (await call('audit', { method: 'GET', cookie: c, query: '?before=%22%7D' })).status === 400);
-    nextCode();
     await login();
     const kept = Object.keys(await rtdb.get('coach/_admin/audit'));
-    check('lines go after 180 days, not before', !kept.some(k => k.endsWith('0c')) && kept.some(k => k.endsWith('0b')));
+    check('lines go after 180 days, not before', !kept.some(k => k.endsWith('-0000000c')) && kept.some(k => k.endsWith('-0000000b')));
 
     console.log(`\n${pass} passed, ${fail} failed`);
     process.exit(fail ? 1 : 0);

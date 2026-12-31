@@ -48,7 +48,7 @@ for (const [name, re] of [
     ['document.write', /document\s*\.\s*write/], ['setHTML', /setHTML/], ['DOMParser', /DOMParser|createContextualFragment/],
     ['eval', /\beval\s*\(|new Function\b/], ['srcdoc', /srcdoc/],
 ]) check(`the script does not use ${name}`, !re.test(js));
-check('links are written here, not taken from data', (js.match(/\bhref: [^,}]+/g) || []).every(h => /^href: ('\/'|link)$/.test(h.trim())), (js.match(/\bhref: [^,}]+/g) || []).join(' | '));
+check('links are written here, not taken from data', (js.match(/\bhref: [^,}]+/g) || []).every(h => h.trim() === "href: '/'"), (js.match(/\bhref: [^,}]+/g) || []).join(' | '));
 
 /* ---- out of the way of the site --------------------------------------- */
 
