@@ -127,6 +127,9 @@
         const el = openSheetEl;
         if (!el) return;
         openSheetEl = null;
+        // "Time deleted · Undo" (timer.js) outlives the sheet it was shown in.
+        const undo = el.querySelector('.cs-undo');
+        if (undo) document.body.appendChild(undo);
         el.classList.remove('open');
         sheets.backdrop.classList.remove('open');
         document.body.style.overflow = '';
@@ -321,6 +324,7 @@
             const el = document.getElementById(id);
             if (el) el.textContent = v === null || v === undefined ? '—' : v;
         };
+        set('cs-mstat-avg', d.avgLabel.toUpperCase());
         set('cs-mstat-ao5', d.ao5);
         set('cs-mstat-ao12', d.ao12);
         set('cs-mstat-ao100', d.ao100);

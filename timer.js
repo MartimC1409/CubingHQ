@@ -220,6 +220,7 @@
     async function deleteSession(id) {
         if (TSTATE.sessionOrder.length <= 1) return;
         delete TSTATE.sessions[id];
+        hideUndo();
         pbsChanged();
         TSTATE.sessionOrder = TSTATE.sessionOrder.filter(sid => sid !== id);
         if (TSTATE.activeSession === id) {
@@ -279,7 +280,7 @@
     function showNewPB(gained) {
         const el = document.getElementById('cs-pb-toast');
         if (!el || !gained.length || TSTATE.settings.pbNotice === false) return;
-        const name = { single: T('pb.single', 'Single'), ao5: 'Ao5', ao12: 'Ao12', ao100: 'Ao100' };
+        const name = { single: T('pb.single', 'Single'), ao5: isMo3Event(getSession().event) ? 'Mean-3' : 'Ao5', ao12: 'Ao12', ao100: 'Ao100' };
         const show = (k, v) => (k === 'single' ? fmt(v) : fmtMean(v));
         const parts = gained.map(g => `<span class="cs-pb-item"><b>${esc(name[g.kind])} ${esc(show(g.kind, g.value))}</b> <small>${esc(T('pb.before', 'was {t}').replace('{t}', show(g.kind, g.before)))}</small></span>`);
         el.innerHTML = `<svg class="cs-pb-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a4 4 0 0 1-4 4M7 5H4v2a4 4 0 0 0 4 4"/></svg>`
@@ -364,6 +365,8 @@
                 renderPhaseBadge('READY');
                 break;
             case 'running':
+                // A tap anywhere stops the clock: nothing may be in its way.
+                hideUndo();
                 setDisplayClass('cs-running');
                 renderPhaseBadge();
                 startFrames();
@@ -562,6 +565,7 @@
             .replace('{n}', sess.solves.length).replace('{name}', sessionLabel(sess)))) {
             sess.solves = [];
             sess.clearedAt = Date.now();
+            hideUndo();
             pbsChanged();
             saveState();
             renderSolveList();
@@ -620,6 +624,15 @@
         if (!timerView || !timerView.classList.contains('active')) return;
         // Don't intercept typing
         if (isTypingTarget(e.target)) return;
+        // Keys pressed on the Undo button are the button's.
+        if (_undo && _undo.bar.contains(e.target)) return;
+        // It is up for seconds only: the first Tab goes straight to it.
+        if (e.key === 'Tab' && !e.shiftKey && _undo && !_undo.tabbed) {
+            e.preventDefault();
+            _undo.tabbed = true;
+            _undo.btn.focus();
+            return;
+        }
         // Block inspection time handlers we'll set up first
         if (TSTATE.settings.useManualEntry) return;
 
@@ -659,6 +672,7 @@
         const timerView = $('#timer-view');
         if (!timerView || !timerView.classList.contains('active')) return;
         if (isTypingTarget(e.target)) return;
+        if (_undo && _undo.bar.contains(e.target)) return;
         if (TSTATE.settings.useManualEntry) return;
         if (e.code === 'Space') {
             e.preventDefault();
@@ -708,6 +722,61 @@
         sess.deletedIds = (sess.deletedIds || []).concat(id).slice(-2000);
     }
 
+    // The last solve deleted, for as long as the bar that takes it back is up.
+    const UNDO_MS = 7000;
+    let _undo = null;
+
+    function hideUndo() {
+        if (!_undo) return;
+        clearTimeout(_undo.timer);
+        _undo.bar.remove();
+        _undo = null;
+    }
+
+    function offerUndo(sess, solve, index) {
+        hideUndo();
+        const bar = document.createElement('div');
+        bar.className = 'cs-undo';
+        bar.setAttribute('role', 'alert');
+        const text = document.createElement('span');
+        text.textContent = T('timer.solveDeleted', 'Time deleted: {t}').replace('{t}', fmt(effectiveMs(solve)));
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cs-undo-btn';
+        btn.textContent = T('timer.undoDelete', 'Undo');
+        btn.addEventListener('click', undoDelete);
+        bar.append(text, btn);
+        // On a phone the list is a modal sheet: what is outside it is out of
+        // a screen reader's reach.
+        (document.querySelector('.cs-sheet.open') || document.body).appendChild(bar);
+        const before = sess.solves[index - 1];
+        _undo = { bar, btn, sessionId: sess.id, solve, index, beforeId: before && before.id, tabbed: false };
+        const expire = () => {
+            // Not from under somebody about to press it.
+            if (bar.contains(document.activeElement)) _undo.timer = setTimeout(expire, UNDO_MS);
+            else hideUndo();
+        };
+        _undo.timer = setTimeout(expire, UNDO_MS);
+    }
+
+    function undoDelete() {
+        const { sessionId, solve, index, beforeId } = _undo;
+        hideUndo();
+        const sess = TSTATE.sessions[sessionId];
+        if (!sess) return;
+        // As a new solve: the account may already know the old id as deleted,
+        // and would take it away again.
+        const back = Object.assign({}, solve, { id: uid() });
+        // After the one it followed; a sync may have moved the others.
+        const at = beforeId ? sess.solves.findIndex(s => s.id === beforeId) : -1;
+        sess.solves.splice(at === -1 ? index : at + 1, 0, back);
+        if (_lastStoppedSolveId === solve.id) _lastStoppedSolveId = back.id;
+        pbsChanged();
+        saveState(50);
+        renderSolveList();
+        renderStatsPanel();
+    }
+
     function markLastSolvePenalty(penalty) {
         const sess = getSession();
         if (!sess || sess.solves.length === 0) return;
@@ -729,7 +798,9 @@
         const sess = getSession();
         if (!sess || sess.solves.length === 0) return;
         if (TSTATE.phase !== 'idle') return;
-        tombstone(sess, sess.solves.pop().id);
+        const solve = sess.solves.pop();
+        tombstone(sess, solve.id);
+        offerUndo(sess, solve, sess.solves.length);
         pbsChanged();
         saveState(50);
         renderSolveList();
@@ -739,8 +810,11 @@
     function deleteSolveById(solveId) {
         const sess = getSession();
         if (!sess) return;
+        const index = sess.solves.findIndex(s => s.id === solveId);
+        const solve = sess.solves[index];
         sess.solves = sess.solves.filter(s => s.id !== solveId);
         tombstone(sess, solveId);
+        if (solve) offerUndo(sess, solve, index);
         pbsChanged();
         saveState(50);
         renderSolveList();
@@ -1103,7 +1177,7 @@
 
     // The four headline averages the mobile layout shows. Kept here so the
     // numbers have exactly one source, whichever layout is on screen.
-    let _headlineStats = { ao5: null, ao12: null, ao100: null, mean: null };
+    let _headlineStats = { avgLabel: 'Ao5', ao5: null, ao12: null, ao100: null, mean: null };
     function publishHeadlineStats(stats) {
         _headlineStats = stats;
         document.dispatchEvent(new CustomEvent('cs-stats-updated', { detail: stats }));
@@ -1122,10 +1196,10 @@
         const count = getTotalSolves(solves);
         const mean = getMean(solves);
         const best = getBestSingle(solves);
-        const bestAo5 = getBestAverage(solves, 5, isMo3);
+        const bestAo5 = getBestAverage(solves, isMo3 ? 3 : 5, isMo3);
         const bestAo12 = getBestAverage(solves, 12, isMo3);
         const bestAo100 = getBestAverage(solves, 100, isMo3);
-        const curAo5 = getAverage(solves, 5, isMo3);
+        const curAo5 = getAverage(solves, isMo3 ? 3 : 5, isMo3);
         const curAo12 = getAverage(solves, 12, isMo3);
         const curAo100 = getAverage(solves, 100, isMo3);
         const stdDev = getStdDev(solves);
@@ -1135,6 +1209,7 @@
         const sessionName = sessionLabel(sess);
 
         publishHeadlineStats({
+            avgLabel,
             ao5: curAo5 === null ? null : fmtMean(curAo5),
             ao12: curAo12 === null ? null : fmtMean(curAo12),
             ao100: curAo100 === null ? null : fmtMean(curAo100),
@@ -1506,6 +1581,7 @@
                         TSTATE.sessionOrder = data.sessionOrder || Object.keys(data.sessions);
                         TSTATE.activeSession = data.activeSession || TSTATE.sessionOrder[0];
                         if (data.settings) Object.assign(TSTATE.settings, data.settings);
+                        hideUndo();
                         pbsChanged();
                         saveState();
                         rollScramble(TSTATE.sessions[TSTATE.activeSession].event);
@@ -1560,6 +1636,7 @@
 
     function onExit() {
         resetPhaseToIdle();
+        hideUndo();
         const display = setDisplayClass(null);
         if (display) display.textContent = '0.00';
     }
