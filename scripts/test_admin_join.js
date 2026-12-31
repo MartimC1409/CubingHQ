@@ -66,7 +66,8 @@ const page = (stamps, more = '') => `<html>\n${Object.entries(stamps).map(([name
     fs.rmSync(folder, { recursive: true });
     check('150 random merges end as git ends them', !wrong.length, wrong[0]);
     check('of both kinds', clean > 30 && stopped > 30, [clean, stopped]);
-    check('an addition is always said to be in the same place', JSON.stringify(changes(linesOf('a\n}\nb\n}\nc\n'), linesOf('a\n}\nb\n}\nx\n}\nc\n'))) === JSON.stringify([{ from: 4, to: 4, lines: ['x\n', '}\n'] }]), changes(linesOf('a\n}\nb\n}\nc\n'), linesOf('a\n}\nb\n}\nx\n}\nc\n')));
+const [, added] = changes(linesOf('1\n2\n}\n\n.b\n'), linesOf('one\n2\n}\n\n.new\n}\n\n.b\n'));
+    check('an addition is always said to be in the same place, as far down as it goes', JSON.stringify(added) === JSON.stringify({ from: 4, to: 4, lines: ['.new\n', '}\n', '\n'] }), added);
 
     /* ---- two agents at the same time ------------------------------------------- */
     const chain = (...tests) => `{\n  "name": "x",\n  "scripts": {\n    "test": "${tests.map(t => `node scripts/test_${t}.js`).join(' && ')}",\n    "e2e": "x"\n  }\n}\n`;

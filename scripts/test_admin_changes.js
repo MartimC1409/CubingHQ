@@ -501,7 +501,8 @@ const writes = () => github.asked.filter(a => !a.startsWith('GET'));
         check('which is told why, and with what', /mexe nas mesmas linhas \(timer\.js\)/.test(asked) && /Título: Mudar dois/.test(asked) && !/O que o dono pediu para mudar/.test(asked), asked);
         seen = await pullOf(two);
         check('the owner sees that it is being done', !seen.mends && seen.clash.run && seen.clash.files.join() === 'timer.js' && /timer\.js/.test(seen.stops[0]) && /outra vez a um agente/.test(seen.stops[0]) && (await rtdb.get('coach/_admin/feed') && Object.values(await rtdb.get('coach/_admin/feed')).some(l => l.what === 'pull-again' && l.to === `alteracoes/pr-${two.number}`)), seen);
-        check('once', (await mend()).body.redone === 0 && claude.asked === 3);
+        github.asked.length = 0;
+        check('once, and it is not even looked at again', (await mend()).body.redone === 0 && claude.asked === 3 && github.asked.join() === 'GET /pulls', github.asked);
         const fixed = LONG.map((line, i) => (i === 4 ? "const n4 = 'um e dois';\n" : line)).join('');
         await tell(codeIn(asked), { hello: true });
         r = await tell(codeIn(asked), { change: proposal({ files: [file('timer.js', fixed), file('index.html', pageFor(fixed))] }), final: true });
@@ -544,6 +545,11 @@ const writes = () => github.asked.filter(a => !a.startsWith('GET'));
         github.tests(one.sha, 'failure');
         seen = await pullOf(one);
         check('one that fails on its own is the owner’s to decide', !seen.mends && seen.stops.includes('Os testes falharam.') && (await mend()).body.redone === 0 && claude.asked === 1, seen);
+
+        ids = await several({ title: 'À parte', files: [file('other.js', 'var o;\n')] });
+        one = await approve(ids[0]);
+        github.push({ 'x.js': 'more' });
+        check('what still fits is left as it is: no new commit, no new tests', (await mend()).body.joined === 0 && headOf(one.number).sha === one.sha && !(await pullOf(one)).conflict);
 
         // Only what was opened here.
         await several();
