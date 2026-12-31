@@ -2,6 +2,13 @@
 
 ## 31 de dezembro de 2026
 
+### Timer: ficha de cada tempo
+- **Tocar num tempo da lista abre a ficha dele:** tempo, data, scramble completo com o botão Copiar, fases (quando existem), penalização, comentário e Apagar. No telemóvel abre dentro do painel da lista.
+- **Comentários:** os que vieram do csTimer passam a ver-se, e podes escrever os teus, até 200 caracteres. Ficam no aparelho e, com sessão iniciada, na conta. Não entram no perfil público.
+- **Corrigir um tempo** faz-se na ficha, escrevendo 12.34 ou 1:02.34. A caixa que pedia centésimos desapareceu.
+- **Com o teclado:** Enter no tempo abre a ficha e Escape volta à lista. **Num ecrã tátil**, o × de cada linha passa a estar sempre visível.
+- `scripts/test_timer_solve_card.js` confirma tudo isto.
+
 ### Timer: inspeção com as regras da WCA
 - **Três escolhas em Inspeção:** "Desligado", "WCA (15 s)" e "Rigorosa (15 s)".
 - **Regras da WCA:** passados os 15 segundos o ecrã mostra "+2", e começar nessa altura regista o tempo já com a penalização. Aos 17 segundos é DNF.

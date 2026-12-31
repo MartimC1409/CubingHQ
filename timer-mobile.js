@@ -130,6 +130,8 @@
         // "Time deleted · Undo" (timer.js) outlives the sheet it was shown in.
         const undo = el.querySelector('.cs-undo');
         if (undo) document.body.appendChild(undo);
+        // Next time it opens on the list.
+        if (window.TimerModule) window.TimerModule.closeSolve();
         el.classList.remove('open');
         sheets.backdrop.classList.remove('open');
         document.body.style.overflow = '';
