@@ -33,7 +33,8 @@
             'day.next': 'Next', 'day.now': 'Now', 'day.in': 'in {x}', 'day.compete': 'You compete', 'day.judge': 'Judge', 'day.scramble': 'Scramble', 'day.run': 'Runner', 'day.staff': 'Staff', 'day.group': 'Group {n}', 'day.round': 'Round {n}', 'day.station': 'Station {n}', 'day.over': 'Nothing else of yours today.',
             'day.mine': 'Your groups and tasks', 'day.nogroups': 'The groups are not out yet. This is the schedule of your events; press Update closer to the day.', 'day.notreg': 'This ID is not in the list of competitors, so only the general schedule is shown.', 'day.all': 'Full schedule', 'day.cal': 'Add to my calendar', 'day.saved': 'Kept on this device, {d}. Groups can change: check the venue too.', 'day.tz': 'Times of the venue.',
             'day.pack': 'Packing list', 'day.add': 'Add something', 'day.addBtn': 'Add', 'day.del': 'Remove {x}', 'day.p.id': 'ID document', 'day.p.cube': 'Cube for {e}', 'day.p.spare': 'Spare main cube', 'day.p.lube': 'Lubricant', 'day.p.water': 'Water and something to eat', 'day.p.blind': 'Blindfold', 'day.p.warm': 'Warm layer (halls are cold)', 'day.p.charger': 'Phone charger',
-            'pod.event': 'Event', 'pod.mine': 'Your usual average (seconds)', 'pod.place': 'Most likely place: {p}', 'pod.of': 'of {n} registered. Usually between {a} and {b}.', 'pod.podium': 'Podium', 'pod.win': 'Win', 'pod.final': 'Top 8', 'pod.need': 'For the podium to be 50/50 you need an average of about {s}.', 'pod.have': 'You are where the podium is a coin toss or better.', 'pod.rivals': 'Around you', 'pod.you': 'You', 'pod.pb': 'PR average', 'pod.note': 'An estimate, not a promise: each average moves about 5% and everyone else is expected 6% above their WCA record. {n} people without an average count as last.', 'pod.asof': 'Registrations as of {d}.', 'pod.few': 'Nobody else is registered in this event yet.', 'pod.noavg': 'Write your usual average to estimate.', 'pod.from': 'From your last solves on the timer.', 'pod.frompb': 'From your WCA record, a little higher.',
+            'pod.event': 'Event', 'pod.mine': 'Your usual average (seconds)', 'pod.place': 'Most likely place: {p}', 'pod.of': 'of {n} registered. Usually between {a} and {b}.', 'pod.podium': 'Podium', 'pod.win': 'Win', 'pod.final': 'Top 8', 'pod.need': 'For the podium to be 50/50 you need an average of about {s}.', 'pod.have': 'You are where the podium is a coin toss or better.', 'pod.rivals': 'Around you', 'pod.you': 'You', 'pod.pb': 'PR average', 'pod.note': 'An estimate, not a promise: each result moves about 5% and everyone else is expected 6% above their WCA record. {n} people without an official result count as last.', 'pod.asof': 'Registrations as of {d}.', 'pod.few': 'Nobody else is registered in this event yet.', 'pod.noavg': 'Write your usual average to estimate.', 'pod.from': 'From your last solves on the timer.', 'pod.frompb': 'From your WCA record, a little higher.',
+            'pod.mineb': 'Your usual best in a round (seconds)', 'pod.needb': 'For the podium to be 50/50 you need a best of about {s}.', 'pod.noavgb': 'Write your usual best in a round to estimate.', 'pod.pbb': 'PR single', 'pod.fromb': 'From your last attempts on the timer: the best of three you can expect, DNFs counted.', 'pod.fromyou': 'The value you wrote, kept on this device. Clear it to go back to the automatic one.', 'pod.sure': 'of {n} registered. Almost certainly {a}.', 'pod.nosup': 'This competition only has events without a time to compare (FMC, Multi-Blind), so there is no forecast.', 'pod.nores': 'Nobody else registered in this event has an official result to compare with yet.', 'pod.notin': 'You are not among the accepted registrations for this event. This is the forecast as if you were, and you are counted in the total.', 'pod.est': '≈ no official average: worked out from their single.',
         },
         pt: {
             'day.calTitle': 'No teu telemóvel', 'day.lead': 'Avisar-me', 'day.leadN': '{n} min antes', 'day.scope': 'O que pôr', 'day.scopeMine': 'Os meus grupos e tarefas', 'day.scopeAll': 'O horário todo', 'day.calIos': 'Calendário do iPhone', 'day.calGoogle': 'Google Calendar', 'day.calFile': 'Ficheiro de calendário', 'day.calNote': 'Nos dois calendários é uma subscrição: se o teu grupo mudar, o calendário muda. No iPhone, deixa os avisos ligados quando subscreveres. O Google pode demorar um dia a atualizar e ignora os avisos: liga as notificações desse calendário, ou junta os teus grupos um a um.', 'day.calOne': 'Um a um no Google, com o teu aviso habitual', 'day.remHow': 'Lembretes: preparar uma vez', 'day.remWhy': 'A Apple não deixa um site escrever nos Lembretes. Um atalho faz isso por ti. Os nomes das ações podem mudar com a língua do iPhone.', 'day.rem1': 'Na app Atalhos, cria um atalho chamado exatamente CubingHQ.', 'day.rem2': 'Junta "Obter dicionário da entrada" (Get Dictionary from Input), com a entrada do atalho.', 'day.rem3': 'Junta "Obter valor do dicionário" (Get Dictionary Value) para a chave items.', 'day.rem4': 'Junta "Repetir com cada" (Repeat with Each) sobre esse valor.', 'day.rem5': 'Lá dentro, obtém os valores das chaves title e when do elemento da repetição.', 'day.rem6': 'Ainda lá dentro, "Adicionar novo lembrete" (Add New Reminder): title como texto e um alerta à hora de when.', 'day.remRun': 'Enviar para os Lembretes', 'day.remOnce': 'Os lembretes não se atualizam sozinhos. Se os grupos mudarem, apaga-os e envia outra vez.',
@@ -42,7 +43,8 @@
             'day.next': 'A seguir', 'day.now': 'Agora', 'day.in': 'daqui a {x}', 'day.compete': 'Competes', 'day.judge': 'Juiz', 'day.scramble': 'Baralhar', 'day.run': 'Runner', 'day.staff': 'Staff', 'day.group': 'Grupo {n}', 'day.round': 'Ronda {n}', 'day.station': 'Mesa {n}', 'day.over': 'Já não tens mais nada.',
             'day.mine': 'Os teus grupos e tarefas', 'day.nogroups': 'Os grupos ainda não saíram. Este é o horário das tuas provas; carrega em Atualizar mais perto do dia.', 'day.notreg': 'Este ID não está na lista de competidores, por isso só aparece o horário geral.', 'day.all': 'Horário completo', 'day.cal': 'Pôr no meu calendário', 'day.saved': 'Guardado neste aparelho, {d}. Os grupos podem mudar: confirma também no local.', 'day.tz': 'Horas do local da competição.',
             'day.pack': 'O que levar', 'day.add': 'Acrescentar algo', 'day.addBtn': 'Juntar', 'day.del': 'Tirar {x}', 'day.p.id': 'Documento de identificação', 'day.p.cube': 'Cubo de {e}', 'day.p.spare': 'Cubo principal de reserva', 'day.p.lube': 'Lubrificante', 'day.p.water': 'Água e algo para comer', 'day.p.blind': 'Venda', 'day.p.warm': 'Casaco (os pavilhões são frios)', 'day.p.charger': 'Carregador do telemóvel',
-            'pod.event': 'Prova', 'pod.mine': 'A tua média habitual (segundos)', 'pod.place': 'Lugar mais provável: {p}', 'pod.of': 'de {n} inscritos. Quase sempre entre {a} e {b}.', 'pod.podium': 'Pódio', 'pod.win': 'Ganhar', 'pod.final': 'Top 8', 'pod.need': 'Para o pódio ser 50/50 precisas de uma média de cerca de {s}.', 'pod.have': 'Estás no ponto em que o pódio é 50/50 ou melhor.', 'pod.rivals': 'À tua volta', 'pod.you': 'Tu', 'pod.pb': 'Recorde de média', 'pod.note': 'É uma estimativa, não uma promessa: cada média varia cerca de 5% e conta-se com os outros 6% acima do recorde WCA deles. {n} pessoas sem média contam como últimas.', 'pod.asof': 'Inscritos vistos em {d}.', 'pod.few': 'Ainda não há mais ninguém inscrito nesta prova.', 'pod.noavg': 'Escreve a tua média habitual para estimar.', 'pod.from': 'Das tuas últimas resoluções no cronómetro.', 'pod.frompb': 'Do teu recorde WCA, um pouco acima.',
+            'pod.event': 'Prova', 'pod.mine': 'A tua média habitual (segundos)', 'pod.place': 'Lugar mais provável: {p}', 'pod.of': 'de {n} inscritos. Quase sempre entre {a} e {b}.', 'pod.podium': 'Pódio', 'pod.win': 'Ganhar', 'pod.final': 'Top 8', 'pod.need': 'Para o pódio ser 50/50 precisas de uma média de cerca de {s}.', 'pod.have': 'Estás no ponto em que o pódio é 50/50 ou melhor.', 'pod.rivals': 'À tua volta', 'pod.you': 'Tu', 'pod.pb': 'Recorde de média', 'pod.note': 'É uma estimativa, não uma promessa: cada resultado varia cerca de 5% e conta-se com os outros 6% acima do recorde WCA deles. {n} pessoas sem resultado oficial contam como últimas.', 'pod.asof': 'Inscritos vistos em {d}.', 'pod.few': 'Ainda não há mais ninguém inscrito nesta prova.', 'pod.noavg': 'Escreve a tua média habitual para estimar.', 'pod.from': 'Das tuas últimas resoluções no cronómetro.', 'pod.frompb': 'Do teu recorde WCA, um pouco acima.',
+            'pod.mineb': 'O teu melhor tempo habitual numa ronda (segundos)', 'pod.needb': 'Para o pódio ser 50/50 precisas de um melhor tempo de cerca de {s}.', 'pod.noavgb': 'Escreve o teu melhor tempo habitual numa ronda para estimar.', 'pod.pbb': 'Recorde de single', 'pod.fromb': 'Das tuas últimas tentativas no cronómetro: o melhor de três que podes esperar, já com os DNF.', 'pod.fromyou': 'O valor que escreveste, guardado neste aparelho. Apaga-o para voltar ao automático.', 'pod.sure': 'de {n} inscritos. Quase de certeza {a}.', 'pod.nosup': 'Esta competição só tem provas sem um tempo para comparar (FMC, Multi-Blind), por isso não há previsão.', 'pod.nores': 'Mais nenhum inscrito nesta prova tem ainda um resultado oficial para comparar.', 'pod.notin': 'Não estás entre os inscritos aceites nesta prova. A previsão é como se estivesses, e o total já te inclui.', 'pod.est': '≈ sem média oficial: calculada a partir do single.',
         },
         es: {
             'day.calTitle': 'En tu móvil', 'day.lead': 'Avisarme', 'day.leadN': '{n} min antes', 'day.scope': 'Qué poner', 'day.scopeMine': 'Mis grupos y tareas', 'day.scopeAll': 'Todo el horario', 'day.calIos': 'Calendario del iPhone', 'day.calGoogle': 'Google Calendar', 'day.calFile': 'Archivo de calendario', 'day.calNote': 'En los dos calendarios es una suscripción: si tu grupo cambia, el calendario cambia. En el iPhone, deja los avisos activados al suscribirte. Google puede tardar un día en actualizar e ignora los avisos: activa las notificaciones de ese calendario, o añade tus grupos uno a uno.', 'day.calOne': 'Uno a uno en Google, con tu aviso habitual', 'day.remHow': 'Recordatorios: prepararlo una vez', 'day.remWhy': 'Apple no deja que una web escriba en Recordatorios. Un atajo lo hace por ti. Los nombres de las acciones pueden cambiar con el idioma del iPhone.', 'day.rem1': 'En la app Atajos, crea un atajo llamado exactamente CubingHQ.', 'day.rem2': 'Añade "Obtener diccionario de la entrada" (Get Dictionary from Input), con la entrada del atajo.', 'day.rem3': 'Añade "Obtener valor del diccionario" (Get Dictionary Value) para la clave items.', 'day.rem4': 'Añade "Repetir con cada uno" (Repeat with Each) sobre ese valor.', 'day.rem5': 'Dentro, obtén los valores de las claves title y when del ítem de repetición.', 'day.rem6': 'También dentro, "Añadir recordatorio" (Add New Reminder): title como texto y un aviso a la hora de when.', 'day.remRun': 'Enviar a Recordatorios', 'day.remOnce': 'Los recordatorios no se actualizan solos. Si los grupos cambian, bórralos y envía otra vez.',
@@ -51,7 +53,8 @@
             'day.next': 'A continuación', 'day.now': 'Ahora', 'day.in': 'en {x}', 'day.compete': 'Compites', 'day.judge': 'Juez', 'day.scramble': 'Mezclar', 'day.run': 'Runner', 'day.staff': 'Staff', 'day.group': 'Grupo {n}', 'day.round': 'Ronda {n}', 'day.station': 'Mesa {n}', 'day.over': 'Ya no te queda nada.',
             'day.mine': 'Tus grupos y tareas', 'day.nogroups': 'Los grupos aún no han salido. Este es el horario de tus pruebas; pulsa Actualizar más cerca del día.', 'day.notreg': 'Este ID no está en la lista de competidores, así que solo se ve el horario general.', 'day.all': 'Horario completo', 'day.cal': 'Añadir a mi calendario', 'day.saved': 'Guardado en este dispositivo, {d}. Los grupos pueden cambiar: confírmalo también en el lugar.', 'day.tz': 'Horas del lugar de la competición.',
             'day.pack': 'Qué llevar', 'day.add': 'Añadir algo', 'day.addBtn': 'Añadir', 'day.del': 'Quitar {x}', 'day.p.id': 'Documento de identidad', 'day.p.cube': 'Cubo de {e}', 'day.p.spare': 'Cubo principal de repuesto', 'day.p.lube': 'Lubricante', 'day.p.water': 'Agua y algo de comer', 'day.p.blind': 'Antifaz', 'day.p.warm': 'Abrigo (los pabellones son fríos)', 'day.p.charger': 'Cargador del móvil',
-            'pod.event': 'Prueba', 'pod.mine': 'Tu media habitual (segundos)', 'pod.place': 'Puesto más probable: {p}', 'pod.of': 'de {n} inscritos. Casi siempre entre {a} y {b}.', 'pod.podium': 'Podio', 'pod.win': 'Ganar', 'pod.final': 'Top 8', 'pod.need': 'Para que el podio sea 50/50 necesitas una media de unos {s}.', 'pod.have': 'Estás en el punto en que el podio es 50/50 o mejor.', 'pod.rivals': 'A tu alrededor', 'pod.you': 'Tú', 'pod.pb': 'Récord de media', 'pod.note': 'Es una estimación, no una promesa: cada media varía un 5% y se cuenta con los demás un 6% por encima de su récord WCA. {n} personas sin media cuentan como últimas.', 'pod.asof': 'Inscritos vistos el {d}.', 'pod.few': 'Aún no hay nadie más inscrito en esta prueba.', 'pod.noavg': 'Escribe tu media habitual para estimar.', 'pod.from': 'De tus últimas resoluciones en el cronómetro.', 'pod.frompb': 'De tu récord WCA, un poco por encima.',
+            'pod.event': 'Prueba', 'pod.mine': 'Tu media habitual (segundos)', 'pod.place': 'Puesto más probable: {p}', 'pod.of': 'de {n} inscritos. Casi siempre entre {a} y {b}.', 'pod.podium': 'Podio', 'pod.win': 'Ganar', 'pod.final': 'Top 8', 'pod.need': 'Para que el podio sea 50/50 necesitas una media de unos {s}.', 'pod.have': 'Estás en el punto en que el podio es 50/50 o mejor.', 'pod.rivals': 'A tu alrededor', 'pod.you': 'Tú', 'pod.pb': 'Récord de media', 'pod.note': 'Es una estimación, no una promesa: cada resultado varía un 5% y se cuenta con los demás un 6% por encima de su récord WCA. {n} personas sin resultado oficial cuentan como últimas.', 'pod.asof': 'Inscritos vistos el {d}.', 'pod.few': 'Aún no hay nadie más inscrito en esta prueba.', 'pod.noavg': 'Escribe tu media habitual para estimar.', 'pod.from': 'De tus últimas resoluciones en el cronómetro.', 'pod.frompb': 'De tu récord WCA, un poco por encima.',
+            'pod.mineb': 'Tu mejor tiempo habitual en una ronda (segundos)', 'pod.needb': 'Para que el podio sea 50/50 necesitas un mejor tiempo de unos {s}.', 'pod.noavgb': 'Escribe tu mejor tiempo habitual en una ronda para estimar.', 'pod.pbb': 'Récord de single', 'pod.fromb': 'De tus últimos intentos en el cronómetro: el mejor de tres que puedes esperar, contando los DNF.', 'pod.fromyou': 'El valor que escribiste, guardado en este dispositivo. Bórralo para volver al automático.', 'pod.sure': 'de {n} inscritos. Casi seguro {a}.', 'pod.nosup': 'Esta competición solo tiene pruebas sin un tiempo que comparar (FMC, Multi-Blind), así que no hay previsión.', 'pod.nores': 'Nadie más inscrito en esta prueba tiene aún un resultado oficial con el que comparar.', 'pod.notin': 'No estás entre los inscritos aceptados en esta prueba. La previsión es como si lo estuvieras, y el total ya te incluye.', 'pod.est': '≈ sin media oficial: calculada a partir del single.',
         },
     });
 
@@ -59,19 +62,37 @@
     const SINGLE = new Set(['333bf', '444bf', '555bf']);     // ranked by best attempt
     const SKIP = new Set(['333mbf', '333fm']);               // not a time
     const RECORD = 1.06, SPREAD = 0.05;
-    /** Everyone else in the event: { list: [{ name, wcaId, country, pb (ms) }] best first, unknown: how many without a result } */
+    /**
+     * Everyone else in the event: { list: [{ name, wcaId, country, pb (ms), est }] best first,
+     * unknown: how many without any result, mine, inside: am I registered }.
+     * est: no official average, so worked out from the single, with the usual
+     * distance between the two among the others of this event.
+     */
     function field(wcif, event, wcaId) {
-        const type = SINGLE.has(event) ? 'single' : 'average';
-        const list = [];
-        let unknown = 0, mine = null;
+        const solo = SINGLE.has(event), list = [], ratios = [], singles = [];
+        let unknown = 0, mine = null, inside = false;
         (wcif.persons || []).forEach(p => {
             if (!p.registration || p.registration.status !== 'accepted' || !(p.registration.eventIds || []).includes(event)) return;
-            const b = (p.personalBests || []).find(x => x.eventId === event && x.type === type);
-            const pb = b && b.best > 0 ? b.best * 10 : null;
-            if (p.wcaId && p.wcaId === wcaId) { mine = pb; return; }
-            if (pb) list.push({ name: p.name, wcaId: p.wcaId || '', country: p.countryIso2 || '', pb }); else unknown++;
+            const best = type => { const b = (p.personalBests || []).find(x => x.eventId === event && x.type === type); return b && b.best > 0 ? b.best * 10 : null; };
+            const single = best('single'), average = solo ? null : best('average'), me = !!p.wcaId && p.wcaId === wcaId;
+            if (single && average) ratios.push(average / single);
+            if (me) inside = true;
+            const pb = solo ? single : average, one = { name: p.name, wcaId: p.wcaId || '', country: p.countryIso2 || '', pb };
+            if (pb) { if (me) mine = pb; else list.push(one); }
+            else if (single) singles.push({ one, single, me });
+            else if (!me) unknown++;
         });
-        return { list: list.sort((a, b) => a.pb - b.pb), unknown, mine };
+        ratios.sort((a, b) => a - b);
+        const ratio = ratios.length >= 5 ? Math.min(1.6, Math.max(1.05, ratios[ratios.length >> 1])) : 1.2;
+        singles.forEach(x => { const pb = Math.round(x.single * ratio); if (x.me) mine = pb; else list.push(Object.assign(x.one, { pb, est: true })); });
+        return { list: list.sort((a, b) => a.pb - b.pb), unknown, mine, inside };
+    }
+    /** The best of three attempts to expect (ms). attempts: times, null for a DNF. null when there is too little to go by. */
+    function bestOfThree(attempts) {
+        const v = attempts.filter(x => x > 0).sort((a, b) => a - b), n = attempts.length;
+        if (n < 5 || v.length < 3) return null;
+        const under = k => 1 - Math.pow(1 - k / n, 3), half = under(v.length) / 2;      // k of the n attempts this fast or faster
+        return v[v.findIndex((x, i) => under(i + 1) >= half)];
     }
     /** The chance that a normal variable is below z. */
     function below(z) {
@@ -124,9 +145,9 @@
         const d = w.schedule || {}, start = Date.parse(d.startDate + 'T00:00:00Z');
         return { id: w.id, name: w.name, events: (w.events || []).map(e => ({ id: e.id })), until: start ? start + ((d.numberOfDays || 1) + 1) * 864e5 : 0,
             persons: (w.persons || []).filter(p => p.registration && p.registration.status === 'accepted').map(p => ({ name: p.name, wcaId: p.wcaId, countryIso2: p.countryIso2, registration: { status: 'accepted', eventIds: p.registration.eventIds || [] },
-                personalBests: (p.personalBests || []).filter(b => !SKIP.has(b.eventId) && b.type === (SINGLE.has(b.eventId) ? 'single' : 'average')).map(b => ({ eventId: b.eventId, type: b.type, best: b.best })) })) };
+                personalBests: (p.personalBests || []).filter(b => !SKIP.has(b.eventId) && (b.type === 'single' || b.type === 'average')).map(b => ({ eventId: b.eventId, type: b.type, best: b.best })) })) };
     }
-    TR.comp = { compIdOf, codeOf, flat, dayOf, nextUp, ics, field, places, forecast, needFor, slim, RECORD, SINGLE, SKIP };
+    TR.comp = { compIdOf, codeOf, flat, dayOf, nextUp, ics, field, bestOfThree, places, forecast, needFor, slim, RECORD, SINGLE, SKIP };
     if (typeof module !== 'undefined' && module.exports) module.exports = TR.comp;
 
     // ---- the pages ------------------------------------------------------------------------------
@@ -283,14 +304,20 @@
         return { leave() { clearInterval(tick); } };
     }
 
-    /** The visitor's recent average on the timer in an event (ms), or null. */
-    function timerAvg(event) {
+    /** What the visitor does lately on the timer in an event (ms), as the event is ranked, or null. */
+    function timerUsual(event) {
         const TM = root.TimerModule;
         let ss = TM && TM.state && TM.state.sessions;
         if (!ss) { try { ss = (JSON.parse(localStorage.getItem('cstimer_data_v2') || 'null') || {}).sessions; } catch (e) { ss = null; } }
-        const v = Object.values(ss || {}).flatMap(x => (x.solves || []).filter(s => (s.event || x.event) === event && s.penalty !== 'DNF')).sort((a, b) => a.timestamp - b.timestamp).slice(-50).map(s => s.time + (s.penalty === '+2' ? 2000 : 0));
-        return v.length >= 5 ? TR.mean(v) : null;
+        const solo = SINGLE.has(event);
+        const v = Object.values(ss || {}).flatMap(x => (x.solves || []).filter(s => (s.event || x.event) === event && (solo || s.penalty !== 'DNF'))).sort((a, b) => a.timestamp - b.timestamp).slice(-50).map(s => (s.penalty === 'DNF' ? null : s.time + (s.penalty === '+2' ? 2000 : 0)));
+        return solo ? bestOfThree(v) : v.length >= 5 ? TR.mean(v) : null;
     }
+    // The averages written by hand: { WCA ID: { event: ms } }.
+    const written = {
+        get(id, event) { const v = (TR.load('compusual', {})[id || '-'] || {})[event]; return v > 0 ? v : null; },
+        set(id, event, ms) { const all = TR.load('compusual', {}), mine = Object.assign({}, all[id || '-']); if (ms) mine[event] = ms; else delete mine[event]; TR.save('compusual', Object.assign({}, all, { [id || '-']: mine })); },
+    };
     const ord = n => (TR.lang() === 'en' ? n + ([, 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th') : n + 'º');
     const clock = ms => { const s = ms / 1000; return s >= 60 ? `${Math.floor(s / 60)}:${(s % 60).toFixed(2).padStart(5, '0')}` : s.toFixed(2); };
     function mountPodium(el) {
@@ -314,21 +341,26 @@
                 if (gone || !S.w || S.w.id !== w.id) return;
                 const F = field(S.w, S.event, S.wcaId), G = field(w, S.event, S.wcaId), same = JSON.stringify(F) === JSON.stringify(G);
                 S.w = w; S.at = Date.now(); kept.write({ at: S.at, w });
-                if (!same && S.from === 'pod.frompb') { guess(); const i = el.querySelector('[data-usual]'); if (i && i !== document.activeElement && S.usual) i.value = (S.usual / 1000).toFixed(2); }
+                const i = el.querySelector('[data-usual]');
+                if (!same && i !== document.activeElement && (S.from === 'pod.frompb' || !S.usual)) { guess(); fill(i); }
                 results();
             } catch (e) { /* what is kept stays, with its date */ }
         }
         const events = () => ((S.w && S.w.events) || []).map(e => e.id).filter(id => NAMES[id] && !SKIP.has(id));
         function guess() {
-            const F = field(S.w, S.event, S.wcaId), T = timerAvg(S.event);
-            S.usual = T || (F.mine ? F.mine * RECORD : null); S.from = T ? 'pod.from' : F.mine ? 'pod.frompb' : '';
+            // Blindfolded events: a record against records comes first; the timer only when there is none.
+            const F = field(S.w, S.event, S.wcaId), W = written.get(S.wcaId, S.event), solo = SINGLE.has(S.event), T = solo && F.mine ? null : timerUsual(S.event);
+            S.usual = W || T || (F.mine ? F.mine * RECORD : null); S.from = W ? 'pod.fromyou' : T ? (solo ? 'pod.fromb' : 'pod.from') : F.mine ? 'pod.frompb' : '';
         }
+        const fill = i => { if (i) i.value = S.usual ? (S.usual / 1000).toFixed(2) : ''; };
+        const say = k => t(SINGLE.has(S.event) ? k + 'b' : k);
         function render() {
             if (!S.w) { el.innerHTML = P.html(); return; }
+            const none = !events().length;
             el.innerHTML = `<div class="day-top"><h2 class="evo-h">${esc(S.w.name)}</h2><button type="button" class="tr-chip" data-a="change">${esc(t('day.change'))}</button></div>
-                <div class="tr-opts"><label class="tr-opt">${esc(t('pod.event'))}<select class="form-input" data-ev>${events().map(x => `<option value="${esc(x)}"${x === S.event ? ' selected' : ''}>${esc(evName(x))}</option>`).join('')}</select></label>
-                <label class="tr-opt">${esc(t('pod.mine'))}<input type="number" class="form-input" data-usual min="0.5" max="1200" step="0.01" inputmode="decimal" value="${S.usual ? (S.usual / 1000).toFixed(2) : ''}"></label></div>
-                <div data-out></div>`;
+                ${none ? `<p class="tr-panel">${esc(t('pod.nosup'))}</p>` : `<div class="tr-opts"><label class="tr-opt">${esc(t('pod.event'))}<select class="form-input" data-ev>${events().map(x => `<option value="${esc(x)}"${x === S.event ? ' selected' : ''}>${esc(evName(x))}</option>`).join('')}</select></label>
+                <label class="tr-opt">${esc(say('pod.mine'))}<input type="number" class="form-input" data-usual min="0.5" max="1200" step="0.01" inputmode="decimal" value="${S.usual ? (S.usual / 1000).toFixed(2) : ''}"></label></div>
+                <div data-out></div>`}`;
             results();
         }
         /** Only what the average changes, so it can follow the typing. */
@@ -340,21 +372,23 @@
             const meter = (k, v) => `<div class="pod-m"><span>${esc(t(k))}</span><div class="evo-track"><i style="width:${(100 * v).toFixed(1)}%"></i></div><b>${pct(v)}</b></div>`;
             let near = '';
             if (R) {
-                const l = F.list.map(p => ({ name: p.name, v: p.pb * RECORD, pb: p.pb })).concat({ me: true, name: t('pod.you'), v: S.usual, pb: F.mine }).sort((a, b) => a.v - b.v), i = l.findIndex(x => x.me);
+                const l = F.list.map(p => ({ name: p.name, v: p.pb * RECORD, pb: p.pb, est: p.est })).concat({ me: true, name: t('pod.you'), v: S.usual, pb: F.mine }).sort((a, b) => a.v - b.v), i = l.findIndex(x => x.me);
                 const idx = [...new Set([0, 1, 2].concat([i - 2, i - 1, i, i + 1, i + 2]))].filter(x => x >= 0 && x < l.length).sort((a, b) => a - b);
-                near = `<p class="tr-label">${esc(t('pod.rivals'))}</p><table class="tr-table"><thead><tr><th>#</th><th></th><th>${esc(t('pod.pb'))}</th></tr></thead><tbody>${idx.map((x, k) => `${k && idx[k - 1] !== x - 1 ? '<tr><td colspan="3" class="tr-muted">…</td></tr>' : ''}<tr${l[x].me ? ' class="is-me"' : ''}><td>${x + 1}</td><td>${esc(l[x].name)}</td><td class="num">${l[x].pb ? clock(l[x].pb) : '—'}</td></tr>`).join('')}</tbody></table>`;
+                near = `<p class="tr-label">${esc(t('pod.rivals'))}</p><table class="tr-table"><thead><tr><th>#</th><th></th><th>${esc(say('pod.pb'))}</th></tr></thead><tbody>${idx.map((x, k) => `${k && idx[k - 1] !== x - 1 ? '<tr><td colspan="3" class="tr-muted">…</td></tr>' : ''}<tr${l[x].me ? ' class="is-me"' : ''}><td>${x + 1}</td><td>${esc(l[x].name)}</td><td class="num">${l[x].pb ? (l[x].est ? '≈ ' : '') + clock(l[x].pb) : '—'}</td></tr>`).join('')}</tbody></table>${idx.some(x => l[x].est) ? `<p class="tr-muted">${esc(t('pod.est'))}</p>` : ''}`;
             }
             out.innerHTML = `
                 ${S.from ? `<p class="tr-muted">${esc(t(S.from))}</p>` : ''}
-                ${!F.list.length ? `<p class="tr-panel">${esc(t('pod.few'))}</p>` : !R ? `<p class="tr-panel">${esc(t('pod.noavg'))}</p>` : `<div class="tr-layout"><section class="tr-panel"><h2 class="evo-h pod-h" role="status">${esc(t('pod.place', { p: ord(R.place) }))}</h2><p>${esc(t('pod.of', { n, a: ord(R.low), b: ord(R.high) }))}</p>
+                ${F.inside ? '' : `<p class="tr-muted">${esc(t('pod.notin'))}</p>`}
+                ${!F.list.length ? `<p class="tr-panel">${esc(t(F.unknown ? 'pod.nores' : 'pod.few'))}</p>` : !R ? `<p class="tr-panel">${esc(say('pod.noavg'))}</p>` : `<div class="tr-layout"><section class="tr-panel"><h2 class="evo-h pod-h" role="status">${esc(t('pod.place', { p: ord(R.place) }))}</h2><p>${esc(t(R.low === R.high ? 'pod.sure' : 'pod.of', { n, a: ord(R.low), b: ord(R.high) }))}</p>
                     ${meter('pod.win', R.win)}${meter('pod.podium', R.podium)}${meter('pod.final', R.top8)}
-                    <p>${esc(R.podium >= 0.5 || !need ? t('pod.have') : t('pod.need', { s: clock(need) }))}</p><p class="tr-muted">${esc(t('pod.note', { n: F.unknown }))} ${esc(t('pod.asof', { d: new Date(S.at).toLocaleString(locale(), { dateStyle: 'short', timeStyle: 'short' }) }))}</p></section><aside class="tr-panel">${near}</aside></div>`}`;
+                    <p>${esc(R.podium >= 0.5 || !need ? t('pod.have') : say('pod.need').replace('{s}', clock(need)))}</p><p class="tr-muted">${esc(t('pod.note', { n: F.unknown }))} ${esc(t('pod.asof', { d: new Date(S.at).toLocaleString(locale(), { dateStyle: 'short', timeStyle: 'short' }) }))}</p></section><aside class="tr-panel">${near}</aside></div>`}`;
         }
         el.addEventListener('change', e => {
             if ('ev' in e.target.dataset) { S.event = e.target.value; guess(); render(); }
+            else if ('usual' in e.target.dataset && !S.usual) { guess(); fill(e.target); results(); }
         });
         el.addEventListener('click', e => { const b = e.target.closest('[data-a="change"]'); if (b) { S.w = null; S.comps = null; S.busy = false; S.msg = ''; kept.drop(); render(); P.start(); } });
-        el.addEventListener('input', e => { if (!('usual' in e.target.dataset)) return; const v = parseFloat(e.target.value); S.usual = v > 0 ? v * 1000 : null; S.from = ''; results(); });
+        el.addEventListener('input', e => { if (!('usual' in e.target.dataset)) return; const v = parseFloat(e.target.value); S.usual = v > 0 ? v * 1000 : null; S.from = S.usual ? 'pod.fromyou' : ''; written.set(S.wcaId, S.event, S.usual); results(); });
         render(); again();
         return { leave() { gone = true; P.stop(); } };
     }
