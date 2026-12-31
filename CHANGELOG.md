@@ -9,6 +9,12 @@
 - **Com o teclado:** Enter no tempo abre a ficha e Escape volta à lista. **Num ecrã tátil**, o × de cada linha passa a estar sempre visível.
 - `scripts/test_timer_solve_card.js` confirma tudo isto.
 
+### Timer: gráfico da sessão e ligação ao diagnóstico da semana
+- **Gráfico da sessão:** um painel que se abre por baixo das estatísticas, com cada tempo num ponto e a linha do Ao12. No telemóvel está na lista de tempos, por baixo dos números.
+- **Os DNF** aparecem marcados por baixo do gráfico e não contam para a escala. Com menos de 12 tempos aparece uma frase a dizer quantos faltam.
+- **Sessões longas:** acima de 120 tempos, cada ponto junta vários, e só se desenha com o painel aberto.
+- **Ver o diagnóstico da semana:** em 3x3, uma ligação por baixo do gráfico abre logo o diagnóstico semanal dos Treinos. O endereço `#trainers/week` também funciona sozinho.
+
 ### Timer: inspeção com as regras da WCA
 - **Três escolhas em Inspeção:** "Desligado", "WCA (15 s)" e "Rigorosa (15 s)".
 - **Regras da WCA:** passados os 15 segundos o ecrã mostra "+2", e começar nessa altura regista o tempo já com a penalização. Aos 17 segundos é DNF.
