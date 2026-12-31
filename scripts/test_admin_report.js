@@ -6,13 +6,16 @@
 'use strict';
 
 const { check: read, BadReport, priorityOf, safePath, MAX } = require('../api/admin/_report-schema.js');
-const { AGENT, EXAMPLE, MODES, outcome } = require('../api/admin/_agents/scout.js');
+const { MODES, PROMPT } = require('../api/admin/_agents/scout.js');
 const { AREAS, areaOf, matcher } = require('../api/admin/_agents/areas.js');
 
 let pass = 0, fail = 0;
 function check(label, cond, extra) {
     if (cond) pass++; else { fail++; console.error(`FAIL ${label}` + (extra !== undefined ? ` — ${JSON.stringify(extra)}` : '')); }
 }
+const fileText = (file) => require('fs').readFileSync(`${__dirname}/../${file}`, 'utf8');
+const GUIDE = fileText('docs/agente-scout.md');
+const EXAMPLE = GUIDE.match(/```json\n([\s\S]*?)\n```/)[1];
 const RUN = { mode: 'both', area: 'timer' };
 const example = () => JSON.parse(EXAMPLE);
 const readObject = (object) => read(JSON.stringify(object), RUN);
@@ -29,10 +32,13 @@ const refuses = (text) => { try { read(text, RUN); return false; } catch (e) { r
     const lost = (given, kept) => Object.keys(given).filter(name => !(name in kept));
     check('and no field of a bug in it is ignored', !lost(example().bugs[0], report.bugs[0]).length, lost(example().bugs[0], report.bugs[0]));
     check('nor of an idea', !lost(example().ideas[0], report.ideas[0]).length, lost(example().ideas[0], report.ideas[0]));
-    check('the instructions carry the example', AGENT.system.includes(EXAMPLE));
-    for (const word of ['critical', 'accessibility', 'screenshot', 'report, code ou web', 'S, M ou L', '25 bugs, 10 ideias, 25 suspeitas']) check(`the instructions mention "${word}"`, AGENT.system.includes(word));
-    check('the agent has no way to write to the repository or to be asked for permission', !JSON.stringify(AGENT).includes('token') && AGENT.tools[0].default_config.permission_policy.type === 'always_allow');
-    check('each mode has a rubric', MODES.every(mode => outcome(mode, 'x').rubric.content.startsWith('1. ')));
+    for (const word of ['critical', 'accessibility', 'screenshot', 'report, code ou web', 'S, M ou L', '25 bugs, 10 ideias, 25 suspeitas', '1,5 MB', '40 ficheiros e 8 MB']) check(`the instructions mention "${word}"`, GUIDE.includes(word));
+    for (const mode of MODES) check(`they have a part for ${mode}`, GUIDE.includes(`## Modo "${mode}"`));
+    const program = fileText('scripts/scout.js');
+    for (const [, command] of GUIDE.matchAll(/`node scripts\/scout\.js (\w+)/g)) check(`the program knows ${command}`, new RegExp(`^    (async )?${command}\\b`, 'm').test(program));
+    check('both name the same folder', program.includes("'/tmp/cubinghq-scout'") && GUIDE.includes('/tmp/cubinghq-scout/site'));
+    check('the text for the task says where they are, and what is forbidden', PROMPT.includes('docs/agente-scout.md') && PROMPT.includes('scripts/scout.js') && /não faças commits, push/.test(PROMPT));
+    check('they are not published with the site', ['docs/', 'scripts/'].every(folder => fileText('.vercelignore').split('\n').includes(folder)));
 }
 
 /* ---- the file itself ------------------------------------------------------- */

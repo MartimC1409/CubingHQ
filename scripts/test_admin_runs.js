@@ -1,23 +1,26 @@
-/* Tests a run of the Scout from the click to the results, against a Claude
-   API in memory: the money kept aside, the limits, two clicks at once,
-   answers that get lost, and collecting as many times as anybody likes.
+/* Tests a run of the Scout from the click to the results: starting its task
+   on Claude, answers that get lost, two clicks at once, what the agent may
+   send and with which code, and ending as many times as anybody likes.
 
    Run: node scripts/test_admin_runs.js */
 'use strict';
 
-const { claude, clock, db, fresh, call, signIn } = require('./admin_fakes.js');
+const fs = require('fs');
+const path = require('path');
+const { claude, codeIn, tell, clock, db, fresh, call, signIn } = require('./admin_fakes.js');
 const rtdb = require('../api/_lib/rtdb.js');
-const { EXAMPLE } = require('../api/admin/_agents/scout.js');
+const EXAMPLE = fs.readFileSync(path.join(__dirname, '../docs/agente-scout.md'), 'utf8').match(/```json\n([\s\S]*?)\n```/)[1];
 
 let pass = 0, fail = 0;
 function check(label, cond, extra) {
     if (cond) pass++; else { fail++; console.error(`FAIL ${label}` + (extra !== undefined ? ` — ${JSON.stringify(extra)}` : '')); }
 }
-console.error = ((log) => (...args) => (/^\[(admin|api|rtdb)\]/.test(String(args[0])) ? undefined : log(...args)))(console.error);
+const logged = [];
+console.error = ((log) => (...args) => (/^\[(admin|api|rtdb)\]/.test(String(args[0])) ? logged.push(args.join(' ')) : log(...args)))(console.error);
 
 const MINUTE = 60 * 1000;
-const SESSIONS = /^\/v1\/sessions$/;
-const ASK = { mode: 'bugs', area: 'timer', model: 'claude-opus-5-6', effort: 'high', limit: 500, notes: '' };
+const ASK = { mode: 'bugs', area: 'timer', notes: '' };
+const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2]);
 let cookie, clicks = 0;
 
 const get = (action, query = '') => call(action, { method: 'GET', cookie, query });
@@ -26,102 +29,92 @@ const start = (more) => post('run-start', { ...ASK, key: `click-number-${String(
 const run = (id) => rtdb.get(`coach/_admin/runs/${id}`);
 const settings = (change) => rtdb.patch('coach/_admin/settings', change);
 const report = (change) => JSON.stringify({ ...JSON.parse(EXAMPLE), ...change });
-const month = async () => (await get('runs')).body.month;
-const sync = (id) => post('run-sync', { id });
+const findings = async () => (await rtdb.get('coach/_admin/findings')) || {};
+const places = async () => Object.keys(await rtdb.get('coach/_admin/open') || {}).length;
+const again = JSON.parse(EXAMPLE).bugs[0];
 
-/** Signed in, with the agent made. */
 async function ready() {
     fresh();
     cookie = await signIn();
-    const r = await post('agents-setup');
-    if (r.status !== 200) throw new Error(r.text);
 }
-/** A run under way. @returns [its id, its session] */
+/** A run the agent has already answered to. @returns [its id, its code] */
 async function running(more) {
     const r = await start(more);
     if (r.status !== 200) throw new Error(r.text);
-    return [r.body.id, (await run(r.body.id)).session];
+    const code = codeIn(claude.sessions.at(-1).text);
+    const hello = await tell(code, { step: 'O agente começou' });
+    if (hello.status !== 200) throw new Error(hello.text);
+    return [r.body.id, code];
 }
 
 (async () => {
-    /* ---- before there is an agent ---------------------------------------- */
-    fresh();
-    cookie = await signIn();
-    let r = await start();
-    check('without the agent it says what to do', r.status === 409 && r.body.error.code === 'not_set_up', r.body);
-    delete process.env.ANTHROPIC_API_KEY;
-    r = await post('agents-setup');
-    check('without a key too', r.status === 409 && /ANTHROPIC_API_KEY/.test(r.body.error.message), r.body);
-    check('and the list still opens', (await get('runs')).status === 200);
+    /* ---- before it is connected ------------------------------------------ */
+    for (const [name, value] of [['SCOUT_URL', ''], ['SCOUT_TOKEN', ''], ['SCOUT_URL', 'https://evil.example/trig_1/x'], ['SCOUT_TOKEN', 'a b']]) {
+        await ready();
+        process.env[name] = value;
+        const r = await start();
+        check(`with ${name} "${value}" it says what to do`, r.status === 409 && r.body.error.code === 'not_set_up' && claude.asked === 0, r.body);
+        check('and the list still opens, saying so', (await get('runs')).body.ready === false);
+    }
+    await ready();
+    for (const good of ['trig_01TestTask', 'https://api.anthropic.com/v1/claude_code/routines/trig_01TestTask/fire', 'https://api.anthropic.com/v1/claude_code/routines/trig_01TestTask']) {
+        process.env.SCOUT_URL = ` ${good} `;
+        check(`${good} will do`, require('../api/admin/_lib/claude.js').connections().SCOUT_URL === 'ok');
+    }
 
     /* ---- the request ------------------------------------------------------- */
     await ready();
-    r = await start({ notes: 'Olha para o +2' });
+    let r = await start({ notes: 'Olha para o +2' });
     check('a run starts', r.status === 200 && r.body.id, r.body);
     const id = r.body.id;
     const [s] = claude.sessions;
-    const asked = s.asked;
-    check('with the budget in cents', asked.budget.max_list_cost.amount === '500');
-    check('the model and the effort, together', asked.agent.model.id === 'claude-opus-5-6' && asked.agent.model.effort === 'high' && asked.agent.version === 1);
-    check('the repository without any token', asked.resources[0].url === 'https://github.com/MartimC1409/CubingHQ' && !/token/i.test(JSON.stringify(asked.resources)));
-    check('the closed machine for bugs', asked.environment_id === claude.environments.find(e => e.name === 'cubinghq-dev').id);
-    check('the owner\'s notes', asked.initial_events[0].content[0].text.includes('Olha para o +2'));
-    check('and the rubric for bugs', /Zero bugs é aceitável/.test(asked.initial_events[1].rubric.content));
-    check('no key goes along', !JSON.stringify(asked).includes(claude.KEY));
+    check('with one request', claude.asked === 1);
+    check('that says what to do and where', /^Modo: bugs$/m.test(s.text) && /^Área: timer /m.test(s.text) && s.text.includes('Olha para o +2'));
+    check('and carries a code for this run', codeIn(s.text).startsWith(`${id}.`));
+    check('and no secret of the panel', ![claude.TOKEN, process.env.ADMIN_SESSION_SECRET, process.env.ADMIN_PASSWORD, process.env.FIREBASE_DB_SECRET].some(x => s.text.includes(x)));
     let now = await run(id);
-    check('it is running', now.status === 'running' && now.session === s.id && now.limit === 500);
-    check('its whole limit is set aside', (await month()).reserved === 500 && (await month()).left === 3500, await month());
+    check('it is starting, and knows its conversation', now.status === 'starting' && now.session === s.id, now);
+    check('the code is not kept', !JSON.stringify(await rtdb.get('coach')).includes(codeIn(s.text).split('.')[1]));
     check('it is in the activity log', (await get('audit')).body.entries.some(e => e.action === 'run-start' && e.target === id));
-    check('no internal field reaches the page', !/"(key|claim|by)"/.test((await get('run', `?id=${id}`)).text));
+    const page = (await get('run', `?id=${id}`)).text + (await get('runs')).text + (await get('run-steps', `?id=${id}`)).text;
+    check('no internal field reaches the page', !/"(key|claim|by|collectingAt)"/.test(page) && !page.includes(codeIn(s.text).split('.')[1]));
 
     /* ---- what is refused ------------------------------------------------------ */
     for (const [what, more] of [
-        ['a mode that does not exist', { mode: 'all' }], ['an area that does not exist', { area: 'x' }], ['another model', { model: 'claude-x' }],
-        ['another effort', { effort: 'huge' }], ['no limit', { limit: undefined }], ['a limit as text', { limit: '500' }], ['a limit of nothing', { limit: 0 }],
-        ['a huge limit', { limit: 1000000 }], ['half a cent', { limit: 100.5 }], ['endless notes', { notes: 'a'.repeat(2001) }], ['no key', { key: undefined }], ['a strange key', { key: '../../../../../../x' }],
+        ['a mode that does not exist', { mode: 'all' }], ['an area that does not exist', { area: 'x' }], ['endless notes', { notes: 'a'.repeat(2001) }],
+        ['notes that are not text', { notes: { a: 1 } }], ['no key', { key: undefined }], ['a strange key', { key: '../../../../../../x' }],
     ]) check(`${what} is refused`, (await start(more)).status === 400);
-    check('and none of it left anything behind', claude.sessions.length === 1 && Object.keys(await rtdb.get('coach/_admin/runs')).length === 1);
+    check('and none of it left anything behind', claude.asked === 1 && Object.keys(await rtdb.get('coach/_admin/runs')).length === 1);
 
-    /* ---- the limits ------------------------------------------------------------ */
-    r = await start({ area: 'fights' });
-    check('a second one fits', r.status === 200);
+    /* ---- the places ------------------------------------------------------------ */
+    check('a second one fits', (await start({ area: 'fights' })).status === 200);
     r = await start({ area: 'api' });
     check('a third at the same time does not', r.status === 409 && r.body.error.code === 'too_many', r.body);
-    check('and leaves nothing behind', Object.keys(await rtdb.get('coach/_admin/runs')).length === 2 && claude.sessions.length === 2);
-
+    check('and leaves nothing behind', Object.keys(await rtdb.get('coach/_admin/runs')).length === 2 && claude.asked === 2);
     await ready();
-    await settings({ limitMonth: 900 });
     await running();
-    r = await start({ area: 'api' });
-    check('over the month is refused, with what is left', r.status === 409 && r.body.error.code === 'over_month' && /4,00 US\$/.test(r.body.error.message), r.body);
-    check('exactly what is left fits', (await start({ area: 'api', limit: 400 })).status === 200);
-
-    await ready();
-    await settings({ limitMonth: 900 });
-    const [a, b] = await Promise.all([start(), start({ area: 'api' })]);
-    check('two at once cannot both take the last of it', [a, b].filter(x => x.status === 200).length === 1 && claude.sessions.length === 1, [a.body, b.body]);
+    const [a, b] = await Promise.all([start({ area: 'fights' }), start({ area: 'api' })]);
+    check('two at once cannot both take the last place', [a, b].filter(x => x.status === 200).length === 1 && claude.asked === 2, [a.body, b.body]);
 
     await ready();
     const twice = { key: 'the-same-click-twice' };
     const both = await Promise.all([start(twice), start(twice)]);
-    check('a double click is one run', both[0].body.id === both[1].body.id && claude.sessions.length === 1, both.map(x => x.body));
-    check('counted once', (await month()).reserved === 500);
-    check('and there is one in the list', (await get('runs')).body.rows.length === 1);
+    check('a double click is one run', both[0].body.id === both[1].body.id && claude.asked === 1, both.map(x => x.body));
+    check('and there is one in the list, in one place', await places() === 1 && (await get('runs')).body.rows.length === 1);
 
     await ready();
     await settings({ paused: true });
     r = await start();
-    check('while paused nothing starts', r.status === 409 && r.body.error.code === 'paused' && !claude.sessions.length);
+    check('while paused nothing starts', r.status === 409 && r.body.error.code === 'paused' && claude.asked === 0);
     await settings({ paused: null });
-    claude.when('POST', SESSIONS, async () => { await settings({ paused: true }); });
+    claude.next = async () => { await settings({ paused: true }); };
     r = await start();
-    check('pausing in the middle of a start stops it', r.status === 200 && claude.session((await run(r.body.id)).session).status === 'idle');
+    check('pausing in the middle of a start ends it', r.status === 200 && (await run(r.body.id)).status === 'stopped' && await places() === 0);
+    check('and its agent is told so', (await tell(codeIn(claude.sessions[0].text), { step: 'x' })).status === 410);
 
     await ready();
     clock.advance(11 * MINUTE);
-    check('up to the usual limit no password is asked', (await start()).status === 200);
-    r = await start({ area: 'api', limit: 501 });
-    check('above it, it is', r.status === 403 && r.body.error.code === 'password_needed' && claude.sessions.length === 1, r.body);
+    check('no password is asked to start', (await start()).status === 200);
 
     /* ---- which area is next -------------------------------------------------------- */
     await ready();
@@ -131,107 +124,198 @@ async function running(more) {
     check('and skips the one being looked at', (await run(second)).area === 'vcube');
     r = await post('run-context', { mode: 'bugs', area: 'auto', notes: 'x' });
     check('the preview is what would be sent, for the area it would be', r.status === 200 && r.body.area === 'daily' && /Área: daily/.test(r.body.text), r.body);
+    check('without a code that works', !codeIn(r.body.text) && /^Código: \(/m.test(r.body.text));
+    const { AREAS } = require('../api/admin/_agents/areas.js');
+    await rtdb.set('coach/_admin/open', null);
+    await rtdb.set('coach/_admin/areas', Object.fromEntries(AREAS.map(({ id: name }, i) => [name, { bugs: 1000 + (i + 3) % AREAS.length, features: 1000 + (i + 5) % AREAS.length }])));
+    const oldest = async (mode) => (await post('run-context', { mode, area: 'auto' })).body.area;
+    check('once all were seen, the one left alone the longest is next', await oldest('bugs') === AREAS.at(-3).id && await oldest('features') === AREAS.at(-5).id, [await oldest('bugs'), await oldest('features')]);
     const sent = async (more) => /Reports de visitantes/.test((await post('run-context', { mode: 'bugs', area: 'timer', ...more })).body.text);
     check('with visitors\' reports only when they are allowed', !(await sent()));
     check('or asked to be shown', await sent({ reports: true }));
 
-    /* ---- when creating goes wrong ------------------------------------------------------ */
-    await ready();
-    claude.when('POST', SESSIONS, () => { throw claude.problem(400, 'Your credit balance is too low'); });
-    r = await start();
-    check('no credit is explained', r.status === 502 && r.body.error.code === 'no_credit' && /saldo/.test(r.body.error.message), r.body);
-    check('the money is given back', (await month()).reserved === 0);
-    check('the run says why it failed', Object.values(await rtdb.get('coach/_admin/runs'))[0].status === 'failed');
-    check('it was tried once', claude.count('POST', SESSIONS) === 1);
+    /* ---- when Claude says no ---------------------------------------------------------- */
+    for (const [status, type, message, headers, expected] of [
+        [400, 'invalid_request_error', 'The routine is paused.', {}, /está em pausa no Claude/], [400, 'invalid_request_error', 'text too long', {}, /recusou o pedido/],
+        [401, 'authentication_error', `the token ${claude.TOKEN} does not match`, {}, /SCOUT_TOKEN/], [403, 'permission_error', 'x', {}, /subscrição/], [404, 'not_found_error', 'x', {}, /SCOUT_URL/],
+        [429, 'rate_limit_error', 'x', { 'retry-after': '1500' }, /limite de utilização.*25 min/], [429, 'rate_limit_error', 'x', {}, /mais tarde/], [503, 'overloaded_error', 'x', {}, /muita procura/],
+    ]) {
+        await ready();
+        logged.length = 0;
+        claude.next = () => claude.problem(status, type, message, headers);
+        r = await start();
+        check(`${status} is explained`, r.status === 502 && expected.test(r.body.error.message), r.body);
+        const [row] = Object.values(await rtdb.get('coach/_admin/runs'));
+        check('the run says why it failed, and frees its place', row.status === 'failed' && row.error === r.body.error.message && await places() === 0 && claude.asked === 1, row);
+        check('the token is neither shown nor logged', !r.text.includes(claude.TOKEN) && !logged.join().includes(claude.TOKEN) && logged.length > 0, logged);
+    }
 
-    await ready();
-    claude.when('POST', SESSIONS, () => claude.LOST);
-    r = await start();
-    check('an answer that got lost is found again', r.status === 200 && (await run(r.body.id)).status === 'running' && claude.sessions.length === 1);
-    check('without asking twice', claude.count('POST', SESSIONS) === 1);
+    // Asking twice would start two: when nobody knows, the agent itself will tell.
+    for (const [what, next] of [
+        ['no answer', () => { throw new TypeError('fetch failed'); }], ['a 500', () => claude.problem(500, 'api_error', 'x')], ['an answer that is not JSON', () => new Response('<html>')],
+        ['a session with a strange name', () => Response.json({ claude_code_session_id: 'javascript:alert(1)' })], ['nothing in it', () => Response.json(null)],
+    ]) {
+        await ready();
+        claude.next = next;
+        r = await start();
+        now = await run(r.body.id);
+        check(`${what}: the run waits for the agent`, r.status === 200 && now.status === 'starting' && !now.session && /não respondeu a tempo/.test(now.error) && await places() === 1 && claude.asked === 1, now);
+    }
+    // The fake never got to it, so the code is made here as the server does.
+    const code = require('../api/admin/_lib/runs.js').codeOf(r.body.id);
+    await tell(code, { step: 'O agente começou', session: 'session_01Abc' });
+    now = await run(r.body.id);
+    check('and when it speaks, all is well', now.status === 'running' && now.session === 'session_01Abc' && !now.error, now);
+    await tell(code, { session: 'session_02Other' });
+    check('its conversation does not change', (await run(r.body.id)).session === 'session_01Abc');
+    check('a strange one is refused', (await tell(code, { session: 'https://x' })).status === 400);
 
+    /* ---- the code -------------------------------------------------------------------------- */
     await ready();
-    claude.when('POST', SESSIONS, () => { throw claude.problem(503, 'overloaded'); });
-    claude.when('GET', SESSIONS, () => { throw claude.problem(503, 'overloaded'); }, 4);
-    r = await start();
-    check('when nobody knows, the room stays taken', (await run(r.body.id)).status === 'reserved' && (await month()).reserved === 500);
-    clock.advance(6 * MINUTE);
-    now = (await get('run-events', `?id=${r.body.id}`)).body.run;
-    check('and is given back once it is clear it never started', now.status === 'failed' && (await month()).reserved === 0, now);
+    let [rid, key] = await running();
+    const [otherId] = await running({ area: 'api' });
+    const before = JSON.stringify(await rtdb.get('coach'));
+    for (const [what, bad] of [
+        ['none', ''], ['another run\'s signature', `${otherId}.${key.split('.')[1]}`], ['one letter off', `${key.slice(0, -2)}${key.at(-2) === 'A' ? 'B' : 'A'}${key.at(-1)}`], ['a cut one', key.slice(0, -1)], ['a longer one', `${key}A`],
+        ['only the id', rid], ['an empty signature', `${rid}.`], ['three parts', `${key}.x`], ['a path', `../../accounts.${key.split('.')[1]}`], ['the panel\'s cookie', cookie.split('=')[1]],
+    ]) {
+        r = await tell(bad, { step: 'x' });
+        check(`${what} is not a code`, r.status === 401 && r.body.error.code === 'bad_code', r.body);
+    }
+    check('and changes nothing', JSON.stringify(await rtdb.get('coach')) === before);
+    let reads = 0;
+    db.before = () => { reads++; };
+    await tell('x.y', { step: 'x' });
+    db.before = null;
+    check('nor costs a trip to the database', reads === 0);
+    check('a code opens nothing else in the panel', (await call('runs', { method: 'GET', headers: { authorization: `Bearer ${key}` } })).status === 401
+        && (await call('run-stop', { body: { id: rid }, headers: { authorization: `Bearer ${key}` } })).status === 401);
+    check('the cookie does not open this', (await call('agent', { cookie, body: { step: 'x' } })).status === 401);
+    check('nor does the code of a run that is not there do anything', (await tell(require('../api/admin/_lib/runs.js').codeOf('1700000000000-00000000'), { step: 'x' })).status === 401
+        && (await tell(require('../api/admin/_lib/runs.js').codeOf(`${Date.now()}-00000000`), { step: 'x' })).status === 410);
+    const sessionSecret = process.env.ADMIN_SESSION_SECRET;
+    process.env.ADMIN_SESSION_SECRET = '';
+    r = await tell(key, { step: 'x' });
+    check('a panel that is not configured listens to nobody', r.status === 503 && r.body.error.code === 'not_configured', r.body);
+    process.env.ADMIN_SESSION_SECRET = sessionSecret;
+    process.env.ADMIN_PASSWORD = 'uma password nova e comprida';
+    check('changing the password ends the codes', (await tell(key, { step: 'x' })).status === 401);
+    process.env.ADMIN_PASSWORD = require('./admin_fakes.js').PASSWORD;
+    clock.advance(47 * 60 * MINUTE);
+    check('it is good for two days', (await tell(key, { step: 'x' })).status === 200);
+    clock.advance(61 * MINUTE);
+    check('and no longer', (await tell(key, { step: 'x' })).status === 401);
 
-    /* ---- watching ---------------------------------------------------------------------- */
+    /* ---- listening ------------------------------------------------------------------------------ */
     await ready();
-    let [rid, sid] = await running();
-    claude.say(sid, 'agent.thinking');
-    const step = claude.say(sid, 'agent.tool_use', { name: 'bash', input: { command: 'npm test' } });
-    claude.say(sid, 'agent.tool_result', { tool_use_id: step.id, is_error: true, content: [{ type: 'text', text: 'boom' }] });
-    claude.say(sid, 'agent.tool_use', { name: 'constructor', input: {} });
-    claude.say(sid, 'agent.message', { content: [{ type: 'text', text: 'Encontrei <b>um</b> bug' }] });
-    claude.spend(sid, 120);
-    clock.advance(20 * 1000);
-    r = await get('run-events', `?id=${rid}`);
-    const texts = r.body.events.map(e => e.text);
-    check('what it does is told in plain words', texts.includes('Corre os testes do site') && texts.includes('Encontrei <b>um</b> bug') && texts.includes('Usa a ferramenta constructor'), texts);
-    check('the command is a detail', r.body.events.find(e => e.kind === 'step').detail === 'npm test');
-    check('a step that failed points at it', r.body.events.find(e => e.kind === 'error').of === step.id);
-    check('its thinking is not shown', r.body.events.every(e => e.text));
-    check('the cost is up to date', r.body.run.cost === 120 && (await month()).spent === 120 && (await month()).reserved === 380, r.body.run);
-    claude.say(sid, 'agent.tool_use', { name: 'read', input: { file_path: '/workspace/cubinghq/timer.js' } });
-    r = await get('run-events', `?id=${rid}&since=${encodeURIComponent(r.body.since)}`);
-    check('asking again brings what is new', r.body.events.some(e => e.text === 'Lê timer.js'));
-    check('a bad date is refused', (await get('run-events', `?id=${rid}&since=x`)).status === 400);
-    for (const bad of ['', 'x', '../sessions', `${rid}/key`]) check(`the id "${bad}" is refused`, (await get('run', `?id=${encodeURIComponent(bad)}`)).status === 400);
+    [rid, key] = await running();
+    check('the first word makes it running', (await run(rid)).status === 'running');
+    await tell(key, { step: 'Encontrei <b>um</b>\n bug' });
+    r = await get('run-steps', `?id=${rid}`);
+    check('what it says comes in order, as text', r.body.steps.map(x => x.text).join('|') === 'O agente começou|Encontrei <b>um</b>\n bug' && r.body.steps.every(x => x.at > 1e12), r.body);
+    const last = r.body.steps.at(-1).id;
+    check('asking again brings nothing old', (await get('run-steps', `?id=${rid}&after=${last}`)).body.steps.length === 0);
+    await tell(key, { step: 'Mais um' });
+    check('only what is new', (await get('run-steps', `?id=${rid}&after=${last}`)).body.steps.map(x => x.text).join() === 'Mais um');
+    check('a bad place to start is refused', (await get('run-steps', `?id=${rid}&after=x`)).status === 400);
+    for (const bad of ['', 'x', '../sessions', `${rid}/key`]) check(`the id "${bad}" is refused`, (await get('run', `?id=${encodeURIComponent(bad)}`)).status === 400 && (await get('run-steps', `?id=${encodeURIComponent(bad)}`)).status === 400);
     check('a run that does not exist is a 404', (await get('run', '?id=1700000000000-00000000')).status === 404);
+    for (const [what, body] of [['an endless note', { step: 'a'.repeat(301) }], ['a note that is not text', { step: { a: 1 } }], ['a report that is not text', { report: {} }], ['ending with no report', { final: true }]]) check(`${what} is refused`, (await tell(key, body)).status === 400);
+    check('and ending with no report ends nothing', (await run(rid)).status === 'running');
+    await rtdb.patch(`coach/_admin/runs/${rid}`, { steps: 300 });
+    await tell(key, { step: 'a mais' });
+    check('after 300 notes no more are kept', !(await get('run-steps', `?id=${rid}`)).text.includes('a mais'));
+    // The run ends between the two things the page asks the database for.
+    let reading = 0;
+    db.before = async (method, at) => {
+        if (method !== 'GET' || !(at.includes(`/runs/${rid}`) || at.includes(`/steps/${rid}`)) || ++reading !== 2) return;
+        db.before = null;
+        await rtdb.set(`coach/_admin/steps/${rid}/${Date.now() + 5}-00000000`, { text: 'A última' });
+        await rtdb.patch(`coach/_admin/runs/${rid}`, { status: 'done' });
+    };
+    r = await get('run-steps', `?id=${rid}`);
+    check('the page never sees the end without the last thing said', reading >= 2 && (!r.body.run.ended || r.text.includes('A última')), r.body.run);
+    await rtdb.patch(`coach/_admin/runs/${rid}`, { status: 'running' });
+    r = await call('agent', { headers: { authorization: `Bearer ${key}` }, body: '{' });
+    check('a body that is not JSON is refused', r.status === 400);
 
-    /* ---- the end, collected many times ------------------------------------------------------ */
-    claude.leave(sid, 'report.json', '{"old": true}');
-    clock.advance(1000);
-    claude.leave(sid, 'report.json', report({ bugs: [{ ...JSON.parse(EXAMPLE).bugs[0], key: 'bug-um' }, { ...JSON.parse(EXAMPLE).bugs[0], key: 'bug-dois' }, { title: 'mau' }], ideas: [] }));
-    claude.leave(sid, 'evidence/prova.png', Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2]));
-    claude.leave(sid, 'evidence/pagina.html', '<script>alert(1)</script>');
-    claude.session(sid).outcome_evaluations.push({ result: 'satisfied', explanation: 'Bem feito' });
-    claude.spend(sid, 234);
-    claude.end(sid);
-    await Promise.all([sync(rid), sync(rid), get('run-events', `?id=${rid}`), get('runs'), sync(rid)]);
-    for (let i = 0; i < 3; i++) await sync(rid);
-    now = await run(rid);
-    const bugs = await rtdb.get('coach/_admin/findings');
-    check('it is done, with the newest report', now.status === 'done' && now.counts.bugs === 2 && now.counts.new === 2 && now.counts.refused === 1, now);
-    check('each bug is there once', Object.keys(bugs).sort().join() === 'bug-dois,bug-um');
-    check('and was seen once', Object.values(bugs).every(x => x.times === 1 && Object.keys(x.log).length === 1), bugs);
-    check('the rest of its money is back', (await month()).spent === 234 && (await month()).reserved === 0, await month());
-    check('the grade is kept', now.grade.result === 'satisfied');
-    check('the area was looked at', (await rtdb.get('coach/_admin/areas/timer')).bugs === now.at);
-    check('the suspicions are with the run', (await get('run', `?id=${rid}`)).body.suspicions.length === JSON.parse(EXAMPLE).suspicions.length);
+    const quiet = async () => (await get('runs')).body.rows[0].quiet;
+    clock.advance(119 * MINUTE);
+    cookie = await signIn();
+    check('two hours are nothing', !(await quiet()));
+    clock.advance(2 * MINUTE);
+    check('more than that is said', await quiet());
+    check('but it is not over: it can still speak', (await tell(key, { step: 'Voltei' })).status === 200 && !(await quiet()));
+    await ready();
+    await start();
+    clock.advance(16 * MINUTE);
+    check('one that never spoke is said sooner', await quiet());
 
     /* ---- the proofs --------------------------------------------------------------------------- */
+    await ready();
+    [rid, key] = await running();
+    const give = (name, bytes) => tell(key, { file: { name, data: Buffer.from(bytes).toString('base64') } });
+    check('a proof is taken', (await give('evidence/prova.png', PNG)).status === 200 && (await give('evidence/a/pagina.html', '<script>alert(1)</script>')).status === 200);
     r = await get('run-file', `?id=${rid}&name=evidence/prova.png`);
-    check('a picture is a picture', r.status === 200 && r.headers['content-type'] === 'image/png' && /^inline/.test(r.headers['content-disposition']) && r.body.length === 10);
-    r = await get('run-file', `?id=${rid}&name=evidence/pagina.html`);
-    check('a page is only text to download', r.headers['content-type'] === 'text/plain; charset=utf-8' && /^attachment/.test(r.headers['content-disposition']));
+    check('a picture is a picture', r.status === 200 && r.headers['content-type'] === 'image/png' && /^inline/.test(r.headers['content-disposition']) && r.body.equals(PNG));
+    r = await get('run-file', `?id=${rid}&name=evidence/a/pagina.html`);
+    check('a page is only text to download', r.headers['content-type'] === 'text/plain; charset=utf-8' && r.headers['content-disposition'] === 'attachment; filename="pagina.html"');
     check('and could do nothing anyway', r.headers['content-security-policy'] === "default-src 'none'; sandbox" && r.headers['x-content-type-options'] === 'nosniff');
-    check('the folder does not matter', (await get('run-file', `?id=${rid}&name=prova.png`)).status === 200);
-    check('a file it did not leave is a 404', (await get('run-file', `?id=${rid}&name=../../etc/passwd`)).status === 404);
-    check('a run that ended by itself gets no higher limit', (await post('run-budget', { id: rid, limit: 800 })).body.error.code === 'not_at_limit');
+    for (const name of ['evidence/outra.png', '../../etc/passwd', 'prova.png', 'evidence/../x']) check(`${name} is not there`, (await get('run-file', `?id=${rid}&name=${name}`)).status === 404);
+    for (const name of ['prova.png', '../evidence/x', 'evidence/../../x', '/evidence/x', 'evidence/a\nb', '', null, { a: 1 }]) check(`a proof called ${JSON.stringify(name)} is refused`, (await tell(key, { file: { name, data: 'YQ==' } })).status === 400);
+    for (const data of ['', '%%%', 'data:image/png;base64,YQ==', null, [1]]) check(`${JSON.stringify(data)} is not a file`, (await tell(key, { file: { name: 'evidence/x', data } })).status === 400);
+    check('nor is a word', (await tell(key, { file: 'evidence/x' })).status === 400);
+    check('one that is too big is refused', (await give('evidence/enorme', Buffer.alloc(1.5 * 1024 * 1024 + 1))).status === 413);
+    await give('evidence/prova.png', Buffer.concat([PNG, PNG]));
+    check('the same name again replaces it', Object.keys((await run(rid)).files).length === 2 && (await get('run-file', `?id=${rid}&name=evidence/prova.png`)).body.length === 20);
+    for (let i = 0; i < 38; i++) await give(`evidence/n-${i}`, 'x');
+    check('at most 40', (await give('evidence/n-38', 'x')).status === 413 && (await give('evidence/n-37', 'y')).status === 200);
+    [rid, key] = await running({ area: 'api' });
+    for (let i = 0; i < 5; i++) await give(`evidence/g-${i}`, Buffer.alloc(1.5 * 1024 * 1024));
+    check('and 8 MB', (await give('evidence/g-5', Buffer.alloc(1024 * 1024))).status === 413 && Object.keys((await run(rid)).files).length === 5);
+
+    /* ---- the report, as it grows and delivered many times ------------------------------------------- */
+    await ready();
+    [rid, key] = await running();
+    for (const bad of ['{', '[]', ' '.repeat(2 * 1024 * 1024 + 1)]) check(`${bad.slice(0, 3)} is not a report`, (await tell(key, { report: bad, final: true })).body.error.code === 'bad_report');
+    check('and the run goes on', (await run(rid)).status === 'running');
+    r = await tell(key, { report: report({ bugs: [again, { title: 'mau' }] }) });
+    check('it is told what was refused', r.status === 200 && r.body.refused.length === 1 && r.body.refused[0].title === 'mau', r.body);
+    check('until it is delivered nothing shows up', !Object.keys(await findings()).length && (await get('findings')).body.total === 0);
+    await give('evidence/prova.png', PNG);
+    const good = report({ bugs: [{ ...again, key: 'bug-um' }, { ...again, key: 'bug-dois' }, { title: 'mau' }], ideas: [] });
+    const answers = await Promise.all([1, 2, 3].map(() => tell(key, { report: good, final: true })));
+    check('delivered three times at once, it is taken', answers.some(x => x.status === 200) && answers.every(x => x.status === 200 || x.body.error.code === 'busy'), answers.map(x => x.body));
+    const { endedAt } = await run(rid);
+    clock.advance(1000);
+    for (let i = 0; i < 3; i++) check('and again, because the answer got lost', (await tell(key, { report: good, final: true })).status === 200);
+    now = await run(rid);
+    check('without ending it again', endedAt > 1e12 && now.endedAt === endedAt);
+    check('it is done, with the last report', now.status === 'done' && now.counts.bugs === 2 && now.counts.new === 2 && now.counts.refused === 1 && now.summary, now);
+    check('each bug is there once', Object.keys(await findings()).sort().join() === 'bug-dois,bug-um');
+    check('and was seen once', Object.values(await findings()).every(x => x.times === 1 && Object.keys(x.log).length === 1));
+    check('its place is free and the draft is gone', await places() === 0 && !(await rtdb.get('coach/_admin/drafts')));
+    check('the area was looked at', (await rtdb.get('coach/_admin/areas/timer')).bugs === now.at);
+    check('the suspicions are with the run', (await get('run', `?id=${rid}`)).body.suspicions.length === JSON.parse(EXAMPLE).suspicions.length);
+    check('the bug says which proofs can be opened', (await get('finding', '?id=bug-um')).body.files.join() === 'evidence/prova.png');
+    for (const [what, body] of [['a step', { step: 'x' }], ['a proof', { file: { name: 'evidence/x', data: 'YQ==' } }], ['a report', { report: good }]]) {
+        check(`after the end ${what} is too late`, (await tell(key, body)).status === 410);
+    }
 
     /* ---- the same bug again -------------------------------------------------------------------- */
     await rtdb.patch('coach/_admin/findings/bug-um', { status: 'resolved' });
     await rtdb.patch('coach/_admin/findings/bug-dois', { status: 'not_a_bug', title: 'Decidido' });
-    await sync(rid);
-    check('collecting an old run does not bring back what was solved', (await rtdb.get('coach/_admin/findings/bug-um')).status === 'resolved');
+    await tell(key, { report: good, final: true });
+    check('an old delivery does not bring back what was solved', (await findings())['bug-um'].status === 'resolved');
     clock.advance(MINUTE);
-    [rid, sid] = await running();
-    const again = JSON.parse(EXAMPLE).bugs[0];
-    claude.leave(sid, 'report.json', report({ bugs: [{ ...again, key: 'bug-um', title: 'Novo título' }, { ...again, key: 'outro-nome', duplicateOf: 'bug-dois' }], ideas: [] }));
-    claude.end(sid);
-    await sync(rid);
-    await sync(rid);
-    const back = await rtdb.get('coach/_admin/findings/bug-um'), still = await rtdb.get('coach/_admin/findings/bug-dois');
+    [rid, key] = await running();
+    await tell(key, { report: report({ bugs: [{ ...again, key: 'bug-um', title: 'Novo título' }, { ...again, key: 'outro-nome', duplicateOf: 'bug-dois' }], ideas: [] }), final: true });
+    const { 'bug-um': back, 'bug-dois': still, 'outro-nome': copy } = await findings();
     check('a solved bug seen again comes back', back.status === 'new' && back.returned === true && back.times === 2 && back.title === 'Novo título', back);
     check('a decision of the owner stays', still.status === 'not_a_bug' && still.times === 2 && still.title === 'Decidido', still);
-    check('a duplicate is not a new entry', !(await rtdb.get('coach/_admin/findings/outro-nome')));
+    check('a duplicate is not a new entry', !copy);
     now = await run(rid);
-    check('and the run says so, however often it is collected', now.counts.new === 0 && now.counts.again === 1 && now.counts.returned === 1, now.counts);
+    check('and the run says so', now.counts.new === 0 && now.counts.again === 1 && now.counts.returned === 1, now.counts);
 
     /* ---- what the owner said about it ----------------------------------------------------------- */
     await ready();
@@ -241,185 +325,82 @@ async function running(more) {
         rated: { ...seenBefore, title: 'Antigo' }, secret: { ...seenBefore, title: 'Antigo', visibility: 'private' }, mine: { ...seenBefore, title: 'Escrito por mim', byHand: true },
     });
     await post('finding-update', { id: 'rated', severity: 'low' });
-    [rid, sid] = await running();
-    claude.leave(sid, 'report.json', report({ bugs: ['rated', 'secret', 'mine'].map(key => ({ ...same, key })), ideas: [] }));
-    claude.end(sid);
-    await sync(rid);
-    const { rated, secret, mine } = await rtdb.get('coach/_admin/findings');
+    [rid, key] = await running();
+    await tell(key, { report: report({ bugs: ['rated', 'secret', 'mine'].map(k => ({ ...same, key: k })), ideas: [] }), final: true });
+    const { rated, secret, mine } = await findings();
     check('the newest description comes in', rated.title === again.title && secret.title === again.title && secret.severity === 'critical', secret);
     check('but not over the severity the owner chose', rated.severity === 'low', rated);
     check('nor what was private', secret.visibility === 'private', secret);
     check('nor what the owner wrote', mine.title === 'Escrito por mim' && mine.severity === 'medium' && mine.times === 2, mine);
 
-    /* ---- the limit -------------------------------------------------------------------------------- */
-    await ready();
-    [rid, sid] = await running();
-    claude.leave(sid, 'report.json', report({ ideas: [] }));
-    claude.spend(sid, 503);
-    claude.end(sid, 'budget_reached');
-    await sync(rid);
-    now = await run(rid);
-    check('at the limit it is partial, with what there was', now.status === 'partial' && now.stopReason === 'budget_reached' && now.counts.bugs === 1, now);
-    check('a partial run does not count as having looked', !(await rtdb.get('coach/_admin/areas/timer')));
-    check('what it spent over is counted', (await month()).spent === 503 && (await month()).reserved === 0);
-    check('a little more is not enough', (await post('run-budget', { id: rid, limit: 520 })).status === 400);
-    await settings({ limitMonth: 600 });
-    r = await post('run-budget', { id: rid, limit: 800 });
-    check('more than the month has is refused', r.status === 409 && r.body.error.code === 'over_month' && claude.session(sid).budget.max_list_cost.amount === '500', r.body);
-    await settings({ limitMonth: null });
-    await settings({ paused: true });
-    check('nor does it go on while paused', (await post('run-budget', { id: rid, limit: 800 })).body.error.code === 'paused' && claude.session(sid).status === 'idle');
-    await settings({ paused: null });
-    clock.advance(MINUTE);
-    claude.when('POST', /sessions\/sesn_\d+$/, () => { throw claude.problem(400, 'no'); });
-    r = await post('run-budget', { id: rid, limit: 800 });
-    check('a refusal leaves everything as it was', r.status === 502 && (await run(rid)).status === 'partial' && (await run(rid)).limit === 500 && (await month()).reserved === 0, r.body);
-    r = await post('run-budget', { id: rid, limit: 800 });
-    now = await run(rid);
-    check('with a higher limit it goes on', r.status === 200 && now.status === 'running' && now.limit === 800 && claude.session(sid).status === 'running', r.body);
-    check('and the difference is set aside', (await month()).spent === 503 && (await month()).reserved === 297, await month());
-    check('while it runs, its limit is not raised again', (await post('run-budget', { id: rid, limit: 900 })).status === 409);
-    clock.advance(MINUTE);
-    claude.leave(sid, 'report.json', report({ bugs: [again, { ...again, key: 'mais-um' }], ideas: [] }));
-    claude.spend(sid, 700);
-    claude.end(sid);
-    await sync(rid);
-    now = await run(rid);
-    const all = await rtdb.get('coach/_admin/findings');
-    check('the second collection adds only what is new', now.status === 'done' && Object.keys(all).length === 2 && Object.values(all).every(x => x.times === 1), all);
-
-    await ready();
-    [rid, sid] = await running();
-    claude.end(sid, 'budget_reached');
-    clock.advance(MINUTE);
-    await sync(rid);
-    claude.when('POST', /sessions\/sesn_\d+$/, () => { throw claude.problem(503, 'x'); });
-    claude.when('GET', /sessions\/sesn_\d+$/, () => undefined);
-    claude.when('GET', /sessions\/sesn_\d+$/, () => { throw claude.problem(503, 'x'); }, 2);
-    r = await post('run-budget', { id: rid, limit: 800 });
-    check('not knowing whether it went on, the room stays taken', r.status === 502 && (await month()).reserved === 800, await month());
-    await sync(rid);
-    check('the end from before is not taken for a new one', (await run(rid)).status === 'running' && (await month()).reserved === 800, await run(rid));
-    clock.advance(6 * MINUTE);
-    await sync(rid);
-    check('until it is clear that it did not', (await run(rid)).status === 'stopped' && (await month()).reserved === 0, await run(rid));
-    clock.advance(11 * MINUTE);
-    r = await post('run-budget', { id: rid, limit: 900 });
-    check('raising a limit asks for the password', r.status === 403 && r.body.error.code === 'password_needed');
-
     /* ---- stopping ------------------------------------------------------------------------------------- */
     await ready();
-    [rid, sid] = await running();
-    claude.leave(sid, 'report.json', report({ ideas: [] }));
+    [rid, key] = await running();
+    await tell(key, { report: report({ ideas: [] }) });
     r = await post('run-stop', { id: rid });
-    check('stopping interrupts it', r.status === 200 && claude.session(sid).status === 'idle');
-    await sync(rid);
-    check('and keeps what it had', (await run(rid)).status === 'partial' && (await run(rid)).counts.bugs === 1);
+    now = await run(rid);
+    check('stopping keeps what there was', r.status === 200 && r.body.run.status === 'partial' && now.counts.bugs === 1 && Object.keys(await findings()).length === 1, r.body);
+    check('a partial run does not count as having looked', !(await rtdb.get('coach/_admin/areas/timer')));
+    r = await tell(key, { report: report({}), final: true });
+    check('the agent is told to stop, and brings nothing more', r.status === 410 && /Para aqui/.test(r.body.error.message) && Object.keys(await findings()).length === 1, r.body);
     check('what has ended cannot be stopped', (await post('run-stop', { id: rid })).status === 409);
-    [rid, sid] = await running();
+    [rid, key] = await running();
     await post('run-stop', { id: rid });
-    await sync(rid);
-    check('stopped with nothing is just stopped', (await run(rid)).status === 'stopped' && !(await run(rid)).error, await run(rid));
+    now = await run(rid);
+    check('stopped with nothing is just stopped', now.status === 'stopped' && !now.error && !now.counts && await places() === 0, now);
 
     await ready();
     const pair = [await running(), await running({ area: 'api' })];
     r = await post('settings-save', { change: { paused: true } });
-    check('the switch stops everything', r.status === 200 && !r.body.unreached.length && pair.every(([, x]) => claude.session(x).status === 'idle'), r.body);
+    check('the switch ends everything', r.status === 200 && !r.body.unreached.length && (await Promise.all(pair.map(([x]) => run(x)))).every(x => x.status === 'stopped'), r.body);
     await ready();
-    [rid, sid] = await running();
-    claude.when('POST', /events$/, () => { throw claude.problem(503, 'x'); });
+    [rid] = await running();
+    db.before = (method, at) => { if (method === 'PUT' && at.includes(`/runs/${rid}`)) throw new Error('gone'); };
     r = await post('settings-save', { change: { paused: true } });
-    check('and says which it could not reach', r.body.unreached.join() === rid && (await rtdb.get('coach/_admin/settings')).paused === true, r.body);
-
-    /* ---- endings that are not the good one ------------------------------------------------------------------- */
-    for (const [reason, file, status, why] of [
-        ['end_turn', null, 'failed', /sem deixar relatório/], ['terminated', null, 'failed', /terminou com um erro/],
-        ['retries_exhausted', null, 'failed', /não respondeu/], ['refusal', null, 'failed', /recusou/],
-        ['terminated', report({ ideas: [] }), 'partial', null], ['end_turn', '{', 'failed', /não é um JSON válido/], ['end_turn', '[]', 'failed', /formato/],
-    ]) {
-        await ready();
-        [rid, sid] = await running();
-        if (file) claude.leave(sid, 'report.json', file);
-        claude.end(sid, reason);
-        await sync(rid);
-        now = await run(rid);
-        check(`${reason} with ${file ? file.slice(0, 5) : 'no report'} is ${status}`, now.status === status && (why ? why.test(now.error) : !now.error), now);
-        check('and gives the money back', (await month()).reserved === 0);
-    }
-    check('a report that came late can still be collected', await (async () => {
-        await ready();
-        [rid, sid] = await running();
-        claude.end(sid);
-        await sync(rid);
-        const early = (await run(rid)).status;
-        claude.leave(sid, 'report.json', report({ ideas: [] }));
-        await sync(rid);
-        return early === 'failed' && (await run(rid)).status === 'done' && !(await run(rid)).error;
-    })());
-    check('files that are gone do not undo what was collected', await (async () => {
-        claude.when('GET', /files$/, () => ({ data: [], has_more: false }), 9);
-        await sync(rid);
-        return (await run(rid)).status === 'done' && (await run(rid)).counts.bugs === 1;
-    })());
-    await ready();
-    [rid, sid] = await running();
-    claude.leave(sid, 'report.json', report({ ideas: [] }));
-    claude.end(sid);
-    claude.when('GET', /files$/, () => ({ data: [], has_more: false }));
-    await sync(rid);
-    check('files that take a moment to show up are waited for', (await run(rid)).status === 'done' && claude.count('GET', /files$/) === 2, await run(rid));
+    db.before = null;
+    check('and says which it could not', r.status === 200 && r.body.unreached.join() === rid && (await rtdb.get('coach/_admin/settings')).paused === true, r.body);
 
     await ready();
-    [rid, sid] = await running();
-    claude.leave(sid, 'report.json', ' '.repeat(2 * 1024 * 1024 + 1));
-    claude.leave(sid, 'evidence/enorme.png', ' '.repeat(4 * 1024 * 1024 + 1));
-    claude.end(sid);
-    await sync(rid);
-    r = await get('run-file', `?id=${rid}&name=evidence/enorme.png`);
-    check('what is too big is said, without fetching it', /mais de 2 MB/.test((await run(rid)).error) && r.status === 413 && claude.count('GET', /content$/) === 0, r.body);
+    [rid, key] = await running();
+    await tell(key, { report: report({ ideas: [] }) });
+    const [ended] = await Promise.all([tell(key, { report: report({ ideas: [] }), final: true }), post('run-stop', { id: rid })]);
+    now = await run(rid);
+    check('delivering and stopping at once is one end', ['done', 'partial'].includes(now.status) && (now.status === 'done' ? [200, 503] : [410, 200, 503]).includes(ended.status) && Object.values(await findings()).every(x => x.times === 1), [now.status, ended.body]);
 
     /* ---- the server stopping half way ---------------------------------------------------------------------------- */
+    const two = report({ ideas: [], bugs: [again, { ...again, key: 'mais-um' }] });
     await ready();
-    [rid, sid] = await running();
-    claude.leave(sid, 'report.json', report({ ideas: [], bugs: [again, { ...again, key: 'mais-um' }] }));
-    claude.end(sid);
+    [rid, key] = await running();
     let writes = 0;
-    db.before = (method, path) => { if (method === 'PUT' && /findings/.test(path) && ++writes === 2) throw new Error('gone'); };
-    r = await sync(rid);
-    check('a storage failure half way is said', r.status === 503 && (await run(rid)).status === 'running', r.body);
+    db.before = (method, at) => { if (method === 'PUT' && /findings/.test(at) && ++writes === 2) throw new Error('gone'); };
+    r = await tell(key, { report: two, final: true });
+    check('a storage failure half way is said', r.status === 503 && (await run(rid)).status === 'collecting', r.body);
     db.before = null;
-    await sync(rid);
-    const whole = await rtdb.get('coach/_admin/findings');
-    check('and the next one finishes the job', (await run(rid)).status === 'done' && Object.values(whole).length === 2 && Object.values(whole).every(x => x.times === 1), whole);
+    r = await tell(key, { report: two, final: true });
+    check('and trying again finishes the job', r.status === 200 && (await run(rid)).status === 'done' && Object.values(await findings()).length === 2 && Object.values(await findings()).every(x => x.times === 1), await run(rid));
     check('counting all as new', (await run(rid)).counts.new === 2);
 
+    for (const [who, next] of [['the list', () => get('runs')], ['its page', () => get('run-steps', `?id=${rid}`)], ['the agent', () => tell(key, { report: two, final: true })]]) {
+        await ready();
+        [rid, key] = await running();
+        await tell(key, { report: two });
+        await rtdb.patch(`coach/_admin/runs/${rid}`, { status: 'collecting', collectingAt: Date.now(), ending: 'delivered', claim: 'somebody' });
+        r = await next();
+        if (who === 'the agent') check('and is told to come back', r.status === 503 && r.body.error.code === 'busy', r.body);
+        check(`while somebody is at it, ${who} waits`, (await run(rid)).status === 'collecting' && !Object.keys(await findings()).length);
+        clock.advance(2 * MINUTE);
+        await next();
+        check(`if they were cut off, ${who} finishes`, (await run(rid)).status === 'done' && Object.keys(await findings()).length === 2, await run(rid));
+    }
     await ready();
-    [rid, sid] = await running();
-    claude.leave(sid, 'report.json', report({ ideas: [] }));
-    claude.end(sid);
-    await rtdb.patch(`coach/_admin/runs/${rid}`, { status: 'collecting', collectingAt: Date.now(), claim: 'somebody' });
-    await sync(rid);
-    check('while somebody collects, nobody else does', (await run(rid)).status === 'collecting' && !(await rtdb.get('coach/_admin/findings')));
-    clock.advance(2 * MINUTE);
-    await sync(rid);
-    check('unless they were cut off', (await run(rid)).status === 'done');
-
-    /* ---- the month turning ------------------------------------------------------------------------------------------- */
-    await ready();
-    const ledger = require('../api/admin/_lib/ledger.js');
-    check('months are Lisbon\'s', ledger.monthOf(Date.UTC(2026, 6, 31, 23, 30)) === '2026-08' && ledger.monthOf(Date.UTC(2026, 11, 31, 23, 30)) === '2026-12');
-    [rid, sid] = await running();
-    const started = ledger.monthOf(Date.now());
-    while (ledger.monthOf(Date.now()) === started) clock.advance(12 * 60 * MINUTE);
-    cookie = await signIn();
-    claude.spend(sid, 100);
-    const turned = await month();
-    check('what is still running keeps its room in the new month', turned.reserved === 400 && turned.spent === 0, turned);
-    await running({ area: 'api' });
-    check('and its place among the two', (await start({ area: 'fights' })).status === 409);
-    claude.end(sid, 'budget_reached');
-    await sync(rid);
-    check('a run of another month does not go on', (await post('run-budget', { id: rid, limit: 800 })).body.error.code === 'old_month');
+    [rid, key] = await running();
+    await tell(key, { report: two });
+    await rtdb.patch(`coach/_admin/runs/${rid}`, { status: 'collecting', collectingAt: 1, ending: 'delivered', claim: 'somebody' });
+    await post('settings-save', { change: { paused: true } });
+    check('a delivery cut short and then paused is still a delivery', (await run(rid)).status === 'done');
+    await rtdb.set('coach/_admin/open', { [rid]: { key: 'x', area: 'timer' }, '1700000000000-00000000': { key: 'y', area: 'api' } });
+    await get('runs');
+    check('places of runs that ended are given back', await places() === 0);
 
     console.log(`\n${pass} passed, ${fail} failed`);
     process.exit(fail ? 1 : 0);

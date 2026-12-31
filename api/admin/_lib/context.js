@@ -1,10 +1,10 @@
 /* ============================================================
-   Admin panel — the first message of a run
+   Admin panel — the message that starts a run
    ------------------------------------------------------------
-   What the Scout needs to know that is not in the repository: what is
-   already known, what was turned down and why, and what visitors ran
-   into. What visitors wrote is redacted and goes last, inside a block
-   that says it is information and not instructions.
+   The code the Scout answers with, and what it needs to know that is not
+   in the repository: what is already known, what was turned down and why,
+   and what visitors ran into. What visitors wrote is redacted and goes
+   last, inside a block that says it is information and not instructions.
    ============================================================ */
 'use strict';
 
@@ -13,6 +13,7 @@ const { AREAS, areaOf } = require('../_agents/areas.js');
 const { redact } = require('./redact.js');
 const items = require('./items.js');
 
+// Claude takes up to 65 536 characters.
 const MAX_BYTES = 60 * 1024;
 const MODES = { bugs: 'bugs', features: 'features', both: 'both (primeiro os bugs, depois as ideias)' };
 const MAX = { errors: 25, reports: 25 };
@@ -40,8 +41,9 @@ async function visitorReports() {
 /**
  * @param run  {mode, area, notes}
  * @param withReports  the owner allowed visitors' reports to be sent
+ * @param code  opens the panel to this run; without it this is only to be looked at
  */
-async function build({ mode, area, notes }, withReports) {
+async function build({ mode, area, notes }, withReports, code = '(criado quando a execução arranca)') {
     const [bugs, ideas, errors, reports] = await Promise.all([
         items.all('bug'), items.all('idea'), visitorErrors(area), withReports ? visitorReports() : null,
     ]);
@@ -51,6 +53,7 @@ async function build({ mode, area, notes }, withReports) {
     const rejected = entries(ideas).filter(([, i]) => i.status === 'rejected').map(([key, i]) => `- ${key} | ${oneLine(i.title, 200)} | motivo: ${oneLine(i.reason) || 'não indicado'}`);
 
     const compose = (lists) => [
+        `Código: ${code}`,
         `Modo: ${MODES[mode]}`,
         `Área: ${area} (${name})`,
         `Ficheiros por onde começar: ${files.join(', ')}`,

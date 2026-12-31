@@ -3,14 +3,15 @@
 ## 31 de dezembro de 2026
 
 ### Painel de gestão: um agente que procura bugs e ideias
-- **Execuções:** escolhes o que procurar, a área do site, o modelo e o limite de custo, e vês em direto o que o agente faz. Podes pará-lo a qualquer momento e ver antes o que lhe vai ser enviado.
-- **O dinheiro tem travões:** cada execução tem um limite, o mês tem um teto e só duas correm ao mesmo tempo. Passar do limite habitual pede a password. Um botão nas Definições para tudo.
-- **Bugs:** só entram os que trazem os passos e uma prova; o resto fica como suspeita. Podes confirmar, recusar, juntar repetidos, mudar a gravidade, deixar notas e registar os teus. Os de segurança e privacidade ficam marcados como privados.
+- **Corre na tua subscrição do Claude:** conta para os limites do plano, como uma conversa. Não usa chave nem créditos da API.
+- **Execuções:** escolhes o que procurar e a área do site, vês antes o que vai ser enviado e segues o que o agente vai dizendo. Só duas correm ao mesmo tempo, e há uma ligação para a conversa no Claude.
+- **Parar:** acaba a execução no painel e guarda o que já lá estava. O agente dá por isso no passo seguinte; para o parar logo, é na conversa. Nas Definições há uma pausa que para tudo.
+- **Bugs:** só entram os que trazem os passos e uma prova; o resto fica como suspeita. Podes confirmar, recusar, juntar repetidos, mudar a gravidade, deixar notas e registar os teus. Os de segurança e privacidade ficam marcados como privados e nunca passam pelo GitHub, que é público.
 - **Ideias:** por prioridade, em colunas que se arrastam no computador. Rejeitar pede o motivo, que o agente recebe para não a propor outra vez.
-- **Nada se repete:** recolher uma execução várias vezes dá sempre o mesmo resultado, e um bug corrigido que volte a aparecer fica assinalado.
+- **Nada se repete:** entregar o mesmo relatório várias vezes dá sempre o mesmo resultado, e um bug corrigido que volte a aparecer fica assinalado.
 - **Dados dos visitantes:** os reports não seguem para o agente enquanto não o ligares. Quando seguem, vão sem emails, telefones, perfis nem endereços.
-- **Ainda não funciona sozinho:** precisa de uma chave da Anthropic na Vercel e de "Configurar agentes", nas Definições.
-- **Testes novos** com uma Anthropic a fingir: não fazem pedidos reais nem gastam dinheiro.
+- **Ainda não funciona sozinho:** falta criar a tarefa no Claude e guardar `SCOUT_URL` e `SCOUT_TOKEN` na Vercel. Os passos estão nas Definições do painel.
+- **As instruções do agente** estão em `docs/agente-scout.md`, e `scripts/scout.js` é o programa com que ele entrega o trabalho. Os testes novos usam um Claude a fingir: não fazem pedidos reais nem gastam o plano.
 
 ### Guias assinados
 - **Autor e data em todos os guias e páginas de algoritmos**, com ligação para "Who builds it" na página Sobre, que passa a dizer quem faz o site.

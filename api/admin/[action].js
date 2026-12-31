@@ -6,13 +6,13 @@
      GET  /api/admin/me
      GET  /api/admin/audit?before=<id>
      POST /api/admin/sessions-revoke
-     POST /api/admin/webhook          from Anthropic, signed
+     POST /api/admin/agent            from the agent, with its run's code
 
    and those listed at the top of _runs.js, _items.js and _settings.js.
 
-   Each action but the webhook is built with route() from _lib/guard.js,
-   which is where the session is asked for. See ../_lib/dispatch.js for why this is one
-   function.
+   Each action but the agent's is built with route() from _lib/guard.js,
+   which is where the session is asked for. See ../_lib/dispatch.js for why
+   this is one function.
    ============================================================ */
 'use strict';
 
@@ -24,7 +24,7 @@ module.exports = makeDispatcher('action', {
     me: require('./_me.js'),
     audit: require('./_audit.js'),
     'sessions-revoke': require('./_sessions-revoke.js'),
-    webhook: require('./_webhook.js'),
+    agent: require('./_agent.js'),
     ...require('./_runs.js'),
     ...require('./_items.js'),
     ...require('./_settings.js'),

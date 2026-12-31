@@ -43,7 +43,7 @@ function requireOwnPage(req) {
 /**
  * The live admin session behind a request, or an error.
  * @param fresh  also ask for the password to have been typed in the last 10
- *               minutes, for what is public, costs money or cannot be undone
+ *               minutes, for what lets an agent read more or cannot be undone
  */
 async function requireAdmin(req, { fresh = false } = {}) {
     const signIn = () => refuse(401, 'admin_required', 'A sessão do painel terminou. Entra outra vez.');
@@ -122,4 +122,4 @@ function route(method, action, { open = false, fresh = false } = {}) {
     };
 }
 
-module.exports = { route, requireAdmin, requireFresh, query, refuse, fail, mayAskWho };
+module.exports = { route, requireAdmin, requireFresh, query, refuse, fail, jsonBody, mayAskWho };

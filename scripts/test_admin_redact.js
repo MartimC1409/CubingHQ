@@ -63,6 +63,8 @@ check('nothing is nothing', redact(null) === '' && redact(undefined) === '');
     await rtdb.set('coach/_admin/ideas', { 'idea-a': { title: 'Ideia A', status: 'rejected', reason: 'Não quero', lastSeen: 1 }, 'idea-b': { title: 'Ideia B', status: 'later', lastSeen: 2 } });
 
     const bugs = await context.build({ mode: 'bugs', area: 'timer', notes: 'Olha para as médias' }, false);
+    check('without a code it says there is none', bugs.startsWith('Código: (criado quando a execução arranca)\n'));
+    check('with one it goes first, alone', (await context.build({ mode: 'bugs', area: 'timer' }, false, 'abc.def')).startsWith('Código: abc.def\nModo: bugs\n'));
     check('the notes, mode and area are there', /Modo: bugs/.test(bugs) && /Área: timer \(/.test(bugs) && bugs.includes('Olha para as médias'));
     check('errors of the area are, the most frequent first', bugs.indexOf('timer.js:2 | 90 vezes') > 0 && bugs.indexOf('timer.js:2') < bugs.indexOf('timer-core.js:10 | 7 vezes'));
     check('errors of other areas are not', !bugs.includes('other area'));
@@ -78,10 +80,10 @@ check('nothing is nothing', redact(null) === '' && redact(undefined) === '');
 
     await rtdb.set('coach/_admin/findings', Object.fromEntries(Array.from({ length: 900 }, (_, i) => [`bug-${i}`, { title: `á${'x'.repeat(190)}`, status: 'new', lastSeen: i }])));
     const big = await context.build({ mode: 'both', area: 'timer', notes: 'a'.repeat(2000) }, true);
-    check('it never passes 60 KB', Buffer.byteLength(big) <= context.MAX_BYTES, Buffer.byteLength(big));
+    check('it never passes what Claude takes', Buffer.byteLength(big) <= context.MAX_BYTES && context.MAX_BYTES < 65536, Buffer.byteLength(big));
     check('the newest known bugs are the ones kept', big.includes('- bug-899 ') && !big.includes('- bug-0 '));
     check('and the short lists are left whole', big.includes('idea-a') && big.includes('timer.js:2'));
-    check('nothing was asked of Anthropic', claude.count('POST', /./) === 0);
+    check('nothing was asked of Claude', claude.asked === 0);
 
     console.log(`\n${pass} passed, ${fail} failed`);
     process.exit(fail ? 1 : 0);

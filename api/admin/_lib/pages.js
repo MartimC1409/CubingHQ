@@ -34,9 +34,15 @@ async function newest(root, before) {
     return { rows, next: all.length > PAGE ? rows[rows.length - 1].id : null };
 }
 
+/** Oldest first: everything after `id`, or everything. */
+async function after(root, id) {
+    const all = await rtdb.get(root, id ? `orderBy=${quoted('$key')}&startAt=${quoted(id)}` : '');
+    return Object.entries(all || {}).filter(([key]) => key !== id).sort(([a], [b]) => (a < b ? -1 : 1)).map(([key, row]) => ({ id: key, ...row }));
+}
+
 async function dropBefore(root, time) {
     const old = await rtdb.get(root, `orderBy=${quoted('$key')}&limitToFirst=200&endAt=${quoted(String(time))}`);
     if (old) await rtdb.patch(root, Object.fromEntries(Object.keys(old).map(id => [id, null])));
 }
 
-module.exports = { newId, newest, dropBefore, ID };
+module.exports = { newId, newest, after, dropBefore, ID };

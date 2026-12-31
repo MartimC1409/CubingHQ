@@ -8,7 +8,7 @@
    the owner changes, and a `log` of what happened to it. The key the
    agent gave is the id, so the same bug found twice is one entry.
 
-   `runs` holds the runs that reported it. Collecting a run again finds
+   `runs` holds the runs that reported it. Ending a run a second time finds
    itself in there and counts nothing twice.
    ============================================================ */
 'use strict';

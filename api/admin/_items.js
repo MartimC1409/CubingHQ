@@ -74,7 +74,7 @@ const detail = (kind) => route('GET', async ({ req }) => {
     if (!item) throw refuse(404, 'no_item', kind === 'bug' ? 'Esse bug não existe.' : 'Essa ideia não existe.');
     // Which of its proofs can still be opened.
     const files = item.run && ID.test(item.run) ? await rtdb.get(`coach/_admin/runs/${item.run}/files`) : null;
-    return { item: { id, ...item }, files: (files || []).map(f => f.name), areaName: (AREAS.find(a => a.id === item.area) || {}).name || item.area };
+    return { item: { id, ...item }, files: Object.values(files || {}).map(f => f.name), areaName: (AREAS.find(a => a.id === item.area) || {}).name || item.area };
 });
 
 function bugByHand(from) {

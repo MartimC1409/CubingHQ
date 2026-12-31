@@ -178,10 +178,10 @@
     function proofs(item, files) {
         if (!item.evidence || !item.evidence.length) return null;
         const base = (path) => path.slice(path.lastIndexOf('/') + 1);
-        const kept = new Set(files.map(base));
+        const kept = new Set(files);
         const { fileUrl, fileLink } = window.Panel;
         return card('Provas', el('ul', { class: 'proofs' }, ...item.evidence.map((e) => {
-            const there = kept.has(base(e.file));
+            const there = kept.has(e.file);
             const picture = there && e.type === 'screenshot';
             const open = () => ask(e.note || base(e.file), [el('img', { src: fileUrl(item.run, e.file), alt: e.note || 'Captura de ecrã' })], null, { no: 'Fechar' });
             return el('li', {},

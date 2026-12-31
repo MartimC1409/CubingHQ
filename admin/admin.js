@@ -195,9 +195,6 @@
     const dateTime = inLisbon({ day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
     const day = inLisbon({ day: 'numeric', month: 'short', year: 'numeric' });
     const time = inLisbon({ hour: '2-digit', minute: '2-digit' });
-    const dollars = new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'USD' });
-    /** 512 → "5,12 US$" */
-    const money = (cents) => dollars.format((cents || 0) / 100);
     const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
     let me = null;
@@ -277,7 +274,10 @@
         if (place.nextElementSibling && place.nextElementSibling.matches('.problem-box')) place.nextElementSibling.remove();
         node.disabled = true;
         try { await run(); } catch (err) {
-            if (mine === visit && !sessionOver(err)) place.after(problem(err));
+            if (mine !== visit || sessionOver(err)) return;
+            const said = problem(err);
+            place.after(said);
+            said.scrollIntoView({ block: 'nearest' });
         } finally {
             node.disabled = false;
             // A disabled control loses the focus, and what was done may have
@@ -340,7 +340,7 @@
         try { return await action(); } catch (err) { if (err.code !== 'password_needed') throw err; }
         const input = el('input', { type: 'password', autocomplete: 'current-password', required: true });
         const given = await ask('Escreve a password outra vez', [
-            el('p', {}, 'Esta ação mexe em dinheiro ou no que os agentes podem ver. A password vale durante 10 minutos.'),
+            el('p', {}, 'Esta ação mexe no que o agente pode ver. A password vale durante 10 minutos.'),
             field('Password do painel', input),
         ], 'Continuar', { submit: () => api('login', { method: 'POST', body: { password: input.value }, asSiteUser: true }).catch((err) => {
             // Said in the dialog: a 401 here is about the site's account, not this session.
@@ -359,7 +359,9 @@
         const urgent = bugs.rows.filter(b => b.severity === 'critical' || b.severity === 'high').length;
         const open = runs.rows.filter(r => !r.ended);
         Panel.learn(runs);
+        const quiet = open.filter(r => r.quiet);
         const waiting = [
+            quiet.length && link(quiet.length > 1 ? 'execucoes' : `execucoes/${quiet[0].id}`, {}, plural(quiet.length, 'execução sem notícias', 'execuções sem notícias')),
             urgent && link('bugs', {}, plural(urgent, 'bug crítico ou alto por ver', 'bugs críticos ou altos por ver')),
             bugs.total > urgent && link('bugs', {}, urgent ? plural(bugs.total - urgent, 'outro bug novo', 'outros bugs novos') : plural(bugs.total, 'bug novo', 'bugs novos')),
             ideas.total && link('ideias', {}, plural(ideas.total, 'ideia nova', 'ideias novas')),
@@ -369,7 +371,7 @@
             card('Precisa de ti', waiting.length ? bullets(waiting) : el('p', {}, 'Nada por ver. Podes lançar uma execução para procurar bugs ou ideias.'),
                 el('div', { class: 'actions' },
                     link('nova-execucao/bugs', { class: 'btn main' }, 'Procurar bugs'), link('nova-execucao/features', { class: 'btn' }, 'Procurar ideias'))),
-            card('Agentes', open.length ? Panel.runRows(open) : el('p', {}, 'Nada a decorrer.'), Panel.monthLine(runs.month)),
+            card('Agente', open.length ? Panel.runRows(open) : el('p', {}, 'Nada a decorrer.')),
             el('p', { class: 'soft' }, `A sessão termina às ${time.format(me.endsAt)}, ou depois de ${me.idleMs / 60000} minutos sem uso.`),
         ];
     });
@@ -383,7 +385,7 @@
 
     const Panel = window.Panel = {
         el, api, announce, page, screens, onLeave, isInside, leave, sessionOver, withPassword, ask,
-        problem, button, busy, link, outside, card, chip, bullets, facts, field, choice, when, money, plural, day, time, dateTime,
+        problem, button, busy, link, outside, card, chip, copyable, bullets, facts, field, choice, when, plural, day, time, dateTime,
         go: (to) => { if (location.hash === `#${to}`) go(); else location.hash = to; },
         /** Whether the screen that asked is still the one on show. */
         here: () => { const mine = visit; return () => mine === visit; },
