@@ -1094,6 +1094,11 @@
             'stats.currPrefix': 'Curr',
             'stats.success': 'Success',
             'stats.averages': 'Averages',
+            'chart.title': "Session chart",
+            'chart.few': "The chart starts at 12 solves. Still to go: {n}.",
+            'chart.joined': "Long session: each dot is the mean of {n} solves.",
+            'chart.times': "Times",
+            'chart.week': "See this week's diagnosis",
 
             // ----- Bluetooth smart cube -----
             'bt.connect': 'Smart Cube',
@@ -2980,6 +2985,11 @@
             'stats.currPrefix': 'Atual',
             'stats.success': 'Sucesso',
             'stats.averages': 'Médias',
+            'chart.title': "Gráfico da sessão",
+            'chart.few': "O gráfico aparece aos 12 tempos. Faltam: {n}.",
+            'chart.joined': "Sessão longa: cada ponto é a média de {n} tempos.",
+            'chart.times': "Tempos",
+            'chart.week': "Ver o diagnóstico da semana",
 
             // ----- Cubo Bluetooth -----
             'bt.connect': 'Cubo Bluetooth',

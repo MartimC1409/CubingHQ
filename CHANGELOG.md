@@ -7,6 +7,12 @@
 - **Botão Copiar:** põe a média, a data, os tempos e os scrambles em texto. Até lá, nada sai do aparelho.
 - **Vale também para médias com DNF e para a Mean-3** do 6x6, do 7x7 e do Clock, onde contam os três tempos. `scripts/test_timer_average.js` confirma que os tempos mostrados dão sempre o número da tabela.
 
+### Timer: gráfico da sessão e ligação ao diagnóstico da semana
+- **Gráfico da sessão:** um painel que se abre por baixo das estatísticas, com cada tempo num ponto e a linha do Ao12. No telemóvel está na lista de tempos, por baixo dos números.
+- **Os DNF** aparecem marcados por baixo do gráfico e não contam para a escala. Com menos de 12 tempos aparece uma frase a dizer quantos faltam.
+- **Sessões longas:** acima de 120 tempos, cada ponto junta vários, e só se desenha com o painel aberto.
+- **Ver o diagnóstico da semana:** em 3x3, uma ligação por baixo do gráfico abre logo o diagnóstico semanal dos Treinos. O endereço `#trainers/week` também funciona sozinho.
+
 ### Timer: inspeção com as regras da WCA
 - **Três escolhas em Inspeção:** "Desligado", "WCA (15 s)" e "Rigorosa (15 s)".
 - **Regras da WCA:** passados os 15 segundos o ecrã mostra "+2", e começar nessa altura regista o tempo já com a penalização. Aos 17 segundos é DNF.
