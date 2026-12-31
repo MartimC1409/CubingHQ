@@ -22,7 +22,7 @@
 
     const WCA_API = 'https://www.worldcubeassociation.org/api/v0';
     const TIMER_EVENTS = ['333', '222', '444', '555', '666', '777', '333oh', 'pyram', 'skewb', 'sq1', 'minx', 'clock'];
-    const MO3 = new Set(['666', '777']);
+    const MO3 = new Set(['666', '777', 'clock']);
     const EVENT_NAMES = {
         '333': '3x3x3', '222': '2x2x2', '444': '4x4x4', '555': '5x5x5', '666': '6x6x6', '777': '7x7x7',
         '333oh': '3x3 OH', 'pyram': 'Pyraminx', 'skewb': 'Skewb', 'sq1': 'Square-1', 'minx': 'Megaminx', 'clock': 'Clock',
