@@ -1160,6 +1160,7 @@
             'home.editorial.link6': 'How WCA scrambles work',
             'home.editorial.link7': "How to solve a Rubik's Cube, step by step",
             'home.editorial.link8': 'F2L, OLL and PLL: every case, explained',
+            'home.editorial.link9': 'How to practise: find where your solves lose time',
             'home.editorial.all': 'Read all the guides →',
             'home.ad.label': 'Advertisement',
             // --- Home: hero actions, the tools, the path, the last call ---
@@ -3034,6 +3035,7 @@
             'home.editorial.link6': 'Como funcionam os scrambles da WCA',
             'home.editorial.link7': 'Como resolver um cubo de Rubik, passo a passo',
             'home.editorial.link8': 'F2L, OLL e PLL: todos os casos, explicados',
+            'home.editorial.link9': 'Como treinar: descobre onde os teus solves perdem tempo',
             'home.editorial.all': 'Ler todos os guias →',
             'home.ad.label': 'Publicidade',
             // --- Início: ações do topo, as ferramentas, o percurso, o fecho ---

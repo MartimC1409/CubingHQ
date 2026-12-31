@@ -1108,6 +1108,7 @@
         'home.editorial.link6': "Jak działają mieszania WCA",
         'home.editorial.link7': "Jak ułożyć kostkę Rubika, krok po kroku",
         'home.editorial.link8': "F2L, OLL i PLL: wszystkie przypadki z objaśnieniami",
+        'home.editorial.link9': "Jak trenować: znajdź miejsca, w których tracisz czas",
         'home.editorial.all': "Przeczytaj wszystkie poradniki →",
         'home.ad.label': "Reklama",
         'hero.cta.timer': "Włącz timer",

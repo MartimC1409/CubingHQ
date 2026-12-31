@@ -256,7 +256,8 @@ const tutorial = {
     hand or in a fall. Twist it back with your fingers. The same goes for a single flipped edge,
     or for two pieces that need to swap while the rest is solved: the cube has been taken apart
     and put together wrong. Of all the ways to put a cube back together at random, only one in
-    twelve can be solved by turning it.</p>
+    twelve can be solved by turning it. The guide to <a href="/guides/speedcube-maintenance.html#impossible">looking
+    after a cube</a> has a picture of each.</p>
 
     <h3>I lost my place in the middle of a sequence</h3>
     <p>Do not guess the rest. Look for the last step that is still complete, usually the cross
@@ -415,6 +416,7 @@ const hub = {
         <h2>Read next</h2>
         <ul>
             <li><a href="/guides/learn-oll-pll.html">Learning OLL and PLL without burning out</a>: how many at a time, and why you slow down first</li>
+            <li><a href="/guides/finger-tricks.html">Finger tricks</a>: which finger makes each turn, and what to drill first</li>
             <li><a href="/guides/cfop-roux-zz.html">CFOP, Roux or ZZ?</a>: whether you need these sets at all</li>
         </ul>
     </div>`,

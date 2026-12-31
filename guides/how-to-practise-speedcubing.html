@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<!-- Written by scripts/build_learn_pages.js: edit scripts/learn_pages.js, learn_guides.js or learn_content.js, not this file. -->
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>How to practise speedcubing: find the seconds first | CubingHQ</title>
+    <meta name="description" content="A ten-minute test that shows where your solves lose time, what to work on at each speed, four drills that are not solves, a 45-minute session, and how many solves an average needs before it means anything.">
+    <link rel="canonical" href="https://www.thecubinghq.com/guides/how-to-practise-speedcubing.html">
+
+    <script>
+        (function () {
+            try {
+                var m = localStorage.getItem('sc-theme');
+                var a = localStorage.getItem('sc-accent');
+                document.documentElement.setAttribute('data-theme',
+                    (m === 'light' || m === 'dark') ? m : 'dark');
+                document.documentElement.setAttribute('data-accent',
+                    ['orange', 'green', 'blue', 'red'].indexOf(a) !== -1 ? a : 'green');
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                document.documentElement.setAttribute('data-accent', 'green');
+            }
+        })();
+    </script>
+
+    <meta property="og:title" content="How to practise speedcubing: find the seconds first">
+    <meta property="og:description" content="Find out where your solves lose time, then practise that part and leave the rest alone.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://www.thecubinghq.com/guides/how-to-practise-speedcubing.html">
+    <meta property="og:site_name" content="CubingHQ">
+    <link rel="icon" href="/icons/icon-192.png">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/style.css?v=5057d77d">
+    <link rel="stylesheet" href="/page.css?v=c3da21cf">
+    <link rel="stylesheet" href="/emerald-ui.css?v=8ec56adc">
+    <script src="/emerald-ui.js?v=1f743b0e" defer></script>
+
+    <!-- cubinghq.online → thecubinghq.com (moved.js) -->
+    <script src="/moved.js?v=0596d963"></script>
+    <script src="/analytics.js?v=93ef4ca4"></script>
+    <script src="/consent.js?v=a649cc15"></script>
+    <meta name="google-adsense-account" content="ca-pub-1447384831345579">
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1447384831345579"
+     crossorigin="anonymous"></script>
+    <script defer src="/_vercel/speed-insights/script.js"></script>
+</head>
+<body class="page-body">
+
+<header class="page-topbar">
+    <a class="page-topbar-brand" href="/">Cubing<span class="brand-accent">HQ</span></a>
+    <nav class="page-topbar-links" aria-label="Site pages">
+        <a href="/guides/">Guides</a>
+        <a href="/algorithms/">Algorithms</a>
+        <a href="/about.html">About</a>
+        <a href="/contact.html">Contact</a>
+    </nav>
+</header>
+
+<main class="page-wrap">
+    <p class="page-crumb"><a href="/">Home</a> → <a href="/guides/">Guides</a> → How to practise</p>
+
+    <h1>How to practise speedcubing</h1>
+    <p class="page-meta">Guide · published 31 December 2026</p>
+
+    <p class="page-lede">At first, doing more solves is enough to make you faster. Then it stops
+    being enough. From there on it helps to know which part of the solve is costing you the time,
+    and you can find that out in ten minutes with a cube and a timer.</p>
+
+    <nav class="page-toc" aria-label="Sections">
+        <a href="#test">The ten-minute test</a>
+        <a href="#split">Split the solve</a>
+        <a href="#level">What to work on</a>
+        <a href="#drills">Four drills</a>
+        <a href="#session">A session</a>
+        <a href="#luck">Progress or luck?</a>
+        <a href="#stuck">When you are stuck</a>
+    </nav>
+
+    <h2 id="test">The ten-minute test: turning or looking?</h2>
+
+    <p>Every second of a solve is one of two things. Either your hands are turning, or they are
+    waiting for you to see something. A solve with the usual method, CFOP, takes about 60 turns, so
+    if you know how fast you turn, the rest is subtraction.</p>
+
+    <ol>
+        <li>Do ten T perms in a row on a solved cube: <span class="case-alg"><code>R U R' U' R' F R2 U' R' U' R U R' F'</code></span>. That is 140 turns, and because two T perms cancel out, you should finish on a solved cube.</li>
+        <li>Time it, and find your row in the table.</li>
+        <li>Take your current average of 12, and subtract the last column from it.</li>
+    </ol>
+
+    <div class="page-table-scroll">
+    <table class="page-table">
+        <thead><tr><th>Your time</th><th>You turn at</th><th>60 turns take you</th></tr></thead><tbody>
+        <tr><td>Ten in 35 seconds</td><td>4 turns per second</td><td>15 seconds</td></tr>
+        <tr><td>Ten in 28 seconds</td><td>5 turns per second</td><td>12 seconds</td></tr>
+        <tr><td>Ten in 23.3 seconds</td><td>6 turns per second</td><td>10 seconds</td></tr>
+        <tr><td>Ten in 20 seconds</td><td>7 turns per second</td><td>8.6 seconds</td></tr>
+        <tr><td>Ten in 17.5 seconds</td><td>8 turns per second</td><td>7.5 seconds</td></tr>
+        <tr><td>Ten in 14 seconds</td><td>10 turns per second</td><td>6 seconds</td></tr></tbody>
+    </table>
+    </div>
+
+    <p>If you do not know the T perm yet, do the four moves <code>R U R' U'</code> thirty-six times. That is
+    144 turns, and it also ends on a solved cube.</p>
+
+    <p>Say you need 28 seconds and you average 25. Your hands account for about 12 of those 25
+    seconds. The other 13 went on looking for pieces. Doubling your turning speed, which would take
+    a very long time, saves you 6 seconds. The pauses are worth more than
+    twice that.</p>
+
+    <p>The test flatters your hands, since nobody turns a whole solve as fast as an algorithm they
+    know by heart. It does not need to be exact. It needs to tell you which of the two numbers is
+    the big one.</p>
+
+    <h2 id="split">Then split the solve in four</h2>
+
+    <p>The <a href="/timer.html">timer</a> has a <strong>Phases</strong> button beside the scramble.
+    With it on, press Space at the end of the cross, of F2L and of OLL, and the fourth press stops
+    the clock. Do twelve solves that way and write down what each part usually takes. The extra
+    presses cost a little time, so do not count those solves in your average.</p>
+
+    <p>F2L will be the longest, and that does not make it the problem, because it also has the most
+    turns. Compare each part with what its turns should cost you. These are the average lengths of
+    the algorithms on this site, at five turns per second:</p>
+
+    <div class="page-table-scroll">
+    <table class="page-table">
+        <thead><tr><th>Part</th><th>Turns, about</th><th>Turning time</th><th>If yours takes much longer</th></tr></thead><tbody>
+        <tr><td>Cross</td><td>8</td><td>1.6 seconds</td><td>You are not planning all of it during inspection</td></tr>
+        <tr><td>F2L, four pairs</td><td>32</td><td>6.4 seconds</td><td>You stop between pairs to look for the next one</td></tr>
+        <tr><td>OLL</td><td>10</td><td>2 seconds</td><td>You are slow to recognise the case, or do it in two looks</td></tr>
+        <tr><td>PLL</td><td>13</td><td>2.6 seconds</td><td>The same. Look at two sides, not four.</td></tr></tbody>
+    </table>
+    </div>
+
+    <p>The cross figure is the worst case: every white cross can be solved in eight turns or
+    fewer. If you need many more, it is often because you plan two edges, solve them, and then look
+    for the other two.</p>
+
+    <h2 id="level">What to work on, by average</h2>
+
+    <p>This is a sensible order, not a law. If your test and your split say something else, believe
+    them.</p>
+
+    <div class="page-table-scroll">
+    <table class="page-table">
+        <thead><tr><th>You average</th><th>Work on</th><th>Leave for later</th></tr></thead><tbody>
+        <tr><td>Over 1 minute</td><td>Whole solves, until you never stop to remember what comes next. Turning the top with one finger.</td><td>Every algorithm set</td></tr>
+        <tr><td>1 minute to 30 seconds</td><td>F2L by understanding it, and <a href="/algorithms/2-look-oll-pll.html">2-look OLL and PLL</a></td><td>Full PLL</td></tr>
+        <tr><td>30 to 20 seconds</td><td>Planning the whole cross in inspection. F2L without a stop between pairs.</td><td>Full OLL</td></tr>
+        <tr><td>20 to 15 seconds</td><td><a href="/algorithms/pll.html">Full PLL</a>, and seeing the next pair while you solve this one</td><td>Anything beyond OLL and PLL</td></tr>
+        <tr><td>Under 15 seconds</td><td><a href="/algorithms/oll.html">Full OLL</a>, better F2L solutions for the cases you do awkwardly, planning the first pair with the cross</td><td>Nothing in particular: use your split</td></tr></tbody>
+    </table>
+    </div>
+
+    <h2 id="drills">Four drills that are not solves</h2>
+
+    <p>A normal solve gives you one cross, one OLL and one PLL to practise, and most of the time
+    goes on parts you already do well. A drill repeats only the weak part.</p>
+
+    <h3>1. The cross with your eyes shut</h3>
+
+    <p>Take a scramble and look for as long as you like. When you know every turn of the cross,
+    close your eyes and do it. Then open them. If it is wrong, work out which edge you lost track of
+    before you scramble again.</p>
+
+    <p>When four out of five come out right with no time limit, allow yourself 30 seconds, and then
+    15. The <strong>Cross</strong> button on the timer shows the shortest solution for the scramble,
+    so you can compare it with yours afterwards.</p>
+
+    <h3>2. F2L too slowly to stop</h3>
+
+    <p>Set a metronome and make one turn per beat, for the whole of F2L. The rule is that you may
+    not miss a beat. If you do, the beat is too fast. While your hands solve one pair, your eyes
+    should already be looking for the next, and going slowly is what gives them the time.</p>
+
+    <p>At two turns per second, an F2L of 32 turns takes 16 seconds. Compare that with the F2L
+    time from your split. If the metronome wins, you are already turning fast enough, and stopping
+    too often. The <a href="/#trainers">trainers</a> include a look-ahead metronome. You tell it
+    whether you kept the beat, and it goes a little faster or slower the next time.</p>
+
+    <h3>3. Name the case and move on</h3>
+
+    <p>Look at a last layer, say which case it is, and go to the next one without solving it. This
+    trains only the recognition, which is often the slow half of the last layer. Do it
+    from all four sides, because in a solve you do not choose the side you see first.</p>
+
+    <h3>4. One algorithm, ten times, listening for the stumble</h3>
+
+    <p>Repeat one algorithm ten times at a comfortable speed. There is nearly always one place where
+    the rhythm breaks, and it is usually a change of grip. Work on the three turns around that
+    place, not on the whole sequence. The guide to <a href="/guides/finger-tricks.html">finger
+    tricks</a> shows how to find a way round it.</p>
+
+    <h2 id="session">A session of 45 minutes</h2>
+
+    <div class="page-table-scroll">
+    <table class="page-table">
+        <thead><tr><th>For</th><th>Do</th><th>Why</th></tr></thead><tbody>
+        <tr><td>5 minutes</td><td>Solves without a timer</td><td>Warm hands, nothing to prove</td></tr>
+        <tr><td>15 minutes</td><td>One drill, for the weakest part of your split</td><td>This is the practice. The rest supports it.</td></tr>
+        <tr><td>15 minutes</td><td>Slow solves that use what you just drilled</td><td>A skill that only works in a drill does not lower your average</td></tr>
+        <tr><td>10 minutes</td><td>Two averages of five, timed, with no restarts</td><td>The part that resembles <a href="/guides/competition-nerves.html">a competition</a></td></tr></tbody>
+    </table>
+    </div>
+
+    <p>With only 15 minutes, keep a short drill and one average of five. Four short sessions spread over
+    a week do more than one long one on Sunday, because having to bring something
+    back after a day or two is what makes it stick.</p>
+
+    <p>Keep the same drill for a week or two. Changing it every day feels productive and makes it
+    impossible to know what worked.</p>
+
+    <h2 id="luck">Is it progress, or luck?</h2>
+
+    <p>Imagine someone who averages 20 seconds, and whose solves vary by an ordinary amount: two out
+    of three land within 2.4 seconds of 20. We had a computer do many thousands of averages for
+    that person without ever letting them improve. The middle column is how much the averages moved
+    anyway: 19 out of 20 fell between those two times. Then we made the same person one second
+    faster. The last column is how often a new average was still worse than an old one.</p>
+
+    <div class="page-table-scroll">
+    <table class="page-table">
+        <thead><tr><th>Average of</th><th>No change: between</th><th>1 second faster: still looks worse</th></tr></thead><tbody>
+        <tr><td>5 solves</td><td>17.8 and 22.3 seconds</td><td>about 27%</td></tr>
+        <tr><td>12 solves</td><td>18.6 and 21.4 seconds</td><td>about 16%</td></tr>
+        <tr><td>100 solves</td><td>19.5 and 20.5 seconds</td><td>under 1%</td></tr></tbody>
+    </table>
+    </div>
+
+    <p>So one average of five cannot tell you whether this week's drill worked. Chance alone can
+    move it by two seconds either way. Compare averages of 100, or everything you did this week with
+    everything you did last week.</p>
+
+    <p>Best times are even less informative. The same person, still never improving, would expect a
+    best single of about 16.5 after 10 solves, 14 after 100 and 12 after 1,000. A new
+    personal best is a good reason to be pleased, but it mostly counts how many solves you have
+    done.</p>
+
+    <h2 id="stuck">When you are stuck</h2>
+
+    <ul>
+        <li><strong>Do the test again.</strong> The weak part moves. If you spent two months on F2L, it may now be the cross.</li>
+        <li><strong>Expect new algorithms to slow you down.</strong> For a few weeks a new case costs more than the old way of solving it. <a href="/guides/learn-oll-pll.html">That dip is normal</a>.</li>
+        <li><strong>Do not change method.</strong> The pauses come with you. <a href="/guides/cfop-roux-zz.html">The comparison of methods</a> explains when changing does make sense.</li>
+        <li><strong>Do not blame the cube</strong> unless it locks up or turns on its own. If it does, <a href="/guides/speedcube-maintenance.html">ten minutes of maintenance</a> usually costs less than a new one.</li>
+        <li><strong>Take a day off.</strong> Sore fingers and annoyed solves teach bad habits.</li>
+    </ul>
+
+    <div class="page-next">
+        <h2>Read next</h2>
+        <ul>
+            <li><a href="/guides/finger-tricks.html">Finger tricks</a>: if the test says it is your hands</li>
+            <li><a href="/algorithms/f2l.html">F2L, all 41 cases</a>: if it says it is the middle of the solve</li>
+            <li><a href="/guides/competition-nerves.html">Why your solves fall apart under pressure</a>: if it only happens when it counts</li>
+        </ul>
+    </div>
+</main>
+
+<footer class="site-footer">
+    <div class="site-footer-inner">
+        <nav class="site-footer-nav" aria-label="Footer">
+            <a href="/">Home</a>
+            <a href="/timer.html">Timer</a>
+            <a href="/guides/">Guides</a>
+            <a href="/algorithms/">Algorithms</a>
+            <a href="/about.html">About</a>
+            <a href="/contact.html">Contact</a>
+            <a href="/privacy.html">Privacy</a>
+            <a href="/cookies.html">Cookies</a>
+            <a href="/terms.html">Terms</a>
+            <button type="button" class="site-footer-linkbtn" onclick="window.CubingConsent &amp;&amp; window.CubingConsent.reopen()">Cookie settings</button>
+        </nav>
+        <div class="site-footer-legal">
+            <span><strong>CubingHQ</strong> — an unofficial fan project, not affiliated with the <a href="https://www.worldcubeassociation.org" target="_blank" rel="noopener noreferrer">WCA</a>. "Rubik's Cube" is a trademark of Spin Master.</span>
+            <span>Algorithms sourced from <a href="https://speedcubedb.com" target="_blank" rel="noopener noreferrer">SpeedCubeDB</a> · Scrambles &amp; puzzle rendering by <a href="https://js.cubing.net" target="_blank" rel="noopener noreferrer">cubing.js</a> · Inspired by <a href="https://cstimer.net" target="_blank" rel="noopener noreferrer">csTimer</a>.</span>
+        </div>
+        <p class="vg-motto">Road to sub-10</p>
+    </div>
+</footer>
+
+</body>
+</html>
