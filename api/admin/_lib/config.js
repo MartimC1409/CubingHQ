@@ -10,15 +10,21 @@
 
 const rtdb = require('../../_lib/rtdb.js');
 const { hasCredential } = require('../../_lib/firebase-auth.js');
-const { decodeBase32 } = require('./totp.js');
 
 const read = (name) => String(process.env[name] || '').trim();
 const listed = () => read('ADMIN_UIDS').split(/[\s,]+/).filter(Boolean);
 
+const PASSWORD_MIN = 12;
+const password = {
+    // An accent can be one character or two, depending on the keyboard, and
+    // the ends are trimmed here because they are when the variable is saved.
+    clean: (text) => String(text).normalize('NFC').trim(),
+    get: () => password.clean(process.env.ADMIN_PASSWORD || ''),
+};
+
 const CHECKS = {
     ADMIN_UIDS: () => listed().length > 0 && listed().every(uid => /^[A-Za-z0-9_-]+$/.test(uid)),
-    // RFC 4226 asks for a shared secret of at least 128 bits.
-    ADMIN_TOTP_SECRET: () => (decodeBase32(read('ADMIN_TOTP_SECRET')) || '').length >= 16,
+    ADMIN_PASSWORD: () => password.get().length >= PASSWORD_MIN,
     ADMIN_SESSION_SECRET: () => read('ADMIN_SESSION_SECRET').length >= 32,
 };
 
@@ -37,7 +43,7 @@ function problems() {
 }
 
 const isAdmin = (uid) => listed().includes(String(uid));
-const totpKey = () => decodeBase32(read('ADMIN_TOTP_SECRET'));
-const sessionSecret = () => read('ADMIN_SESSION_SECRET');
+// The password is part of it, so changing the password ends every session.
+const sessionSecret = () => `${read('ADMIN_SESSION_SECRET')}\n${password.get()}`;
 
-module.exports = { problems, isAdmin, totpKey, sessionSecret };
+module.exports = { problems, isAdmin, password, sessionSecret };

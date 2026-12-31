@@ -15,7 +15,7 @@ const rate = require('../../_lib/ratelimit.js');
 const config = require('./config.js');
 const session = require('./session.js');
 
-const FRESH_CODE_MS = 10 * 60 * 1000;
+const FRESH_MS = 10 * 60 * 1000;
 // Asking who somebody is can cost a request to the WCA.
 const WHO_LIMIT = { max: 30, windowMs: 15 * 60 * 1000 };
 
@@ -42,8 +42,8 @@ function requireOwnPage(req) {
 
 /**
  * The live admin session behind a request, or an error.
- * @param fresh  also ask for a one-time code typed in the last 10 minutes,
- *               for what is public, costs money or cannot be undone
+ * @param fresh  also ask for the password to have been typed in the last 10
+ *               minutes, for what is public, costs money or cannot be undone
  */
 async function requireAdmin(req, { fresh = false } = {}) {
     const signIn = () => refuse(401, 'admin_required', 'A sessão do painel terminou. Entra outra vez.');
@@ -53,8 +53,8 @@ async function requireAdmin(req, { fresh = false } = {}) {
     const live = await session.load(claims);
     // Checked on every request, so taking a uid out of ADMIN_UIDS is enough.
     if (!live || !config.isAdmin(live.uid)) throw signIn();
-    if (fresh && Date.now() - live.codeAt > FRESH_CODE_MS) {
-        throw refuse(403, 'code_needed', 'Esta ação pede um código novo do telemóvel.');
+    if (fresh && Date.now() - live.passwordAt > FRESH_MS) {
+        throw refuse(403, 'password_needed', 'Esta ação pede a password do painel outra vez.');
     }
     return live;
 }
@@ -113,4 +113,4 @@ function route(method, action, { open = false, fresh = false } = {}) {
     };
 }
 
-module.exports = { route, requireAdmin, refuse, mayAskWho, FRESH_CODE_MS };
+module.exports = { route, requireAdmin, refuse, mayAskWho };

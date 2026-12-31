@@ -1,7 +1,7 @@
 /* ============================================================
    /api/admin/:action   — the admin panel, one function
 
-     POST /api/admin/login            { code }  (site account + phone code)
+     POST /api/admin/login            { password }  (from a listed site account)
      POST /api/admin/logout
      GET  /api/admin/me
      GET  /api/admin/audit?before=<id>

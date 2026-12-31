@@ -18,7 +18,7 @@ function check(label, cond, extra) {
 console.error = ((log) => (...args) => (/^\[(admin|api|rtdb)\]/.test(String(args[0])) ? undefined : log(...args)))(console.error);
 
 // The only actions that may answer without a session, each with a check of
-// its own: login asks for the account and the code.
+// its own: login asks for the account and the password.
 const OPEN = ['login'];
 
 const everything = async () => JSON.stringify(await rtdb.get('coach'));

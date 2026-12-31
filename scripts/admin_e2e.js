@@ -18,7 +18,6 @@ try { playwright = require('playwright'); } catch (e) {
 }
 const fakes = require('./admin_fakes.js');
 const rtdb = require('../api/_lib/rtdb.js');
-const totp = require('../api/admin/_lib/totp.js');
 const adminApi = require('../api/admin/[action].js');
 
 const ROOT = path.join(__dirname, '..');
@@ -106,25 +105,24 @@ const inspect = (page) => page.evaluate(() => {
             if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${name}-${width}-${scheme}.png`), fullPage: true });
         }
     }
-    const enter = async (page, code) => { await page.fill('#code', code); await page.keyboard.press('Enter'); };
+    const enter = async (page, password) => { await page.fill('#password', password); await page.keyboard.press('Enter'); };
     const owner = () => fakes.tokenFor(fakes.OWNER);
 
     try {
         /* ---- before it is configured --------------------------------- */
         fakes.fresh();
-        for (const name of ['ADMIN_UIDS', 'ADMIN_TOTP_SECRET', 'ADMIN_SESSION_SECRET']) process.env[name] = '';
+        for (const name of ['ADMIN_UIDS', 'ADMIN_PASSWORD', 'ADMIN_SESSION_SECRET']) process.env[name] = '';
         let page = await open({ token: owner() });
         await page.goto(`${origin}/admin/`);
         await screen(page, 'setup', 'Falta configurar o painel');
-        const [uid, totpSecret, sessionSecret] = await page.locator('code.value').allTextContents();
+        const [uid, sessionSecret] = await page.locator('code.value').allTextContents();
         ok('it shows my uid', uid === fakes.OWNER, uid);
         await page.locator('li button', { hasText: 'Copiar' }).nth(1).click();
-        ok('and copies the key', await page.evaluate(() => navigator.clipboard.readText()) === totpSecret);
-        ok('the phone link carries the same key', (await page.locator('a[href^="otpauth:"]').getAttribute('href')).includes(`secret=${totpSecret}&`));
-        Object.assign(process.env, { ADMIN_UIDS: uid, ADMIN_TOTP_SECRET: totpSecret, ADMIN_SESSION_SECRET: sessionSecret });
+        ok('and copies the secret', await page.evaluate(() => navigator.clipboard.readText()) === sessionSecret);
+        Object.assign(process.env, { ADMIN_UIDS: uid, ADMIN_PASSWORD: fakes.PASSWORD, ADMIN_SESSION_SECRET: sessionSecret });
         await page.reload();
-        await title(page, 'Código do telemóvel');
-        await enter(page, totp.codeAt(totp.decodeBase32(totpSecret), totp.stepAt(Date.now())));
+        await title(page, 'Entrar no painel');
+        await enter(page, fakes.PASSWORD);
         ok('what the page made is what the server needs', (await title(page, 'Olá, Ana')) === 'Olá, Ana');
         await page.context().close();
 
@@ -137,21 +135,24 @@ const inspect = (page) => page.evaluate(() => {
 
         page = await open({ token: fakes.tokenFor('acct_other') });
         await page.goto(`${origin}/admin/`);
-        await title(page, 'Código do telemóvel');
-        await enter(page, fakes.codeNow());
+        await title(page, 'Entrar no painel');
+        await enter(page, fakes.PASSWORD);
         await screen(page, 'denied', 'Esta conta não tem acesso');
         ok('it shows that account its uid', await page.locator('code.value').textContent() === 'acct_other');
         await page.context().close();
 
         page = await open({ token: owner() });
         await page.goto(`${origin}/admin/`);
-        await title(page, 'Código do telemóvel');
-        await enter(page, '000');
-        await page.locator('.problem', { hasText: '6 dígitos' }).waitFor();
-        await screen(page, 'code', 'Código do telemóvel');
-        const code = fakes.codeNow();
-        await enter(page, `${code.slice(0, 3)} ${code.slice(3)}`);
-        ok('a code typed with a space gets in', (await title(page, 'Olá, Ana')) === 'Olá, Ana');
+        await title(page, 'Entrar no painel');
+        await enter(page, 'uma password errada');
+        await page.locator('.problem', { hasText: 'Restam 4 tentativas' }).waitFor();
+        await screen(page, 'password', 'Entrar no painel');
+        ok('what is typed is hidden', await page.locator('#password').getAttribute('type') === 'password');
+        await page.click('text=Mostrar password');
+        ok('unless asked for', await page.locator('#password').getAttribute('type') === 'text');
+        await page.click('text=Esconder password');
+        await enter(page, fakes.PASSWORD);
+        ok('the right password gets in', (await title(page, 'Olá, Ana')) === 'Olá, Ana');
 
         /* ---- inside ------------------------------------------------------ */
         const cookies = await page.context().cookies();
@@ -160,7 +161,7 @@ const inspect = (page) => page.evaluate(() => {
 
         const lines = {}, now = Date.now();
         const nasty = '<img src=x onerror="document.title=1"><b>x</b>';
-        for (let i = 1; i <= 40; i++) lines[`${now - i * 1000}-0000000a`] = { at: now - i * 1000, uid: i === 1 ? nasty : fakes.OWNER, action: i === 1 ? nasty : 'login', result: ['ok', 'wrong_code', 'locked'][i % 3] };
+        for (let i = 1; i <= 40; i++) lines[`${now - i * 1000}-0000000a`] = { at: now - i * 1000, uid: i === 1 ? nasty : fakes.OWNER, action: i === 1 ? nasty : 'login', result: ['ok', 'wrong_password', 'locked'][i % 3] };
         await rtdb.patch('coach/_admin/audit', lines);
         await page.reload();
         await page.locator('.log li').nth(29).waitFor();
@@ -170,8 +171,8 @@ const inspect = (page) => page.evaluate(() => {
         await page.setViewportSize({ width: 360, height: 800 });
         ok('the bar is one line on a phone', (await page.locator('.bar').boundingBox()).height < 70);
         await page.click('text=Mostrar mais');
-        await page.locator('.log li').nth(40).waitFor();
-        ok('and the rest on request', await page.locator('.log li').count() === 41 && !(await page.locator('text=Mostrar mais').isVisible()));
+        await page.locator('.log li').nth(41).waitFor();
+        ok('and the rest on request', await page.locator('.log li').count() === 42 && !(await page.locator('text=Mostrar mais').isVisible()));
 
         await page.selectOption('#theme', 'light');
         await page.emulateMedia({ colorScheme: 'dark' });
@@ -198,25 +199,24 @@ const inspect = (page) => page.evaluate(() => {
         ok('Escape leaves things as they were', closed && !!(await rtdb.get('coach/_admin/sessions')) && await title(page, 'Olá') === 'Olá, Ana');
         await page.click('text=Terminar todas as sessões');
         await page.locator('dialog .main').click();
-        await title(page, 'Código do telemóvel');
+        await title(page, 'Entrar no painel');
         ok('saying yes ends them', await rtdb.get('coach/_admin/sessions') === null && (await page.context().cookies()).length === 0);
-        fakes.clock.advance(31000);
-        await enter(page, fakes.codeNow());
+        await enter(page, fakes.PASSWORD);
         await title(page, 'Olá');
         fakes.clock.advance(61 * 60 * 1000);
         await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-        ok('coming back to a session that ran out asks for a code', (await title(page, 'Código do telemóvel')) === 'Código do telemóvel'
+        ok('coming back to a session that ran out asks for the password', (await title(page, 'Entrar no painel')) === 'Entrar no painel'
             && await page.locator('.notice', { hasText: 'terminou' }).isVisible());
-        await enter(page, fakes.codeNow());
+        await enter(page, fakes.PASSWORD);
         await title(page, 'Olá');
         await page.click('#logout');
-        ok('“Sair” leaves', (await title(page, 'Código do telemóvel')) === 'Código do telemóvel' && (await page.context().cookies()).length === 0);
+        ok('“Sair” leaves', (await title(page, 'Entrar no painel')) === 'Entrar no painel' && (await page.context().cookies()).length === 0);
 
         /* ---- the site's service worker -------------------------------------- */
         await page.goto(`${origin}/robots.txt`);
         await page.evaluate(async () => { await navigator.serviceWorker.register('/sw.js'); await navigator.serviceWorker.ready; });
         await page.goto(`${origin}/admin/`);
-        await title(page, 'Código do telemóvel');
+        await title(page, 'Entrar no painel');
         const kept = await page.evaluate(async () => { const urls = []; for (const n of await caches.keys()) for (const r of await (await caches.open(n)).keys()) urls.push(new URL(r.url).pathname); return { controlled: !!navigator.serviceWorker.controller, urls }; });
         ok('it is in charge of the page and keeps none of it', kept.controlled && !kept.urls.some(u => /^\/(api\/)?admin/.test(u)), kept);
 

@@ -80,7 +80,7 @@
             home(await api('me', { asSiteUser: true }));
         } catch (err) {
             if (err.code === 'not_configured') setup(err);
-            else if (err.status === 401) (siteToken() ? askCode : askSignIn)(notice);
+            else if (err.status === 401) (siteToken() ? askPassword : askSignIn)(notice);
             else failed(err);
         }
     }
@@ -98,19 +98,24 @@
             el('a', { class: 'btn main', href: '/' }, 'Ir para o CubingHQ'));
     }
 
-    function askCode(notice) {
-        const problem = el('p', { class: 'problem', role: 'alert', id: 'code-problem' });
+    function askPassword(notice) {
+        const problem = el('p', { class: 'problem', role: 'alert', id: 'password-problem' });
         const input = el('input', {
-            id: 'code', name: 'code', class: 'code-input', required: true, maxlength: '7',
-            inputmode: 'numeric', autocomplete: 'one-time-code', 'aria-describedby': 'code-problem',
+            id: 'password', name: 'password', type: 'password', required: true,
+            autocomplete: 'current-password', 'aria-describedby': 'password-problem',
         });
-        const button = el('button', { class: 'btn main' }, 'Entrar no painel');
+        const reveal = el('button', { type: 'button', class: 'btn', 'aria-controls': 'password', onclick: () => {
+            const hidden = input.type === 'password';
+            input.type = hidden ? 'text' : 'password';
+            reveal.textContent = hidden ? 'Esconder password' : 'Mostrar password';
+        } }, 'Mostrar password');
+        const button = el('button', { class: 'btn main' }, 'Entrar');
         async function submit(event) {
             event.preventDefault();
             button.disabled = true;
             problem.textContent = '';
             try {
-                home(await api('login', { method: 'POST', body: { code: input.value }, asSiteUser: true }));
+                home(await api('login', { method: 'POST', body: { password: input.value }, asSiteUser: true }));
             } catch (err) {
                 if (err.code === 'not_admin') return noAccess(err);
                 if (err.code === 'not_configured') return setup(err);
@@ -120,10 +125,9 @@
                 input.select();
             }
         }
-        show('code', 'Código do telemóvel', notice && el('p', { class: 'notice' }, notice), el('form', { class: 'narrow', onsubmit: submit },
-            el('p', {}, 'Abre a aplicação de autenticação e escreve o código do CubingHQ.'),
-            el('label', { class: 'field', for: 'code' }, 'Código de 6 dígitos', input),
-            problem, button));
+        show('password', 'Entrar no painel', notice && el('p', { class: 'notice' }, notice), el('form', { class: 'narrow', onsubmit: submit },
+            el('label', { class: 'field', for: 'password' }, 'Password do painel', input),
+            problem, el('div', { class: 'actions' }, button, reveal)));
         input.focus();
         if (notice) announce(notice);
     }
@@ -136,40 +140,30 @@
             el('a', { class: 'btn', href: '/' }, 'Ir para o CubingHQ'));
     }
 
-    function copyable(value, ...others) {
+    function copyable(value) {
         const button = el('button', { type: 'button', class: 'btn', onclick: copy }, 'Copiar');
         async function copy() {
             try { await navigator.clipboard.writeText(value); button.textContent = 'Copiado'; } catch (e) { button.textContent = 'Seleciona e copia à mão'; }
             announce(button.textContent);
         }
-        return el('div', {}, el('code', { class: 'value' }, value), el('div', { class: 'actions' }, button, ...others));
+        return el('div', {}, el('code', { class: 'value' }, value), el('div', { class: 'actions' }, button));
     }
 
     /* ---- before the panel is configured ----------------------------- */
 
     // Made here, with the browser's own generator, and sent nowhere.
-    function makeSecrets() {
-        const bytes = (n) => crypto.getRandomValues(new Uint8Array(n));
-        // 32 letters and 256 values: every letter is equally likely.
-        const base32 = Array.from(bytes(32), b => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'[b % 32]).join('');
-        const hex = Array.from(bytes(32), b => b.toString(16).padStart(2, '0')).join('');
-        return { ADMIN_TOTP_SECRET: base32, ADMIN_SESSION_SECRET: hex };
-    }
+    const makeSecret = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('');
 
     function setup(err) {
-        const made = makeSecrets();
         const steps = (err.problems || []).map(({ name, problem }) => {
             const item = el('li', {}, el('h2', {}, name), problem === 'invalid' && el('p', { class: 'problem' }, 'Já existe, mas o valor não serve. Troca-o.'));
             if (name === 'ADMIN_UIDS') {
                 if (err.uid) item.append(el('p', {}, 'O identificador da tua conta:'), copyable(err.uid));
                 else item.append(el('p', {}, 'Entra na tua conta do CubingHQ e volta a esta página para veres aqui o teu identificador.'), el('a', { class: 'btn', href: '/' }, 'Ir para o CubingHQ'));
-            } else if (name === 'ADMIN_TOTP_SECRET') {
-                const link = `otpauth://totp/CubingHQ:admin?secret=${made[name]}&issuer=CubingHQ&algorithm=SHA1&digits=6&period=30`;
-                item.append(
-                    el('p', {}, 'Junta esta chave à aplicação de autenticação do telemóvel, como conta “CubingHQ” baseada no tempo, e depois cria a variável com o mesmo valor.'),
-                    copyable(made[name], el('a', { class: 'btn', href: link }, 'Abrir na aplicação deste telemóvel')));
-            } else if (made[name]) {
-                item.append(el('p', {}, 'Cria a variável com este valor. Não precisas de o guardar em mais lado nenhum.'), copyable(made[name]));
+            } else if (name === 'ADMIN_PASSWORD') {
+                item.append(el('p', {}, 'Escolhe uma password só para o painel, com pelo menos 12 caracteres, e escreve-a no valor da variável. Não uses a de outra conta nem a dos painéis antigos.'));
+            } else if (name === 'ADMIN_SESSION_SECRET') {
+                item.append(el('p', {}, 'Cria a variável com este valor. Foi criado agora neste browser, não é enviado a ninguém e não precisas de o guardar em mais lado nenhum.'), copyable(makeSecret()));
             } else {
                 item.append(el('p', {}, 'O site já costuma ter esta variável. Confirma na Vercel que existe no ambiente Production.'));
             }
@@ -177,7 +171,6 @@
         });
         show('setup', 'Falta configurar o painel',
             el('p', {}, 'Cria estas variáveis no projeto da Vercel, em Settings, Environment Variables, só no ambiente Production. Depois publica de novo.'),
-            el('p', { class: 'soft' }, 'Os segredos foram criados agora neste browser e não são enviados a ninguém. Se recarregares a página aparecem outros, por isso usa os do mesmo ecrã no telemóvel e na Vercel.'),
             el('section', { class: 'card' }, el('ol', { class: 'steps' }, ...steps)));
     }
 
@@ -189,9 +182,9 @@
 
     const DONE = { login: 'Entrada no painel', logout: 'Saída do painel', 'sessions-revoke': 'Todas as sessões terminadas' };
     const FAILED = {
-        wrong_code: 'Entrada recusada: código errado',
-        used_code: 'Entrada recusada: código já usado',
-        locked: 'Entrada bloqueada durante 15 minutos: 5 códigos errados',
+        wrong_password: 'Entrada recusada: password errada',
+        wrong_code: 'Entrada recusada: código errado',   // from before the panel had a password
+        locked: 'Entrada bloqueada durante 15 minutos: 5 tentativas erradas',
     };
 
     function home(me) {
@@ -200,13 +193,13 @@
             activity(),
             el('section', { class: 'card' },
                 el('h2', {}, 'Sessões'),
-                el('p', {}, 'Perdeste o telemóvel ou deixaste o painel aberto noutro computador? Termina tudo aqui.'),
+                el('p', {}, 'Deixaste o painel aberto noutro computador? Termina tudo aqui.'),
                 el('button', { type: 'button', class: 'btn bad', onclick: revoke }, 'Terminar todas as sessões')));
     }
 
     function sessionOver(err) {
         if (err.status !== 401) return false;
-        askCode(err.message);
+        askPassword(err.message);
         return true;
     }
 
@@ -249,7 +242,7 @@
         try { await api(action, { method: 'POST' }); } catch (err) {
             if (err.status !== 401) return announceProblem(err);
         }
-        askCode(notice);
+        askPassword(notice);
     }
 
     function announceProblem(err) {
@@ -261,7 +254,7 @@
     function revoke() {
         const dialog = el('dialog', { 'aria-labelledby': 'revoke-title', onclose: () => dialog.remove() },
             el('h2', { id: 'revoke-title' }, 'Terminar todas as sessões?'),
-            el('p', {}, 'Todos os aparelhos saem do painel, incluindo este. Para voltar a entrar é preciso um código novo do telemóvel.'),
+            el('p', {}, 'Todos os aparelhos saem do painel, incluindo este. Para voltar a entrar é preciso a password.'),
             el('div', { class: 'actions' },
                 el('button', { type: 'button', class: 'btn main bad', onclick: () => { dialog.close(); leave('sessions-revoke', 'Todas as sessões foram terminadas.'); } }, 'Terminar todas as sessões'),
                 el('button', { type: 'button', class: 'btn', autofocus: true, onclick: () => dialog.close() }, 'Cancelar')));
