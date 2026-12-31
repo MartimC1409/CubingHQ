@@ -2,6 +2,11 @@
 
 ## 31 de dezembro de 2026
 
+### Timer: anular depois de apagar um tempo
+- **Apagar um tempo já não é definitivo:** durante 7 segundos aparece uma faixa "Tempo apagado: 12.34" com o botão Anular. Vale para o ×, o botão Apagar, o caixote da lista, o Backspace e o Ctrl+Z, sem perguntas de confirmação.
+- **Anular devolve o tempo ao mesmo lugar**, com o scramble, a penalização e as médias de antes, mesmo que a conta já tenha sincronizado entretanto.
+- **No telemóvel** a faixa aparece por cima da lista de tempos. **Com o teclado**, o primeiro Tab depois de apagar vai direto ao botão. `scripts/test_timer_undo.js` confirma tudo isto.
+
 ### Média de 3 certa no 6x6, no 7x7 e no Clock
 - **Corrigido:** Mean-3 usava os últimos cinco tempos. Agora usa os três últimos e aparece logo ao terceiro, nas estatísticas e nos recordes pessoais.
 - **O nome também:** no telemóvel e no aviso de recorde novo, estas provas diziam "Ao5" e passam a dizer "Mean-3".
