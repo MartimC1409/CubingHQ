@@ -2,6 +2,10 @@
 
 ## 31 de dezembro de 2026
 
+### Média de 3 certa no 6x6, no 7x7 e no Clock
+- **Corrigido:** Mean-3 usava os últimos cinco tempos. Agora usa os três últimos e aparece logo ao terceiro, nas estatísticas e nos recordes pessoais.
+- **O nome também:** no telemóvel e no aviso de recorde novo, estas provas diziam "Ao5" e passam a dizer "Mean-3".
+
 ### Painel de gestão: desenho novo, agentes em direto e alterações aprovadas por ti
 - **Desenho novo em todos os ecrãs:** menu ao lado no computador e em baixo no telemóvel, cartões, números e gráficos, com tema claro e escuro.
 - **Início:** contas, desafio diário, bugs, o que está à tua espera, se o site responde, as últimas notícias e os agentes que estão a trabalhar.
