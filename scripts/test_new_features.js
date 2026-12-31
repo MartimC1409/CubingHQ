@@ -113,7 +113,7 @@ const Alg = load('tr-algs.js');
     check('xcross: turning the cube is not solving it', X.check('', 'white', 'x').cross === false);
     check('xcross trainer: the length asked for', [3, 5, 7].every(n => X.solve(T.makeScramble(n, 'white'), { colour: 'white', limit: 1 }).length === n));
 }
-let calendarFeed;
+let calendarFeed, podiumPage;
 /* ---- competition day and podium --------------------------------------------------------- */
 {
     const K = load('tr-comp.js');
@@ -157,11 +157,38 @@ let calendarFeed;
     check('day: competition from an address, competitiongroups.com too', K.compIdOf('https://www.competitiongroups.com/competitions/LisboaOpen2027/persons/3') === 'LisboaOpen2027' && K.compIdOf('https://www.worldcubeassociation.org/competitions/LisboaOpen2027#x') === 'LisboaOpen2027' && K.compIdOf('a b') === '');
     const F = K.field(w, '333', '2019SILV01');
     check('podium: the accepted, without me; who has no average apart', F.list.length === 20 && F.unknown === 1 && F.mine === 15000);
-    let q = 11; const r = () => (q = (q * 16807) % 2147483647) / 2147483647;
-    const fast = K.simulate(F.list, 7000, 2000, r), mid = K.simulate(F.list, 15000 * K.RECORD, 2000, r), slow = K.simulate(F.list, 60000, 2000, r);
-    check('podium: far faster wins, far slower is last', fast.win > 0.99 && slow.place === 21 && slow.podium === 0);
+    const fast = K.forecast(F.list, 7000), mid = K.forecast(F.list, 15000 * K.RECORD), slow = K.forecast(F.list, 60000);
+    check('podium: far faster wins, far slower is last', fast.win > 0.99 && slow.place === 21 && slow.podium < 1e-6);
     check('podium: in the middle, about sixth', mid.place >= 5 && mid.place <= 7 && mid.low <= mid.place && mid.place <= mid.high && mid.podium < 0.1, mid);
-    const need = K.needFor(F.list, r);
-    check('podium: the average it takes gives a coin toss', Math.abs(K.simulate(F.list, need, 4000, r).podium - 0.5) < 0.06, need);
+    const need = K.needFor(F.list);
+    check('podium: the average it takes gives a coin toss', Math.abs(K.forecast(F.list, need).podium - 0.5) < 0.01, need);
+    // The worked-out chances against finals drawn at random.
+    let q = 11; const r = () => (q = (q * 16807) % 2147483647) / 2147483647, gauss = () => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r());
+    [11500, 12500, 16000].forEach(u => {
+        const N = 40000, seen = new Float64Array(21), p = K.places(F.list, u);
+        for (let k = 0; k < N; k++) { const x = Math.log(u) + 0.05 * gauss(); let c = 0; for (const o of F.list) if (Math.log(o.pb * K.RECORD) + 0.05 * gauss() < x) c++; seen[c] += 1 / N; }
+        check(`podium: ${u} ms, the same chances as ${N} drawn finals`, Math.max(...p.map((v, i) => Math.abs(v - seen[i]))) < 0.012 && Math.abs(p.reduce((a, b) => a + b, 0) - 1) < 1e-6);
+    });
+    const crowd = Array.from({ length: 1200 }, (_, i) => ({ pb: 6000 + i * 20 })), t0 = process.hrtime.bigint();
+    K.forecast(crowd, 16000); K.needFor(crowd);
+    check('podium: 1200 people are worked out at once', Number(process.hrtime.bigint() - t0) / 1e6 < 400);
+    const S = K.slim(w);
+    // The page itself, opened as a visitor does: the sums can be right and the page still not show them.
+    podiumPage = async () => {
+        const on = {}, parts = {}, keep = { fetch: globalThis.fetch, document: globalThis.document };
+        const el = { innerHTML: '', isConnected: true, addEventListener: (k, f) => { (on[k] = on[k] || []).push(f); }, querySelector: q => (q === '[data-out]' && /data-out/.test(el.innerHTML) ? (parts.out = parts.out || { innerHTML: '' }) : null) };
+        globalThis.document = { documentElement: { lang: 'en' }, activeElement: null };
+        globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => w });
+        const fire = (k, target) => (on[k] || []).forEach(f => f({ target, preventDefault() { } })), page = TR.trainers.find(m => m.id === 'podium').mount(el);
+        fire('click', { closest: q => (q === '[data-comp]' ? { dataset: { comp: 'LisboaOpen2027' } } : null) });
+        await new Promise(r => setTimeout(r, 20));
+        const first = (parts.out || {}).innerHTML || '';
+        fire('input', { dataset: { usual: '' }, value: '7.00' });
+        const typed = (parts.out || {}).innerHTML || '';
+        page.leave(); Object.assign(globalThis, keep);
+        check('podium page: opens a competition, with its events', /data-ev/.test(el.innerHTML) && /3x3/.test(el.innerHTML) && first.length > 0, el.innerHTML.slice(0, 200));
+        check('podium page: the place follows the typing', /pod-h/.test(typed) && /1st/.test(typed), typed.slice(0, 200));
+    };
+    check('podium: what is kept gives the same field', JSON.stringify(K.field(S, '333', '2019SILV01')) === JSON.stringify(F) && S.persons.length === 22 && !('schedule' in S));
 }
-calendarFeed().then(() => { console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0); });
+calendarFeed().then(podiumPage).then(() => { console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0); });

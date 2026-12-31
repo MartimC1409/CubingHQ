@@ -1,5 +1,14 @@
 # Changelog do CubingHQ
 
+## 31 de dezembro de 2026
+
+### Previsão de pódio na hora
+- **Corrigido:** a previsão ficava presa em "A perguntar à WCA…" e nunca aparecia.
+- **A última competição abre logo**, guardada no aparelho, e os inscritos atualizam-se por trás. A data dos inscritos aparece na página.
+- **A primeira vez também espera menos:** com o teu WCA ID já conhecido, a lista de competições aparece sozinha e a mais próxima é pedida à WCA antes de carregares nela. O dia de competição ganha o mesmo.
+- **O resultado acompanha o que escreves** na tua média, sem sair da caixa.
+- **Contas exatas** em vez de 4000 finais tiradas à sorte: mais rápido, e o mesmo resultado sempre que voltas.
+
 ## 30 de dezembro de 2026
 
 ### Páginas próprias para o tutorial e os algoritmos

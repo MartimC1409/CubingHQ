@@ -119,7 +119,7 @@
     }
     const shortcutUrl = list => 'shortcuts://run-shortcut?name=CubingHQ&input=text&text=' + encodeURIComponent(JSON.stringify(list));
 
-    const api = { evName, WCAID, normId, compIdOf, codeOf, flat, dayOf, nextUp, LEADS, label, entries, ics, feedUrl, googleFeed, googleEvent, reminders, shortcutUrl };
+    const api = { NAMES, evName, WCAID, normId, compIdOf, codeOf, flat, dayOf, nextUp, LEADS, label, entries, ics, feedUrl, googleFeed, googleEvent, reminders, shortcutUrl };
     root.CompDay = api;
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
