@@ -1108,6 +1108,7 @@
         'home.editorial.link6': "Cómo funcionan los scrambles de la WCA",
         'home.editorial.link7': "Cómo resolver un cubo de Rubik, paso a paso",
         'home.editorial.link8': "F2L, OLL y PLL: todos los casos, explicados",
+        'home.editorial.link9': "Cómo entrenar: descubre dónde pierden tiempo tus solves",
         'home.editorial.all': "Leer todas las guías →",
         'home.ad.label': "Publicidad",
         'hero.cta.timer': "Empezar a cronometrar",

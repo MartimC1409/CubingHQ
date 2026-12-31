@@ -2,6 +2,12 @@
 
 ## 31 de dezembro de 2026
 
+### Três guias novos
+- **Como treinar** (`/guides/how-to-practise-speedcubing.html`): um teste de dez minutos que mostra se perdes tempo a rodar ou a procurar peças, o que treinar em cada nível, uma sessão de 45 minutos e quantos solves são precisos para uma média querer dizer alguma coisa.
+- **Finger tricks** (`/guides/finger-tricks.html`): que dedo faz cada movimento, as sequências a repetir até o cubo voltar a ficar resolvido, e a contagem do que os 78 algoritmos de OLL e PLL pedem às mãos.
+- **Cuidar do cubo** (`/guides/speedcube-maintenance.html`): tensão, limpeza, lubrificante e como reconhecer um cubo mal montado, que não se consegue resolver.
+- **Números verificados:** as contagens são feitas sobre os algoritmos do site, e `scripts/test_learn_pages.js` confirma-as.
+
 ### Previsão de pódio mais certa
 - **Provas às cegas:** o teu recorde compara-se com os recordes dos outros. Sem recorde, conta o melhor de três que podes esperar do cronómetro, com os DNF.
 - **Quem só tem single** deixa de contar como último: a média é calculada a partir do single e aparece com "≈".

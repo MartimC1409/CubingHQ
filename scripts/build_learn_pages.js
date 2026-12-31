@@ -1,12 +1,12 @@
 /* Writes the pages people learn from, as plain HTML with the drawings in
-   them: guides/how-to-solve-a-rubiks-cube.html and algorithms/*.html.
+   them: algorithms/*.html and four of the guides.
 
    The app shows the same things at #tutorial and #algorithms, but a #hash
    is not an address: a search engine sees one page, the home page, with
    none of it. These are real documents that read without JavaScript.
 
-   The words are in learn_pages.js (the pages) and learn_content.js (the
-   note under each case). The algorithms are the ones the trainer uses.
+   The words are in learn_pages.js and learn_guides.js (the pages) and
+   learn_content.js (the note under each case). The algorithms are the ones the trainer uses.
    Everything else is worked out here on the cube model: the drawing of a
    case, its odds, its length, its mirror. The head, top bar and footer
    are those of guides/index.html, so there is one copy to maintain.
@@ -323,6 +323,119 @@ const h = {
     },
 };
 
+/* ---- the numbers in the guides ---------------------------------------------- */
+
+const LAST = Object.values(CASES.OLL).concat(Object.values(CASES.PLL));
+const stickers = st => st.map(x => `${x.p}|${x.n}|${x.c}`).sort().join(';');
+/** How many times a sequence is done before the cube is solved again. */
+function order(alg) {
+    const start = stickers(Core.caseState(''));
+    let st = Core.caseState('');
+    for (let n = 1; n < 2000; n++) { st = Core.apply(st, alg); if (stickers(st) === start) return n; }
+    throw new Error('never solved: ' + alg);
+}
+const within = triggers => LAST.filter(c => triggers.some(t => ` ${c.alg} `.includes(` ${t} `))).length;
+/** Positions the right hand goes through if it never lets go: one step per R, two either way for R2. */
+function reach(alg) {
+    let at = [[0, 0, 0]];
+    for (const [f, q] of Core.parse(alg)) {
+        if (!/[Rr]/.test(f)) continue;
+        at = [].concat(...at.map(([p, lo, hi]) => (q === 2 ? [2, -2] : [q]).map(d => [p + d, Math.min(lo, p + d), Math.max(hi, p + d)])));
+    }
+    return Math.min(...at.map(([, lo, hi]) => hi - lo)) + 1;
+}
+
+// A solver who never improves: mean 20 s, normal spread. Seeded, so every build says the same.
+const LUCK = { mean: 20, sd: 2.4, seed: 7 };
+function luck() {
+    let a = LUCK.seed;
+    const random = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const solve = m => m + LUCK.sd * Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
+    // As the WCA and the timer do it: the best and worst 5% left out, at least one of each.
+    const averageOf = (n, m) => { const t = Array.from({ length: n }, () => solve(m)).sort((x, y) => x - y), k = Math.ceil(n / 20); return t.slice(k, n - k).reduce((x, y) => x + y, 0) / (n - 2 * k); };
+    const averages = [[5, 60000], [12, 40000], [100, 8000]].map(([n, times]) => {
+        const old = Array.from({ length: times }, () => averageOf(n, LUCK.mean));
+        const worse = old.filter(x => averageOf(n, LUCK.mean - 1) > x).length / times;
+        old.sort((x, y) => x - y);
+        return { n, low: old[Math.floor(times * 0.025)], high: old[Math.floor(times * 0.975)], worse };
+    });
+    const best = {};
+    for (const [n, times] of [[10, 20000], [100, 6000], [1000, 800]]) {
+        let sum = 0;
+        for (let i = 0; i < times; i++) { let b = Infinity; for (let j = 0; j < n; j++) b = Math.min(b, solve(LUCK.mean)); sum += b; }
+        best[n] = sum / times;
+    }
+    return { averages, best };
+}
+
+/** A solved last layer with one thing wrong that no turn can cause. */
+const solvedLayer = () => { const ll = layerOf(''); return { top: ll.top.slice(), sides: Object.fromEntries(SIDES.map(f => [f, ll.sides[f].slice()])) }; };
+const BROKEN = [
+    ['One edge flipped', 'The front edge shows yellow in front instead of on top.', 'Take that edge out, turn it round and press it back in.', ll => { ll.sides.F[1] = 'Y'; ll.top[7] = 'G'; }],
+    ['One corner twisted', 'The front right corner is in its place, turned a third.', 'Twist it back with your fingers. On most cubes nothing has to come out.', ll => { ll.top[8] = 'G'; ll.sides.R[0] = 'Y'; ll.sides.F[2] = 'O'; }],
+    ['Two pieces swapped', 'The front and right edges are in each other\'s place. It can also be two corners.', 'Take the two pieces out and exchange them.', ll => { ll.sides.F[1] = 'O'; ll.sides.R[1] = 'G'; }],
+].map(([title, what, fix, spoil]) => { const ll = solvedLayer(); spoil(ll); return { title, what, fix, ll }; });
+
+const row = cells => `<tr>${cells.map(c => `<td>${c}</td>`).join('')}</tr>`;
+const rows = r => r.map(row).join('\n        ');
+const cell = n => n.toFixed(1).replace(/\.0$/, '');
+Object.assign(h, {
+    order, within,
+    alg: (set, name) => CASES[set][name].alg,
+    run: (name, times) => moves(CASES.PLL[name].alg) * times,
+    speeds: (name, times, tps) => rows(tps.map(v => [`Ten in ${cell(h.run(name, times) / v)} seconds`, `${v} turns per second`, `${cell(60 / v)} seconds`])),
+    f2lTurns: Math.round(4 * average('F2L')),
+    phases(tps) {
+        const time = n => `${cell(n / tps)} seconds`;
+        return rows([
+            ['Cross', '8', time(8), 'You are not planning all of it during inspection'],
+            ['F2L, four pairs', String(h.f2lTurns), time(h.f2lTurns), 'You stop between pairs to look for the next one'],
+            ['OLL', String(Math.round(h.avg.OLL)), time(Math.round(h.avg.OLL)), 'You are slow to recognise the case, or do it in two looks'],
+            ['PLL', String(Math.round(h.avg.PLL)), time(Math.round(h.avg.PLL)), 'The same. Look at two sides, not four.'],
+        ]);
+    },
+    loops: list_ => rows(list_.map(([alg, what]) => { const n = order(alg); return [`<span class="case-alg">{{${alg}}}</span>`, `${n}&nbsp;times`, String(n * moves(alg)), what]; })),
+    asked: (() => {
+        const by = {}, U = { U: 0, "U'": 0, U2: 0 };
+        let total = 0;
+        LAST.forEach(c => Core.parse(c.alg).forEach(([f, q]) => {
+            if (/[xyz]/.test(f)) return;
+            const k = { R: 'R', r: 'R', U: 'U', F: 'F', f: 'F', D: 'D', M: 'M', S: 'M' }[f];
+            if (!k) throw new Error('turn not counted: ' + f);
+            by[k] = (by[k] || 0) + 1; total++;
+            if (f === 'U') U[q === 2 ? 'U2' : q === 1 ? 'U' : "U'"]++;
+        }));
+        const say = { R: 'Right side, alone or with the middle ({{R}}, {{r}})', U: 'Top ({{U}})', F: 'Front, alone or with the middle ({{F}}, {{f}})', D: 'Bottom ({{D}})', M: 'Only a middle slice ({{M}}, {{S}})' };
+        return { by, U, total, rows: rows(Object.keys(say).map(k => [say[k], String(by[k]), percent(by[k] / total)])) };
+    })(),
+    reach: (() => {
+        const OLL = { 1: [], 2: [], 3: [] };
+        Object.values(CASES.OLL).forEach(c => OLL[reach(c.alg) - 1].push(c.name));
+        const cross = keysOf('OLL', OLL_GROUPS.find(g => g.id === 'cross')).filter(k => OLL[1].includes('OLL ' + k)).sort((x, y) => x - y);
+        return { OLL, cross: list(cross.map(k => `<a href="/algorithms/oll.html#oll-${k}">${k}</a>`)) };
+    })(),
+    broken: () => BROKEN.map(b => `<article class="case">
+            ${llSvg(b.ll, `${b.title}. ${b.what}`, () => true)}
+            <div class="case-text">
+                <h3>${b.title}</h3>
+                <p>${b.what}</p>
+                <p>${b.fix}</p>
+            </div>
+        </article>`).join('\n        '),
+});
+// Worked out when a page asks for it, once.
+let lucky;
+Object.defineProperty(h, 'luck', { enumerable: true, get() {
+    if (lucky) return lucky;
+    const { averages, best } = luck();
+    lucky = {
+        averages, sd: LUCK.sd,
+        rows: rows(averages.map(x => [`${x.n} solves`, `${x.low.toFixed(1)} and ${x.high.toFixed(1)} seconds`, x.worse < 0.01 ? 'under 1%' : `about ${Math.round(x.worse * 100)}%`])),
+        best: Object.fromEntries(Object.entries(best).map(([n, v]) => [n, String(Math.round(v * 2) / 2)])),
+    };
+    return lucky;
+} });
+
 /* ---- the page -------------------------------------------------------------- */
 
 // With a <thead>, emerald-ui.js names each cell after its column on a phone.
@@ -344,13 +457,13 @@ function render(page) {
     head = set(head, /(<meta property="og:type" content=")[^"]*(">)/, 'article');
     head = set(head, /(<meta property="og:url" content=")[^"]*(">)/, url);
     const wrap = page.file.startsWith('algorithms/') ? 'page-wrap page-wrap--ref' : 'page-wrap';
-    return `${head.replace('<html', '<!-- Written by scripts/build_learn_pages.js: edit scripts/learn_pages.js or learn_content.js, not this file. -->\n<html')}<main class="${wrap}">
+    return `${head.replace('<html', '<!-- Written by scripts/build_learn_pages.js: edit scripts/learn_pages.js, learn_guides.js or learn_content.js, not this file. -->\n<html')}<main class="${wrap}">
     <p class="page-crumb">${page.crumb}</p>
-${tables(algs(page.body(h)))}
+${tables(algs(page.body(page.date ? Object.create(h, { date: { value: page.date } }) : h)))}
 ${shell.slice(end)}`;
 }
 
-const PAGES = require('./learn_pages.js');
+const PAGES = require('./learn_pages.js').concat(require('./learn_guides.js'));
 // version_assets.js owns the ?v= numbers, so they do not make a page stale.
 const unversioned = s => s.replace(/\?v=[A-Za-z0-9]+"/g, '"');
 function stale() {
@@ -375,4 +488,4 @@ if (require.main === module) {
     }
 }
 
-module.exports = { CASES, PAGES, GROUPS, keysOf, caseName, sideKinds, angles, upPlaces, pairKey, moves, render, stale, WAYS, bare, layerOf };
+module.exports = { CASES, PAGES, GROUPS, keysOf, caseName, sideKinds, angles, upPlaces, pairKey, moves, render, stale, WAYS, bare, layerOf, h, order, reach, BROKEN, LUCK };

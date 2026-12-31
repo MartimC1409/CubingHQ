@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<!-- Written by scripts/build_learn_pages.js: edit scripts/learn_pages.js, learn_guides.js or learn_content.js, not this file. -->
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>How to look after a speedcube: tension, cleaning and lubricant | CubingHQ</title>
+    <meta name="description" content="What to do when a cube is slow, loose, gritty or locks up. How to set the tension, clean it without ruining it, how much lubricant to use, and how to spot a cube that was put together wrong and cannot be solved.">
+    <link rel="canonical" href="https://www.thecubinghq.com/guides/speedcube-maintenance.html">
+
+    <script>
+        (function () {
+            try {
+                var m = localStorage.getItem('sc-theme');
+                var a = localStorage.getItem('sc-accent');
+                document.documentElement.setAttribute('data-theme',
+                    (m === 'light' || m === 'dark') ? m : 'dark');
+                document.documentElement.setAttribute('data-accent',
+                    ['orange', 'green', 'blue', 'red'].indexOf(a) !== -1 ? a : 'green');
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                document.documentElement.setAttribute('data-accent', 'green');
+            }
+        })();
+    </script>
+
+    <meta property="og:title" content="How to look after a speedcube: tension, cleaning and lubricant">
+    <meta property="og:description" content="Slow, loose, gritty or impossible to solve: what each one means and what to do.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://www.thecubinghq.com/guides/speedcube-maintenance.html">
+    <meta property="og:site_name" content="CubingHQ">
+    <link rel="icon" href="/icons/icon-192.png">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/style.css?v=5057d77d">
+    <link rel="stylesheet" href="/page.css?v=c3da21cf">
+    <link rel="stylesheet" href="/emerald-ui.css?v=8ec56adc">
+    <script src="/emerald-ui.js?v=1f743b0e" defer></script>
+
+    <!-- cubinghq.online → thecubinghq.com (moved.js) -->
+    <script src="/moved.js?v=0596d963"></script>
+    <script src="/analytics.js?v=93ef4ca4"></script>
+    <script src="/consent.js?v=a649cc15"></script>
+    <meta name="google-adsense-account" content="ca-pub-1447384831345579">
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1447384831345579"
+     crossorigin="anonymous"></script>
+    <script defer src="/_vercel/speed-insights/script.js"></script>
+</head>
+<body class="page-body">
+
+<header class="page-topbar">
+    <a class="page-topbar-brand" href="/">Cubing<span class="brand-accent">HQ</span></a>
+    <nav class="page-topbar-links" aria-label="Site pages">
+        <a href="/guides/">Guides</a>
+        <a href="/algorithms/">Algorithms</a>
+        <a href="/about.html">About</a>
+        <a href="/contact.html">Contact</a>
+    </nav>
+</header>
+
+<main class="page-wrap">
+    <p class="page-crumb"><a href="/">Home</a> → <a href="/guides/">Guides</a> → Looking after a speedcube</p>
+
+    <h1>How to look after a speedcube</h1>
+    <p class="page-meta">Guide · published 31 December 2026</p>
+
+    <p class="page-lede">A good cube needs very little: the right tension, a clean inside and a drop
+    of lubricant now and then. It is easy to do too much, so this guide starts with how to tell what is
+    wrong, and only then takes anything apart.</p>
+
+    <nav class="page-toc" aria-label="Sections">
+        <a href="#symptoms">What is wrong with it?</a>
+        <a href="#tension">Tension</a>
+        <a href="#apart">Taking it apart</a>
+        <a href="#clean">Cleaning</a>
+        <a href="#lube">Lubricant</a>
+        <a href="#impossible">A cube that cannot be solved</a>
+        <a href="#competition">Before a competition</a>
+    </nav>
+
+    <h2 id="symptoms">What is wrong with it?</h2>
+
+    <div class="page-table-scroll">
+    <table class="page-table">
+        <thead><tr><th>What you notice</th><th>Usual cause</th><th>Try first</th></tr></thead><tbody>
+        <tr><td>One finger cannot turn a layer</td><td>Too tight, or dry</td><td>Loosen all six sides a little</td></tr>
+        <tr><td>Layers turn too far, or the cube bends in your hands</td><td>Too loose</td><td>Tighten all six sides a little</td></tr>
+        <tr><td>Pieces come out, or corners twist on their own</td><td>Too loose, or uneven</td><td>Make the six sides equal, then tighten</td></tr>
+        <tr><td>One side feels different from the others</td><td>Uneven tension</td><td>Adjust that side to match, not the other five</td></tr>
+        <tr><td>It feels gritty and sounds scratchy</td><td>Dust, hair and worn plastic inside</td><td>Clean it</td></tr>
+        <tr><td>It is slow and sticky just after you lubricated it</td><td>Too much lubricant</td><td>Do a few dozen solves, then wipe out what is left</td></tr>
+        <tr><td>It was fine and has slowly become dry and noisy</td><td>The lubricant has worn off</td><td>One or two drops</td></tr>
+        <tr><td>It reaches the last layer and one piece is wrong</td><td>It was put together wrong, or a corner twisted</td><td><a href="#impossible">See below</a></td></tr></tbody>
+    </table>
+    </div>
+
+    <p>Change one thing, do about twenty solves, and then decide. If you adjust the tension, clean it
+    and add lubricant on the same afternoon, you will not know which of them helped.</p>
+
+    <h2 id="tension">Tension</h2>
+
+    <p>Under each centre cap there is a screw with a spring. Tightening it presses that side against
+    the core. Many recent cubes have a dial or a small key instead of a plain screw, and some have two
+    settings, one for the spring and one for the distance. Look at the leaflet that came with yours
+    before you turn anything.</p>
+
+    <ol>
+        <li>Lift the centre cap with a fingernail, at the notch if there is one. On a cube without caps, the whole centre usually comes off.</li>
+        <li>Turn the screw a quarter turn: clockwise to tighten, anticlockwise to loosen.</li>
+        <li>Do <strong>exactly the same</strong> to the other five sides.</li>
+        <li>Put the caps back and do twenty solves.</li>
+    </ol>
+
+    <p>To check that the six sides are equal, hold the cube by two opposite sides and pull gently.
+    Compare how far the layers open, in the three directions. They should open by the same amount.</p>
+
+    <p>Looser is not faster. A loose cube forgives a layer that is not lined up, but it also
+    overshoots, twists corners and comes apart. If you are unsure, start on the tight side and loosen
+    it little by little until one finger moves the top without effort.</p>
+
+    <h2 id="apart">Taking it apart, and putting it back</h2>
+
+    <ol>
+        <li>Solve it first. Then every piece tells you where it goes.</li>
+        <li>Turn the top layer by 45 degrees, half of a normal turn.</li>
+        <li>Put a thumb under one of the edges that now stick out and lift. It should come out with gentle pressure. If it does not, loosen that side rather than forcing it.</li>
+        <li>The corners beside the gap now slide out, and the rest follows.</li>
+        <li>To put it back, build it <strong>solved</strong>, from the bottom up. The last piece is an edge of the top layer, pressed in with the layer at 45 degrees again.</li>
+    </ol>
+
+    <p>Leave the core in one piece. There is little to clean in it, and the springs are the easiest
+    part to lose.</p>
+
+    <h2 id="clean">Cleaning</h2>
+
+    <p>How often depends on where your cube lives. One that travels in a school bag collects more than
+    one that stays on a desk. When it sounds gritty, it is time.</p>
+
+    <ol>
+        <li>Wipe every piece with a dry cloth that does not leave fluff. Most of the time this is enough.</li>
+        <li>Use a dry, soft toothbrush for the corners and grooves, and for the arms of the core.</li>
+        <li>If the pieces are sticky with old lubricant, use lukewarm water with a drop of washing-up liquid, on a cloth or on the toothbrush.</li>
+        <li>Let everything dry completely before you put it together. Overnight is safe.</li>
+    </ol>
+
+    <p><strong>Keep the core out of the water</strong>, because the screws and springs can rust. If
+    your cube has magnets, wipe the pieces instead of soaking them, for the same reason and because
+    of the glue. Do not use acetone, bleach or strong alcohol: they can attack the plastic, the
+    stickers and the glue.</p>
+
+    <h2 id="lube">Lubricant</h2>
+
+    <p>There are two families, and they do different jobs.</p>
+
+    <div class="page-table-scroll">
+    <table class="page-table">
+        <thead><tr><th>Type</th><th>What it is like</th><th>Where it goes</th></tr></thead><tbody>
+        <tr><td>Silicone</td><td>Lasts long, and slows the cube down at first if it is thick</td><td>The core and springs, and the pieces in small amounts</td></tr>
+        <tr><td>Water-based</td><td>Fast straight away, and wears off sooner</td><td>The pieces only. Keep it off the metal.</td></tr></tbody>
+    </table>
+    </div>
+
+    <ol>
+        <li>Clean the cube first. Lubricant on top of dust makes a paste.</li>
+        <li>Take out one edge and put <strong>one or two drops</strong> on the pieces inside.</li>
+        <li>Put the edge back and turn every side for a minute or two, to spread it.</li>
+        <li>Do twenty solves before deciding whether it needs more. You can always add a drop. Taking one out means cleaning the cube again.</li>
+    </ol>
+
+    <p>Use a lubricant made for cubes. Cooking oil goes sticky, and petroleum jelly and the sprays
+    sold for hinges and locks are made for metal and can damage the plastic.</p>
+
+    <h2 id="impossible">A cube that cannot be solved</h2>
+
+    <p>If a cube has been dropped or taken apart, you may reach the last layer and find something no
+    sequence can fix. There are three kinds:</p>
+
+    <div class="case-grid">
+        <article class="case">
+            <svg class="cube-ll" viewBox="0 0 110 110" role="img" aria-label="One edge flipped. The front edge shows yellow in front instead of on top."><path class="cB" d="M70 2h28v7h-28zM41 2h28v7h-28zM12 2h28v7h-28z"/><path class="cG" d="M41 70h28v28h-28zM12 101h28v7h-28zM70 101h28v7h-28z"/><path class="cO" d="M101 70h7v28h-7zM101 41h7v28h-7zM101 12h7v28h-7z"/><path class="cR" d="M2 12h7v28h-7zM2 41h7v28h-7zM2 70h7v28h-7z"/><path class="cY" d="M12 12h28v28h-28zM41 12h28v28h-28zM70 12h28v28h-28zM12 41h28v28h-28zM41 41h28v28h-28zM70 41h28v28h-28zM12 70h28v28h-28zM70 70h28v28h-28zM41 101h28v7h-28z"/></svg>
+            <div class="case-text">
+                <h3>One edge flipped</h3>
+                <p>The front edge shows yellow in front instead of on top.</p>
+                <p>Take that edge out, turn it round and press it back in.</p>
+            </div>
+        </article>
+        <article class="case">
+            <svg class="cube-ll" viewBox="0 0 110 110" role="img" aria-label="One corner twisted. The front right corner is in its place, turned a third."><path class="cB" d="M70 2h28v7h-28zM41 2h28v7h-28zM12 2h28v7h-28z"/><path class="cG" d="M70 70h28v28h-28zM12 101h28v7h-28zM41 101h28v7h-28z"/><path class="cO" d="M101 41h7v28h-7zM70 101h28v7h-28zM101 12h7v28h-7z"/><path class="cR" d="M2 12h7v28h-7zM2 41h7v28h-7zM2 70h7v28h-7z"/><path class="cY" d="M12 12h28v28h-28zM41 12h28v28h-28zM70 12h28v28h-28zM12 41h28v28h-28zM41 41h28v28h-28zM70 41h28v28h-28zM12 70h28v28h-28zM41 70h28v28h-28zM101 70h7v28h-7z"/></svg>
+            <div class="case-text">
+                <h3>One corner twisted</h3>
+                <p>The front right corner is in its place, turned a third.</p>
+                <p>Twist it back with your fingers. On most cubes nothing has to come out.</p>
+            </div>
+        </article>
+        <article class="case">
+            <svg class="cube-ll" viewBox="0 0 110 110" role="img" aria-label="Two pieces swapped. The front and right edges are in each other's place. It can also be two corners."><path class="cB" d="M70 2h28v7h-28zM41 2h28v7h-28zM12 2h28v7h-28z"/><path class="cG" d="M12 101h28v7h-28zM101 41h7v28h-7zM70 101h28v7h-28z"/><path class="cO" d="M101 70h7v28h-7zM41 101h28v7h-28zM101 12h7v28h-7z"/><path class="cR" d="M2 12h7v28h-7zM2 41h7v28h-7zM2 70h7v28h-7z"/><path class="cY" d="M12 12h28v28h-28zM41 12h28v28h-28zM70 12h28v28h-28zM12 41h28v28h-28zM41 41h28v28h-28zM70 41h28v28h-28zM12 70h28v28h-28zM41 70h28v28h-28zM70 70h28v28h-28z"/></svg>
+            <div class="case-text">
+                <h3>Two pieces swapped</h3>
+                <p>The front and right edges are in each other's place. It can also be two corners.</p>
+                <p>Take the two pieces out and exchange them.</p>
+            </div>
+        </article>
+    </div>
+
+    <p>You can often spot it before the end. When the first two layers are finished, count the yellow
+    <strong>edges</strong> facing up. There are always none, two or four. One or three means that an
+    edge is flipped. Once you have the yellow cross, count the yellow <strong>corners</strong> facing
+    up: none, one, two or four are possible, and three is not.</p>
+
+    <p>Somebody who puts a cube together without looking has one chance in twelve of ending up with
+    one that can be solved. The corners can be twisted in three ways overall and only one works. The
+    edges can be flipped in two and only one works. The same goes for the swaps, and 3 × 2 × 2 is 12.
+    That is why it pays to build it solved.</p>
+
+    <h2 id="competition">Before a competition</h2>
+
+    <ul>
+        <li><strong>Do the maintenance a week before.</strong> A cube that you cleaned and adjusted last night feels like somebody else's cube.</li>
+        <li><strong>Check that nothing is about to come off:</strong> centre caps, and stickers if it has them.</li>
+        <li><strong>Take a second cube</strong> that you have practised with, even if it is worse.</li>
+        <li><strong>Know what you may repair.</strong> If a piece comes out or a corner twists in the middle of an attempt, there are rules about what you can do. They are in Article 5 of the <a href="https://www.worldcubeassociation.org/regulations/" target="_blank" rel="noopener noreferrer">official WCA regulations</a>. Read it before the day, and call the Delegate if you are in doubt.</li>
+    </ul>
+
+    <h2>Will it make you faster?</h2>
+
+    <p>A little, once: going from a bad cube to a decent one in good condition is a real improvement.
+    After that, the difference between two good cubes is small beside what a few weeks of practice
+    can do. If your cube turns with one finger, does not lock up and does not come apart, it is
+    not what is holding you back. <a href="/guides/how-to-practise-speedcubing.html">This test</a>
+    shows what is.</p>
+
+    <div class="page-next">
+        <h2>Read next</h2>
+        <ul>
+            <li><a href="/guides/finger-tricks.html">Finger tricks</a>: what a well-adjusted cube lets you do</li>
+            <li><a href="/guides/first-wca-competition.html">Your first WCA competition</a>: what happens on the day</li>
+            <li><a href="/guides/how-to-solve-a-rubiks-cube.html">How to solve a Rubik's Cube</a>: so you can take it apart solved</li>
+        </ul>
+    </div>
+</main>
+
+<footer class="site-footer">
+    <div class="site-footer-inner">
+        <nav class="site-footer-nav" aria-label="Footer">
+            <a href="/">Home</a>
+            <a href="/timer.html">Timer</a>
+            <a href="/guides/">Guides</a>
+            <a href="/algorithms/">Algorithms</a>
+            <a href="/about.html">About</a>
+            <a href="/contact.html">Contact</a>
+            <a href="/privacy.html">Privacy</a>
+            <a href="/cookies.html">Cookies</a>
+            <a href="/terms.html">Terms</a>
+            <button type="button" class="site-footer-linkbtn" onclick="window.CubingConsent &amp;&amp; window.CubingConsent.reopen()">Cookie settings</button>
+        </nav>
+        <div class="site-footer-legal">
+            <span><strong>CubingHQ</strong> — an unofficial fan project, not affiliated with the <a href="https://www.worldcubeassociation.org" target="_blank" rel="noopener noreferrer">WCA</a>. "Rubik's Cube" is a trademark of Spin Master.</span>
+            <span>Algorithms sourced from <a href="https://speedcubedb.com" target="_blank" rel="noopener noreferrer">SpeedCubeDB</a> · Scrambles &amp; puzzle rendering by <a href="https://js.cubing.net" target="_blank" rel="noopener noreferrer">cubing.js</a> · Inspired by <a href="https://cstimer.net" target="_blank" rel="noopener noreferrer">csTimer</a>.</span>
+        </div>
+        <p class="vg-motto">Road to sub-10</p>
+    </div>
+</footer>
+
+</body>
+</html>
