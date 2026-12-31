@@ -40,7 +40,7 @@ function htmlFiles() {
     for (const entry of fs.readdirSync(ROOT)) {
         if (entry.endsWith('.html')) out.push(entry);
     }
-    for (const dir of ['guides', 'algorithms']) {
+    for (const dir of ['guides', 'algorithms', 'admin']) {
         for (const entry of fs.readdirSync(path.join(ROOT, dir))) {
             if (entry.endsWith('.html')) out.push(path.join(dir, entry));
         }

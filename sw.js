@@ -15,7 +15,7 @@
    Bump CACHE_VERSION to retire every previous cache.
    ============================================================ */
 
-const CACHE_VERSION = 'v24';
+const CACHE_VERSION = 'v25';
 const CACHE_NAME = `cubinghq-${CACHE_VERSION}`;
 
 // Enough to boot the app offline on a first visit. Runtime caching picks up
@@ -48,7 +48,7 @@ const PRECACHE_URLS = [
 // /api/ is the same: accounts, Battle and friends are same-origin endpoints,
 // and served stale-while-revalidate they would show a previous answer as if
 // it were the answer to the latest request.
-const EXCLUDED = [/\/admin\.html$/, /\/admin_records\.html$/, /^\/_vercel\//, /^\/api\//];
+const EXCLUDED = [/^\/admin(\/|$)/, /\/admin\.html$/, /\/admin_records\.html$/, /^\/_vercel\//, /^\/api\//];
 
 self.addEventListener('install', (event) => {
     event.waitUntil(

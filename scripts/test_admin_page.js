@@ -1,0 +1,74 @@
+/* Tests the admin page as it is served: nothing inline, no HTML made from
+   strings, closed headers, and invisible to search engines, the service
+   worker's cache and the rest of the site.
+
+   Run: node scripts/test_admin_page.js */
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const { htmlFiles } = require('./version_assets.js');
+
+const ROOT = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+
+let pass = 0, fail = 0;
+function check(label, cond, extra) {
+    if (cond) pass++; else { fail++; console.error(`FAIL ${label}` + (extra ? ` — ${extra}` : '')); }
+}
+
+const html = read('admin/index.html');
+const js = read('admin/admin.js');
+const css = read('admin/admin.css');
+const tags = html.match(/<[a-z][^>]*>/gi);
+
+/* ---- the policy, and a page that fits in it ----------------------- */
+
+const vercel = JSON.parse(read('vercel.json'));
+const rule = vercel.headers.find(h => h.source === '/admin/(.*)');
+const header = (name) => ((rule || { headers: [] }).headers.find(h => h.key === name) || {}).value;
+check('the policy is the closed one', header('Content-Security-Policy') === "default-src 'none'; script-src 'self'; style-src 'self'; "
+    + "img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'", header('Content-Security-Policy'));
+check('not indexed', header('X-Robots-Tag') === 'noindex, nofollow' && /<meta name="robots" content="noindex, nofollow">/.test(html));
+check('not kept, not sniffed, not told to others', header('Cache-Control') === 'no-store' && header('X-Content-Type-Options') === 'nosniff' && header('Referrer-Policy') === 'no-referrer');
+// The headers are for /admin/; without the slash the page would come bare.
+check('/admin goes to /admin/', vercel.redirects.some(r => r.source === '/admin' && r.destination === '/admin/'));
+
+check('no script in the page', [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)].every(m => /\bsrc="/.test(m[1]) && !m[2].trim()));
+check('no style in the page', !/<style\b/i.test(html) && !tags.some(t => /\sstyle\s*=/i.test(t)));
+check('no handler in the page', !tags.some(t => /\son[a-z]+\s*=/i.test(t)));
+const loaded = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(m => m[1]);
+check('nothing from another site, no ads, no analytics', loaded.length === 3 && loaded.every(u => /^\/(admin|icons)\//.test(u)), loaded.join(', '));
+check('nor from the sheet', !/@import|url\(/.test(css));
+
+/* ---- text goes in as text ------------------------------------------ */
+
+for (const [name, re] of [
+    ['innerHTML or outerHTML', /\b(inner|outer)HTML\b/], ['insertAdjacentHTML', /insertAdjacentHTML/],
+    ['document.write', /document\s*\.\s*write/], ['setHTML', /setHTML/], ['DOMParser', /DOMParser|createContextualFragment/],
+    ['eval', /\beval\s*\(|new Function\b/], ['srcdoc', /srcdoc/],
+]) check(`the script does not use ${name}`, !re.test(js));
+check('links are written here, not taken from data', (js.match(/\bhref: [^,}]+/g) || []).every(h => /^href: ('\/'|link)$/.test(h.trim())), (js.match(/\bhref: [^,}]+/g) || []).join(' | '));
+
+/* ---- out of the way of the site --------------------------------------- */
+
+const excluded = Function(`return ${/const EXCLUDED = (\[.*\]);/.exec(read('sw.js'))[1]}`)();
+for (const p of ['/admin', '/admin/', '/admin/index.html', '/admin/admin.js', '/api/admin/me']) check(`the service worker leaves ${p} alone`, excluded.some(re => re.test(p)));
+for (const p of ['/', '/index.html', '/guides/', '/app.js']) check(`and still serves ${p}`, !excluded.some(re => re.test(p)));
+check('robots.txt keeps crawlers out', /^Disallow: \/admin\/$/m.test(read('robots.txt')));
+check('not in the sitemap', !/\/admin/.test(read('sitemap.xml')));
+const site = htmlFiles().filter(f => !/^admin/.test(f)).concat(fs.readdirSync(ROOT).filter(f => f.endsWith('.js') && f !== 'sw.js'));
+const linking = site.filter(f => /["'`(]\/?admin\//.test(read(f)));
+check('nothing public links to it', linking.length === 0, linking.join(', '));
+check('its versions are kept with the rest', htmlFiles().includes(path.join('admin', 'index.html')));
+check('and it is published', !read('.vercelignore').split('\n').some(l => /^\/?(api\/)?admin\/?$/.test(l.trim())));
+
+/* ---- for everybody ------------------------------------------------------- */
+
+check('in Portuguese', /<html lang="pt-PT">/.test(html));
+check('it zooms', /name="viewport" content="width=device-width, initial-scale=1"/.test(html));
+check('fields, buttons and lists are big enough to touch', /\.btn, select, input \{\s*min-height: 44px;/.test(css));
+check('focus shows', /:focus-visible \{ outline: 3px/.test(css));
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
