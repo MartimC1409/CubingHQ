@@ -18,7 +18,8 @@ function check(label, cond, extra) {
 }
 
 const html = read('admin/index.html');
-const js = read('admin/admin.js');
+const scripts = fs.readdirSync(path.join(ROOT, 'admin')).filter(f => f.endsWith('.js'));
+const js = scripts.map(f => read(`admin/${f}`)).join('\n');
 const css = read('admin/admin.css');
 const tags = html.match(/<[a-z][^>]*>/gi);
 
@@ -37,8 +38,9 @@ check('/admin goes to /admin/', vercel.redirects.some(r => r.source === '/admin'
 check('no script in the page', [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)].every(m => /\bsrc="/.test(m[1]) && !m[2].trim()));
 check('no style in the page', !/<style\b/i.test(html) && !tags.some(t => /\sstyle\s*=/i.test(t)));
 check('no handler in the page', !tags.some(t => /\son[a-z]+\s*=/i.test(t)));
-const loaded = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(m => m[1]);
-check('nothing from another site, no ads, no analytics', loaded.length === 3 && loaded.every(u => /^\/(admin|icons)\//.test(u)), loaded.join(', '));
+const loaded = [...html.matchAll(/(?:src|href)="([^"#][^"]*)"/g)].map(m => m[1]);
+check('nothing from another site, no ads, no analytics', loaded.length === scripts.length + 2 && loaded.every(u => /^\/(admin|icons)\//.test(u)), loaded.join(', '));
+check('every script of the panel is loaded', scripts.every(f => loaded.some(u => u.startsWith(`/admin/${f}?v=`))), scripts.join(', '));
 check('nor from the sheet', !/@import|url\(/.test(css));
 
 /* ---- text goes in as text ------------------------------------------ */
@@ -48,7 +50,22 @@ for (const [name, re] of [
     ['document.write', /document\s*\.\s*write/], ['setHTML', /setHTML/], ['DOMParser', /DOMParser|createContextualFragment/],
     ['eval', /\beval\s*\(|new Function\b/], ['srcdoc', /srcdoc/],
 ]) check(`the script does not use ${name}`, !re.test(js));
-check('links are written here, not taken from data', (js.match(/\bhref: [^,}]+/g) || []).every(h => h.trim() === "href: '/'"), (js.match(/\bhref: [^,}]+/g) || []).join(' | '));
+// Three kinds: the site, a screen of the panel or a file of ours, and
+// outside(), which is the only one to take an address from data and lets
+// through nothing but https.
+const hrefs = [...js.matchAll(/\bhref: (.+?)(?=, |\s+\})/g)].map(m => m[1]);
+check('links are written here, not taken from data', hrefs.length > 5 && hrefs.every(h => ["'/'", '`#${to}`', 'fileUrl(id', 'url.href'].includes(h)), hrefs.join(' | '));
+check('and those that are can only be https', hrefs.filter(h => h === 'url.href').length === 1 && /if \(!url \|\| url\.protocol !== 'https:'\) return el\('span'/.test(js));
+check('pictures come from our own server', [...js.matchAll(/\bsrc: ([^,]+)/g)].every(m => m[1].startsWith('fileUrl(')));
+
+/* ---- every screen ---------------------------------------------------- */
+
+const menu = [...html.matchAll(/<a href="#([a-z-]+)"/g)].map(m => m[1]);
+const screens = [...js.matchAll(/\bscreens(?:\.([a-z]+)|\['([a-z-]+)'\]) = /g)].map(m => m[1] || m[2]);
+check('the menu has five entries, each with a screen', menu.length === 5 && menu.every(name => screens.includes(name)), `${menu} / ${screens}`);
+// page() is what shows loading and failures, so a screen has to be made with it.
+check('no screen draws itself without it', (js.match(/\bshow\('inside'/g) || []).length === 1);
+for (const empty of ['Ainda não houve nenhuma execução', 'Ainda não há bugs', 'Ainda não há ideias', 'Nenhum bug com estes filtros', 'Ainda não há atividade registada', 'Nada a decorrer', 'Nada por ver']) check(`it says when empty: ${empty}`, js.includes(empty));
 
 /* ---- out of the way of the site --------------------------------------- */
 

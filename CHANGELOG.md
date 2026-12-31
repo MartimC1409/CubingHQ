@@ -2,6 +2,16 @@
 
 ## 31 de dezembro de 2026
 
+### Painel de gestão: um agente que procura bugs e ideias
+- **Execuções:** escolhes o que procurar, a área do site, o modelo e o limite de custo, e vês em direto o que o agente faz. Podes pará-lo a qualquer momento e ver antes o que lhe vai ser enviado.
+- **O dinheiro tem travões:** cada execução tem um limite, o mês tem um teto e só duas correm ao mesmo tempo. Passar do limite habitual pede a password. Um botão nas Definições para tudo.
+- **Bugs:** só entram os que trazem os passos e uma prova; o resto fica como suspeita. Podes confirmar, recusar, juntar repetidos, mudar a gravidade, deixar notas e registar os teus. Os de segurança e privacidade ficam marcados como privados.
+- **Ideias:** por prioridade, em colunas que se arrastam no computador. Rejeitar pede o motivo, que o agente recebe para não a propor outra vez.
+- **Nada se repete:** recolher uma execução várias vezes dá sempre o mesmo resultado, e um bug corrigido que volte a aparecer fica assinalado.
+- **Dados dos visitantes:** os reports não seguem para o agente enquanto não o ligares. Quando seguem, vão sem emails, telefones, perfis nem endereços.
+- **Ainda não funciona sozinho:** precisa de uma chave da Anthropic na Vercel e de "Configurar agentes", nas Definições.
+- **Testes novos** com uma Anthropic a fingir: não fazem pedidos reais nem gastam dinheiro.
+
 ### Painel de gestão: entrada
 - **`/admin/`** é uma página nova, só para quem gere o site. Pede a conta do CubingHQ e uma password só do painel, e a sessão termina ao fim de 8 horas ou de 60 minutos sem uso.
 - **Cinco passwords erradas** fecham a entrada durante 15 minutos. Mudar a password termina todas as sessões.

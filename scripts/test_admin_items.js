@@ -129,6 +129,7 @@ const bug = (more) => ({ title: 'Um bug', status: 'new', severity: 'low', catego
     check('the machine for bugs only reaches the site', net('cubinghq-dev').allowed_hosts.join() === 'www.thecubinghq.com,thecubinghq.com');
     check('the other also what is in the settings', net('cubinghq-research').allowed_hosts.includes('www.speedsolving.com') && net('cubinghq-research').type === 'limited');
     check('neither reaches the database', !JSON.stringify(claude.environments).match(/firebase|googleapis/));
+    check('nor any connector', claude.environments.every(e => e.config.networking.allow_mcp_servers === false));
     r = await post('agents-setup');
     check('again changes nothing', r.body.touched.length === 0 && claude.agents[0].version === 1);
     await save({ researchHosts: 'www.example.com' });

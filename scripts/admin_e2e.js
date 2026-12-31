@@ -1,7 +1,7 @@
 /* End to end: the admin panel in a real browser, over https, behind the
    headers vercel.json gives it and with the real /api/admin handlers.
-   Accounts and database are made up (scripts/admin_fakes.js); nothing
-   reaches the network.
+   Accounts, database and the agents are made up (scripts/admin_fakes.js,
+   scripts/anthropic_fake.js); nothing reaches the network or costs money.
 
    Needs Playwright (not a dependency of the site) and openssl:
      npm run test:admin-e2e
@@ -56,15 +56,18 @@ function serve() {
 const inspect = (page) => page.evaluate(() => {
     const found = [];
     if (document.documentElement.scrollWidth > innerWidth) found.push(`scrolls sideways (${document.documentElement.scrollWidth} > ${innerWidth})`);
+    for (const n of document.querySelectorAll('input, select, textarea')) if (!n.labels.length) found.push(`${n.outerHTML.slice(0, 60)} has no label`);
+    const ids = [...document.querySelectorAll('[id]')].map(n => n.id), twice = ids.find((id, i) => ids.indexOf(id) !== i);
+    if (twice) found.push(`two elements are called ${twice}`);
     const visible = [...document.querySelectorAll('body *')].filter(n => n.checkVisibility() && !n.closest('.unseen'));
-    for (const n of visible.filter(x => x.matches('button, input, select, a.btn'))) {
+    for (const n of visible.filter(x => x.matches('button, input, select, textarea, summary, a.btn, a.row, nav a'))) {
         if (n.getBoundingClientRect().height < 44) found.push(`${n.textContent || n.id} is ${n.getBoundingClientRect().height}px high`);
     }
     const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
     const rgb = (color) => { canvas.clearRect(0, 0, 1, 1); canvas.fillStyle = color; canvas.fillRect(0, 0, 1, 1); return [...canvas.getImageData(0, 0, 1, 1).data]; };
     const light = (c) => { const [r, g, b] = c.map(v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
     for (const n of visible) {
-        if (![...n.childNodes].some(c => c.nodeType === 3 && c.textContent.trim())) continue;
+        if (![...n.childNodes].some(c => c.nodeType === 3 && c.textContent.trim()) || n.matches('option, :disabled')) continue;
         let back = n;
         while (back && rgb(getComputedStyle(back).backgroundColor)[3] < 255) back = back.parentElement;
         const [a, b] = [light(rgb(getComputedStyle(n).color)), light(rgb(getComputedStyle(back || document.body).backgroundColor))].sort((x, y) => y - x);
@@ -80,10 +83,13 @@ const inspect = (page) => page.evaluate(() => {
     const origin = `https://localhost:${server.address().port}`;
     const browser = await playwright.chromium.launch({ args: ['--ignore-certificate-errors'] });
     const problems = [];
+    let current;
 
     async function open({ width = 1200, colorScheme = 'dark', token } = {}) {
         const ctx = await browser.newContext({ ignoreHTTPSErrors: true, locale: 'pt-PT', colorScheme, viewport: { width, height: 800 }, permissions: ['clipboard-read', 'clipboard-write'] });
         const page = await ctx.newPage();
+        page.setDefaultTimeout(8000);
+        current = page;
         page.on('pageerror', e => problems.push(e.message));
         // The browser itself reports every 4xx; those are the point here.
         page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) problems.push(m.text()); });
@@ -104,6 +110,11 @@ const inspect = (page) => page.evaluate(() => {
             ok(`${name}: fits, reads and can be touched at ${width}px, ${scheme}`, !wrong.length, wrong);
             if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${name}-${width}-${scheme}.png`), fullPage: true });
         }
+    }
+    /** Opens a screen from the menu and waits for it, not for one with a title that starts the same. */
+    async function menu(page, name) {
+        await page.click(`nav >> text=${name}`);
+        await page.locator('h1', { hasText: name === 'Início' ? /^Olá, / : new RegExp(`^${name}$`) }).waitFor();
     }
     const enter = async (page, password) => { await page.fill('#password', password); await page.keyboard.press('Enter'); };
     const owner = () => fakes.tokenFor(fakes.OWNER);
@@ -159,20 +170,213 @@ const inspect = (page) => page.evaluate(() => {
         ok('the browser kept the cookie as we asked', cookies.length === 1 && cookies[0].name === '__Host-chq_admin' && cookies[0].httpOnly && cookies[0].secure && cookies[0].sameSite === 'Strict', cookies);
         ok('and no script can read it', await page.evaluate(() => document.cookie) === '');
 
+        await screen(page, 'home-empty', 'Olá, Ana');
+        ok('without an agent the first screen says where to go', await page.locator('.notice', { hasText: 'ainda não está criado' }).isVisible());
+
+        /* ---- settings: making the agent, and the log ------------------------- */
         const lines = {}, now = Date.now();
         const nasty = '<img src=x onerror="document.title=1"><b>x</b>';
         for (let i = 1; i <= 40; i++) lines[`${now - i * 1000}-0000000a`] = { at: now - i * 1000, uid: i === 1 ? nasty : fakes.OWNER, action: i === 1 ? nasty : 'login', result: ['ok', 'wrong_password', 'locked'][i % 3] };
         await rtdb.patch('coach/_admin/audit', lines);
-        await page.reload();
+        await page.setViewportSize({ width: 360, height: 800 });
+        await menu(page, 'Definições');
+        await title(page, 'Definições');
         await page.locator('.log li').nth(29).waitFor();
         ok('the log opens with 30 lines', await page.locator('.log li').count() === 30);
         ok('markup in it is only text', await page.locator('.log img, .log b').count() === 0 && (await page.locator('.log').textContent()).includes('<img src=x'));
-        await screen(page, 'home', 'Olá, Ana');
-        await page.setViewportSize({ width: 360, height: 800 });
         ok('the bar is one line on a phone', (await page.locator('.bar').boundingBox()).height < 70);
+        await screen(page, 'settings', 'Definições');
         await page.click('text=Mostrar mais');
         await page.locator('.log li').nth(41).waitFor();
         ok('and the rest on request', await page.locator('.log li').count() === 42 && !(await page.locator('text=Mostrar mais').isVisible()));
+        await page.click('text=Testar a ligação');
+        ok('the key can be tested', await page.locator('text=A Anthropic aceitou a chave.').waitFor().then(() => true, () => false));
+        await page.click('text=Configurar agentes');
+        await page.locator('.chip', { hasText: 'Pronto' }).nth(2).waitFor();
+        ok('one click makes the agent', fakes.claude.agents.length === 1 && fakes.claude.environments.length === 2 && !(await page.locator('text=Configurar agentes').isVisible()));
+
+        /* ---- a run, from the click to the results ------------------------------ */
+        await menu(page, 'Execuções');
+        await screen(page, 'runs-empty', 'Execuções');
+        await page.click('text=Nova execução');
+        await screen(page, 'new-run', 'Nova execução');
+        await page.selectOption('text=O que procurar', 'features');
+        ok('the limit and the button follow what is asked for', await page.inputValue('input[type=number]') === '3' && await page.locator('.btn.main').textContent() === 'Procurar ideias');
+        await page.selectOption('text=O que procurar', 'both');
+        await page.selectOption('text=Área', 'timer');
+        await page.selectOption('text=Modelo', 'claude-fable-5-2');
+        ok('the dearest model says so', (await page.locator('.hint', { hasText: 'O mais caro' }).textContent()).includes('8,00'));
+        await page.selectOption('text=Modelo', 'claude-opus-5-6');
+        await page.fill('textarea', 'Vê as médias');
+        await page.click('text=Ver o que vai ser enviado');
+        ok('it shows what would be sent', (await page.locator('dialog pre').textContent()).includes('Vê as médias'));
+        ok('and it fits', !(await inspect(page)).length, await inspect(page));
+        await page.click('dialog >> text=Fechar');
+        await page.fill('input[type=number]', '9');
+        fakes.clock.advance(11 * 60 * 1000);
+        await page.click('form .btn.main');
+        await page.locator('dialog h2', { hasText: 'Escreve a password outra vez' }).waitFor();
+        ok('above the usual limit the password is asked, and nothing has started', !fakes.claude.sessions.length);
+        await page.fill('dialog input', 'errada, mas comprida');
+        await page.keyboard.press('Enter');
+        ok('a wrong one is said in the dialog', await page.locator('dialog .problem', { hasText: 'Password errada' }).waitFor().then(() => true, () => false));
+        await page.fill('dialog input', fakes.PASSWORD);
+        await page.keyboard.press('Enter');
+        await title(page, 'Bugs e ideias em Timer');
+        const [session] = fakes.claude.sessions;
+        ok('the run opens and is under way', !!session && session.budget.max_list_cost.amount === '900' && await page.locator('.chip', { hasText: 'A decorrer' }).isVisible());
+
+        const step = fakes.claude.say(session.id, 'agent.tool_use', { name: 'bash', input: { command: `npm test ${nasty}` } });
+        fakes.claude.say(session.id, 'agent.tool_result', { tool_use_id: step.id, is_error: true, content: [{ type: 'text', text: 'falhou' }] });
+        fakes.claude.say(session.id, 'agent.message', { content: [{ type: 'text', text: `Encontrei isto: ${nasty}` }] });
+        fakes.claude.spend(session.id, 150);
+        ok('what it does shows up by itself', await page.locator('.timeline .is-bad', { hasText: 'Corre os testes do site (deu erro)' }).waitFor({ timeout: 8000 }).then(() => true, () => false));
+        ok('with the technical part folded', !(await page.locator('.timeline pre').first().isVisible()));
+        ok('each step is there once', await page.locator('.timeline li', { hasText: 'Corre os testes' }).count() === 1);
+        await screen(page, 'run-live', 'Bugs e ideias em Timer');
+
+        const example = JSON.parse(require('../api/admin/_agents/scout.js').EXAMPLE);
+        const png = await page.screenshot({ clip: { x: 0, y: 0, width: 300, height: 200 } });
+        const bug = example.bugs[0];
+        fakes.claude.leave(session.id, 'evidence/ecra.png', png);
+        fakes.claude.leave(session.id, 'evidence/prova.js', 'assert(false)');
+        fakes.claude.leave(session.id, 'report.json', JSON.stringify({ ...example, bugs: [
+            { ...bug, key: 'bug-mau', title: `Média errada ${nasty}`, severity: 'high', category: 'security', evidence: [{ type: 'screenshot', file: 'evidence/ecra.png', note: 'O ecrã' }, { type: 'test', file: 'evidence/prova.js', note: 'O teste' }] },
+            { ...bug, key: 'bug-pequeno', title: 'Texto cortado', severity: 'low', category: 'visual', visibility: 'public' }, { title: 'Sem nada' },
+        ], ideas: [example.ideas[0], { ...example.ideas[0], key: 'outra-ideia', title: 'Outra ideia', evidence: [{ source: 'web', ref: 'javascript:alert(1)', note: 'má' }, { source: 'web', ref: 'https://example.com/x', note: 'boa' }] }] }));
+        fakes.claude.spend(session.id, 234);
+        fakes.claude.session(session.id).outcome_evaluations.push({ result: 'satisfied', explanation: 'Tudo certo' });
+        fakes.claude.end(session.id);
+        ok('the end shows up by itself', await page.locator('.chip', { hasText: 'Concluída' }).waitFor({ timeout: 8000 }).then(() => true, () => false));
+        await page.locator('.row', { hasText: 'Texto cortado' }).waitFor();
+        const collect = async () => { await page.click('text=Recolher outra vez'); await page.locator('button:disabled').waitFor({ state: 'detached' }); await page.locator('.row', { hasText: 'Texto cortado' }).waitFor(); };
+        await collect(); await collect(); await collect();
+        ok('collecting again and again repeats nothing', await page.locator('.row').count() === 4 && Object.keys(await rtdb.get('coach/_admin/findings')).length === 2 && Object.values(await rtdb.get('coach/_admin/findings')).every(b => b.times === 1), await page.locator('.row').allTextContents());
+        ok('what was refused is said', await page.locator('.card', { hasText: 'Itens recusados' }).locator('li', { hasText: 'Sem nada' }).isVisible());
+        await screen(page, 'run-done', 'Bugs e ideias em Timer');
+        await page.click('text=Tudo o que o agente fez');
+        ok('what it did can still be read', await page.locator('.timeline li', { hasText: 'O agente acabou.' }).waitFor().then(() => true, () => false));
+
+        /* ---- bugs ------------------------------------------------------------------ */
+        await menu(page, 'Bugs');
+        await page.locator('.row').nth(1).waitFor();
+        ok('the worst bug comes first', (await page.locator('.row').first().textContent()).includes('Média errada'));
+        ok('its title is only text', await page.locator('.rows img, .rows b').count() === 0);
+        await screen(page, 'bugs', 'Bugs');
+        await page.fill('input[type=search]', 'cortado');
+        await page.locator('.row', { hasText: 'Média' }).waitFor({ state: 'detached' });
+        ok('searching finds', await page.locator('.row').count() === 1);
+        await page.selectOption('text=Gravidade', 'critical');
+        ok('and says when there is nothing', await page.locator('text=Nenhum bug com estes filtros.').waitFor().then(() => true, () => false));
+        await page.selectOption('text=Gravidade', '');
+        await page.locator('.row').waitFor();
+        await page.click('.row');
+        await title(page, 'Texto cortado');
+        await page.goBack();
+        await title(page, 'Bugs');
+        ok('going back finds the list as it was', await page.inputValue('input[type=search]') === 'cortado' && await page.locator('.row').count() === 1);
+        await page.fill('input[type=search]', '');
+        await page.locator('.row', { hasText: 'Média' }).click();
+        await title(page, 'Média errada');
+        await page.locator('.shot img').waitFor();
+        ok('the picture is drawn', await page.locator('.shot img').evaluate(async i => { await i.decode(); return i.naturalWidth > 0; }));
+        ok('a private one says so', await page.locator('.notice', { hasText: 'Privado' }).isVisible());
+        await screen(page, 'bug', 'Média errada');
+        await page.click('.shot');
+        await page.locator('dialog img').waitFor();
+        ok('and can be seen bigger', !(await inspect(page)).length, await inspect(page));
+        if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'proof.png') });
+        await page.keyboard.press('Escape');
+        ok('closing goes back to it', await page.evaluate(() => document.activeElement.className) === 'shot');
+        await page.click('.actions >> text=Confirmar');
+        ok('it can be confirmed', await page.locator('.facts .chip', { hasText: 'Confirmado' }).waitFor().then(() => true, () => false));
+        await page.selectOption('text=Mudar a gravidade', 'medium');
+        await page.locator('.log li', { hasText: 'Gravidade mudada de “Alto” para “Médio”' }).waitFor();
+        await page.fill('textarea', 'Uma nota');
+        await page.click('text=Guardar nota');
+        ok('a note goes to its history', await page.locator('.log li', { hasText: 'Nota: Uma nota' }).waitFor().then(() => true, () => false));
+        await page.click('text=Repetido de…');
+        await page.selectOption('dialog >> text=Bug original', 'bug-pequeno');
+        await page.click('dialog >> text=Marcar como repetido');
+        ok('it can be a duplicate of another', await page.locator('.facts a', { hasText: 'bug-pequeno' }).waitFor().then(() => true, () => false));
+        await page.click('text=Reabrir');
+        await page.locator('.facts .chip', { hasText: 'Novo' }).waitFor();
+        await menu(page, 'Bugs');
+        await page.click('text=Registar um bug');
+        await screen(page, 'new-bug', 'Registar um bug');
+        await page.fill('text=Título', 'Visto por mim');
+        await page.fill('text=O que acontece', 'Acontece isto');
+        await page.click('text=Guardar bug');
+        ok('one by hand is kept', (await title(page, 'Visto por mim')) === 'Visto por mim');
+
+        /* ---- ideas ------------------------------------------------------------------- */
+        await menu(page, 'Ideias');
+        await page.locator('.row', { hasText: 'Outra ideia' }).waitFor();
+        await screen(page, 'ideas', 'Ideias');
+        await page.locator('li', { hasText: 'Outra ideia' }).dragTo(page.locator('.column', { hasText: 'Aprovadas' }));
+        ok('an idea can be dragged to another column', await page.locator('.column', { hasText: 'Aprovadas (1)' }).locator('.row', { hasText: 'Outra ideia' }).waitFor({ timeout: 5000 }).then(() => true, () => false));
+        await page.click('text=Outra ideia');
+        await title(page, 'Outra ideia');
+        const sources = page.locator('.card', { hasText: 'Em que se baseia' });
+        ok('only a real address becomes a link', await sources.locator('a').count() === 1 && await sources.locator('a').getAttribute('href') === 'https://example.com/x');
+        await screen(page, 'idea', 'Outra ideia');
+        await page.click('.actions >> text=Rejeitar');
+        await page.click('dialog >> text=Rejeitar esta ideia >> nth=-1');
+        ok('rejecting asks why', await page.locator('dialog').isVisible());
+        await page.fill('dialog textarea', 'Já temos parecido');
+        await page.click('dialog button.main');
+        ok('and keeps the reason', await page.locator('.facts', { hasText: 'Já temos parecido' }).waitFor().then(() => true, () => false));
+        await page.goto(`${origin}/admin/#nova-ideia`);
+        await screen(page, 'new-idea', 'Registar uma ideia');
+
+        /* ---- the limit, stopping and the switch ------------------------------------------ */
+        await page.goto(`${origin}/admin/#nova-execucao/bugs`);
+        await title(page, 'Nova execução');
+        await page.click('form .btn.main');
+        await title(page, 'Bugs em');
+        const capped = fakes.claude.sessions.at(-1);
+        fakes.claude.spend(capped.id, 501);
+        fakes.claude.end(capped.id, 'budget_reached');
+        await page.locator('h2', { hasText: 'Chegou ao limite de custo' }).waitFor({ timeout: 8000 });
+        ok('and does not promise results it has not got', await page.locator('text=parou antes de deixar um relatório').isVisible());
+        await screen(page, 'run-capped', 'Bugs em');
+        await page.click('text=Aumentar o limite e continuar');
+        ok('with more money it goes on', await page.locator('.chip', { hasText: 'A decorrer' }).waitFor({ timeout: 8000 }).then(() => true, () => false) && capped.budget.max_list_cost.amount === '1000');
+        await page.click('.actions >> text=Parar');
+        ok('stopping asks first', await page.evaluate(() => document.activeElement.textContent) === 'Cancelar' && capped.status === 'running');
+        await page.click('dialog >> text=Parar esta execução >> nth=-1');
+        ok('and then it stops', await page.locator('.chip', { hasText: 'Parada' }).waitFor({ timeout: 8000 }).then(() => true, () => false));
+        await menu(page, 'Execuções');
+        await page.locator('.row').nth(1).waitFor();
+        await screen(page, 'runs', 'Execuções');
+        await menu(page, 'Definições');
+        await page.click('text=Pausar todos os agentes');
+        await page.click('dialog button.main');
+        await page.locator('text=Tirar a pausa').waitFor();
+        await menu(page, 'Início');
+        ok('it says what is new', await page.locator('main li', { hasText: /^2 bugs novos$/ }).waitFor().then(() => true, () => false));
+        ok('the switch shows on the first screen', await page.locator('.notice', { hasText: 'em pausa' }).waitFor().then(() => true, () => false));
+        await screen(page, 'home', 'Olá, Ana');
+        await page.goto(`${origin}/admin/#nova-execucao/bugs`);
+        await page.locator('.notice', { hasText: 'em pausa' }).waitFor();
+        ok('and nothing can be started', await page.locator('form .btn.main').isDisabled());
+
+        /* ---- when a screen cannot load ------------------------------------------------------ */
+        for (const [hash, name] of [['inicio', 'Olá, Ana'], ['execucoes', 'Execuções'], ['bugs', 'Bugs'], ['ideias', 'Ideias'], ['definicoes', 'Definições']]) {
+            await page.goto(`${origin}/admin/#robots`);
+            fakes.db.before = (method, at) => { if (!/sessions/.test(at)) throw new Error('down'); };
+            await page.goto(`${origin}/admin/#${hash}`);
+            const said = await page.locator('.problem', { hasText: 'A base de dados não respondeu' }).waitFor({ timeout: 5000 }).then(() => true, () => false);
+            fakes.db.before = null;
+            await page.click('text=Tentar outra vez');
+            await page.locator('.problem').waitFor({ state: 'detached' });
+            const drawn = await page.locator('main .card, main .row, main .board').first().waitFor().then(() => true, () => false);
+            ok(`${name}: says why it could not load, and trying again works`, said && drawn && (await page.locator('h1').textContent()) === name, { said, drawn });
+        }
+        await page.goto(`${origin}/admin/#bugs/nao-existe`);
+        ok('a bug that does not exist says so', await page.locator('.problem', { hasText: 'Esse bug não existe.' }).waitFor().then(() => true, () => false));
+        await page.goto(`${origin}/admin/#constructor`);
+        ok('an address that is not a screen is the first one', (await title(page, 'Olá, Ana')) === 'Olá, Ana');
 
         await page.selectOption('#theme', 'light');
         await page.emulateMedia({ colorScheme: 'dark' });
@@ -188,6 +392,7 @@ const inspect = (page) => page.evaluate(() => {
         ok('and trying again works', (await title(page, 'Olá')).startsWith('Olá'));
 
         /* ---- the way out ---------------------------------------------------- */
+        await menu(page, 'Definições');
         await page.click('text=Terminar todas as sessões');
         ok('ending everything asks first, with the harmless button in focus', await page.evaluate(() => document.activeElement.textContent) === 'Cancelar');
         await page.setViewportSize({ width: 360, height: 800 });
@@ -196,19 +401,19 @@ const inspect = (page) => page.evaluate(() => {
         if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'revoke-360.png') });
         await page.keyboard.press('Escape');
         const closed = await page.locator('dialog').waitFor({ state: 'detached', timeout: 3000 }).then(() => true, () => false);
-        ok('Escape leaves things as they were', closed && !!(await rtdb.get('coach/_admin/sessions')) && await title(page, 'Olá') === 'Olá, Ana');
+        ok('Escape leaves things as they were', closed && !!(await rtdb.get('coach/_admin/sessions')) && await title(page, 'Definições') === 'Definições');
         await page.click('text=Terminar todas as sessões');
         await page.locator('dialog .main').click();
         await title(page, 'Entrar no painel');
         ok('saying yes ends them', await rtdb.get('coach/_admin/sessions') === null && (await page.context().cookies()).length === 0);
         await enter(page, fakes.PASSWORD);
-        await title(page, 'Olá');
+        ok('signing in again goes back to the same screen', (await title(page, 'Definições')) === 'Definições');
         fakes.clock.advance(61 * 60 * 1000);
         await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
         ok('coming back to a session that ran out asks for the password', (await title(page, 'Entrar no painel')) === 'Entrar no painel'
             && await page.locator('.notice', { hasText: 'terminou' }).isVisible());
         await enter(page, fakes.PASSWORD);
-        await title(page, 'Olá');
+        await title(page, 'Definições');
         await page.click('#logout');
         ok('“Sair” leaves', (await title(page, 'Entrar no painel')) === 'Entrar no painel' && (await page.context().cookies()).length === 0);
 
@@ -221,6 +426,9 @@ const inspect = (page) => page.evaluate(() => {
         ok('it is in charge of the page and keeps none of it', kept.controlled && !kept.urls.some(u => /^\/(api\/)?admin/.test(u)), kept);
 
         ok('no script errors, no policy violations, nothing asked of another site', !problems.length, problems);
+    } catch (err) {
+        ok('every step could be taken', false, err.message.split('\n').slice(0, 4).join(' ') + (err.stack.match(/admin_e2e\.js:\d+/) || [''])[0]);
+        if (current && SHOTS) await current.screenshot({ path: path.join(SHOTS, 'stuck.png'), fullPage: true }).catch(() => { });
     } finally {
         await browser.close();
         server.close();

@@ -131,6 +131,9 @@ async function running(more) {
     check('and skips the one being looked at', (await run(second)).area === 'vcube');
     r = await post('run-context', { mode: 'bugs', area: 'auto', notes: 'x' });
     check('the preview is what would be sent, for the area it would be', r.status === 200 && r.body.area === 'daily' && /Área: daily/.test(r.body.text), r.body);
+    const sent = async (more) => /Reports de visitantes/.test((await post('run-context', { mode: 'bugs', area: 'timer', ...more })).body.text);
+    check('with visitors\' reports only when they are allowed', !(await sent()));
+    check('or asked to be shown', await sent({ reports: true }));
 
     /* ---- when creating goes wrong ------------------------------------------------------ */
     await ready();
@@ -209,6 +212,7 @@ async function running(more) {
     check('and could do nothing anyway', r.headers['content-security-policy'] === "default-src 'none'; sandbox" && r.headers['x-content-type-options'] === 'nosniff');
     check('the folder does not matter', (await get('run-file', `?id=${rid}&name=prova.png`)).status === 200);
     check('a file it did not leave is a 404', (await get('run-file', `?id=${rid}&name=../../etc/passwd`)).status === 404);
+    check('a run that ended by itself gets no higher limit', (await post('run-budget', { id: rid, limit: 800 })).body.error.code === 'not_at_limit');
 
     /* ---- the same bug again -------------------------------------------------------------------- */
     await rtdb.patch('coach/_admin/findings/bug-um', { status: 'resolved' });
@@ -229,6 +233,24 @@ async function running(more) {
     now = await run(rid);
     check('and the run says so, however often it is collected', now.counts.new === 0 && now.counts.again === 1 && now.counts.returned === 1, now.counts);
 
+    /* ---- what the owner said about it ----------------------------------------------------------- */
+    await ready();
+    const same = { ...again, severity: 'critical', category: 'functional', visibility: 'public' };
+    const seenBefore = { status: 'new', severity: 'medium', category: 'functional', area: 'timer', firstSeen: 1, lastSeen: 1, times: 1 };
+    await rtdb.set('coach/_admin/findings', {
+        rated: { ...seenBefore, title: 'Antigo' }, secret: { ...seenBefore, title: 'Antigo', visibility: 'private' }, mine: { ...seenBefore, title: 'Escrito por mim', byHand: true },
+    });
+    await post('finding-update', { id: 'rated', severity: 'low' });
+    [rid, sid] = await running();
+    claude.leave(sid, 'report.json', report({ bugs: ['rated', 'secret', 'mine'].map(key => ({ ...same, key })), ideas: [] }));
+    claude.end(sid);
+    await sync(rid);
+    const { rated, secret, mine } = await rtdb.get('coach/_admin/findings');
+    check('the newest description comes in', rated.title === again.title && secret.title === again.title && secret.severity === 'critical', secret);
+    check('but not over the severity the owner chose', rated.severity === 'low', rated);
+    check('nor what was private', secret.visibility === 'private', secret);
+    check('nor what the owner wrote', mine.title === 'Escrito por mim' && mine.severity === 'medium' && mine.times === 2, mine);
+
     /* ---- the limit -------------------------------------------------------------------------------- */
     await ready();
     [rid, sid] = await running();
@@ -245,6 +267,9 @@ async function running(more) {
     r = await post('run-budget', { id: rid, limit: 800 });
     check('more than the month has is refused', r.status === 409 && r.body.error.code === 'over_month' && claude.session(sid).budget.max_list_cost.amount === '500', r.body);
     await settings({ limitMonth: null });
+    await settings({ paused: true });
+    check('nor does it go on while paused', (await post('run-budget', { id: rid, limit: 800 })).body.error.code === 'paused' && claude.session(sid).status === 'idle');
+    await settings({ paused: null });
     clock.advance(MINUTE);
     claude.when('POST', /sessions\/sesn_\d+$/, () => { throw claude.problem(400, 'no'); });
     r = await post('run-budget', { id: rid, limit: 800 });
@@ -273,6 +298,8 @@ async function running(more) {
     claude.when('GET', /sessions\/sesn_\d+$/, () => { throw claude.problem(503, 'x'); }, 2);
     r = await post('run-budget', { id: rid, limit: 800 });
     check('not knowing whether it went on, the room stays taken', r.status === 502 && (await month()).reserved === 800, await month());
+    await sync(rid);
+    check('the end from before is not taken for a new one', (await run(rid)).status === 'running' && (await month()).reserved === 800, await run(rid));
     clock.advance(6 * MINUTE);
     await sync(rid);
     check('until it is clear that it did not', (await run(rid)).status === 'stopped' && (await month()).reserved === 0, await run(rid));
@@ -334,6 +361,22 @@ async function running(more) {
         await sync(rid);
         return (await run(rid)).status === 'done' && (await run(rid)).counts.bugs === 1;
     })());
+    await ready();
+    [rid, sid] = await running();
+    claude.leave(sid, 'report.json', report({ ideas: [] }));
+    claude.end(sid);
+    claude.when('GET', /files$/, () => ({ data: [], has_more: false }));
+    await sync(rid);
+    check('files that take a moment to show up are waited for', (await run(rid)).status === 'done' && claude.count('GET', /files$/) === 2, await run(rid));
+
+    await ready();
+    [rid, sid] = await running();
+    claude.leave(sid, 'report.json', ' '.repeat(2 * 1024 * 1024 + 1));
+    claude.leave(sid, 'evidence/enorme.png', ' '.repeat(4 * 1024 * 1024 + 1));
+    claude.end(sid);
+    await sync(rid);
+    r = await get('run-file', `?id=${rid}&name=evidence/enorme.png`);
+    check('what is too big is said, without fetching it', /mais de 2 MB/.test((await run(rid)).error) && r.status === 413 && claude.count('GET', /content$/) === 0, r.body);
 
     /* ---- the server stopping half way ---------------------------------------------------------------------------- */
     await ready();

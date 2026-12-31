@@ -1,7 +1,7 @@
 /* ============================================================
    Runs of the Scout
 
-     GET  runs?before=<id>             → { rows, next, month, areas, agents, nextArea }
+     GET  runs?before=<id>             → { rows, next, month, areas, agents, … }
      GET  run?id=                      → { run, suspicions }
      GET  run-events?id=&since=<iso>   → { run, events, since, more }
      GET  run-file?id=&name=           → the file
@@ -57,11 +57,11 @@ const list = route('GET', async ({ req }) => {
     if (before) runId(before);
     const current = await settings.load();
     if (!before) await refresh((await ledger.summary(0)).open.map(r => r.id));
-    const [{ rows, next }, month, areas, agents, nextArea] = await Promise.all([
-        runs.page(before), ledger.summary(current.limitMonth), runs.areas(), setup.state(current), runs.pickArea('bugs'),
+    const [{ rows, next }, month, areas, agents] = await Promise.all([
+        runs.page(before), ledger.summary(current.limitMonth), runs.areas(), setup.state(current),
     ]);
     return {
-        rows: rows.map(shown), next, month, paused: current.paused, nextArea,
+        rows: rows.map(shown), next, month, paused: current.paused,
         agents: Object.fromEntries(Object.entries(agents).map(([name, a]) => [name, a.state])),
         areas: AREAS.map(({ id, name }) => ({ id, name, ...areas[id] })),
         models: MODELS, efforts: EFFORTS,

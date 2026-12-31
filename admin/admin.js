@@ -4,9 +4,13 @@
    A page of its own: it shares no script with the site, and the headers
    it is served with let it load and talk to nothing but this origin.
 
+   This file is the way in, the address of each screen (#bugs/<id>) and
+   what they are built with, on window.Panel. The screens themselves are
+   in runs.js, items.js and settings.js.
+
    Everything on screen is built with el(), which puts text in as text.
    What people and agents write ends up here, so there is no HTML from
-   strings anywhere in this file, and scripts/test_admin_page.js keeps it
+   strings anywhere in this folder, and scripts/test_admin_page.js keeps it
    that way.
    ============================================================ */
 (function () {
@@ -63,21 +67,32 @@
     /* ---- screens --------------------------------------------------- */
 
     let screen = '';
+    // Grows with every screen, so an answer that comes late can tell it is
+    // no longer wanted.
+    let visit = 0;
+    let cleanups = [];
+    /** Runs when this screen is left: timers, mostly. */
+    const onLeave = (fn) => cleanups.push(fn);
 
     function show(name, title, ...children) {
+        cleanups.splice(0).forEach(fn => fn());
+        visit++;
         screen = name;
         const heading = el('h1', { tabindex: '-1' }, title);
         $('view').replaceChildren(heading, ...children.filter(Boolean));
-        $('logout').hidden = name !== 'home';
+        const inside = name === 'inside';
+        $('logout').hidden = !inside;
+        $('nav').hidden = !inside;
         document.title = `${title} · Painel do CubingHQ`;
-        heading.focus();
+        scrollTo(0, 0);
+        heading.focus({ preventScroll: true });
     }
     const announce = (text) => { $('live').textContent = text; };
 
     async function boot(notice) {
         show('loading', 'A abrir o painel…');
         try {
-            home(await api('me', { asSiteUser: true }));
+            enter(await api('me', { asSiteUser: true }));
         } catch (err) {
             if (err.code === 'not_configured') setup(err);
             else if (err.status === 401) (siteToken() ? askPassword : askSignIn)(notice);
@@ -115,7 +130,7 @@
             button.disabled = true;
             problem.textContent = '';
             try {
-                home(await api('login', { method: 'POST', body: { password: input.value }, asSiteUser: true }));
+                enter(await api('login', { method: 'POST', body: { password: input.value }, asSiteUser: true }));
             } catch (err) {
                 if (err.code === 'not_admin') return noAccess(err);
                 if (err.code === 'not_configured') return setup(err);
@@ -178,23 +193,63 @@
 
     const inLisbon = (options) => new Intl.DateTimeFormat('pt-PT', { timeZone: 'Europe/Lisbon', ...options });
     const dateTime = inLisbon({ day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const day = inLisbon({ day: 'numeric', month: 'short', year: 'numeric' });
     const time = inLisbon({ hour: '2-digit', minute: '2-digit' });
+    const dollars = new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'USD' });
+    /** 512 → "5,12 US$" */
+    const money = (cents) => dollars.format((cents || 0) / 100);
+    const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
-    const DONE = { login: 'Entrada no painel', logout: 'Saída do painel', 'sessions-revoke': 'Todas as sessões terminadas' };
-    const FAILED = {
-        wrong_password: 'Entrada recusada: password errada',
-        wrong_code: 'Entrada recusada: código errado',   // from before the panel had a password
-        locked: 'Entrada bloqueada durante 15 minutos: 5 tentativas erradas',
-    };
+    let me = null;
+    const screens = {};
 
-    function home(me) {
-        show('home', `Olá, ${me.name}`,
-            el('p', { class: 'soft' }, `A sessão termina às ${time.format(me.endsAt)}, ou depois de ${me.idleMs / 60000} minutos sem uso.`),
-            activity(),
-            el('section', { class: 'card' },
-                el('h2', {}, 'Sessões'),
-                el('p', {}, 'Deixaste o painel aberto noutro computador? Termina tudo aqui.'),
-                el('button', { type: 'button', class: 'btn bad', onclick: revoke }, 'Terminar todas as sessões')));
+    function enter(who) {
+        me = who;
+        go();
+    }
+
+    /** Draws the screen the address asks for: #name or #name/param. */
+    function go() {
+        const [name, param = ''] = location.hash.slice(1).split('/');
+        const known = Object.hasOwn(screens, name) ? name : 'inicio';
+        screens[known](/^[A-Za-z0-9-]*$/.test(param) ? param : '');
+        const section = { 'nova-execucao': 'execucoes', 'novo-bug': 'bugs', 'nova-ideia': 'ideias' }[known] || known;
+        for (const a of $('nav').children) {
+            if (a.hash === `#${section}`) a.setAttribute('aria-current', 'page');
+            else a.removeAttribute('aria-current');
+        }
+    }
+    const isInside = () => screen === 'inside';
+
+    /**
+     * A screen that asks the server before it has anything to show: loading,
+     * then what render() makes of the answer, or the reason and another try.
+     * @param render  (data, rename) => nodes; an empty answer is up to it too
+     * @returns a function that asks and draws again
+     */
+    function page(title, load, render) {
+        const body = el('div');
+        show('inside', title, body);
+        const mine = visit;
+        const heading = $('view').querySelector('h1');
+        const rename = (text) => { heading.textContent = text; document.title = `${text} · Painel do CubingHQ`; };
+        const put = (...nodes) => {
+            const lostFocus = body.contains(document.activeElement);
+            body.replaceChildren(...nodes.flat().filter(Boolean));
+            if (lostFocus) heading.focus({ preventScroll: true });
+        };
+        async function draw({ quietly = false } = {}) {
+            if (!quietly) put(el('p', { class: 'soft' }, 'A carregar…'));
+            try {
+                const data = await load();
+                if (mine === visit) put(...render(data, rename));
+            } catch (err) {
+                if (mine !== visit || sessionOver(err)) return;
+                put(problem(err), button('Tentar outra vez', () => draw()));
+            }
+        }
+        draw();
+        return draw;
     }
 
     function sessionOver(err) {
@@ -203,64 +258,136 @@
         return true;
     }
 
-    function activity() {
-        const list = el('ol', { class: 'log' });
-        const state = el('p', { role: 'status' });
-        const more = el('button', { type: 'button', class: 'btn', onclick: load }, 'Mostrar mais');
-        let before = null;
-        async function load() {
-            state.textContent = 'A carregar…';
-            more.hidden = true;
-            try {
-                const page = await api('audit', { query: before && { before } });
-                list.append(...page.entries.map(line));
-                before = page.next;
-                state.textContent = list.children.length ? '' : 'Ainda não há atividade registada.';
-                more.textContent = 'Mostrar mais';
-                more.hidden = !before;
-            } catch (err) {
-                if (sessionOver(err)) return;
-                state.textContent = err.message;
-                more.textContent = 'Tentar outra vez';
-                more.hidden = false;
-            }
-        }
-        load();
-        return el('section', { class: 'card' }, el('h2', {}, 'Registo de atividade'), list, state, more);
+    /* ---- what screens are made of --------------------------------------- */
+
+    /** The message, and behind a fold what a programmer would ask for. */
+    function problem(err) {
+        return el('div', { class: 'problem-box', role: 'alert' }, el('p', { class: 'problem' }, err.message),
+            err.detail && el('details', {}, el('summary', {}, 'Detalhe técnico'), el('pre', {}, err.detail)));
     }
 
-    function line(entry) {
-        const bad = entry.result !== 'ok';
-        const what = (bad ? FAILED[entry.result] : DONE[entry.action]) || `${entry.action}: ${entry.result}`;
-        return el('li', {},
-            el('span', { class: bad && 'is-bad' }, what),
-            el('time', { class: 'soft', datetime: new Date(entry.at).toISOString() }, dateTime.format(entry.at)),
-            el('span', { class: 'who soft' }, entry.uid));
+    /** A button that waits for what it does and says, next to it, when it fails. */
+    function button(label, run, { kind = '', ...props } = {}) {
+        const node = el('button', { type: 'button', class: `btn ${kind}`.trim(), ...props, onclick: () => busy(node, run) }, label);
+        return node;
     }
+    async function busy(node, run) {
+        const mine = visit;
+        const place = node.closest('.actions') || node;
+        if (place.nextElementSibling && place.nextElementSibling.matches('.problem-box')) place.nextElementSibling.remove();
+        node.disabled = true;
+        try { await run(); } catch (err) {
+            if (mine === visit && !sessionOver(err)) place.after(problem(err));
+        } finally {
+            node.disabled = false;
+            // A disabled control loses the focus, and what was done may have
+            // drawn the screen again without it.
+            if (mine === visit && document.activeElement === document.body) (node.isConnected && node.checkVisibility() ? node : $('view').querySelector('h1')).focus({ preventScroll: true });
+        }
+    }
+
+    const link = (to, props, ...children) => el('a', { ...props, href: `#${to}` }, ...children);
+    /** A link to another site, or plain text if the address is not https. */
+    function outside(address, label) {
+        let url;
+        try { url = new URL(address); } catch (e) { url = null; }
+        if (!url || url.protocol !== 'https:') return el('span', {}, label || address);
+        return el('a', { href: url.href, target: '_blank', rel: 'noopener noreferrer' }, label || address);
+    }
+
+    const card = (title, ...children) => el('section', { class: 'card' }, title && el('h2', {}, title), ...children);
+    const chip = (text, tone = '') => el('span', { class: `chip ${tone}`.trim() }, text);
+    const bullets = (items, tag = 'ul') => el(tag, { class: 'bullets' }, ...items.map(item => el('li', {}, item)));
+    const when = (at, format = dateTime) => el('time', { datetime: new Date(at).toISOString() }, format.format(at));
+    /** [[label, value], …], without the ones that have no value */
+    const facts = (pairs) => el('dl', { class: 'facts' }, ...pairs.filter(([, value]) => value != null && value !== false && value !== '')
+        .map(([label, value]) => el('div', {}, el('dt', {}, label), el('dd', {}, value))));
+
+    let fields = 0;
+    /** A label around its control, with a hint the control is described by. */
+    function field(label, control, hint) {
+        const id = `field-${++fields}`;
+        control.id = id;
+        const note = hint && el('p', { class: 'hint', id: `${id}-hint` }, hint);
+        if (note) control.setAttribute('aria-describedby', note.id);
+        return el('div', { class: 'field' }, el('label', { for: id }, label), control, note);
+    }
+    /** options: [[value, text], …] */
+    const choice = (options, chosen, props) => el('select', props, ...options.map(([value, text]) => el('option', { value, selected: value === chosen }, text)));
+
+    /**
+     * Asks before doing. Resolves to true or false.
+     * @param content  nodes; a control in there that is required has to be filled in
+     */
+    function ask(title, content, yes, { bad = false, no = 'Cancelar', submit } = {}) {
+        return new Promise((resolve) => {
+            let answer = false;
+            const main = el('button', { class: `btn main ${bad ? 'bad' : ''}`.trim() }, yes);
+            const dialog = el('dialog', { 'aria-labelledby': 'dialog-title', onclose: () => { dialog.remove(); resolve(answer); } },
+                el('form', { onsubmit: (event) => {
+                    event.preventDefault();
+                    busy(main, async () => { if (submit) await submit(); answer = true; dialog.close(); });
+                } }, el('h2', { id: 'dialog-title' }, title), ...content.filter(Boolean),
+                el('div', { class: 'actions' }, yes && main, el('button', { type: 'button', class: 'btn', autofocus: bad, onclick: () => dialog.close() }, no))));
+            document.body.append(dialog);
+            dialog.showModal();
+            onLeave(() => dialog.close());
+        });
+    }
+
+    /** Does something that may need the password to have been typed a moment ago. */
+    async function withPassword(action) {
+        try { return await action(); } catch (err) { if (err.code !== 'password_needed') throw err; }
+        const input = el('input', { type: 'password', autocomplete: 'current-password', required: true });
+        const given = await ask('Escreve a password outra vez', [
+            el('p', {}, 'Esta ação mexe em dinheiro ou no que os agentes podem ver. A password vale durante 10 minutos.'),
+            field('Password do painel', input),
+        ], 'Continuar', { submit: () => api('login', { method: 'POST', body: { password: input.value }, asSiteUser: true }).catch((err) => {
+            // Said in the dialog: a 401 here is about the site's account, not this session.
+            throw Object.assign(new Error(err.message), { code: err.code });
+        }) });
+        if (!given) throw new Error('Não foi feito, porque faltou a password.');
+        return action();
+    }
+
+    /* ---- the first screen -------------------------------------------------- */
+
+    screens.inicio = () => page(`Olá, ${me.name}`, async () => {
+        const [runs, bugs, ideas] = await Promise.all([api('runs'), api('findings', { query: { status: 'new' } }), api('ideas', { query: { status: 'new' } })]);
+        return { runs, bugs, ideas };
+    }, ({ runs, bugs, ideas }) => {
+        const urgent = bugs.rows.filter(b => b.severity === 'critical' || b.severity === 'high').length;
+        const open = runs.rows.filter(r => !r.ended);
+        Panel.learn(runs);
+        const waiting = [
+            urgent && link('bugs', {}, plural(urgent, 'bug crítico ou alto por ver', 'bugs críticos ou altos por ver')),
+            bugs.total > urgent && link('bugs', {}, urgent ? plural(bugs.total - urgent, 'outro bug novo', 'outros bugs novos') : plural(bugs.total, 'bug novo', 'bugs novos')),
+            ideas.total && link('ideias', {}, plural(ideas.total, 'ideia nova', 'ideias novas')),
+        ].filter(Boolean);
+        return [
+            Panel.agentNotice(runs),
+            card('Precisa de ti', waiting.length ? bullets(waiting) : el('p', {}, 'Nada por ver. Podes lançar uma execução para procurar bugs ou ideias.'),
+                el('div', { class: 'actions' },
+                    link('nova-execucao/bugs', { class: 'btn main' }, 'Procurar bugs'), link('nova-execucao/features', { class: 'btn' }, 'Procurar ideias'))),
+            card('Agentes', open.length ? Panel.runRows(open) : el('p', {}, 'Nada a decorrer.'), Panel.monthLine(runs.month)),
+            el('p', { class: 'soft' }, `A sessão termina às ${time.format(me.endsAt)}, ou depois de ${me.idleMs / 60000} minutos sem uso.`),
+        ];
+    });
+
+    /* ---- the way out ----------------------------------------------------------- */
 
     async function leave(action, notice) {
-        try { await api(action, { method: 'POST' }); } catch (err) {
-            if (err.status !== 401) return announceProblem(err);
-        }
+        await api(action, { method: 'POST' }).catch((err) => { if (err.status !== 401) throw err; });
         askPassword(notice);
     }
 
-    function announceProblem(err) {
-        const old = $('problem');
-        if (old) old.remove();
-        $('view').querySelector('h1').after(el('p', { id: 'problem', class: 'problem', role: 'alert' }, err.message));
-    }
-
-    function revoke() {
-        const dialog = el('dialog', { 'aria-labelledby': 'revoke-title', onclose: () => dialog.remove() },
-            el('h2', { id: 'revoke-title' }, 'Terminar todas as sessões?'),
-            el('p', {}, 'Todos os aparelhos saem do painel, incluindo este. Para voltar a entrar é preciso a password.'),
-            el('div', { class: 'actions' },
-                el('button', { type: 'button', class: 'btn main bad', onclick: () => { dialog.close(); leave('sessions-revoke', 'Todas as sessões foram terminadas.'); } }, 'Terminar todas as sessões'),
-                el('button', { type: 'button', class: 'btn', autofocus: true, onclick: () => dialog.close() }, 'Cancelar')));
-        document.body.append(dialog);
-        dialog.showModal();
-    }
+    const Panel = window.Panel = {
+        el, api, announce, page, screens, onLeave, isInside, leave, sessionOver, withPassword, ask,
+        problem, button, busy, link, outside, card, chip, bullets, facts, field, choice, when, money, plural, day, time, dateTime,
+        go: (to) => { if (location.hash === `#${to}`) go(); else location.hash = to; },
+        /** Whether the screen that asked is still the one on show. */
+        here: () => { const mine = visit; return () => mine === visit; },
+    };
 
     document.addEventListener('DOMContentLoaded', () => {
         const theme = $('theme');
@@ -269,7 +396,8 @@
             applyTheme(theme.value);
             try { localStorage.setItem(THEME_KEY, theme.value); } catch (e) { /* private mode: lasts until the page closes */ }
         });
-        $('logout').addEventListener('click', () => leave('logout'));
+        $('logout').addEventListener('click', () => busy($('logout'), () => leave('logout')));
+        window.addEventListener('hashchange', () => { if (isInside()) go(); });
         boot();
     });
 
@@ -277,7 +405,7 @@
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState !== 'visible') return;
         if (screen === 'signin' && siteToken()) boot();
-        else if (screen === 'home') api('me').catch(sessionOver);
+        else if (isInside()) api('me').catch(sessionOver);
     });
     window.addEventListener('pageshow', (event) => { if (event.persisted) boot(); });
 })();
