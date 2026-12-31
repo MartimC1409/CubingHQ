@@ -43,6 +43,25 @@ for (const p of PAGES) {
     for (const m of body.matchAll(/<svg [^>]*>/g)) check(`${p.file}: a drawing says what it shows`, /role="img" aria-label="[^"]{8,}"/.test(m[0]));
 }
 
+/* ---- every article is signed and dated ------------------------------ */
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const day = d => { const [n, month, year] = d.split(' '); return `${year}-${String(MONTHS.indexOf(month) + 1).padStart(2, '0')}-${n.padStart(2, '0')}`; };
+const ARTICLES = [].concat(...['guides', 'algorithms'].map(d => fs.readdirSync(path.join(ROOT, d)).filter(f => f.endsWith('.html')).map(f => `${d}/${f}`))).filter(f => f !== 'guides/index.html');
+check('ten guides and five algorithm pages', ARTICLES.length >= 15);
+for (const f of ARTICLES) {
+    const html = read(f);
+    const line = /<p class="page-meta">By <a href="\/about\.html#author" rel="author">([^<]+)<\/a> · [^<]*published (\d+ \w+ \d{4})(?: · updated (\d+ \w+ \d{4}))?<\/p>/.exec(html);
+    check(`${f}: says who wrote it and when`, line);
+    const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
+    check(`${f}: tells search engines once`, blocks.length === 1);
+    if (!line || blocks.length !== 1) continue;
+    const data = JSON.parse(blocks[0][1]);
+    check(`${f}: the same author and dates for both`, data.author.name === line[1] && data.datePublished === day(line[2]) && data.dateModified === day(line[3] || line[2]), blocks[0][1]);
+    check(`${f}: the same address and title for both`, html.includes(`<link rel="canonical" href="${data.mainEntityOfPage}">`) && html.includes(`<title>${data.headline.replace(/&/g, '&amp;')} | CubingHQ</title>`), data.headline);
+}
+check('the About page says who the author is', /<h2 id="author">[^<]*<\/h2>\s*<p>One person: Martim,/.test(read('about.html')));
+
 /* ---- the algorithms solve what is drawn ---------------------------- */
 
 const after = alg => Core.apply(Core.caseState(alg), alg);

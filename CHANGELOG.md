@@ -2,6 +2,10 @@
 
 ## 31 de dezembro de 2026
 
+### Guias assinados
+- **Autor e data em todos os guias e páginas de algoritmos**, com ligação para "Who builds it" na página Sobre, que passa a dizer quem faz o site.
+- **A mesma informação para os motores de busca** (dados estruturados de artigo). `scripts/test_learn_pages.js` confirma que coincide com o que se lê na página.
+
 ### Painel de gestão: entrada
 - **`/admin/`** é uma página nova, só para quem gere o site. Pede a conta do CubingHQ e um código do telemóvel, e a sessão termina ao fim de 8 horas ou de 60 minutos sem uso.
 - **Cinco códigos errados** fecham a entrada durante 15 minutos. Um código só serve uma vez.

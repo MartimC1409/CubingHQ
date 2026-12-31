@@ -16,7 +16,7 @@ const practise = {
     crumb: CRUMB + 'How to practise',
     body: h => `
     <h1>How to practise speedcubing</h1>
-    <p class="page-meta">Guide · published ${h.date}</p>
+    <p class="page-meta">${h.by} · Guide · published ${h.date}</p>
 
     <p class="page-lede">At first, doing more solves is enough to make you faster. Then it stops
     being enough. From there on it helps to know which part of the solve is costing you the time,
@@ -212,7 +212,7 @@ const fingers = {
     crumb: CRUMB + 'Finger tricks',
     body: h => `
     <h1>Finger tricks</h1>
-    <p class="page-meta">Guide · published ${h.date}</p>
+    <p class="page-meta">${h.by} · Guide · published ${h.date}</p>
 
     <p class="page-lede">When you learn to solve a cube you turn it by grabbing a face with your
     whole hand. It works, but the hand has to come back afterwards, and the cube waits. A finger
@@ -377,7 +377,7 @@ const care = {
     crumb: CRUMB + 'Looking after a speedcube',
     body: h => `
     <h1>How to look after a speedcube</h1>
-    <p class="page-meta">Guide · published ${h.date}</p>
+    <p class="page-meta">${h.by} · Guide · published ${h.date}</p>
 
     <p class="page-lede">A good cube needs very little: the right tension, a clean inside and a drop
     of lubricant now and then. It is easy to do too much, so this guide starts with how to tell what is

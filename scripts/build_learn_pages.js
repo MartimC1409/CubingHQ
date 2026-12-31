@@ -25,6 +25,7 @@ const { OLL_GROUPS, PLL_GROUPS, F2L_GROUPS } = require('./learn_content.js');
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const DATE = '30 December 2026';
+const AUTHOR = 'Martim';
 // The site's address, as the guides give it: written in one place less.
 const HOST = /<link rel="canonical" href="(https:\/\/[^/]+\/)/.exec(read('guides/index.html'))[1];
 
@@ -246,6 +247,7 @@ const groupShare = (set, g) => keysOf(set, g).reduce((n, k) => n + CASES[set][ca
 
 const h = {
     date: DATE,
+    by: `By <a href="/about.html#author" rel="author">${AUTHOR}</a>`,
     count: Object.fromEntries(Object.keys(CASES).map(s => [s, Object.keys(CASES[s]).length])),
     avg: { OLL: average('OLL'), PLL: average('PLL'), F2L: average('F2L') },
     skip: { OLL: 216, PLL: 72 },
@@ -456,11 +458,24 @@ function render(page) {
     head = set(head, /(<meta property="og:description" content=")[^"]*(">)/, esc(page.ogDescription));
     head = set(head, /(<meta property="og:type" content=")[^"]*(">)/, 'article');
     head = set(head, /(<meta property="og:url" content=")[^"]*(">)/, url);
+    head = head.replace('</head>', () => facts({ title: page.title, description: page.description, url, published: page.date || DATE }) + '</head>');
     const wrap = page.file.startsWith('algorithms/') ? 'page-wrap page-wrap--ref' : 'page-wrap';
     return `${head.replace('<html', '<!-- Written by scripts/build_learn_pages.js: edit scripts/learn_pages.js, learn_guides.js or learn_content.js, not this file. -->\n<html')}<main class="${wrap}">
     <p class="page-crumb">${page.crumb}</p>
 ${tables(algs(page.body(page.date ? Object.create(h, { date: { value: page.date } }) : h)))}
 ${shell.slice(end)}`;
+}
+
+// Who wrote it and when, as the page says it, in the form search engines read.
+const iso = d => { const [day, month, year] = d.split(' '); return `${year}-${String(['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].indexOf(month) + 1).padStart(2, '0')}-${day.padStart(2, '0')}`; };
+function facts({ title, description, url, published, modified }) {
+    const data = {
+        '@context': 'https://schema.org', '@type': 'Article', headline: title, description, inLanguage: 'en', mainEntityOfPage: url,
+        datePublished: iso(published), dateModified: iso(modified || published),
+        author: { '@type': 'Person', name: AUTHOR, url: `${HOST}about.html#author` },
+        publisher: { '@type': 'Organization', name: 'CubingHQ', url: HOST },
+    };
+    return `    <script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>\n`;
 }
 
 const PAGES = require('./learn_pages.js').concat(require('./learn_guides.js'));
@@ -488,4 +503,4 @@ if (require.main === module) {
     }
 }
 
-module.exports = { CASES, PAGES, GROUPS, keysOf, caseName, sideKinds, angles, upPlaces, pairKey, moves, render, stale, WAYS, bare, layerOf, h, order, reach, BROKEN, LUCK };
+module.exports = { CASES, PAGES, GROUPS, keysOf, caseName, sideKinds, angles, upPlaces, pairKey, moves, render, stale, WAYS, bare, layerOf, h, order, reach, BROKEN, LUCK, facts };
