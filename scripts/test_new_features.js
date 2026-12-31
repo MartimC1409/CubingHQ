@@ -172,6 +172,12 @@ let calendarFeed, podiumPage;
     const crowd = Array.from({ length: 1200 }, (_, i) => ({ pb: 6000 + i * 20 })), t0 = process.hrtime.bigint();
     K.forecast(crowd, 16000); K.needFor(crowd);
     check('podium: 1200 people are worked out at once', Number(process.hrtime.bigint() - t0) / 1e6 < 400);
+    // No average but a fast single: a rival, not one of the last.
+    const who = (n, single, average) => ({ name: 'P' + n, wcaId: '2018PPPP' + (10 + n), registration: { status: 'accepted', eventIds: ['333', '333bf'] }, personalBests: [{ eventId: '333', type: 'single', best: single }, { eventId: '333bf', type: 'single', best: single * 6 }].concat(average ? [{ eventId: '333', type: 'average', best: average }] : []) });
+    const mix = { persons: [who(0, 800), who(1, 1000, 1250), who(2, 1000, 1250), who(3, 1000, 1250), who(4, 1000, 1250), who(5, 1000, 1250)] }, M = K.field(mix, '333', '2018PPPP11');
+    check('podium: a fast single without an average counts, by the distance the others have', M.unknown === 0 && M.list[0].name === 'P0' && M.list[0].est && M.list[0].pb === 10000 && M.mine === 12500 && M.inside, M.list[0]);
+    check('podium: not registered is told apart', K.field(mix, '333', '2001NONE01').inside === false && K.field(K.slim(mix), '333bf', '2018PPPP11').mine === 60000);
+    check('podium: best of three from attempts, DNFs counted', K.bestOfThree([60, 75, 80, 85, 100, null, null, null, null, null]) === 75 && K.bestOfThree([60, 75, 80, 85, 100]) === 75 && K.bestOfThree([60, 75, null, null, null]) === null);
     const S = K.slim(w);
     // The page itself, opened as a visitor does: the sums can be right and the page still not show them.
     podiumPage = async () => {
