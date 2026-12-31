@@ -1,7 +1,8 @@
 /* What the admin panel's tests run against instead of the outside world:
    the Firebase REST dialect the panel uses (versions, conditional writes,
    key ranges), the WCA's "who am I", the one request that starts the
-   agent's task on Claude, and a clock that can be moved.
+   agent's task on Claude, as much of GitHub as the panel uses, the site
+   itself, and a clock that can be moved.
 
    Used by scripts/test_admin_*.js and scripts/admin_e2e.js. Nothing here
    reaches the network: an address it does not know throws. */
@@ -21,6 +22,7 @@ function configure() {
     process.env.ADMIN_SESSION_SECRET = 'test-admin-session-secret-of-32-chars-or-more';
     process.env.SCOUT_URL = `https://api.anthropic.com/v1/claude_code/routines/${claude.TASK}/fire`;
     process.env.SCOUT_TOKEN = claude.TOKEN;
+    process.env.GITHUB_ADMIN_TOKEN = github.TOKEN;
 }
 
 /* ---- the clock ---------------------------------------------------- */
@@ -81,7 +83,8 @@ const db = {
         if (method === 'PUT') put(parts, JSON.parse(body));
         if (method === 'PATCH') for (const [key, value] of Object.entries(JSON.parse(body))) put([...parts, key], value);
         if (method === 'DELETE') put(parts, null);
-        const answer = method !== 'GET' ? null : url.searchParams.has('orderBy') ? range(now, url.searchParams) : now;
+        const shallow = url.searchParams.get('shallow') === 'true' && now && typeof now === 'object';
+        const answer = method !== 'GET' ? null : url.searchParams.has('orderBy') ? range(now, url.searchParams) : shallow ? Object.fromEntries(Object.keys(now).map(key => [key, true])) : now;
         return new Response(JSON.stringify(answer === undefined ? null : answer),
             { headers: headers['X-Firebase-ETag'] ? { etag: versionOf(now) } : {} });
     },
@@ -114,10 +117,149 @@ const claude = {
     },
 };
 
+/* ---- GitHub ------------------------------------------------------------ */
+
+const sha1 = (text) => require('crypto').createHash('sha1').update(text).digest('hex');
+const blobSha = (bytes) => sha1(Buffer.concat([Buffer.from(`blob ${bytes.length}\0`), bytes]));
+
+/** Objects by their content, branches, pull requests; what the real one refuses, this refuses. */
+const github = {
+    TOKEN: 'github_pat_11TESTTOKEN0123456789_abcdefghij', EXPIRES: '2027-03-31 10:00:00 UTC',
+    reset() {
+        Object.assign(github, { blobs: new Map(), trees: new Map(), commits: new Map(), refs: new Map(), pulls: new Map(), runs: [], statuses: new Map(), asked: [], next: null, conflicts: new Set(), computing: 0, seq: 100, runId: 1 });
+        github.refs.set('main', github.commit({ 'index.html': '<title>CubingHQ</title>\n<script src="timer.js?v=11111111"></script>\n', 'timer.js': 'const a = 1;\nconst b = 2;\n', 'old.js': 'gone\n', 'data/meta.json': '{}\n', 'package.json': '{\n  "name": "x",\n  "scripts": { "test": "node scripts/test_a.js && node scripts/test_b.js" }\n}\n' }, null, 'Start'));
+    },
+    blob(bytes) { const buffer = Buffer.from(bytes), sha = blobSha(buffer); github.blobs.set(sha, buffer); return sha; },
+    /** files: { path: text }, on top of the parent's; null deletes. */
+    commit(files, parent, message) {
+        const tree = new Map(parent ? github.trees.get(github.commits.get(parent).tree) : []);
+        for (const [name, text] of Object.entries(files)) { if (text === null) tree.delete(name); else tree.set(name, { mode: '100644', sha: github.blob(text) }); }
+        return github.keepCommit(github.keepTree(tree), parent ? [parent] : [], message);
+    },
+    keepTree(tree) {
+        const sha = sha1(JSON.stringify([...tree].sort(([a], [b]) => (a < b ? -1 : 1))));
+        github.trees.set(sha, tree);
+        return sha;
+    },
+    keepCommit(tree, parents, message) {
+        const sha = sha1(`${tree} ${parents} ${message} ${github.commits.size}`);
+        github.commits.set(sha, { tree, parents, message });
+        return sha;
+    },
+    /** Puts more in main, as somebody else would. */
+    push(files, message = 'Something else') { github.refs.set('main', github.commit(files, github.refs.get('main'), message)); return github.refs.get('main'); },
+    read(branch, name) { const entry = github.trees.get(github.commits.get(github.refs.get(branch)).tree).get(name); return entry ? github.blobs.get(entry.sha).toString() : null; },
+    line(sha) { const out = []; for (let at = sha; at; at = github.commits.get(at).parents[0]) out.push(at); return out; },
+    /** The tests of a commit, and what Vercel says of it. */
+    tests(sha, conclusion = 'success', more) { github.runs.push({ id: github.runId++, event: 'pull_request', head_sha: sha, path: '.github/workflows/tests.yml', status: conclusion ? 'completed' : 'in_progress', conclusion, html_url: 'https://github.com/run', ...more }); },
+    vercel(sha, state) { github.statuses.set(sha, [{ context: 'Vercel', state, target_url: 'https://vercel.com/x' }]); },
+    open({ branch, title = 'A pull request', files = { 'timer.js': 'const a = 3;\n' }, fork = false, draft = false, base = 'main' }) {
+        github.refs.set(branch, github.commit(files, github.refs.get('main'), title));
+        return github.keepPull({ title, head: branch, base, body: '' }, { fork, draft });
+    },
+    keepPull({ title, head, base, body }, { fork = false, draft = false } = {}) {
+        const number = github.seq++;
+        github.pulls.set(number, { number, title, body, base, branch: head, fork, draft, state: 'open', merged_at: null, created_at: new Date().toISOString() });
+        return number;
+    },
+    shown(pull) {
+        const sha = github.refs.get(pull.branch);
+        return {
+            number: pull.number, title: pull.title, body: pull.body, state: pull.state, draft: pull.draft, merged_at: pull.merged_at, created_at: pull.created_at, html_url: `https://github.com/MartimC1409/CubingHQ/pull/${pull.number}`,
+            head: { ref: pull.branch, sha, repo: { full_name: pull.fork ? 'somebody/CubingHQ' : 'MartimC1409/CubingHQ' } }, base: { ref: pull.base }, user: { login: 'MartimC1409' },
+            mergeable: github.computing > 0 ? (github.computing--, null) : !github.conflicts.has(pull.number), additions: 1, deletions: 1, changed_files: 1,
+        };
+    },
+    problem: (status, message, headers) => Response.json({ message }, { status, headers }),
+    async fetch(url, { method = 'GET', headers, body, redirect }) {
+        const path = url.pathname.replace('/repos/MartimC1409/CubingHQ', '');
+        github.asked.push(`${method} ${path}`);
+        const { next } = github;
+        if (next) { const answer = await next(method, path); if (answer) return answer; }
+        if (redirect !== 'error' || headers['X-GitHub-Api-Version'] !== '2026-03-10' || !headers['User-Agent']) return github.problem(400, 'headers');
+        if (headers.Authorization !== `Bearer ${github.TOKEN}`) return github.problem(401, 'Bad credentials');
+        const answer = github.route(method, path, url.searchParams, body && JSON.parse(body), headers);
+        if (answer instanceof Response) return answer;
+        if (Buffer.isBuffer(answer)) return new Response(answer);
+        return Response.json(answer, { headers: { 'github-authentication-token-expiration': github.EXPIRES } });
+    },
+    route(method, path, query, body, headers) {
+        const missing = github.problem(404, 'Not Found');
+        const is = (verb, pattern) => (method === verb ? pattern.exec(path) : null);
+        let m;
+        if ((m = is('GET', /^\/compare\/(\w{40})\.\.\.main$/))) return !github.commits.has(m[1]) ? missing : { status: github.refs.get('main') === m[1] ? 'identical' : github.line(github.refs.get('main')).includes(m[1]) ? 'ahead' : 'diverged' };
+        if ((m = is('GET', /^\/git\/trees\/(\w{40})$/))) return github.commits.has(m[1]) ? { truncated: false, tree: [...github.trees.get(github.commits.get(m[1]).tree)].map(([name, e]) => ({ path: name, type: 'blob', ...e })) } : missing;
+        if ((m = is('GET', /^\/git\/blobs\/(\w{40})$/))) return github.blobs.has(m[1]) && /raw/.test(headers.Accept) ? github.blobs.get(m[1]) : missing;
+        if ((m = is('GET', /^\/git\/commits\/(\w{40})$/))) { const c = github.commits.get(m[1]); return c ? { sha: m[1], tree: { sha: c.tree }, parents: c.parents.map(sha => ({ sha })), message: c.message } : missing; }
+        if ((m = is('GET', /^\/git\/ref\/heads\/(.+)$/))) return github.refs.has(m[1]) ? { object: { sha: github.refs.get(m[1]) } } : missing;
+        if (is('GET', /^\/commits$/)) return github.line(github.refs.get('main')).map(sha => ({ sha, commit: { message: github.commits.get(sha).message }, parents: github.commits.get(sha).parents.map(p => ({ sha: p })) }));
+        if ((m = is('GET', /^\/commits\/(\w{40})\/status$/))) return { statuses: github.statuses.get(m[1]) || [] };
+        if (is('GET', /^\/actions\/workflows\/tests\.yml\/runs$/)) return { workflow_runs: github.runs.filter(r => r.head_sha === query.get('head_sha')) };
+        if (is('GET', /^\/deployments$/)) return github.statuses.has(query.get('sha')) ? [{ id: 7 }] : [];
+        if (is('GET', /^\/deployments\/7\/statuses$/)) return [{ environment_url: 'https://preview.example.vercel.app' }];
+        if (is('GET', /^\/pulls$/)) return [...github.pulls.values()].filter(p => (query.get('state') === 'all' || p.state === query.get('state')) && (!query.has('head') || query.get('head') === `MartimC1409:${p.branch}`)).reverse().map(github.shown);
+        if ((m = /^\/pulls\/(\d+)(\/[a-z-]+)?$/.exec(path)) && !github.pulls.has(Number(m[1]))) return missing;
+        const pull = m && github.pulls.get(Number(m[1]));
+        if (pull && !m[2] && method === 'GET') return github.shown(pull);
+        if (pull && !m[2] && method === 'PATCH') { pull.state = body.state; return github.shown(pull); }
+        if (pull && m[2] === '/files' && method === 'GET') return [{ filename: 'timer.js', status: 'modified', additions: 1, deletions: 2, patch: '@@ -1,2 +1 @@\n-const a = 1;\n-const b = 2;\n+const a = 3;\n\\ No newline at end of file' }];
+        if (pull && m[2] === '/update-branch' && method === 'PUT') {
+            if (body.expected_head_sha !== github.refs.get(pull.branch)) return github.problem(422, 'expected head sha didn’t match current head ref.');
+            github.refs.set(pull.branch, github.keepCommit(github.commits.get(github.refs.get(pull.branch)).tree, [github.refs.get('main'), github.refs.get(pull.branch)], 'Merge main'));
+            return { message: 'Updating pull request branch.' };
+        }
+        if (pull && m[2] === '/merge' && method === 'PUT') {
+            const head = github.refs.get(pull.branch);
+            if (body.sha !== head) return github.problem(409, 'Head branch was modified. Review and try the merge again.');
+            if (pull.state !== 'open' || pull.draft || github.conflicts.has(pull.number)) return github.problem(405, 'Pull Request is not mergeable');
+            const sha = github.keepCommit(github.commits.get(head).tree, [github.refs.get('main')], body.commit_title);
+            github.refs.set('main', sha);
+            Object.assign(pull, { state: 'closed', merged_at: new Date().toISOString(), method: body.merge_method });
+            return { sha, merged: true };
+        }
+        if (is('POST', /^\/git\/blobs$/)) return { sha: github.blob(Buffer.from(body.content, body.encoding === 'base64' ? 'base64' : 'utf8')) };
+        if (is('POST', /^\/git\/trees$/)) {
+            const tree = new Map(github.trees.get(body.base_tree));
+            for (const e of body.tree) {
+                if (e.sha === null) { if (!tree.delete(e.path)) return github.problem(422, 'GitRPC::BadObjectState'); } else tree.set(e.path, { mode: e.mode, sha: e.sha || github.blob(e.content) });
+            }
+            return { sha: github.keepTree(tree) };
+        }
+        if (is('POST', /^\/git\/commits$/)) return github.trees.has(body.tree) && body.parents.every(p => github.commits.has(p)) ? { sha: github.keepCommit(body.tree, body.parents, body.message) } : github.problem(422, 'Tree SHA does not exist');
+        if (is('POST', /^\/git\/refs$/)) {
+            const name = body.ref.replace('refs/heads/', '');
+            if (github.refs.has(name)) return github.problem(422, 'Reference already exists');
+            github.refs.set(name, body.sha);
+            return { ref: body.ref };
+        }
+        if (is('POST', /^\/pulls$/)) {
+            if ([...github.pulls.values()].some(p => p.branch === body.head && p.state === 'open')) return github.problem(422, 'A pull request already exists');
+            return github.shown(github.pulls.get(github.keepPull(body)));
+        }
+        return github.problem(404, `the fake does not know ${method} ${path}`);
+    },
+};
+
+/* ---- the site itself ------------------------------------------------------- */
+
+const pages = {
+    /** { path: status } for the ones that are broken; or the text, for one that answers something else. */
+    broken: {},
+    asked: 0,
+    fetch(url) {
+        pages.asked++;
+        const status = pages.broken[url.pathname] || 200;
+        if (typeof status === 'string') return new Response(status);
+        return url.pathname.startsWith('/api/') ? Response.json({ ok: status === 200 }, { status }) : new Response('<title>CubingHQ</title>', { status });
+    },
+};
+
 global.fetch = async (address, options = {}) => {
     const url = new URL(address);
     if (url.hostname === 'db.example.com') return db.fetch(url, options);
     if (url.hostname === 'api.anthropic.com') return claude.fetch(url, options);
+    if (url.hostname === 'api.github.com') return github.fetch(url, options);
+    if (url.hostname === HOST) return pages.fetch(url);
     if (url.hostname === 'www.worldcubeassociation.org' && url.pathname === '/api/v0/me') {
         return options.headers.Authorization === 'Bearer wca-token'
             ? Response.json({ me: { id: 1, wca_id: '2020TEST01', name: 'Wanda' } })
@@ -139,6 +281,8 @@ function fresh() {
     db.down = false;
     db.before = null;
     claude.reset();
+    github.reset();
+    Object.assign(pages, { broken: {}, asked: 0 });
     rate._reset();
     configure();
     data.accounts = { [OWNER]: { name: 'Ana', email: 'ana@example.test' }, acct_other: { name: 'Bea', email: 'bea@example.test' } };
@@ -177,4 +321,4 @@ async function signIn() {
 const codeIn = (text) => (text.match(/^Código: (\S+)$/m) || [])[1];
 const tell = (code, body, headers) => call('agent', { body, headers: { origin: null, 'x-chq-admin': null, authorization: `Bearer ${code}`, ...headers } });
 
-module.exports = { claude, codeIn, tell, HOST, OWNER, PASSWORD, configure, clock, db, fresh, tokenFor, call, signIn };
+module.exports = { claude, github, pages, codeIn, tell, HOST, OWNER, PASSWORD, configure, clock, db, fresh, tokenFor, call, signIn };

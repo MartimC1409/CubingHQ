@@ -7,37 +7,62 @@
     <meta name="robots" content="noindex, nofollow">
     <meta name="color-scheme" content="light dark">
     <link rel="icon" href="/icons/icon-192.png">
-    <link rel="stylesheet" href="/admin/admin.css?v=1a8705c5">
+    <link rel="stylesheet" href="/admin/admin.css?v=6638b2af">
     <!-- Not deferred: it sets the chosen theme before anything is drawn. -->
-    <script src="/admin/admin.js?v=d184a916"></script>
-    <script src="/admin/runs.js?v=daacbf83" defer></script>
-    <script src="/admin/items.js?v=672cf37b" defer></script>
-    <script src="/admin/settings.js?v=b5784d10" defer></script>
+    <script src="/admin/admin.js?v=7147c065"></script>
+    <script src="/admin/charts.js?v=0bbe749d" defer></script>
+    <script src="/admin/agents.js?v=a10b2a95" defer></script>
+    <script src="/admin/changes.js?v=4e8bf35a" defer></script>
+    <script src="/admin/items.js?v=44b2a884" defer></script>
+    <script src="/admin/site.js?v=2f907f3a" defer></script>
+    <script src="/admin/home.js?v=b2644073" defer></script>
+    <script src="/admin/settings.js?v=740129e4" defer></script>
 </head>
 <body>
-    <header class="bar">
-        <span class="bar-name">CubingHQ <span class="bar-what">Painel</span></span>
-        <label class="theme" for="theme"><span>Tema</span>
-            <select id="theme">
-                <option value="">Sistema</option>
-                <option value="light">Claro</option>
-                <option value="dark">Escuro</option>
-            </select>
-        </label>
-        <button type="button" class="btn" id="logout" hidden>Sair</button>
-    </header>
     <div class="frame">
-        <nav id="nav" aria-label="Ecrãs do painel" hidden>
-            <a href="#inicio">Início</a>
-            <a href="#execucoes">Execuções</a>
-            <a href="#bugs">Bugs</a>
-            <a href="#ideias">Ideias</a>
-            <a href="#definicoes">Definições</a>
-        </nav>
-        <main id="view" tabindex="-1">
-            <noscript><p>O painel precisa de JavaScript.</p></noscript>
-        </main>
+        <aside class="side" id="side" hidden>
+            <p class="brand"><img src="/icons/icon-192.png" alt="" width="36" height="36"><span>CubingHQ <span class="soft">Painel</span></span></p>
+            <nav id="nav" aria-label="Ecrãs do painel">
+                <a href="#inicio" data-icon="home">Início</a>
+                <a href="#agentes" data-icon="agents">Agentes</a>
+                <a href="#alteracoes" data-icon="pull">Alterações</a>
+                <a href="#bugs" data-icon="bug">Bugs</a>
+                <a href="#ideias" data-icon="idea">Ideias</a>
+                <a href="#site" data-icon="site">Site</a>
+                <a href="#execucoes" data-icon="history">Execuções</a>
+                <a href="#definicoes" data-icon="settings">Definições</a>
+            </nav>
+            <div class="tools">
+                <label class="theme" for="theme"><span>Tema</span>
+                    <select id="theme">
+                        <option value="">Sistema</option>
+                        <option value="light">Claro</option>
+                        <option value="dark">Escuro</option>
+                    </select>
+                </label>
+                <button type="button" class="btn" id="logout">Sair</button>
+            </div>
+        </aside>
+        <div class="stage">
+            <header class="bar" id="bar">
+                <p class="brand"><img src="/icons/icon-192.png" alt="" width="32" height="32"><span>CubingHQ <span class="soft">Painel</span></span></p>
+                <a class="working" id="working" href="#agentes" hidden></a>
+                <button type="button" class="btn round" id="bell" popovertarget="news" aria-label="Notícias" hidden></button>
+            </header>
+            <main id="view" tabindex="-1">
+                <noscript><p>O painel precisa de JavaScript.</p></noscript>
+            </main>
+        </div>
     </div>
+    <nav id="tabs" class="tabs" aria-label="Atalhos" hidden>
+        <a href="#inicio" data-icon="home">Início</a>
+        <a href="#agentes" data-icon="agents">Agentes</a>
+        <a href="#alteracoes" data-icon="pull">Alterações</a>
+        <a href="#bugs" data-icon="bug">Bugs</a>
+        <button type="button" id="more" data-icon="more" aria-expanded="false" aria-controls="side">Mais</button>
+    </nav>
+    <section id="news" class="news" popover aria-label="Notícias"></section>
+    <div id="toasts" class="toasts"></div>
     <p id="live" class="unseen" role="status"></p>
 </body>
 </html>

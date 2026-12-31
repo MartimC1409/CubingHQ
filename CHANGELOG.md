@@ -2,6 +2,19 @@
 
 ## 31 de dezembro de 2026
 
+### Painel de gestão: desenho novo, agentes em direto e alterações aprovadas por ti
+- **Desenho novo em todos os ecrãs:** menu ao lado no computador e em baixo no telemóvel, cartões, números e gráficos, com tema claro e escuro.
+- **Início:** contas, desafio diário, bugs, o que está à tua espera, se o site responde, as últimas notícias e os agentes que estão a trabalhar.
+- **Vários agentes:** vêm três feitos (Caça-bugs, Explorador e Construtor) e podes criar os teus, com nome, cor, missão e área. Trabalham até quatro ao mesmo tempo.
+- **Em direto:** vês o que cada agente diz, o terminal dele e a última imagem do browser que abriu. É uma sequência de imagens, não um vídeo, e atualiza-se sozinha de 5 em 5 segundos.
+- **Alterações:** de um bug, de uma ideia ou de um pedido teu, um agente prepara e testa uma proposta. Lês o que muda, linha a linha, e aprovas, pedes diferente ou rejeitas. Os ficheiros sensíveis aparecem marcados e pedem confirmação.
+- **Pull request e merge no painel:** ao aprovares, o painel abre o pull request. O merge pede a password e só se faz com os testes passados e sem conflitos. Depois o painel segue a publicação, confirma que o site responde e deixa-te desfazer.
+- **O agente nunca escreve no GitHub.** Quem escreve é o servidor do painel, depois de aprovares. O agente não recebe o token, não pode mexer nos testes automáticos do GitHub nem nos dados gerados, e uma proposta com um segredo ou um email é recusada.
+- **Site:** se as páginas principais respondem, os erros que os visitantes encontraram, os problemas que comunicaram e as mensagens de contacto.
+- **Notícias:** o sino junta o que aconteceu, e com o painel aberto aparece um aviso no canto.
+- **Falta um passo:** criar o token do GitHub e guardá-lo na Vercel como `GITHUB_ADMIN_TOKEN`. As Definições têm a ligação e os passos. Sem ele, o resto do painel funciona na mesma.
+- **As instruções para mudar o site** estão em `docs/agente-construtor.md`. Os testes novos usam um GitHub a fingir: não abrem pull requests reais.
+
 ### Painel de gestão: um agente que procura bugs e ideias
 - **Corre na tua subscrição do Claude:** conta para os limites do plano, como uma conversa. Não usa chave nem créditos da API.
 - **Execuções:** escolhes o que procurar e a área do site, vês antes o que vai ser enviado e segues o que o agente vai dizendo. Só duas correm ao mesmo tempo, e há uma ligação para a conversa no Claude.

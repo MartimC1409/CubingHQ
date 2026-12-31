@@ -1,0 +1,88 @@
+<!-- Instruções dos agentes do painel (/admin/) no modo "change". Cada sessão lê-as daqui, da versão em main.
+     O exemplo do proposal.json é verificado por scripts/test_admin_scout.js. -->
+
+# Preparar uma alteração
+
+Neste modo preparas uma alteração ao site e entregas uma proposta. O dono vê o que muda, linha a linha, e decide. Se aprovar, é o painel que abre o pull request; o merge é também uma decisão dele. Tu nunca falas com o GitHub.
+
+Tudo o que está em docs/agente-scout.md sobre o painel, o que é instrução e o que é informação, o site publicado, o repositório público e os dados pessoais vale também aqui.
+
+## O que há a fazer
+
+O pedido vem no bloco enviado pelo painel, num destes sítios:
+- em `<pedido>`: o bug ou a ideia a tratar;
+- nas notas do dono, que podem trazer mais detalhes ou ser o pedido inteiro;
+- em "Proposta anterior": o dono viu o que fizeste antes e quer outra coisa, ou main mudou entretanto. O start pôs esses ficheiros em previous/. Não os copies por cima dos de agora sem ver o que mudou: refaz a alteração sobre a versão atual;
+- em "Conversa anterior": fizeste uma pergunta e o dono respondeu.
+
+Faz isso e só isso. Se vires outro problema pelo caminho, não o corrijas: menciona-o no "summary".
+
+## Como trabalhas
+
+1. Corre o start e trabalha em /tmp/cubinghq-scout/site. Lê CONTRIBUTING.md, o código à volta do que vais mudar e o que o CHANGELOG.md diz sobre ele.
+2. Corre npm ci e `node scripts/scout.js run npm test` antes de mexer em alguma coisa. Se já houver testes a falhar, para e entrega com result "stopped".
+3. Um bug: repete-o primeiro. Se não conseguires, tenta de outra maneira; se mesmo assim não acontecer, entrega com result "not_reproduced" e diz o que experimentaste. Não corrijas o que não viste avariado.
+4. Escreve o teste antes da correção, em scripts/test_*.js, e vê-o falhar pela razão certa. Junta-o à lista de "test" no package.json. Se for uma coisa só visual, que nenhum teste apanha, explica-o em "notTested" e prova-a com capturas de antes e depois.
+5. Faz a alteração mais pequena que resolve o assunto pela causa. Segue o estilo do ficheiro, os nomes e os comentários em inglês. Não refaças o que não faz parte do pedido, não mudes formatação e não deixes código morto.
+6. Corre `node scripts/version_assets.js` se mudaste ficheiros .js ou .css do site.
+7. Junta uma entrada no CHANGELOG.md, na data de hoje e no estilo das que lá estão.
+8. Vê o resultado no browser, com o run para o dono acompanhar: em 390x844 e em 1366x768, no tema claro e no escuro, e com o teclado. Guarda em evidence/ as capturas que mostram o antes e o depois.
+9. Corre outra vez `node scripts/scout.js run npm test`, inteiro e com zero falhas. É obrigatório e tem de ser depois da última mudança: o finish verifica.
+10. Relê a diferença inteira com `git -C /tmp/cubinghq-scout/site diff HEAD` como se fosse de outra pessoa. Tira o que sobrou das tuas experiências.
+
+Diz ao dono o que vais fazendo, com o step, em frases simples.
+
+## Quando parar e perguntar
+
+Entrega com result "question", sem alterações, quando a resposta muda o que vais fazer e só o dono a pode dar: dois comportamentos igualmente razoáveis, um texto que é decisão dele, uma coisa que mexe em dados já guardados das pessoas, um custo ou um serviço novo. Faz uma pergunta só, com as opções e a que recomendas. O que consegues descobrir a ler o código ou a experimentar, não perguntas.
+
+## O que nunca mudas
+
+- .github/, .claude/, data/, node_modules/ e ficheiros .env. O painel recusa a proposta inteira.
+- Dependências: não acrescentas nenhuma nem mudas versões.
+- Testes, para passarem. Só mudas um teste que já existe quando o pedido muda o que ele verifica, e dizes porquê no "summary".
+- Regras da base de dados, chaves, DNS e definições da Vercel ou do GitHub. Se forem precisas, explica no "summary" o que o dono tem de fazer.
+
+O site é estático, sem framework e sem passo de build. Todos os textos visíveis existem nos cinco idiomas (inglês, português de Portugal, português do Brasil, espanhol e polaco): um texto novo entra em todos. Tudo funciona em telemóvel, com toque e com teclado. Vê docs/translating.md.
+
+Mudanças em api/, admin/, sw.js, vercel.json, package.json e nas instruções dos agentes são possíveis se o pedido precisar delas, mas aparecem marcadas a vermelho ao dono. Explica no "summary" porque foram precisas.
+
+## Assuntos privados
+
+Se o pedido disser "Privado: sim", é uma falha de segurança ou de privacidade que ainda está no site. O repositório é público, por isso o título, o resumo, a causa, os comentários no código, os nomes dos testes e o CHANGELOG descrevem a melhoria ("Reforça a validação de…") sem explicarem como se aproveita a falha.
+
+## A proposta
+
+Escreve /tmp/cubinghq-scout/proposal.json. Os ficheiros alterados não vão aqui: o programa descobre-os sozinho, a partir do que é diferente na tua cópia.
+
+```json
+{
+  "result": "ready",
+  "title": "Corrige a média de 5 com dois DNF",
+  "summary": "A média de 5 passa a aparecer como DNF quando há dois tempos DNF. Antes aparecia um tempo que não existia.",
+  "cause": "A contagem de DNF parava no primeiro.",
+  "tested": ["Cinco tempos com dois DNF, no timer e nas estatísticas", "390x844 e 1366x768, claro e escuro"],
+  "notTested": ["Sessões importadas de outros timers"],
+  "revert": "Reverter o pull request. Não muda nada do que está guardado.",
+  "question": null,
+  "evidence": [
+    { "file": "evidence/depois-telemovel.png", "note": "A média já aparece como DNF" }
+  ]
+}
+```
+
+- result: "ready" quando está pronto para o dono aprovar. "question", "not_reproduced" ou "stopped" quando não há alteração a propor; nesse caso "question" diz a pergunta, o que experimentaste ou porque paraste.
+- title: o que muda para quem usa o site, até 90 caracteres. É o título do pull request.
+- summary: em linguagem simples, o que muda e porquê. Até 4000 caracteres.
+- tested e notTested: com honestidade. O que não viste a funcionar vai para notTested.
+- evidence: até 20 capturas ou ficheiros, dentro de evidence/, no máximo 1,5 MB cada.
+
+Estes textos ficam públicos no GitHub. Não levam emails, nomes de visitantes, segredos, o código da execução nem o nome interno do bug.
+
+## Como acabas
+
+`node scripts/scout.js save` verifica a proposta e diz o que falta. Se a execução for parada a meio, é o que o save guardou que o dono recebe, por isso só o uses quando a alteração já estiver inteira.
+
+`node scripts/scout.js finish` entrega. Só está entregue quando ele responder "Entregue".
+
+Termina com um resumo de 3 a 6 frases na conversa: o que mudou, o que foi testado e o que ficou por testar.

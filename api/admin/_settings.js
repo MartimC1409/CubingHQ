@@ -1,7 +1,7 @@
 /* ============================================================
    Settings and the connection to Claude
 
-     GET  settings        → { settings, connections, prompt, open }
+     GET  settings        → { settings, connections, github, prompt, open }
      POST settings-save   { change: { name: true | false } }
                           the password again to let the agent read more
 
@@ -14,12 +14,22 @@ const { bad } = require('./_lib/input.js');
 const audit = require('./_lib/audit.js');
 const settings = require('./_lib/settings.js');
 const claude = require('./_lib/claude.js');
+const github = require('./_lib/github.js');
 const runs = require('./_lib/runs.js');
 const { PROMPT } = require('./_agents/scout.js');
 
+/** A real question, so that a token that ended shows here and not half way through a change. */
+async function tryGithub() {
+    if (!github.isReady()) return null;
+    try { await github.get('/git/ref/heads/main'); return null; } catch (err) { return err.message; }
+}
+
 const show = route('GET', async () => {
-    const [current, open] = await Promise.all([settings.load(), runs.open()]);
-    return { settings: current, connections: claude.connections(), prompt: PROMPT, open: open.length };
+    const [current, open, problem] = await Promise.all([settings.load(), runs.open(), tryGithub()]);
+    return {
+        settings: current, connections: { ...claude.connections(), GITHUB_ADMIN_TOKEN: github.connection() },
+        github: { problem, expires: github.expires() }, prompt: PROMPT, open: open.length,
+    };
 });
 
 const save = route('POST', async ({ body, admin }) => {

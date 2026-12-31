@@ -19,7 +19,7 @@ const logged = [];
 console.error = ((log) => (...args) => (/^\[(admin|api|rtdb)\]/.test(String(args[0])) ? logged.push(args.join(' ')) : log(...args)))(console.error);
 
 const MINUTE = 60 * 1000;
-const ASK = { mode: 'bugs', area: 'timer', notes: '' };
+const ASK = { agent: 'bugs', area: 'timer', notes: '' };
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2]);
 let cookie, clicks = 0;
 
@@ -81,20 +81,21 @@ async function running(more) {
 
     /* ---- what is refused ------------------------------------------------------ */
     for (const [what, more] of [
-        ['a mode that does not exist', { mode: 'all' }], ['an area that does not exist', { area: 'x' }], ['endless notes', { notes: 'a'.repeat(2001) }],
+        ['no agent', { agent: undefined }], ['an agent with a strange name', { agent: { id: 'bugs' } }], ['an area that does not exist', { area: 'x' }], ['endless notes', { notes: 'a'.repeat(2001) }],
         ['notes that are not text', { notes: { a: 1 } }], ['no key', { key: undefined }], ['a strange key', { key: '../../../../../../x' }],
     ]) check(`${what} is refused`, (await start(more)).status === 400);
     check('and none of it left anything behind', claude.asked === 1 && Object.keys(await rtdb.get('coach/_admin/runs')).length === 1);
 
     /* ---- the places ------------------------------------------------------------ */
-    check('a second one fits', (await start({ area: 'fights' })).status === 200);
+    check('an agent that does not exist is a 404', (await start({ agent: 'x' })).status === 404 && (await start({ agent: '1700000000000-00000000' })).status === 404);
+    for (const area of ['fights', 'daily', 'vcube']) check(`one more fits: ${area}`, (await start({ area })).status === 200);
     r = await start({ area: 'api' });
-    check('a third at the same time does not', r.status === 409 && r.body.error.code === 'too_many', r.body);
-    check('and leaves nothing behind', Object.keys(await rtdb.get('coach/_admin/runs')).length === 2 && claude.asked === 2);
+    check('a fifth at the same time does not', r.status === 409 && r.body.error.code === 'too_many', r.body);
+    check('and leaves nothing behind', Object.keys(await rtdb.get('coach/_admin/runs')).length === 4 && claude.asked === 4);
     await ready();
-    await running();
+    for (const area of ['daily', 'vcube', 'timer']) await running({ area });
     const [a, b] = await Promise.all([start({ area: 'fights' }), start({ area: 'api' })]);
-    check('two at once cannot both take the last place', [a, b].filter(x => x.status === 200).length === 1 && claude.asked === 2, [a.body, b.body]);
+    check('two at once cannot both take the last place', [a, b].filter(x => x.status === 200).length === 1 && claude.asked === 4, [a.body, b.body]);
 
     await ready();
     const twice = { key: 'the-same-click-twice' };
@@ -122,15 +123,15 @@ async function running(more) {
     check('automatic starts with the first area never looked at', (await run(first)).area === 'timer');
     const [second] = await running({ area: 'auto' });
     check('and skips the one being looked at', (await run(second)).area === 'vcube');
-    r = await post('run-context', { mode: 'bugs', area: 'auto', notes: 'x' });
+    r = await post('run-context', { agent: 'bugs', area: 'auto', notes: 'x' });
     check('the preview is what would be sent, for the area it would be', r.status === 200 && r.body.area === 'daily' && /Área: daily/.test(r.body.text), r.body);
     check('without a code that works', !codeIn(r.body.text) && /^Código: \(/m.test(r.body.text));
     const { AREAS } = require('../api/admin/_agents/areas.js');
     await rtdb.set('coach/_admin/open', null);
     await rtdb.set('coach/_admin/areas', Object.fromEntries(AREAS.map(({ id: name }, i) => [name, { bugs: 1000 + (i + 3) % AREAS.length, features: 1000 + (i + 5) % AREAS.length }])));
-    const oldest = async (mode) => (await post('run-context', { mode, area: 'auto' })).body.area;
-    check('once all were seen, the one left alone the longest is next', await oldest('bugs') === AREAS.at(-3).id && await oldest('features') === AREAS.at(-5).id, [await oldest('bugs'), await oldest('features')]);
-    const sent = async (more) => /Reports de visitantes/.test((await post('run-context', { mode: 'bugs', area: 'timer', ...more })).body.text);
+    const oldest = async (agent) => (await post('run-context', { agent, area: 'auto' })).body.area;
+    check('once all were seen, the one left alone the longest is next', await oldest('bugs') === AREAS.at(-3).id && await oldest('ideias') === AREAS.at(-5).id, [await oldest('bugs'), await oldest('ideias')]);
+    const sent = async (more) => /Reports de visitantes/.test((await post('run-context', { agent: 'bugs', area: 'timer', ...more })).body.text);
     check('with visitors\' reports only when they are allowed', !(await sent()));
     check('or asked to be shown', await sent({ reports: true }));
 

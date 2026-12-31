@@ -8,7 +8,8 @@
      POST /api/admin/sessions-revoke
      POST /api/admin/agent            from the agent, with its run's code
 
-   and those listed at the top of _runs.js, _items.js and _settings.js.
+   and those listed at the top of _runs.js, _team.js, _items.js,
+   _changes.js, _overview.js and _settings.js.
 
    Each action but the agent's is built with route() from _lib/guard.js,
    which is where the session is asked for. See ../_lib/dispatch.js for why
@@ -26,6 +27,9 @@ module.exports = makeDispatcher('action', {
     'sessions-revoke': require('./_sessions-revoke.js'),
     agent: require('./_agent.js'),
     ...require('./_runs.js'),
+    ...require('./_team.js'),
     ...require('./_items.js'),
+    ...require('./_changes.js'),
+    ...require('./_overview.js'),
     ...require('./_settings.js'),
 });
