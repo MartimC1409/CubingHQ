@@ -1496,6 +1496,13 @@
             if (window.VCubeReplay) window.VCubeReplay.openCode(vsolve[1]);
             return;
         }
+        // One trainer, opened from another page: #trainers/week.
+        const trainer = /^#trainers\/([a-z0-9_]+)$/.exec(hash);
+        if (trainer) {
+            switchView('trainers', false);
+            if (window.TRHub) window.TRHub.openTrainer(trainer[1]);
+            return;
+        }
         // The news, opened on one filter (#news/records) or on one record's
         // story (#news/records/333/single/world, from the records table).
         const news = /^#news(?:\/([a-z]+)(?:\/([a-z0-9]+)\/(single|average)\/([a-z0-9-]+))?)?$/.exec(hash);

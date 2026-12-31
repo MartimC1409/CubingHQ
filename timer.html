@@ -49,7 +49,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css?v=5057d77d">
-    <link rel="stylesheet" href="timer.css?v=4238df53">
+    <link rel="stylesheet" href="timer.css?v=8cd730db">
     <link rel="stylesheet" href="launch-ui.css?v=facdfeb6">
     <link rel="stylesheet" href="emerald-ui.css?v=8ec56adc">
     <script src="emerald-ui.js?v=1f743b0e" defer></script>
@@ -137,9 +137,9 @@
     <script defer src="/_vercel/insights/script.js"></script>
     <script defer src="/_vercel/speed-insights/script.js"></script>
     <!-- Spanish, Brazilian Portuguese and Polish, fetched by i18n.js only when chosen. -->
-    <link rel="x-chq-dict" hreflang="es" href="i18n-es.js?v=31f2c314">
+    <link rel="x-chq-dict" hreflang="es" href="i18n-es.js?v=8d0fc219">
     <link rel="x-chq-dict" hreflang="pt-BR" href="i18n-pt-br.js?v=d2fece80">
-    <link rel="x-chq-dict" hreflang="pl" href="i18n-pl.js?v=161ab6be">
+    <link rel="x-chq-dict" hreflang="pl" href="i18n-pl.js?v=bf360efa">
 </head>
 <body>
     <div class="cs-fixed-navbar">
@@ -294,6 +294,12 @@
                         <div class="cs-stats-summary" id="cs-stats-summary">
                             <!-- Populated by timer.js -->
                         </div>
+                        <!-- The session as a chart (timer-chart.js), drawn only while open. -->
+                        <details class="cs-chart" id="cs-chart">
+                            <summary data-i18n="chart.title">Session chart</summary>
+                            <div id="cs-chart-body"></div>
+                            <a class="cs-chart-week" href="index.html#trainers/week" id="cs-chart-week" data-i18n="chart.week" hidden>See this week's diagnosis</a>
+                        </details>
                     </div>
                 </aside>
 
@@ -546,7 +552,7 @@
             return id;
         }
     </script>
-    <script src="i18n.js?v=e4289437"></script>
+    <script src="i18n.js?v=396dfc3f"></script>
     <script src="theme.js?v=03678ae7"></script>
     <!-- Holds a screen wake lock for as long as the site is open, so a phone
          doesn't dim and lock partway through a solve. Standalone. -->
@@ -560,6 +566,7 @@
     <script src="timer-pbs.js?v=7004f821"></script>
     <script src="cstimer-import.js?v=566f425b"></script>
     <script src="timer.js?v=90b28037"></script>
+    <script src="timer-chart.js?v=1057fd89"></script>
     <script src="ext-timers.js?v=8626c30b"></script>
     <script src="daily.js?v=839a75f3"></script>
     <script src="sync.js?v=59e776a0"></script>
