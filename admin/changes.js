@@ -126,10 +126,10 @@
         el('span', { class: 'row-title' }, c.title), chip(...STATUS[c.status]),
         el('span', { class: 'row-facts' }, [c.agent && c.agent.name, ago(c.at), c.files > 0 && plural(c.files, 'ficheiro', 'ficheiros'), c.pr && `pull request ${c.pr}`].filter(Boolean).join(' · '))))));
 
-    const stateOf = (p) => (p.ready ? ['Pronto para o merge', 'good'] : p.clash && p.clash.run ? ['A ser refeito'] : p.mends ? ['A juntar'] : p.tests === 'failure' || p.conflict ? ['Precisa de ti', 'bad'] : ['Ainda não']);
+    const stateOf = (p) => (p.ready ? ['Pronto para o merge', 'good'] : p.clash && p.clash.run ? ['A ser refeito'] : p.mends ? ['A juntar'] : p.tests === 'failure' || p.conflict ? ['Precisa de ti', 'bad'] : p.tests === 'pending' || p.tests === 'missing' ? ['A testar'] : ['Ainda não']);
     const pullRows = (pulls) => el('ul', { class: 'rows' }, ...pulls.map(p => el('li', {}, link(`alteracoes/pr-${p.number}`, { class: 'row' },
         el('span', { class: 'row-title' }, p.title), chip(...stateOf(p)),
-        el('span', { class: 'row-facts' }, [`Pull request ${p.number}`, p.stops[0] || 'Os testes passaram e não há conflitos.'].join(' · '))))));
+        el('span', { class: 'row-facts' }, [`Pull request ${p.number}`, p.clash && p.clash.run ? 'Chocava com outra alteração e foi pedida outra vez a um agente.' : p.stops[0] || 'Os testes passaram e não há conflitos.'].join(' · '))))));
 
     const releaseRows = (releases) => el('ul', { class: 'rows' }, ...releases.map(r => el('li', {}, link(`alteracoes/pr-${r.number}`, { class: 'row' },
         el('span', { class: 'row-title' }, r.title), chip(...RELEASE[r.state]), el('span', { class: 'row-facts' }, [`Pull request ${r.number}`, ago(r.at), r.problem].filter(Boolean).join(' · '))))));
@@ -298,7 +298,7 @@
                     el('div', { class: 'actions' }, button('Verificar outra vez', async () => { await send('pull-recheck'); await after(); }, { kind: 'main' }))),
                 el('div', { class: 'actions' },
                     !p.open && p.previewUrl && outsideButton(p.previewUrl, 'Ver como fica'),
-                    p.open && !p.fork && button('Trazer o que há de novo em main', async () => { await send('pull-update', { sha: p.sha }); announce('Já tem tudo o que está em main'); await after(); }),
+                    p.open && !p.fork && !redoing && button('Trazer o que há de novo em main', async () => { await send('pull-update', { sha: p.sha }); announce('Já tem tudo o que está em main'); await after(); }),
                     p.open && p.change && !redoing && !p.mends && (p.conflict || p.tests === 'failure') && button('Pedir ao agente que refaça', () => again(p.change, 'Pedir ao agente que refaça?', 'Ele recomeça a partir do que está agora em main e entrega uma proposta nova, que substitui esta.', false)),
                     p.merged && release && button('Desfazer esta alteração', revert),
                     p.open && !p.fork && button('Fechar sem merge', close, { kind: 'bad' })),
