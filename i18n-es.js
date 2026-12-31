@@ -1031,6 +1031,8 @@
         'timer.phase.dnf': "DNF",
         'timer.generating': "Generando scramble…",
         'timer.noSolves': "Todavía no hay tiempos — ¡pulsa espacio para empezar!",
+        'timer.solveDeleted': "Tiempo borrado: {t}",
+        'timer.undoDelete': "Deshacer",
         'timer.avgOf5': "Media de 5",
         'timer.meanOf3': "Media de 3",
         'stats.count': "Nº de solves",

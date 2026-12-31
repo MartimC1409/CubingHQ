@@ -79,7 +79,7 @@ const overview = route('GET', async () => {
         bugs: { ...status(bugs), open: openBugs.length, urgent: bugs.filter(b => b.status === 'new' && ['critical', 'high'].includes(b.severity)).length, severity: Object.fromEntries(SEVERITIES.map(s => [s, openBugs.filter(b => b.severity === s).length])) },
         ideas: status(ideas),
         changes: { pending: proposals.rows.filter(c => c.status === 'pending').length, answers: proposals.rows.filter(c => c.status === 'answer').length },
-        pulls: pulls && { open: pulls.rows.length, ready: pulls.rows.filter(p => p.ready).length, problems: pulls.releases.filter(r => r.state === 'problem').map(r => ({ number: r.number, title: r.title })), last: pulls.releases[0] || null },
+        pulls: pulls && { open: pulls.rows.length, ready: pulls.rows.filter(p => p.ready).length, mends: pulls.rows.some(p => p.mends), problems: pulls.releases.filter(r => r.state === 'problem').map(r => ({ number: r.number, title: r.title })), last: pulls.releases[0] || null },
         github: { connection: github.connection(), expires: github.expires() },
         accounts,
         errors: errors && { kinds: errors.filter(e => e.last > now - DAY).length, fresh: errors.filter(e => e.first > now - DAY).length },

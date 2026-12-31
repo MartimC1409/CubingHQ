@@ -73,7 +73,7 @@ async function page(before) {
 
 const areas = async () => (await rtdb.get('coach/_admin/areas')) || {};
 const steps = (id, last) => after(`coach/_admin/steps/${id}`, last);
-const lastSteps = (id) => latest(`coach/_admin/steps/${id}`, 4);
+const lastSteps = (id) => latest(`coach/_admin/steps/${id}`, 8);
 /** No news for longer than the work should take. Nothing is done about it: the owner decides. */
 const isQuiet = (run) => run.status in QUIET_MS && Date.now() - (run.seenAt || run.at) > QUIET_MS[run.status];
 

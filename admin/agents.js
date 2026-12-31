@@ -1,7 +1,8 @@
 /* ============================================================
    Admin panel — the agents, and what each one is doing
    ------------------------------------------------------------
-   #agentes          who is at work, live, and all the agents there are
+   #agentes          who is at work, live, next to all the agents there are:
+                     as big as the window, so nobody is below the fold
    #lancar/<agent>   gives one of them something to do; with /bug/<id> or
                      /idea/<id> it is about that one
    #agente/<id>      makes an agent, or changes one
@@ -10,7 +11,7 @@
 (function () {
     'use strict';
 
-    const { el, icon, api, announce, page, lead, screens, onLeave, onLive, slowDown, pulse, ask, problem, button, busy, link, outside, card, chip, bullets, facts, field, choice, when, ago, plural, day, time, dateTime, sessionOver, go, here } = window.Panel;
+    const { el, icon, api, announce, page, lead, screens, onLeave, onLive, slowDown, pulse, ask, problem, button, busy, link, outside, card, chip, bullets, facts, field, choice, parts, longer, backTo, when, ago, plural, day, time, dateTime, sessionOver, go, here } = window.Panel;
 
     const WORKS = { bugs: 'Procura bugs', features: 'Procura ideias', both: 'Procura bugs e ideias', change: 'Muda o site' };
     const TONES = ['Verde', 'Violeta', 'Laranja', 'Azul', 'Rosa', 'Cinzento'];
@@ -99,17 +100,19 @@
     function terminal() {
         const command = el('p', { class: 'term-command' }), state = el('span', { class: 'term-state' }), out = el('pre', { tabindex: '0', 'aria-label': 'Terminal do agente' });
         const node = el('div', { class: 'term' }, el('div', { class: 'term-top' }, command, state), out);
-        let at = 0;
+        let at = 0, following = true;
+        // Kept at the end, unless somebody went up to read. While it is
+        // hidden it has no height and says nothing about where they were.
+        const toEnd = () => { if (following) out.scrollTop = out.scrollHeight; };
+        out.addEventListener('scroll', () => { if (out.clientHeight) following = out.scrollHeight - out.scrollTop - out.clientHeight < 40; });
+        new ResizeObserver(toEnd).observe(out);
         const update = (term) => {
             command.textContent = term ? `$ ${term.command}` : 'Terminal';
             state.textContent = !term ? '' : term.running ? 'a correr' : term.code === 0 ? 'terminou bem' : 'terminou com erro';
             if (term && term.at === at) return;
             at = term ? term.at : 0;
-            // Kept at the end, unless somebody went up to read.
-            const following = out.scrollHeight - out.scrollTop - out.clientHeight < 40;
             out.textContent = term ? term.text || '' : 'Ainda não correu nenhum comando.';
-            // Drawn first: before that it has no height to scroll.
-            if (following) requestAnimationFrame(() => { out.scrollTop = out.scrollHeight; });
+            requestAnimationFrame(toEnd);   // drawn first
         };
         update(null);
         return { node, update };
@@ -117,22 +120,23 @@
 
     const stepRow = (step) => el('li', {}, el('time', { class: 'soft', datetime: new Date(step.at).toISOString() }, time.format(step.at)), el('span', { class: 'what' }, step.text));
 
-    /** A card that follows one of the open runs. */
+    /** A card that follows one of the open runs. How much of it shows depends on the room it gets (admin.css, .station). */
     function station(first) {
         const eye = monitor(), term = terminal();
-        const state = el('span'), facts = el('p', { class: 'soft' }), title = el('h3'), steps = el('ol', { class: 'timeline' });
-        const agent = agentOf(first);
-        const node = el('article', { class: `card station tone-${agent.tone || 0}`, 'data-run': first.id },
-            el('div', { class: 'station-top' }, face(agent), el('div', {}, title, facts), state),
-            eye.node, term.node, steps,
-            el('div', { class: 'actions' }, link(`execucoes/${first.id}`, { class: 'btn main' }, 'Ver tudo'), button('Parar', () => stopRun(first.id), { kind: 'bad' })));
+        const state = el('span'), begun = el('span'), title = link(`execucoes/${first.id}`), steps = el('ol', { class: 'timeline' });
+        const agent = agentOf(first), about = `${agent.name}, ${subject(first)}`;
+        const node = el('article', { class: 'card station', 'data-run': first.id }, el('div', { class: 'station-in' },
+            el('div', { class: 'station-top' }, face(agent), el('div', {}, el('h3', {}, title), el('p', { class: 'soft' }, state, begun)),
+                el('div', { class: 'actions' }, link(`execucoes/${first.id}`, { class: 'btn round see', title: 'Ver tudo', 'aria-label': `Ver tudo: ${about}` }, icon('expand')),
+                    button(icon('stop'), () => stopRun(first.id), { kind: 'round bad', title: 'Parar', 'aria-label': `Parar: ${about}` }))),
+            eye.node, term.node, steps));
         function update(run) {
             title.textContent = subject(run);
-            facts.textContent = `${agent.name} · começou ${ago(run.at)}`;
+            begun.textContent = `${agent.name} · ${ago(run.at)}`;
             state.replaceChildren(stateChip(run));
             eye.update(run);
             term.update(run.term);
-            const last = run.last.slice(0, 3);
+            const { last } = run;
             if (steps.dataset.last !== String(last[0] && last[0].id)) {
                 steps.dataset.last = String(last[0] && last[0].id);
                 steps.replaceChildren(...(last.length ? last.map(stepRow) : [el('li', { class: 'soft' }, 'O agente demora uns minutos a arrancar.')]));
@@ -142,38 +146,100 @@
         return { node, update };
     }
 
-    /** All of them, kept as they are from one answer to the next. @param none  what to say when there is nobody */
-    function stations(none) {
-        const list = el('div', { class: 'stations' }), known = new Map();
-        const empty = el('div', {}, none);
+    /**
+     * Everybody at work side by side, to go from one to another with a touch.
+     * @param make  (run, props, ...inside) => the button or link of one of them
+     */
+    function strip(make) {
+        const node = el('nav', { class: 'strip', 'aria-label': 'Agentes a trabalhar' });
+        let drawn = null, on = null;
+        const mark = (id) => { on = id; for (const one of node.children) one.toggleAttribute('aria-current', one.dataset.id === id); };
+        return { node, mark, update(runs) {
+            const now = runs.map(run => `${run.id}${run.quiet}`).join();
+            if (now === drawn) return;
+            drawn = now;
+            // The same agent can be on two things at once: then what it is on tells them apart.
+            const named = (run) => (runs.filter(other => agentOf(other).name === agentOf(run).name).length < 2 ? agentOf(run).name : run.item || run.mode === 'change' ? subject(run) : nameOf(run.area));
+            node.replaceChildren(...runs.map(run => make(run, { 'data-id': run.id, class: run.quiet && 'is-bad', title: subject(run), 'aria-label': `${agentOf(run).name}: ${subject(run)}` }, face(agentOf(run)), el('span', {}, named(run)))));
+            node.hidden = runs.length < 2;
+            mark(on);
+        } };
+    }
+
+    /** What there is to see when nobody works: what was done last. */
+    function idle(words) {
+        const past = el('div', { class: 'scrolls' });
+        const node = el('div', { class: 'card idle' }, el('p', {}, words), past);
+        const stillHere = here();
+        return { node, async look() {
+            const data = await api('runs').catch(() => null);   // it is only an extra
+            if (!data || !stillHere()) return;
+            learn(data);
+            const over = data.rows.filter(run => run.ended).slice(0, 8);
+            past.replaceChildren(...(over.length ? [el('h3', {}, 'Últimas execuções'), runRows(over)] : []));
+        } };
+    }
+
+    /**
+     * All of those at work, kept as they are from one answer to the next: side
+     * by side where there is room, one at a time and swiped where there is not.
+     * @param words  what to say when there is nobody
+     */
+    function stations(words) {
+        const list = el('div', { class: 'stations' }), known = new Map(), nobody = idle(words);
+        const who = strip((run, props, ...inside) => el('button', { type: 'button', ...props, onclick: () => known.get(run.id).node.scrollIntoView({ block: 'nearest', inline: 'start' }) }, ...inside));
+        const seen = new IntersectionObserver((entries) => { for (const e of entries) if (e.isIntersecting) who.mark(e.target.dataset.run); }, { root: list, threshold: 0.6 });
+        onLeave(() => seen.disconnect());
+        let before = null;
         onLive((live) => {
             learn(live);
-            for (const [id, one] of known) if (!live.runs.some(run => run.id === id)) { one.node.remove(); known.delete(id); }
+            for (const [id, one] of known) if (!live.runs.some(run => run.id === id)) { seen.unobserve(one.node); one.node.remove(); known.delete(id); }
             for (const run of live.runs) {
                 if (known.has(run.id)) known.get(run.id).update(run);
-                else { const one = station(run); known.set(run.id, one); list.append(one.node); }
+                else { const one = station(run); known.set(run.id, one); list.append(one.node); seen.observe(one.node); }
             }
-            empty.hidden = live.runs.length > 0;
+            who.update(live.runs);
+            nobody.node.hidden = live.runs.length > 0;
+            list.hidden = !live.runs.length;
+            if (!live.runs.length && before !== 0) nobody.look();
+            before = live.runs.length;
         });
-        return el('div', {}, empty, list);
+        return el('div', { class: 'wall' }, who.node, nobody.node, list);
     }
 
     /* ---- the agents ----------------------------------------------------------- */
 
+    /** One of the owner's agents: what it is for, when it last worked, and the way to start it. */
+    function member(agent) {
+        const last = el('span');
+        const node = el('li', { class: 'member' }, face(agent), el('div', { title: agent.about || agent.mission }, el('h3', {}, agent.name), el('p', { class: 'soft' }, WORKS[agent.work], last)),
+            el('div', { class: 'actions' },
+                !agent.builtIn && link(`agente/${agent.id}`, { class: 'btn round', title: 'Editar', 'aria-label': `Editar: ${agent.name}` }, icon('edit')),
+                link(`lancar/${agent.id}`, { class: 'btn main round', title: 'Lançar', 'aria-label': `Lançar: ${agent.name}` }, icon('play'))));
+        return { node, update(runs) {
+            const working = runs.filter(run => agentOf(run).id === agent.id);
+            if (working.length) agent.last = { id: working[0].id, at: working[0].at };
+            node.classList.toggle('is-working', working.length > 0);
+            last.replaceChildren(' · ', agent.last ? link(`execucoes/${agent.last.id}`, {}, working.length ? 'a trabalhar agora' : ago(agent.last.at)) : 'ainda não trabalhou');
+        } };
+    }
+
     function agents() {
         page('Agentes', () => api('agents'), (data) => {
             learn(data);
-            lead(link('agente', { class: 'btn main' }, icon('plus'), 'Criar um agente'));
-            return [
-                agentNotice(data),
-                el('section', {}, el('h2', {}, 'A trabalhar agora'), stations(card(null, el('p', {}, 'Ninguém está a trabalhar. Escolhe um agente aqui em baixo e lança-o: vês aqui o ecrã, o terminal e o que ele diz, em direto.')))),
-                el('section', {}, el('h2', {}, 'Os teus agentes'), el('div', { class: 'team' }, ...data.rows.map(agent => el('article', { class: 'card member' },
-                    el('div', { class: 'station-top' }, face(agent), el('div', {}, el('h3', {}, agent.name), el('p', { class: 'soft' }, WORKS[agent.work]))),
-                    el('p', { class: 'mission' }, agent.about || agent.mission),
-                    el('p', { class: 'soft' }, agent.last ? link(`execucoes/${agent.last.id}`, {}, agent.last.ended ? `Última vez: ${ago(agent.last.at)}` : 'Está a trabalhar agora') : 'Ainda não trabalhou.'),
-                    el('div', { class: 'actions' }, link(`lancar/${agent.id}`, { class: 'btn main', 'aria-label': `Lançar: ${agent.name}` }, icon('play'), 'Lançar'),
-                        !agent.builtIn && link(`agente/${agent.id}`, { class: 'btn', 'aria-label': `Editar: ${agent.name}` }, 'Editar')))))),
-            ].filter(Boolean);
+            lead(link('agente', { class: 'btn main' }, icon('plus'), 'Criar', longer(' um agente')));
+            const team = data.rows.map(member);
+            const wall = el('section', { class: 'at-work' }, el('h2', { class: 'unseen' }, 'A trabalhar agora'), stations('Ninguém está a trabalhar. Lança um dos teus agentes: vês aqui o ecrã, o terminal e o que ele diz, em direto.'));
+            const crew = el('section', { class: 'card crew' }, el('h2', {}, 'Os teus agentes'), el('ul', { class: 'team scrolls' }, ...team.map(one => one.node)));
+            for (const one of team) one.update([]);
+            let chosen = false;
+            const which = parts([['wall', 'Em direto', wall], ['crew', `Equipa (${team.length})`, crew]], 'crew', () => { chosen = true; });
+            onLive(({ runs }) => {
+                for (const one of team) one.update(runs);
+                which.label('wall', runs.length ? `Em direto (${runs.length})` : 'Em direto');
+                if (!chosen) which.show(runs.length ? 'wall' : 'crew');
+            });
+            return [agentNotice(data), el('div', { class: 'desk pocket agents' }, which.node, wall, crew)].filter(Boolean);
         });
     }
 
@@ -300,7 +366,7 @@
     function list() {
         page('Execuções', () => api('runs'), (data) => {
             learn(data);
-            lead(link('lancar', { class: 'btn main' }, icon('play'), 'Lançar um agente'));
+            lead(link('lancar', { class: 'btn main' }, icon('play'), 'Lançar', longer(' um agente')));
             const rows = el('div', { class: 'card' }, runRows(data.rows));
             let next = data.next;
             const more = button('Mostrar mais', async () => {
@@ -372,7 +438,7 @@
         }, ({ run, suspicions, bugs, ideas }, rename) => {
             rename(subject(run));
             const eye = monitor(), term = terminal();
-            const status = el('div');
+            const status = el('div'), warnings = el('div');
             const describe = (now) => {
                 status.replaceChildren(facts([
                     ['Agente', el('span', { class: 'who-is' }, face(agentOf(now)), agentOf(now).name)],
@@ -383,7 +449,8 @@
                     ['Conversa', now.session && outside(`https://claude.ai/code/${now.session}`, 'Abrir no Claude')],
                     ['Sobre', now.item && link(`${ITEMS[now.item.kind][1]}/${now.item.id}`, {}, now.item.kind === 'bug' ? 'Um bug' : 'Uma ideia')],
                     ['Notas', now.notes],
-                ]), ...[
+                ]));
+                warnings.replaceChildren(...[
                     now.error && problem({ message: now.error }),
                     now.quiet && el('p', { class: 'notice' }, now.seenAt ? 'O agente não dá notícias há mais de 2 horas. Pode ter chegado ao limite do teu plano, ou estar à espera de ti na conversa.' : 'O agente ainda não deu sinal. Abre a conversa no Claude para veres se arrancou.'),
                 ].filter(Boolean));
@@ -401,14 +468,20 @@
 
             if (!run.ended) {
                 lead(button('Parar', async () => { if (await stopRun(id)) await redraw({ quietly: true }); }, { kind: 'bad' }));
+                backTo('agentes');
                 line.start();
-                return [status, el('div', { class: 'live' }, card('O ecrã do agente', eye.node), card('O que está a acontecer', line.node), card('O terminal', term.node))];
+                const others = strip((other, props, ...inside) => link(`execucoes/${other.id}`, props, ...inside));
+                others.mark(id);
+                onLive(({ runs }) => others.update(runs));
+                const said = card('O que está a acontecer', line.node), typed = card('O terminal', term.node), about = card('Detalhes', status);
+                const which = parts([['said', 'O que diz', said], ['typed', 'Terminal', typed], ['about', 'Detalhes', about]], 'said');
+                return [others.node, warnings, el('div', { class: 'desk pocket live' }, el('section', { class: 'card eye' }, el('h2', { class: 'unseen' }, 'O ecrã do agente'), eye.node), which.node, said, typed, about)];
             }
 
             lead();
             const history = el('details', { class: 'card', ontoggle: () => { if (history.open && !history.dataset.asked) { history.dataset.asked = '1'; line.start(); } } },
                 el('summary', {}, el('h2', {}, 'O que o agente foi fazendo')), run.screenAt && eye.node, line.node, run.screenAt && term.node);
-            return [status, ...results(run, suspicions, bugs, ideas), run.steps > 0 && history];
+            return [status, warnings, ...results(run, suspicions, bugs, ideas), run.steps > 0 && history];
         });
         slowDown();   // it follows its own run
     }

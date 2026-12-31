@@ -5,7 +5,7 @@
 
    Needs Playwright (not a dependency of the site) and openssl:
      npm run test:admin-e2e
-   One part alone: node scripts/admin_e2e.js looking|changing|watching
+   One part alone: node scripts/admin_e2e.js looking|changing|watching|fitting
    ADMIN_SHOTS=<dir> saves a screenshot of each screen. */
 'use strict';
 const fs = require('fs');
@@ -23,7 +23,7 @@ const adminApi = require('../api/admin/[action].js');
 
 const ROOT = path.join(__dirname, '..');
 const SHOTS = process.env.ADMIN_SHOTS || '';
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.txt': 'text/plain' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain' };
 let pass = 0, fail = 0;
 function ok(label, cond, extra) { if (cond) { pass++; console.log(`  ok  ${label}`); } else { fail++; console.error(`FAIL ${label}` + (extra !== undefined ? ` — ${typeof extra === 'string' ? extra : JSON.stringify(extra)}` : '')); } }
 
@@ -77,9 +77,9 @@ const inspect = (page) => page.evaluate(() => {
     return found;
 });
 
-/** The three parts do not depend on each other, so each has its own process and they run together. */
+/** The four parts do not depend on each other, so each has its own process and they run together. */
 async function all() {
-    const parts = await Promise.all(['looking', 'changing', 'watching'].map(part => new Promise(done => {
+    const parts = await Promise.all(['looking', 'changing', 'watching', 'fitting'].map(part => new Promise(done => {
         execFile(process.execPath, [__filename, part], { maxBuffer: 1e8 }, (err, out, errors) => {
             console.log(`\n${part}\n${out.trimEnd()}${errors && `\n${errors.trimEnd()}`}`);
             const [, passed = 0, failed = 1] = /(\d+) passed, (\d+) failed/.exec(out) || [];
@@ -271,7 +271,7 @@ async function one() {
         await title(page, 'Agentes');
         const lynx = page.locator('.member', { hasText: 'Olho de lince' });
         ok('the new agent is with the others', await lynx.waitFor().then(() => true, () => false) && await page.locator('.member').count() === 4 && await lynx.locator('img, b').count() === 0);
-        await lynx.locator('text=Editar').click();
+        await lynx.getByLabel('Editar: Olho de lince').click();
         await title(page, 'Editar agente');
         ok('it can be changed', await page.getByLabel('Nome', { exact: true }).inputValue() === 'Olho de lince' && await page.getByLabel('Área onde costuma trabalhar', { exact: true }).inputValue() === 'timer' && await page.getByLabel('Cor', { exact: true }).inputValue() === '4');
         await page.getByLabel('Nome', { exact: true }).fill('Lince');
@@ -509,6 +509,245 @@ async function one() {
         ok('the list has what waits, what is open and what came of the rest', await page.locator('.card', { hasText: 'Últimas publicações' }).locator('.chip', { hasText: 'Publicada' }).count() === 1 && await page.locator('.card', { hasText: 'Já decididas' }).locator('.row').count() === 3 && await page.locator('.card', { hasText: 'Nenhuma proposta por decidir' }).isVisible());
         await screen(page, 'changes', 'Alterações');
 
+        /* ---- three agents at the same time ------------------------------------------------------ */
+        const { stampOf } = require('../api/_lib/stamps.js');
+        const cookie = (await page.context().cookies()).map(c => `${c.name}=${c.value}`).join('; ');
+        const lines = Array.from({ length: 9 }, (_, i) => `const n${i} = ${i};\n`), code = (n, line) => lines.map((l, i) => (i === n ? line : l)).join('');
+        const pageFor = (js) => `<script src="timer.js?v=${stampOf(js)}"></script>\n`;
+        fakes.github.push({ 'timer.js': lines.join(''), 'index.html': pageFor(lines.join('')) });
+        const waiting = [];
+        for (const [name, js] of [['Primeira', code(1, 'one();\n')], ['Segunda', code(5, 'two();\n')], ['Terceira', code(1, 'three();\n')]]) {
+            const started = await fakes.call('run-start', { cookie, body: { agent: 'construtor', area: 'site', notes: name, key: `three-at-once-${name}` } });
+            const given = await fakes.tell(lastCode(), { change: proposal({ title: `Alteração ${name}`, summary: 'Muda.', evidence: [], files: [text('timer.js', js), text('index.html', pageFor(js))] }), final: true });
+            if (started.status !== 200 || given.status !== 200) throw new Error(started.text + given.text);
+            waiting.push(started.body.run || started.body.id);
+        }
+        const opens = [];
+        for (const id of waiting) opens.push((await fakes.call('change-approve', { cookie, body: { id } })).body.pr);
+        const headOf = (n) => fakes.github.refs.get(fakes.github.pulls.get(n).branch);
+        for (const n of opens) { fakes.github.tests(headOf(n)); fakes.github.vercel(headOf(n), 'success'); }
+        const [firstHead, secondHead, thirdHead] = opens.map(headOf), sessions = fakes.claude.sessions.length;
+        // The second one is open somewhere else while the first goes in.
+        const other = await page.context().newPage();
+        await other.goto(`${origin}/admin/#alteracoes/pr-${opens[1]}`);
+        await other.locator('.road', { hasText: 'À tua espera' }).waitFor();
+        await page.goto(`${origin}/admin/#alteracoes/pr-${opens[0]}`);
+        await title(page, 'Alteração Primeira');
+        await page.locator('.road', { hasText: 'À tua espera' }).waitFor();
+        await page.click('text=Fazer o merge');
+        const mended = page.waitForResponse('**/api/admin/pulls-mend');
+        await page.click('dialog button.main');
+        await page.locator('.road', { hasText: 'A publicar' }).waitFor();
+        ok('merging one puts it into the others, without being asked', (await (await mended).json()).joined === 1 && headOf(opens[0]) === firstHead && headOf(opens[1]) !== secondHead && fakes.github.read(fakes.github.pulls.get(opens[1]).branch, 'index.html') === pageFor(code(1, 'one();\n').replace(lines[5], 'two();\n')));
+        ok('and the one that clashes goes back to an agent', fakes.claude.sessions.length === sessions + 1 && /mexe nas mesmas linhas \(timer\.js\)/.test(fakes.claude.sessions.at(-1).text) && headOf(opens[2]) === thirdHead);
+        await other.click('text=Fazer o merge');
+        await other.click('dialog button.main');
+        ok('a page left open says what changed instead of merging', await other.locator('.stops', { hasText: 'ainda não foi testado' }).waitFor().then(() => true, () => false) && await other.locator('button', { hasText: 'Fazer o merge' }).isDisabled() && fakes.github.pulls.get(opens[1]).state === 'open');
+        fakes.github.tests(headOf(opens[1]));
+        fakes.github.vercel(headOf(opens[1]), 'success');
+        ok('and is ready again by itself', await other.locator('.road', { hasText: 'À tua espera' }).waitFor({ timeout: 15000 }).then(() => true, () => false));
+        await page.goto(`${origin}/admin/#alteracoes`);
+        await title(page, 'Alterações');
+        await page.locator('.row', { hasText: 'Alteração Segunda' }).first().waitFor();
+        ok('the list tells them apart', await page.locator('.row', { hasText: 'Alteração Segunda' }).locator('.chip', { hasText: 'Pronto para o merge' }).count() === 1 && await page.locator('.row', { hasText: 'Alteração Terceira' }).locator('.chip', { hasText: 'A ser refeito' }).count() === 1);
+        await screen(page, 'three-at-once', 'Alterações');
+        await page.locator('.row', { hasText: 'Alteração Terceira' }).first().click();
+        await title(page, 'Alteração Terceira');
+        ok('the clash is explained, with the agent that is on it', await page.locator('.stops', { hasText: 'Mexe nas mesmas linhas que outra alteração que entrou primeiro (timer.js)' }).isVisible() && await page.locator('text=Pedir ao agente que refaça').count() === 0);
+        await screen(page, 'clash', 'Alteração Terceira');
+        await page.click('text=Ver o agente');
+        ok('one tap away', /#execucoes\//.test(page.url()) && await page.locator('.live').waitFor().then(() => true, () => false));
+        // Something went in from outside the panel, with nobody looking: seen on the next visit.
+        fakes.github.push({ 'timer.js': code(1, 'one();\n').replace(lines[8], 'outside();\n'), 'index.html': pageFor('outside') });
+        const before = headOf(opens[1]);
+        const late = other.waitForResponse('**/api/admin/pulls-mend');
+        await other.goto('about:blank');
+        await other.goto(`${origin}/admin/#alteracoes/pr-${opens[1]}`);
+        await late;
+        ok('what came in from outside is put in on the next visit', await other.locator('.stops', { hasText: 'ainda não foi testado' }).waitFor({ timeout: 15000 }).then(() => true, () => false) && headOf(opens[1]) !== before && fakes.github.read(fakes.github.pulls.get(opens[1]).branch, 'timer.js').includes('outside();'));
+        await other.close();
+    }
+
+    /* ==== as big as the window, and at work from a phone ==== */
+    async function fitting() {
+        const { page, png, cookie } = await inside();
+        for (const name of ['Revisor de textos', 'Só com o polegar']) await fakes.call('agent-save', { cookie, body: { name, work: 'bugs', area: 'timer', mission: 'Vê se está tudo bem.', tone: 3 } });
+        const { rows: team } = (await fakes.call('agents', { method: 'GET', cookie })).body;
+        const at = async (width, height, hash) => {
+            await page.setViewportSize({ width, height });
+            await page.goto(`${origin}/admin/#robots`);
+            await page.goto(`${origin}/admin/#${hash}`);
+        };
+        /** Which of these are not whole in the window; and whether the page can be scrolled down. */
+        const outside = (selector) => page.evaluate((s) => {
+            const tabs = document.querySelector('#tabs'), foot = tabs.checkVisibility() ? tabs.getBoundingClientRect().top : innerHeight;
+            return [...document.querySelectorAll(s)].filter(n => n.checkVisibility()).map(n => [n, n.getBoundingClientRect()])
+                .filter(([, r]) => r.top < 0 || r.left < 0 || r.right > innerWidth + 1 || r.bottom > foot + 1 || r.width < 20 || r.height < 20).map(([n, r]) => `${n.className} ${Math.round(r.top)}-${Math.round(r.bottom)}`);
+        }, selector);
+        const scrolls = () => page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+
+        /* ---- nobody at work ---------------------------------------------------- */
+        await at(1280, 720, 'agentes');
+        ok('with nobody at work it shows what was done last', await page.locator('.idle .row', { hasText: 'Timer e estatísticas' }).waitFor().then(() => true, () => false));
+        await at(390, 664, 'agentes');
+        await page.locator('.member').first().waitFor();
+        ok('and on a phone it opens on the agents, ready to start', !(await page.locator('.wall').isVisible()) && await scrolls() <= 0 && !(await outside('.crew')).length, await outside('.crew'));
+
+        /* ---- four at work --------------------------------------------------------- */
+        const ids = [];
+        for (const [agent, area] of [['bugs', 'timer'], ['ideias', 'trainers'], ['bugs', 'i18n'], [team.at(-1).id, 'daily']]) {
+            ids.push((await fakes.call('run-start', { cookie, body: { agent, area, key: crypto.randomUUID() } })).body.id);
+            const code = fakes.codeIn(fakes.claude.sessions.at(-1).text);
+            for (let i = 0; i < 12; i++) await fakes.tell(code, { step: `Passo ${i}: estou a ver se as médias, os recordes e as penalizações batem certo.` });
+            await fakes.tell(code, { screen: { data: png.toString('base64'), title: 'O timer' } });
+            await fakes.tell(code, { term: { command: 'npm test', text: 'ok\n'.repeat(60), code: null, running: true } });
+        }
+        await page.reload();   // with nobody at work it asks for news less often
+        for (const [width, height] of [[1440, 900], [1280, 720], [1200, 800], [1000, 640]]) {
+            await at(width, height, 'agentes');
+            await page.locator('.station .monitor-screen img').nth(3).waitFor();
+            const out = await outside('.station, .station .monitor-screen, .station .round, .crew');
+            ok(`${width}×${height}: the four at work and the agents are all in the window, and it does not scroll`, !out.length && await scrolls() <= 0 && await page.locator('.member').count() === 5, { out, scrolls: await scrolls() });
+            await at(width, height, 'inicio');
+            await page.locator('.station .monitor-screen img').first().waitFor();
+            const home = await outside('.figure, .stations, .todo-card');
+            ok(`${width}×${height}: so are the numbers, who is at work and what waits on the first screen`, !home.length && (height < 860 || await scrolls() <= 0), { home, scrolls: await scrolls() });
+            await at(width, height, `execucoes/${ids[0]}`);
+            await page.locator('.live .monitor-screen img').waitFor();
+            await page.locator('.timeline li').nth(11).waitFor();
+            const run = await outside('.live > *, .strip a, .live .term');
+            ok(`${width}×${height}: and one of them alone`, !run.length && await scrolls() <= 0, { run, scrolls: await scrolls() });
+        }
+        ok('from one, the others are a click away', await page.locator('.strip a').count() === 4 && await page.locator('.strip [aria-current]').count() === 1);
+        await at(1280, 500, 'agentes');
+        await page.locator('.station').nth(3).waitFor();
+        ok('in a window too low for that the page scrolls instead of squeezing them', await scrolls() > 0 && await page.locator('.station').first().evaluate(n => n.offsetHeight > 200));
+
+        /* ---- on a phone ------------------------------------------------------------- */
+        for (const [width, height] of [[390, 844], [390, 664], [360, 640]]) {
+            await at(width, height, 'agentes');
+            await page.locator('.strip button').nth(3).waitFor();
+            const last = page.locator('.station').nth(3), inSight = (n) => n.evaluate((node) => new Promise(done => { new IntersectionObserver(([e], o) => { if (e.intersectionRatio > 0.98) { o.disconnect(); done(true); } }, { threshold: [0.98, 1] }).observe(node); setTimeout(() => done(false), 3000); }));
+            const out = await outside('.strip button, .stations, .parts');
+            ok(`${width}×${height}: the page does not scroll, and there is one button for each at work`, !out.length && await scrolls() <= 0 && await page.locator('.strip button').count() === 4, { out, scrolls: await scrolls() });
+            await page.locator('.strip button').nth(3).click();
+            ok(`${width}×${height}: each is one tap away`, await inSight(last) && await page.locator('.strip button[aria-current]').count() === 1 && await page.locator('.strip button').nth(3).evaluate(n => n.hasAttribute('aria-current')));
+            await page.click('.parts >> text=Equipa (5)');
+            ok(`${width}×${height}: and so are the ones that can be started`, await page.locator('.crew').isVisible() && !(await page.locator('.wall').isVisible()) && await scrolls() <= 0);
+            await at(width, height, `execucoes/${ids[0]}`);
+            await page.locator('.live .monitor-screen img').waitFor();
+            const run = await outside('.live > *, .live .monitor-screen, .strip a, .lead .btn, .back');
+            ok(`${width}×${height}: a run fits in the window`, !run.length && await scrolls() <= 0, { run, scrolls: await scrolls() });
+        }
+        ok('two runs of the same agent have different names', new Set(await page.locator('.strip a').allTextContents()).size === 4, await page.locator('.strip a').allTextContents());
+        await page.click('.parts >> text=Terminal');
+        ok('its parts take turns', await page.locator('.live .term pre').isVisible() && !(await page.locator('.live .timeline').isVisible()) && await page.locator('.parts [aria-pressed="true"]').textContent() === 'Terminal');
+        ok('and the terminal is at its end', await page.locator('.live .term pre').evaluate(n => n.scrollHeight > n.clientHeight && n.scrollTop + n.clientHeight >= n.scrollHeight - 2));
+        await screen(page, 'run-of-four', 'Bugs em Timer', '.parts button');
+        await page.setViewportSize({ width: 390, height: 664 });
+        await page.locator('.strip a:not([aria-current])').first().click();
+        await page.waitForFunction(was => !location.hash.endsWith(was), ids[0]);
+        await page.locator('.live').waitFor();
+        await page.click('.back');
+        ok('the way back is on the page', (await title(page, 'Agentes')) === 'Agentes' && page.url().endsWith('#agentes'));
+        await page.locator('.station').first().waitFor();
+        await screen(page, 'agents-four', 'Agentes');
+        await page.setViewportSize({ width: 390, height: 664 });
+        await page.evaluate(() => { document.querySelector('.agents').old = true; });
+        await page.click('#tabs a[href="#agentes"]');
+        ok('touching the tab that is open draws it again', await page.waitForFunction(() => { const now = document.querySelector('.agents'); return now && !now.old; }, null, { timeout: 5000 }).then(() => true, () => false));
+        for (const [hash, name] of [['lancar', 'Agentes'], ['bugs/bug-pequeno', 'Bugs'], ['nova-ideia', 'Ideias']]) {
+            await page.goto(`${origin}/admin/#${hash}`);
+            ok(`${hash}: back is to ${name}`, await page.locator('.back', { hasText: name }).waitFor().then(() => true, () => false) && await page.locator('#nav [aria-current]').getAttribute('href') === `#${name.toLowerCase()}`);
+        }
+        await page.goto(`${origin}/admin/#bugs`);
+        await page.locator('.row').first().waitFor();
+        ok('a screen of the menu has none', await page.locator('.back').count() === 0);
+        ok('the filters wait behind a button', !(await page.getByLabel('Gravidade').isVisible()) && await page.getByLabel('Procurar').isVisible());
+        await page.click('text=Filtros');
+        ok('and it opens them', await page.getByLabel('Gravidade').isVisible() && await page.locator('.filters-more').getAttribute('aria-expanded') === 'true' && !(await inspect(page)).length, await inspect(page));
+        // iOS zooms the page in to a field with smaller letters, and leaves it there.
+        await page.click('#more');
+        const small = await page.evaluate(() => [...document.querySelectorAll('input, select, textarea')].filter(n => parseFloat(getComputedStyle(n).fontSize) < 16).map(n => n.id || n.name));
+        ok('no field makes an iPhone zoom in', !small.length, small);
+        await page.selectOption('#theme', 'dark');
+        ok('the edge of the phone follows the theme', await page.evaluate(() => [...document.querySelectorAll('meta[name="theme-color"]')].every(m => m.content === '#070b0a')));
+
+        /* ---- a decision, while its reasons are read ------------------------------------------- */
+        const open = await fakes.call('run-stop', { cookie, body: { id: ids[3] } });
+        ok('one is stopped', open.status === 200, open.text);
+        await fakes.call('run-start', { cookie, body: { agent: 'construtor', area: 'site', notes: 'Muda o botão', key: crypto.randomUUID() } });
+        await fakes.tell(fakes.codeIn(fakes.claude.sessions.at(-1).text), { final: true, change: JSON.stringify({ result: 'ready', title: 'Outro botão', summary: 'Muda.\n'.repeat(60), cause: 'C', tested: ['T'], notTested: [], revert: 'R', checks: [{ command: 'npm test', exitCode: 0 }], baseCommit: fakes.github.refs.get('main'), files: [{ path: 'timer.js', op: 'put', mode: '100644', encoding: 'utf-8', content: 'const a = 9;\n' }] }) });
+        await page.goto(`${origin}/admin/#alteracoes`);
+        await page.locator('.row', { hasText: 'Outro botão' }).click();
+        await page.locator('.decide').waitFor();
+        const whole = async () => !(await outside('.decide, .decide .btn')).length;
+        const top = await whole();
+        await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+        ok('the decision is at hand from the start of a long proposal to its end', top && await whole() && await scrolls() > 600);
+        ok('and covers nothing at the end', await page.evaluate(() => { const [last, decide] = [...document.querySelectorAll('#view > div > *')].slice(-2).map(n => n.getBoundingClientRect()); return last.bottom <= decide.top; }));
+        await screen(page, 'proposal-long', 'Outro botão');
+        await page.context().close();
+
+        /* ---- added to a home screen: signing in happens on the site, and it comes back ------------- */
+        fakes.fresh();
+        const app = await browser.newContext({ ignoreHTTPSErrors: true, locale: 'pt-PT', viewport: { width: 390, height: 664 } });
+        // The site itself asks others for its typeface and its numbers: not here.
+        await app.route(url => url.origin !== origin, route => route.abort());
+        await app.route('**/api/auth/login', route => route.fulfill({ json: { token: owner(), user: { id: fakes.OWNER, username: 'Ana', name: 'Ana', email: 'ana@example.test', emailVerified: true } } }));
+        let account = { status: 200, json: { user: { id: fakes.OWNER, username: 'Ana', name: 'Ana', email: 'ana@example.test', emailVerified: true } } };
+        await app.route('**/api/auth/me', route => route.fulfill(account));
+        const phone = await app.newPage();
+        phone.setDefaultTimeout(8000);
+        current = phone;
+        await phone.goto(`${origin}/admin/`);
+        const manifest = await phone.evaluate(async () => (await fetch(document.querySelector('link[rel="manifest"]').href)).json());
+        const icon = await phone.evaluate(async () => { const i = new Image(); i.src = document.querySelector('link[rel="apple-touch-icon"]').href; await i.decode(); return i.naturalWidth; });
+        ok('an iPhone finds its own name and picture for it', manifest.short_name === 'CHQ Admin' && manifest.start_url === '/admin/' && icon === 180, { manifest, icon });
+        await phone.click('text=Ir para o CubingHQ');
+        ok('without an account the site asks for one at once', await phone.locator('#auth-email').waitFor().then(() => true, () => false) && new URL(phone.url()).pathname === '/');
+        await phone.fill('#auth-email', 'ana@example.test');
+        await phone.fill('#auth-password', 'uma password qualquer');
+        await phone.click('#auth-submit-btn');
+        ok('and once signed in it goes back to the panel', (await title(phone, 'Entrar no painel')) === 'Entrar no painel' && new URL(phone.url()).pathname === '/admin/', phone.url());
+        await enter(phone, fakes.PASSWORD);
+        await title(phone, 'Olá, Ana');
+        const restored = phone.waitForResponse('**/api/auth/me');
+        await phone.goto(`${origin}/`);
+        await restored;
+        await phone.waitForTimeout(500);
+        ok('only that once', new URL(phone.url()).pathname === '/');
+        await phone.evaluate(() => { localStorage.clear(); sessionStorage.setItem('chq_return', JSON.stringify({ to: '//example.com/', at: Date.now() })); });
+        await phone.reload();
+        await phone.waitForTimeout(500);
+        ok('and never to another site', !(await phone.locator('#auth-email').isVisible()));
+        // An account that is not the owner's: sent back, it would go round for ever.
+        await app.clearCookies();
+        account = { status: 200, json: { user: { id: 'acct_other', username: 'Rui', name: 'Rui', email: 'rui@example.test', emailVerified: true } } };
+        await phone.evaluate(t => { sessionStorage.clear(); localStorage.setItem('chq_auth_token', t); }, fakes.tokenFor('acct_other'));
+        await phone.goto(`${origin}/admin/`);
+        await title(phone, 'Entrar no painel');
+        await enter(phone, fakes.PASSWORD);
+        await title(phone, 'Esta conta não tem acesso');
+        const known = phone.waitForResponse('**/api/auth/me');
+        await phone.click('text=Ir para o CubingHQ');
+        await known;
+        await phone.waitForTimeout(500);
+        ok('nor somebody it does not let in', new URL(phone.url()).pathname === '/' && await phone.evaluate(() => sessionStorage.getItem('chq_return')) === null);
+        // The commonest on a phone: the site's session ran out.
+        account = { status: 401, json: { error: 'x' } };
+        await phone.evaluate(() => localStorage.setItem('chq_auth_token', 'x.y.z'));
+        await phone.goto(`${origin}/admin/`);
+        await title(phone, 'Entrar no painel');
+        await enter(phone, fakes.PASSWORD);
+        await title(phone, 'Entra na tua conta');
+        await phone.click('text=Ir para o CubingHQ');
+        await phone.locator('#auth-email').waitFor();
+        await phone.fill('#auth-email', 'ana@example.test');
+        await phone.fill('#auth-password', 'uma password qualquer');
+        await phone.click('#auth-submit-btn');
+        ok('a session that ran out comes back too', (await title(phone, 'Entrar no painel')) === 'Entrar no painel' && new URL(phone.url()).pathname === '/admin/', phone.url());
+        await app.close();
     }
 
     /* ==== the site, what goes wrong and the way out ==== */
@@ -670,7 +909,7 @@ async function one() {
     }
 
     try {
-        await { looking, changing, watching }[process.argv[2]]();
+        await { looking, changing, watching, fitting }[process.argv[2]]();
         ok('no script errors, no policy violations, nothing asked of another site', !problems.length, problems);
     } catch (err) {
         ok('every step could be taken', false, err.message.split('\n').slice(0, 4).join(' ') + (err.stack.match(/admin_e2e\.js:\d+/) || [''])[0]);

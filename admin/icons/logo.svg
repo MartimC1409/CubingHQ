@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- The panel's picture: the site's cube inside a shield. The .png files next to it are made from this one by scripts/admin_icons.js. -->
+  <defs><linearGradient id="green" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c9a69"/><stop offset="1" stop-color="#0c4a33"/></linearGradient></defs>
+  <rect width="512" height="512" fill="url(#green)"/>
+  <path fill="#fff" d="M256 62 432 120V262C432 362 360 424 256 460 152 424 80 362 80 262V120Z"/>
+  <g>
+    <rect x="152" y="146" width="62" height="62" rx="13" fill="#ff6b35"/><rect x="225" y="146" width="62" height="62" rx="13" fill="#f7c948"/><rect x="298" y="146" width="62" height="62" rx="13" fill="#2ecc71"/>
+    <rect x="152" y="219" width="62" height="62" rx="13" fill="#e74c3c"/><rect x="225" y="219" width="62" height="62" rx="13" fill="#6366f1"/><rect x="298" y="219" width="62" height="62" rx="13" fill="#3498db"/>
+    <rect x="152" y="292" width="62" height="62" rx="13" fill="#9b59b6"/><rect x="225" y="292" width="62" height="62" rx="13" fill="#1abc9c"/><rect x="298" y="292" width="62" height="62" rx="13" fill="#ff6b35"/>
+  </g>
+</svg>

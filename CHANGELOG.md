@@ -2,6 +2,29 @@
 
 ## 31 de dezembro de 2026
 
+### Painel de gestão: vários agentes ao mesmo tempo, sem conflitos para resolver
+- **A causa:** os agentes não chocavam no que faziam. Chocavam nas linhas em que todas as alterações mexem: os números de versão (`?v=`) nas páginas, o topo deste ficheiro e a lista de testes do `package.json`. Bastava uma entrar para as outras ficarem bloqueadas.
+- **O painel junta sozinho:** ao abrir um pull request e logo depois de cada merge, põe o que há de novo em main nos outros pull requests abertos nele. Escreve outra vez as versões, guarda as novidades de todos e soma os testes, os textos e os estilos novos. Os testes correm outra vez sobre o resultado.
+- **O que não encaixa volta ao agente:** quando duas alterações mexem mesmo nas mesmas linhas, ou quando juntas deixam de passar nos testes, o painel pede-a outra vez ao agente, uma vez, e avisa. A proposta nova continua a precisar da tua aprovação.
+- **Um agente novo sabe o que os outros têm em curso**, para não fazer o mesmo nem mexer no que não precisa.
+- **As Alterações atualizam-se sozinhas** enquanto houver testes a correr ou alguma coisa a juntar.
+- **O merge continua a ser só teu**, com password e com os testes a passar.
+
+### Painel de gestão: tudo à vista, e pronto para trabalhar no telemóvel
+- **Agentes sem scroll:** os que estão a trabalhar e a lista de todos os teus agentes cabem na janela, lado a lado. O que não cabe desliza dentro do próprio cartão, e não a página toda.
+- **De um agente para outro:** dentro de uma execução há um botão para cada um dos outros que estão a trabalhar.
+- **Início:** números, agentes, o que precisa de ti, gráfico e notícias na mesma janela. Numa janela baixa, o gráfico e as notícias passam para baixo.
+- **Sem ninguém a trabalhar** aparecem as últimas execuções.
+- **No telemóvel:** cada agente fica a um toque, "Em direto" e "Equipa" separam quem trabalha de quem podes lançar, há sempre um botão para voltar, e as decisões (aprovar, rejeitar, fazer o merge) ficam fixas em baixo enquanto lês. Tocar no separador já aberto atualiza o ecrã.
+- **Ícone próprio:** o cubo dentro de um escudo verde, com o nome "CHQ Admin". Adicionado ao ecrã principal do telemóvel, o painel abre como uma aplicação separada da do site.
+- **Iniciar sessão a partir do painel:** quem não tem sessão vai ao site, entra, e volta sozinho ao painel.
+- `scripts/admin_icons.js` faz os ícones a partir de `admin/icons/logo.svg`.
+
+### Timer: anular depois de apagar um tempo
+- **Apagar um tempo já não é definitivo:** durante 7 segundos aparece uma faixa "Tempo apagado: 12.34" com o botão Anular. Vale para o ×, o botão Apagar, o caixote da lista, o Backspace e o Ctrl+Z, sem perguntas de confirmação.
+- **Anular devolve o tempo ao mesmo lugar**, com o scramble, a penalização e as médias de antes, mesmo que a conta já tenha sincronizado entretanto.
+- **No telemóvel** a faixa aparece por cima da lista de tempos. **Com o teclado**, o primeiro Tab depois de apagar vai direto ao botão. `scripts/test_timer_undo.js` confirma tudo isto.
+
 ### Média de 3 certa no 6x6, no 7x7 e no Clock
 - **Corrigido:** Mean-3 usava os últimos cinco tempos. Agora usa os três últimos e aparece logo ao terceiro, nas estatísticas e nos recordes pessoais.
 - **O nome também:** no telemóvel e no aviso de recorde novo, estas provas diziam "Ao5" e passam a dizer "Mean-3".

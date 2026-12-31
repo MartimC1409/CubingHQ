@@ -11,6 +11,7 @@
     --hover: light-dark(#eaf0ed, #18231f);
     --line: light-dark(#dde5e1, #1f2c27);
     --field: light-dark(#6f8078, #6b7d75);
+    --more: light-dark(rgb(12 21 18 / .16), rgb(0 0 0 / .4));
     --shadow: 0 1px 2px light-dark(rgb(12 21 18 / .05), transparent), 0 8px 24px light-dark(rgb(12 21 18 / .05), transparent);
     /* text */
     --ink: light-dark(#0c1512, #f2f7f4);
@@ -44,6 +45,9 @@
     --round: 20px;
     --round-in: 12px;
     --gap: 20px;
+    /* what a phone keeps for itself at the bottom and the top */
+    --foot: env(safe-area-inset-bottom, 0px);
+    --crown: env(safe-area-inset-top, 0px);
     --mono: ui-monospace, 'JetBrains Mono', SFMono-Regular, Menlo, Consolas, monospace;
 }
 :root[data-theme="light"] { color-scheme: light; }
@@ -51,6 +55,9 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
+p:empty { display: none; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+a, button, select, summary { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 
 body {
     margin: 0;
@@ -79,14 +86,20 @@ code, pre, .diff { font-variant-ligatures: none; }
 .brand img { border-radius: 10px; }
 .brand .soft { font-weight: 500; }
 
-.bar { display: flex; align-items: center; gap: 8px; max-width: 1360px; margin: 0 auto; padding: 12px 16px 0; }
+.bar { display: flex; align-items: center; justify-content: flex-end; gap: 8px; max-width: 1360px; margin: 0 auto; padding: calc(12px + var(--crown)) max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); }
 .bar .brand { margin-right: auto; }
+.is-inside .bar .brand { display: none; }
 .working { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 999px; background: var(--accent-soft); color: var(--ink); font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: beat 1.6s ease-in-out infinite; }
 @keyframes beat { 50% { opacity: .35; } }
 
-main { max-width: 1360px; margin: 0 auto; padding: 16px 16px 64px; }
-.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px var(--gap); min-height: 44px; margin-bottom: var(--gap); }
+main { max-width: 1360px; margin: 0 auto; padding: 16px max(16px, env(safe-area-inset-right, 0px)) 64px max(16px, env(safe-area-inset-left, 0px)); }
+/* The title of a screen is on the line of the bar, which keeps only its own end of it. */
+.is-inside main { margin-top: -44px; padding-top: 0; }
+.head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 44px; margin-bottom: 16px; }
+.head .lead { margin-left: auto; }
+.back-word { display: none; }
+.longer { margin-left: -4px; }
 
 nav a, #more { position: relative; display: flex; align-items: center; color: var(--ink-2); text-decoration: none; cursor: pointer; }
 nav a:hover, #more:hover { color: var(--ink); }
@@ -104,7 +117,7 @@ nav a:hover, #more:hover { color: var(--ink); }
 .theme { display: flex; flex: 1; align-items: center; gap: 8px; color: var(--ink-2); font-size: 14px; }
 .theme select { flex: 1; min-width: 0; }
 
-.tabs { position: fixed; z-index: 3; inset: auto 0 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 0 4px env(safe-area-inset-bottom); background: var(--card); border-top: 1px solid var(--line); }
+.tabs { position: fixed; z-index: 3; inset: auto 0 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 0 4px var(--foot); background: var(--card); border-top: 1px solid var(--line); }
 .tabs a, #more { flex-direction: column; justify-content: center; gap: 2px; min-height: 60px; padding: 0; border: 0; background: none; font-family: inherit; font-size: 12px; font-weight: 500; line-height: 1.3; }
 .tabs a[aria-current], #more.is-current { color: var(--accent); font-weight: 700; }
 #more .icon { stroke-width: 3.5; }
@@ -112,22 +125,79 @@ nav a:hover, #more:hover { color: var(--ink); }
 
 /* On a phone the whole menu comes up from under “Mais”. */
 @media (max-width: 999px) {
-    .side { position: fixed; z-index: 2; inset: auto 8px calc(68px + env(safe-area-inset-bottom)); display: none; gap: 16px; max-height: calc(100dvh - 90px); padding: 16px; overflow: auto; border: 1px solid var(--line); border-radius: var(--round); box-shadow: 0 12px 48px rgb(0 0 0 / .3); }
+    .side { position: fixed; z-index: 2; inset: auto 8px calc(68px + var(--foot)); display: none; gap: 16px; max-height: calc(100dvh - 90px); padding: 16px; overflow: auto; border: 1px solid var(--line); border-radius: var(--round); box-shadow: 0 12px 48px rgb(0 0 0 / .3); }
     .side.is-open { display: grid; }
     .side .brand { display: none; }
     #nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .is-inside main { padding-bottom: 100px; }
+    .is-inside main { padding-bottom: calc(84px + var(--foot)); }
+    .is-inside .head { max-width: calc(100% - 52px); }
+    .working { display: none; }
+    /* Under another screen: the way back on the first line, and the title in full below it. */
+    .head:has(.back) { max-width: none; }
+    .head .btn.back { justify-content: flex-start; gap: 2px; width: auto; margin: 0 calc(100% - 200px) 0 -10px; padding-right: 12px; border: 0; background: none; color: var(--accent); }
+    .back-word { display: inline; }
+    .theme select { font-size: 16px; }   /* smaller, and iOS zooms the page in to it */
 }
 @media (min-width: 1000px) {
     .is-inside .frame { display: grid; grid-template-columns: 256px minmax(0, 1fr); }
     .side { position: sticky; top: 0; display: flex; flex-direction: column; gap: 28px; height: 100dvh; padding: 24px 16px 16px; overflow: auto; border-right: 1px solid var(--line); }
     .tools { margin-top: auto; }
     .tabs { display: none; }
-    .is-inside .bar .brand { visibility: hidden; }
     .bar { padding: 16px 32px 0; }
     main { padding: 0 32px 64px; }
-    .is-inside main { margin-top: -44px; }
-    .is-inside .head { max-width: calc(100% - 280px); }
+    .is-inside .head { max-width: calc(100% - 280px); margin-bottom: 20px; }
+}
+
+/* ---- a screen as big as the window ----
+   .desk is one: what does not fit scrolls inside its own card, never the
+   page, so nothing that matters is below the fold. On a computer only; one
+   that is also .pocket is the same on a phone. In a window so low that it
+   would be no use (--least) the page scrolls after all. */
+main { --least: 560px; }
+.desk { display: grid; gap: var(--gap); min-height: 0; }
+.desk > *, .desk > .card { min-width: 0; min-height: 0; margin: 0; }
+/* A shadow at the edge says that there is more there: it is painted on the frame, under covers that move with what scrolls. */
+.scrolls {
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    background:
+        linear-gradient(var(--card) 40%, transparent) top / 100% 24px no-repeat local,
+        linear-gradient(transparent, var(--card) 60%) bottom / 100% 24px no-repeat local,
+        linear-gradient(var(--more), transparent) top / 100% 10px no-repeat scroll,
+        linear-gradient(transparent, var(--more)) bottom / 100% 10px no-repeat scroll;
+}
+main:has(.desk), body:has(.desk) .bar { max-width: 1720px; }
+main:has(.pocket) { display: flex; flex-direction: column; }
+main:has(.pocket) > :last-child { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+main:has(.pocket) .notice { flex: none; }
+.pocket { flex: 1; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.desk > .card:has(> .scrolls) { display: flex; flex-direction: column; }
+.desk > .card > h2 { flex: none; }
+.desk > .card > .scrolls { flex: 1; }
+/* In a low window the first screen keeps what is happening and what waits in sight; the chart and the news come under it. */
+@media (min-width: 1000px) and (max-height: 860px) {
+    main:has(.home) { --least: calc(max(540px, 100dvh) + 284px); }
+    .home { grid-template-rows: auto minmax(0, 1fr) 280px; }
+}
+@media (max-width: 999px) {
+    .is-inside main:has(.pocket) { --least: 480px; height: max(var(--least), calc(100dvh - 73px - var(--crown) - var(--foot))); margin-bottom: calc(61px + var(--foot)); padding-bottom: 12px; }
+}
+@media (min-width: 1000px) {
+    .is-inside main:has(.desk) { display: flex; flex-direction: column; height: max(var(--least), calc(100dvh - 16px)); padding-bottom: 24px; }
+    main:has(.desk) > :last-child { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+    .desk { flex: 1; }
+}
+
+/* Its parts one at a time on a phone, picked with these. */
+.parts { display: none; gap: 4px; padding: 4px; border-radius: 16px; background: var(--hover); }
+.parts button { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--round-in); background: none; color: var(--ink-2); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.parts button:hover { color: var(--ink); }
+.parts button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: var(--shadow); }
+.parts.always { display: flex; }
+@media (max-width: 999px) {
+    .parts { display: flex; }
+    .is-away { display: none !important; }
 }
 
 /* ---- what screens are made of ---- */
@@ -168,6 +238,14 @@ textarea { border-radius: var(--round-in); font: inherit; resize: vertical; }
 .field input, .field select, .field textarea { display: block; width: 100%; margin-top: 4px; font-weight: 400; }
 .hint { margin: 4px 0 0; color: var(--ink-2); font-size: 14px; font-weight: 400; }
 .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 12px; }
+.filters-more { display: none; }
+@media (max-width: 599px) {
+    .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .filters-first { display: flex; grid-column: 1 / -1; align-items: end; gap: 8px; }
+    .filters-first .field { flex: 1; }
+    .filters-more { display: inline-flex; margin-bottom: 16px; }
+    .filters:not(.is-open) > :not(.filters-first) { display: none; }
+}
 
 /* An empty alert keeps its place in the page, not its margin. */
 .problem:empty { margin: 0; }
@@ -234,7 +312,7 @@ dialog pre { margin-bottom: 16px; }
 /* ---- what is going on ---- */
 
 .feed, .todo { list-style: none; margin: 0 -8px; padding: 0; }
-.feed-row, .todo a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 12px; align-items: center; min-height: 52px; padding: 6px 8px; border-radius: var(--round-in); color: var(--ink); text-decoration: none; }
+.feed-row, .todo a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 12px; align-items: center; min-height: 48px; padding: 4px 8px; border-radius: var(--round-in); color: var(--ink); text-decoration: none; }
 .todo a { grid-template-columns: auto minmax(0, 1fr); font-weight: 500; }
 .feed-row:hover, .todo a:hover { background: var(--hover); }
 .feed-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
@@ -249,21 +327,38 @@ dialog pre { margin-bottom: 16px; }
 .toasts { position: fixed; z-index: 4; inset: 68px 16px auto auto; display: grid; gap: 8px; width: min(420px, calc(100vw - 32px)); }
 .toast { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 8px 12px 8px 16px; border: 1px solid var(--accent); border-radius: var(--round); background: var(--card); box-shadow: 0 12px 48px rgb(0 0 0 / .25); }
 
-.figures { display: flex; flex-wrap: wrap; gap: var(--gap); margin-bottom: var(--gap); }
-.figure { display: flex; flex: 1 1 200px; flex-direction: column; gap: 4px; min-width: 0; margin: 0; color: var(--ink); text-decoration: none; }
+/* The first screen: its numbers in a line, and under them two rows of two. */
+.home .top { min-width: 0; }
+.figures { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--gap); }
+.figure { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; align-items: end; min-width: 0; margin: 0; padding: 14px 16px; color: var(--ink); text-decoration: none; }
 a.figure:hover { border-color: var(--accent); }
-.figure-top { display: flex; align-items: center; gap: 10px; color: var(--ink-2); font-size: 14px; font-weight: 500; line-height: 1.25; }
-.figure-icon { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: var(--round-in); background: var(--accent-soft); color: var(--accent); }
-.figure-value { margin-top: 8px; font-size: 32px; font-weight: 700; line-height: 1.1; letter-spacing: -.03em; }
-.figure-note { color: var(--ink-2); font-size: 14px; }
+.figure-top { display: flex; grid-column: 1 / -1; align-items: center; gap: 8px; color: var(--ink-2); font-size: 14px; font-weight: 500; line-height: 1.25; }
+.figure-icon { display: grid; flex: none; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: var(--accent-soft); color: var(--accent); }
+.figure-icon .icon { width: 17px; height: 17px; }
+.figure-value { margin-top: 6px; font-size: 28px; font-weight: 700; line-height: 1.1; letter-spacing: -.03em; white-space: nowrap; }
+.figure-note { grid-column: 1 / -1; color: var(--ink-2); font-size: 13px; }
+@media (min-width: 1000px) {
+    .home { grid-template: auto minmax(0, 6fr) minmax(0, 5fr) / minmax(0, 1fr) minmax(300px, 360px); }
+    .home > .top { grid-column: 1 / -1; }
+    .home > .news-card { grid-area: 3 / 2; }
+    .home > .numbers { grid-area: 3 / 1; }
+}
 .figure.is-bad .figure-icon { background: var(--bad-soft); color: var(--bad); }
-.spark { width: 100%; height: 30px; margin-top: auto; }
+.spark { grid-area: 2 / 2; width: 72px; height: 28px; }
+@media (min-width: 1000px) and (max-width: 1279px) { .spark { width: 40px; } .figure { padding: 12px; } .figure-icon { display: none; } }
 
 /* ---- charts ---- */
 
-.chart figcaption { margin-bottom: 8px; }
-.chart h2, .chart figcaption p { margin-bottom: 4px; }
-.plot { position: relative; min-height: 200px; }
+/* One at a time, under the buttons that carry their names. */
+.numbers .parts { flex: none; margin-bottom: 12px; }
+.numbers > .scrolls { display: flex; flex-direction: column; }
+.numbers .chart { display: flex; flex: 1; flex-direction: column; min-height: 0; margin: 0; padding: 0; border: 0; box-shadow: none; }
+.numbers .chart h2 { display: none; }
+.chart figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; font-size: 14px; }
+.chart figcaption p { margin-bottom: 4px; }
+/* Its height comes from here, not from what is drawn in it: a chart is drawn as high as its place. */
+.plot { position: relative; height: 200px; }
+@media (min-width: 1000px) { .numbers .plot { flex: 1; height: auto; min-height: 130px; } }
 /* It is drawn again when its place changes size; until then it must not be wider than it. */
 .plot svg { display: block; max-width: 100%; touch-action: pan-y; }
 .plot text { fill: currentColor; color: var(--ink-2); font-size: 12px; font-variant-numeric: tabular-nums; }
@@ -306,31 +401,115 @@ table { border-collapse: collapse; }
 .tone-4 { --tone: var(--tone-4); }
 .tone-5 { --tone: var(--tone-5); }
 
-.stations, .team { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: var(--gap); margin-bottom: var(--gap); }
-.stations:empty { margin: 0; }
-.stations > *, .team > * { min-width: 0; margin: 0; }
-.team { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
-.station { display: flex; flex-direction: column; gap: 14px; }
-.station-top { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 0; }
-.station-top > div { flex: 1; min-width: 0; }
-.station-top h3 { margin: 0; overflow-wrap: anywhere; }
-.station-top p { margin: 0; font-size: 14px; }
-.station .timeline { flex: 1; }
-.station .term pre { height: 116px; }
-.member { display: flex; flex-direction: column; gap: 12px; }
-.member > p { margin: 0; font-size: 14px; }
-.member .actions { margin-top: auto; }
-.mission { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow-wrap: anywhere; }
-.form .station-top { margin-bottom: 20px; }
+/* The owner's agents, a line each. */
+.team { margin: 0 -8px; padding: 0; list-style: none; }
+.member { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px; border-radius: var(--round-in); }
+.member + .member { border-top: 1px solid var(--line); }
+.member > div:not(.actions) { flex: 1; min-width: 0; }
+.member h3 { margin: 0; overflow-wrap: anywhere; line-height: 1.3; }
+.member p { margin: 0; font-size: 14px; line-height: 1.35; }
+.member .actions { flex-wrap: nowrap; }
+.member.is-working .face { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn.main.round { border-color: var(--solid); background: var(--solid); }
+.btn.round.bad { border-color: var(--bad); }
+.form .station-top { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+.form .station-top p { margin: 0; font-size: 14px; }
+
+@media (max-width: 999px) { .agents { grid-template-rows: auto minmax(0, 1fr); } .agents, .live { gap: 12px; } }
+@media (min-width: 1000px) { .agents { grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); } }
+
+/* Those at work. The wall is as high as its place, and they share it. */
+.at-work { display: flex; flex-direction: column; }
+.wall { container: wall / inline-size; display: flex; flex: 1; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; }
+.idle { display: flex; flex: 1; flex-direction: column; min-height: 0; margin: 0; }
+.idle > p { flex: none; }
+/* With little room, one at a time and the next a swipe away; the strip over them says who there is. */
+.stations { display: flex; flex: 1; gap: 12px; min-height: 0; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
+.card.station { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; container: station / size; min-width: 0; min-height: 0; margin: 0; padding: 0; overflow: hidden; }
+.strip { display: grid; flex: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.strip > * { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; min-height: 44px; padding: 0 8px; border: 1px solid var(--line); border-radius: var(--round-in); background: var(--card); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; }
+.strip > * > :last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.strip > :hover { background: var(--hover); }
+.strip > [aria-current] { border-color: var(--accent); background: var(--accent-soft); }
+.strip .is-bad { border-color: var(--bad); }
+.strip .face { width: 26px; height: 26px; border-radius: 8px; font-size: 13px; }
+/* Three or four of them on a phone: the name goes under the face. */
+@media (max-width: 599px) {
+    .strip:has(> :nth-child(3)) > * { flex-direction: column; gap: 3px; padding: 6px 4px; font-size: 12px; line-height: 1.3; }
+    .strip:has(> :nth-child(3)) > * > :last-child { max-width: 100%; }
+}
+/* Three or more in half a window would each be too small to read: there too, one at a time. */
+@container wall (min-width: 480px) and (max-width: 719.98px) {
+    .home .stations:not(:has(> :nth-child(3))) { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+    .home .wall:not(:has(.station:nth-child(3))) > .strip { display: none; }
+}
+/* All of them at once: on a computer always, on anything smaller where there is room. A phone on its side has the width and not the height. */
+@media (min-width: 1000px), (min-width: 600px) and (min-height: 600px) {
+    .agents .wall > .strip { display: none; }
+    .agents .stations { display: grid; grid-auto-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); gap: var(--gap); overflow: visible; }
+    .agents .stations:has(> :nth-child(3)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container wall (min-width: 480px) { .agents .stations > :nth-child(3):last-child { grid-column: 1 / -1; } }
+@container wall (min-width: 720px) {
+    .agents .stations:has(> :nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .home .wall > .strip { display: none; }
+    .home .stations { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--gap); overflow: visible; }
+}
+
+/* One of them, by the room it gets: its screen always, the rest as it fits. */
+.station-in { display: grid; grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr); gap: 10px; height: 100%; padding: 12px; }
+.station-in > * { min-width: 0; min-height: 0; }
+.station-top { display: flex; align-items: center; gap: 10px; }
+.station-top > div:not(.actions) { flex: 1; min-width: 0; }
+.station h3 { margin: 0; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.station h3 a { color: inherit; text-decoration: none; }
+.station h3 a:hover { text-decoration: underline; }
+.station-top p { display: flex; align-items: center; gap: 8px; margin: 0; overflow: hidden; font-size: 13px; white-space: nowrap; }
+.station-top p > :last-child { overflow: hidden; min-width: 0; text-overflow: ellipsis; }
+.station-top p > :first-child { flex: none; }
+.station-top .actions { flex: none; flex-wrap: nowrap; }
+.station .chip { font-size: 12px; line-height: 20px; }
+.station .term pre { display: none; }
+.station .timeline { max-height: 44px; overflow: hidden; }
+.station .timeline li:not(:first-child) { display: none; }
+.station .timeline .what { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 14px; line-height: 1.4; }
+@container station (max-width: 330px) { .station .see { display: none; } }
+@container station (max-width: 240px) { .station h3 { font-size: 14px; } .station .monitor-caption > :last-child, .station-top .face, .station .timeline time { display: none; } .station .timeline li { grid-template-columns: minmax(0, 1fr); } .station .timeline .what { grid-column: 1; } }
+@container station (max-height: 330px) { .station .term { display: none; } }
+@container station (min-height: 500px) {
+    .station-in { grid-template-rows: auto minmax(0, 1fr) auto fit-content(32%); }
+    .station .term pre { display: block; height: 104px; }
+    .station .timeline { max-height: none; overflow: auto; }
+    .station .timeline li:not(:first-child) { display: grid; }
+}
+@container station (min-width: 600px) {
+    .station-in { grid-template: 'top top' auto 'eye said' minmax(0, 1fr) 'eye term' auto / minmax(0, 3fr) minmax(0, 2fr); }
+    .station-top { grid-area: top; }
+    .station .monitor { grid-area: eye; }
+    .station .term { grid-area: term; }
+    .station .timeline { grid-area: said; max-height: none; overflow: auto; }
+    .station .timeline li:not(:first-child) { display: grid; }
+}
+@container station (min-width: 600px) and (min-height: 420px) { .station .term pre { display: block; height: 150px; } }
+@container station (min-width: 600px) and (min-height: 600px) {
+    .station-in { grid-template: 'top top' auto 'eye said' minmax(0, 3fr) 'term said' minmax(0, 2fr) / minmax(0, 3fr) minmax(0, 2fr); }
+    .station .term { display: flex; flex-direction: column; }
+    .station .term pre { flex: 1; height: auto; min-height: 0; max-height: none; }
+}
 
 /* Its screen and its terminal are dark whatever the panel is. */
 .monitor { overflow: hidden; border: 1px solid var(--line); border-radius: var(--round-in); }
 .monitor-empty, .monitor-screen { width: 100%; aspect-ratio: 16 / 10; background: #0b1210; color: #b7c8c0; }
-.monitor-empty { aspect-ratio: 16 / 7; display: grid; place-content: center; justify-items: center; gap: 8px; font-size: 14px; }
+.monitor-empty { aspect-ratio: 16 / 7; display: grid; place-content: center; justify-items: center; gap: 8px; font-size: 14px; text-align: center; }
 .monitor-empty .icon { width: 32px; height: 32px; }
 .monitor-screen { display: block; padding: 0; border: 0; cursor: zoom-in; }
 .monitor-screen img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .monitor-screen:focus-visible { outline-offset: -3px; }
+/* Where the height is given, the picture fits in it instead of making it. */
+:is(.station, .eye) .monitor { display: flex; flex-direction: column; }
+:is(.station, .eye) :is(.monitor-empty, .monitor-screen) { position: relative; flex: 1; min-height: 0; aspect-ratio: auto; }
+:is(.station, .eye) .monitor-screen img { position: absolute; inset: 0; }
+.station .monitor-caption { padding: 4px 10px; }
 .monitor-caption { display: flex; justify-content: space-between; gap: 12px; margin: 0; padding: 8px 12px; font-size: 13px; }
 .monitor-caption:empty { display: none; }
 .monitor-caption span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -347,11 +526,36 @@ table { border-collapse: collapse; }
 .timeline time { font-size: 14px; line-height: 24px; }
 .timeline li.soft { display: block; }
 .timeline .what { grid-column: 2; overflow-wrap: anywhere; white-space: pre-line; }
-.live { display: grid; gap: var(--gap); }
-.live > * { min-width: 0; margin: 0; }
-@media (min-width: 1200px) {
-    .live { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-template-rows: auto 1fr; }
-    .live > :nth-child(2) { grid-area: 1 / 2 / 3 / 3; }
+/* One run while it lasts. */
+.live > .card { display: flex; flex-direction: column; padding: 16px; }
+.live > .card > div { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.live .facts { margin: 0; }
+:has(> .live) > .strip { margin-bottom: 12px; }
+.live .term { display: flex; flex-direction: column; }
+.live .term-top { flex: none; }
+.live .term pre { flex: 1; height: auto; min-height: 0; max-height: none; }
+.live > .eye, .live > .card > .monitor, .live > .card > .term { overflow: hidden; }
+@media (max-width: 999px) {
+    .live { display: flex; flex-direction: column; }
+    .live > * { flex: none; }
+    .live > .eye { flex: 1 1 0; min-height: 130px; padding: 0; }
+    .live .eye .monitor { border: 0; }
+    .live > .card:not(.eye) { flex: 1 1 0; min-height: 150px; padding: 14px; }
+    .live > .card > h2 { display: none; }
+    /* Its title is one line in the bar. */
+    main:has(.live) .head { flex-wrap: nowrap; max-width: calc(100% - 52px); }
+    main:has(.live) h1 { flex: 1; overflow: hidden; font-size: 17px; text-overflow: ellipsis; white-space: nowrap; }
+    main:has(.live) .head .btn.back { margin-right: -10px; padding: 0 0 0 10px; width: 44px; }
+    main:has(.live) .back-word { display: none; }
+}
+@media (min-width: 1000px) {
+    .live { grid-template: 'eye about' auto 'eye said' minmax(0, 3fr) 'term said' minmax(150px, 2fr) / minmax(0, 5fr) minmax(320px, 3fr); }
+    :has(> .live) > .strip { justify-content: start; grid-auto-columns: minmax(0, 220px); margin-bottom: 16px; }
+    .live > .eye { grid-area: eye; }
+    .live > :nth-child(3) { grid-area: said; }
+    .live > :nth-child(4) { grid-area: term; }
+    .live > :nth-child(5) { grid-area: about; max-height: 260px; }
+    .live .facts { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px 16px; }
 }
 
 /* ---- changes ---- */
@@ -363,6 +567,14 @@ table { border-collapse: collapse; }
 .road .is-good .road-mark { background: var(--accent-soft); color: var(--accent); }
 .road .is-bad .road-mark { background: var(--bad-soft); color: var(--bad); }
 .stops { border-color: var(--wait); }
+/* What there is to decide stays at the foot of the window while the rest is read. */
+.decide { position: sticky; z-index: 2; bottom: 16px; padding: 12px; border: 1px solid var(--line); border-radius: var(--round); background: var(--card); box-shadow: 0 8px 32px rgb(0 0 0 / .22); }
+.decide .problem-box { margin: 12px 0 0; }
+@media (max-width: 999px) {
+    .decide { bottom: calc(69px + var(--foot)); padding: 10px; }
+    .decide .btn { flex: 1 1 auto; }
+    .decide .btn.main:nth-last-child(n+3) { flex-basis: 100%; }
+}
 .checks .chip { margin-right: 4px; }
 
 .file { border-top: 1px solid var(--line); }
@@ -407,14 +619,22 @@ table { border-collapse: collapse; }
 .errors summary::before { width: 12px; }
 .error-text { flex: 1 1 200px; color: var(--ink); overflow-wrap: anywhere; font: 14px/1.5 var(--mono); }
 
-@media (min-width: 1240px) { .figure { flex-basis: 0; } }
+@media (max-width: 999px) {
+    .longer { display: none; }
+    .news { max-height: calc(100dvh - 150px); }
+    /* The numbers in one line, moved with a finger. */
+    .figures { grid-auto-columns: 172px; gap: 12px; margin: 0 -16px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding: 16px; }
+    .figure { scroll-snap-align: start; }
+    .spark { width: 48px; }
+    .todo-card > .scrolls, .news-card > .scrolls { overflow: visible; }
+    .home .at-work:has(.station) { height: 380px; }
+    .home .idle li:nth-child(n+4) { display: none; }
+    /* Empty columns of ideas say nothing there. */
+    .board .is-empty { display: none; }
+}
 @media (max-width: 479px) {
     :root { --gap: 16px; }
     .card { padding: 16px; }
-    .figures { gap: 12px; }
-    .figure { flex-basis: 140px; }
-    .figure-value { font-size: 26px; }
     h1 { font-size: 24px; }
-    .bar .brand .soft, .working-who { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }

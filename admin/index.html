@@ -2,26 +2,35 @@
 <html lang="pt-PT">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Painel do CubingHQ</title>
     <meta name="robots" content="noindex, nofollow">
     <meta name="color-scheme" content="light dark">
-    <link rel="icon" href="/icons/icon-192.png">
-    <link rel="stylesheet" href="/admin/admin.css?v=6638b2af">
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f5f3">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#070b0a">
+    <!-- On a phone's home screen: an app of its own, with its own name and picture. -->
+    <link rel="manifest" href="/admin/panel.webmanifest">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="CHQ Admin">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <link rel="apple-touch-icon" href="/admin/icons/apple-touch-icon-180.png">
+    <link rel="icon" type="image/svg+xml" href="/admin/icons/logo.svg">
+    <link rel="stylesheet" href="/admin/admin.css?v=c7251777">
     <!-- Not deferred: it sets the chosen theme before anything is drawn. -->
-    <script src="/admin/admin.js?v=7147c065"></script>
-    <script src="/admin/charts.js?v=0bbe749d" defer></script>
-    <script src="/admin/agents.js?v=a10b2a95" defer></script>
-    <script src="/admin/changes.js?v=4e8bf35a" defer></script>
-    <script src="/admin/items.js?v=44b2a884" defer></script>
+    <script src="/admin/admin.js?v=7051d3cc"></script>
+    <script src="/admin/charts.js?v=4873f7fe" defer></script>
+    <script src="/admin/agents.js?v=2e443d04" defer></script>
+    <script src="/admin/changes.js?v=a3358bf5" defer></script>
+    <script src="/admin/items.js?v=1c172eb8" defer></script>
     <script src="/admin/site.js?v=2f907f3a" defer></script>
-    <script src="/admin/home.js?v=b2644073" defer></script>
-    <script src="/admin/settings.js?v=740129e4" defer></script>
+    <script src="/admin/home.js?v=41f2753f" defer></script>
+    <script src="/admin/settings.js?v=908c5668" defer></script>
 </head>
 <body>
     <div class="frame">
         <aside class="side" id="side" hidden>
-            <p class="brand"><img src="/icons/icon-192.png" alt="" width="36" height="36"><span>CubingHQ <span class="soft">Painel</span></span></p>
+            <p class="brand"><img src="/admin/icons/logo.svg" alt="" width="36" height="36"><span>CubingHQ <span class="soft">Painel</span></span></p>
             <nav id="nav" aria-label="Ecrãs do painel">
                 <a href="#inicio" data-icon="home">Início</a>
                 <a href="#agentes" data-icon="agents">Agentes</a>
@@ -45,7 +54,7 @@
         </aside>
         <div class="stage">
             <header class="bar" id="bar">
-                <p class="brand"><img src="/icons/icon-192.png" alt="" width="32" height="32"><span>CubingHQ <span class="soft">Painel</span></span></p>
+                <p class="brand"><img src="/admin/icons/logo.svg" alt="" width="32" height="32"><span>CubingHQ <span class="soft">Painel</span></span></p>
                 <a class="working" id="working" href="#agentes" hidden></a>
                 <button type="button" class="btn round" id="bell" popovertarget="news" aria-label="Notícias" hidden></button>
             </header>

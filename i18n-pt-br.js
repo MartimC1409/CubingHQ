@@ -409,6 +409,7 @@
         'timer.phase.running': "Resolva!",
         'timer.generating': "Gerando scramble…",
         'timer.noSolves': "Ainda sem tempos — pressione espaço para começar!",
+        'timer.undoDelete': "Desfazer",
         'bt.connecting': "Conectando…",
         'bt.disconnect': "Desconectar",
         'bt.connected': "Conectado",

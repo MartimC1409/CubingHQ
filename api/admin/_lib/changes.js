@@ -4,13 +4,17 @@
      coach/_admin/changes/<id>        the proposal; the id is its run's
      coach/_admin/change-files/<id>   { baseCommit, files } as text
      coach/_admin/change-diffs/<id>   { <n>: hunks } as text, in the order of `files`
-     coach/_admin/pulls/<number>      { change } the pull requests opened here
+     coach/_admin/pulls/<number>      { change, joined, clash } the pull requests opened here
      coach/_admin/releases/<number>   what was merged here and how it went
 
    An agent only ever hands in a proposal. The owner reads it and decides,
    and it is this server, not the agent, that writes to GitHub: a branch
    of its own and a pull request, never main. Merging is the owner's
    second decision, and everything it depends on is asked again then.
+
+   Agents work at the same time, so what one of them changed often finds
+   main no longer as it was. mend() puts the two together (join.js) and
+   leaves out only what does not go together, which an agent does again.
 
    A proposal is pending, opening, open, merged or closed; rejected or
    redo when the owner did not want it as it was; answer when the agent
@@ -27,10 +31,12 @@ const items = require('./items.js');
 const feed = require('./feed.js');
 const site = require('./site.js');
 const { diff, newLines } = require('./diff.js');
+const { join } = require('./join.js');
 const schema = require('../_change-schema.js');
 
 const ROOT = 'coach/_admin/changes';
 const RELEASES = 'coach/_admin/releases';
+const PULLS = 'coach/_admin/pulls';
 const MINUTE = 60 * 1000;
 // The function is stopped after 60 s: nobody is still at it.
 const OPENING_MS = 75 * 1000;
@@ -45,6 +51,13 @@ async function eight(list, each) {
     const out = [];
     for (let i = 0; i < list.length; i += 8) out.push(...await Promise.all(list.slice(i, i + 8).map(each)));
     return out;
+}
+
+/** Every file of the site at a commit: path → { sha, mode }. */
+async function siteAt(commit) {
+    const { tree, truncated } = await github.get(`/git/trees/${commit}?recursive=1`);
+    if (truncated) throw refuse(502, 'github', 'O GitHub não devolveu a lista completa de ficheiros. Tenta outra vez.');
+    return new Map(tree.filter(e => e.type !== 'tree').map(e => [e.path, e]));
 }
 
 /* ---- a proposal arrives ------------------------------------------------ */
@@ -77,9 +90,7 @@ async function prepare(text) {
 
     const compared = await github.get(`/compare/${baseCommit}...main?per_page=1&page=2`, { orNull: true });
     if (!compared || !['ahead', 'identical'].includes(compared.status)) throw wrong('O baseCommit não faz parte do histórico de main.');
-    const { tree, truncated } = await github.get(`/git/trees/${baseCommit}?recursive=1`);
-    if (truncated) throw refuse(502, 'github', 'O GitHub não devolveu a lista completa de ficheiros. Tenta outra vez.');
-    const there = new Map(tree.filter(e => e.type !== 'tree').map(e => [e.path, e]));
+    const there = await siteAt(baseCommit);
 
     const read = await eight(files, async (file) => {
         const old = there.get(file.path);
@@ -161,9 +172,10 @@ async function reject(id, reason) {
 /**
  * Leaves what the owner wants different where the next run will read it.
  * The proposal stays as it was until that run has started.
+ * @param clash  why it is asked again when it is not the owner who wants it different
  */
-async function askAgain(id, reason) {
-    const row = await rtdb.transact(path(id), now => (now && ['pending', 'answer', 'open', 'rejected'].includes(now.status) ? { ...now, reason } : undefined));
+async function askAgain(id, reason, clash = null) {
+    const row = await rtdb.transact(path(id), now => (now && ['pending', 'answer', 'open', 'rejected'].includes(now.status) ? { ...now, reason, clash } : undefined));
     if (!row || !['pending', 'answer', 'open', 'rejected'].includes(row.status)) throw refuse(409, 'decided', 'Esta proposta já foi decidida.');
     return { id, ...row };
 }
@@ -186,22 +198,98 @@ function bodyOf(change) {
 }
 
 /**
- * A branch with one commit, and its pull request. What is already there
- * from a try that was cut short is used instead of done twice: the branch
- * has the proposal's own id in its name.
+ * A branch with one commit, plus what main got meanwhile, and its pull
+ * request. What is already there from a try that was cut short is used
+ * instead of done twice: the branch has the proposal's own id in its name.
+ * @param about  what is kept here of that pull request
  */
-async function openPull({ branch, tree, parent, message, title, body }) {
+async function openPull({ branch, tree, parent, message, title, body, about }) {
     const ref = await github.get(`/git/ref/heads/${branch}`, { orNull: true });
+    let sha = ref && ref.object.sha, joined = null;
     if (ref) {
-        const there = await github.get(`/git/commits/${ref.object.sha}`);
+        let there = await github.get(`/git/commits/${sha}`);
+        if (there.parents.length > 1) { joined = sha; there = await github.get(`/git/commits/${there.parents[0].sha}`); }
         if (there.tree.sha !== tree) throw refuse(409, 'branch', `Já existe um ramo ${branch} com outro conteúdo. Apaga-o no GitHub e tenta outra vez.`);
     } else {
         const commit = await github.post('/git/commits', { message, tree, parents: [parent] });
-        await github.post('/git/refs', { ref: `refs/heads/${branch}`, sha: commit.sha });
+        ({ sha } = commit);
+        await github.post('/git/refs', { ref: `refs/heads/${branch}`, sha });
     }
+    // Before it is opened, so that it is tested once. If it cannot be now, mend() sees to it later.
+    const done = await bring(branch, sha).catch((err) => { console.error('[admin] join:', branch, err.message); return {}; });
+    joined = done.joined || joined;
     const [known] = await github.get(`/pulls?state=all&head=${github.OWNER}:${encodeURIComponent(branch)}`);
-    if (known && known.state === 'closed' && !known.merged_at) return github.patch(`/pulls/${known.number}`, { state: 'open' });
-    return known || github.post('/pulls', { title, head: branch, base: 'main', body });
+    const pull = known && known.state === 'closed' && !known.merged_at ? await github.patch(`/pulls/${known.number}`, { state: 'open' })
+        : known || await github.post('/pulls', { title, head: branch, base: 'main', body });
+    await rtdb.patch(`${PULLS}/${pull.number}`, { ...about, ...(joined && { joined }) });
+    return pull;
+}
+
+/* ---- what came into main meanwhile --------------------------------------- */
+
+/** Reads each file once, eight at a time: GitHub turns away who asks for more. */
+function reader() {
+    const known = new Map(), lines = Array(8).fill(Promise.resolve());
+    return (blob) => {
+        if (!known.has(blob)) {
+            const line = known.size % lines.length;
+            known.set(blob, lines[line] = lines[line].catch(() => { }).then(() => github.get(`/git/blobs/${blob}`, { raw: true })));
+        }
+        return known.get(blob);
+    };
+}
+
+/**
+ * Puts what main has now into a branch that no longer fits it.
+ * @param sha     the commit the branch is at
+ * @param always  also when it would fit as it is
+ * @returns { joined }, the commit it is at now; { clash }, the files that
+ *          do not go together; or {} when there was nothing to do
+ */
+async function bring(branch, sha, always = false) {
+    const compared = await github.get(`/compare/main...${sha}?per_page=1&page=2`);
+    if (!compared.behind_by) return {};
+    const main = compared.base_commit, read = reader();
+    const { entries, clash, needed } = await join(...await Promise.all([compared.merge_base_commit.sha, main.sha, sha].map(siteAt)), read);
+    if (clash.length) return { clash };
+    if (!needed && !always) return {};
+    const { tree } = main.commit;
+    const joined = entries.length ? await github.post('/git/trees', { base_tree: tree.sha, tree: entries.map(e => ({ type: 'blob', ...e })) }) : tree;
+    const commit = await github.post('/git/commits', { message: 'Junta o que entrou em main', tree: joined.sha, parents: [sha, main.sha] });
+    await github.patch(`/git/refs/heads/${branch}`, { sha: commit.sha, force: false });
+    return { joined: commit.sha };
+}
+
+const noteClash = (number, clash) => rtdb.patch(`${PULLS}/${number}`, { clash });
+
+/**
+ * Goes through the pull requests opened here that main left behind and
+ * puts it into each. Safe to ask for at any time and as often as wanted.
+ * @returns { joined: how many, left: [{ number, title, change, clash: { sha, why, files } }] }
+ *          `left` are for an agent to do again: 'lines', both changed the
+ *          same ones; 'tests', together they no longer pass
+ */
+async function mend() {
+    const [open, ours] = await Promise.all([github.get('/pulls?state=open&per_page=20&sort=updated&direction=desc'), rtdb.get(PULLS)]);
+    const left = [];
+    let joined = 0;
+    for (const { number, title, base, head: { ref, sha } } of open) {
+        const mine = (ours || {})[number];
+        if (!mine || base.ref !== 'main' || (mine.clash && mine.clash.sha === sha && mine.clash.run)) continue;
+        try {
+            const done = await bring(ref, sha);
+            if (done.joined) {
+                await rtdb.patch(`${PULLS}/${number}`, { joined: done.joined, clash: null });
+                joined++;
+                continue;
+            }
+            // GitHub has the last word: it also follows files that changed name.
+            const why = done.clash ? (await github.get(`/pulls/${number}`)).mergeable === false && 'lines'
+                : mine.joined === sha && testsOf(sha, await runsOf(sha)).broke && 'tests';
+            if (why) left.push({ number, title, change: mine.change || null, clash: { sha, why, files: done.clash || null } });
+        } catch (err) { console.error('[admin] mend:', number, err.message); }
+    }
+    return { joined, left };
 }
 
 /** @param confirmed  the owner said yes to the files marked in red */
@@ -228,7 +316,7 @@ async function approve(id, confirmed) {
             return { path: f.path, mode: f.mode, type: 'blob', ...(blob ? { sha: blob.sha } : { content: f.content }) };
         });
         const tree = await github.post('/git/trees', { base_tree: base.tree.sha, tree: entries });
-        pull = await openPull({ branch: branchOf(change), tree: tree.sha, parent: baseCommit, message: `${change.title}\n\n${change.summary}`, title: change.title, body: bodyOf(change) });
+        pull = await openPull({ branch: branchOf(change), tree: tree.sha, parent: baseCommit, message: `${change.title}\n\n${change.summary}`, title: change.title, body: bodyOf(change), about: { change: id } });
     } catch (err) {
         // Back to where it was: trying again picks up what was already made.
         await settle(id, 'pending', { error: err.status ? err.message : 'Algo falhou no servidor.' }).catch(() => { });
@@ -237,7 +325,6 @@ async function approve(id, confirmed) {
     // The one it was made to replace, if that one was still waiting.
     const old = change.from ? await get(change.from).catch(() => null) : null;
     if (old && old.status === 'open') await close(old.pr).catch(err => console.error('[admin] pull:', old.pr, err.message));
-    await rtdb.set(`coach/_admin/pulls/${pull.number}`, { change: id });
     // What the bug goes back to if this one is closed too: not to that pull request.
     const item = change.item && old && old.item ? { ...change.item, was: old.item.was } : change.item || null;
     await settle(id, 'open', { pr: pull.number, item, decidedAt: Date.now() });
@@ -250,26 +337,55 @@ async function approve(id, confirmed) {
 
 const STATES = { success: 'success', failure: 'failure', error: 'failure', pending: 'pending' };
 
-/** What stands between a pull request and main, in the order to deal with it. */
-function gates(pull, runs, status) {
-    const run = (runs.workflow_runs || []).filter(r => r.event === 'pull_request' && r.head_sha === pull.head.sha && r.path === TESTS).sort((a, b) => b.id - a.id)[0];
+const runsOf = (sha) => github.get(`/actions/workflows/tests.yml/runs?head_sha=${sha}&per_page=20`);
+/** How the tests of a commit went. `broke`: they ran to the end and failed. */
+function testsOf(sha, runs) {
+    const run = (runs.workflow_runs || []).filter(r => r.event === 'pull_request' && r.head_sha === sha && r.path === TESTS).sort((a, b) => b.id - a.id)[0];
     const tests = !run ? 'missing' : run.status !== 'completed' ? 'pending' : run.conclusion === 'success' ? 'success' : 'failure';
+    return { tests, testsUrl: run ? run.html_url : null, broke: !!run && run.conclusion === 'failure' };
+}
+
+const WHY = {
+    lines: ({ files }) => `Mexe nas mesmas linhas que outra alteração que entrou primeiro (${files.join(', ')}).`,
+    tests: () => 'Junta com o que entrou entretanto em main, deixou de passar nos testes.',
+};
+/** What is being done about a pull request that main left behind, without the owner. */
+function behind({ change, joined, clash }, sha, conflict, broke) {
+    const known = clash && clash.sha === sha ? clash : null;
+    if (!conflict && !(joined === sha && broke)) return { mends: false, clash: null, says: null };
+    const why = known && WHY[known.why](known);
+    if (known && known.run) return { mends: false, clash: known, says: `${why} Já foi pedida outra vez a um agente, a partir do que está agora em main. Quando ele acabar, recebes uma proposta nova para aprovar.` };
+    if (known && !change) return { mends: false, clash: known, says: `${why} Pede a um agente que faça esta alteração.` };
+    if (known) return { mends: true, clash: known, says: `${why} O painel ainda não conseguiu pedi-la outra vez a um agente e volta a tentar.${known.error ? ` ${known.error}` : ''}` };
+    return { mends: true, clash: null, says: conflict ? 'O painel está a juntá-la com o que entrou entretanto em main. A seguir os testes correm outra vez.' : 'Junta com o que entrou entretanto em main, deixou de passar nos testes. O painel vai pedi-la outra vez a um agente.' };
+}
+
+/**
+ * What stands between a pull request and main, in the order to deal with it.
+ * @param mine  what is kept here of it, if it was opened here
+ */
+function gates(pull, runs, status, mine) {
+    const { broke, ...tested } = testsOf(pull.head.sha, runs), { tests } = tested;
     const vercel = (status.statuses || []).find(s => s.context === 'Vercel');
     const preview = vercel ? STATES[vercel.state] : 'missing';
     const fork = !pull.head.repo || pull.head.repo.full_name !== github.REPO;
+    const conflict = pull.mergeable === false;
+    const { says, ...late } = behind(mine || {}, pull.head.sha, conflict, broke);
+    const ours = !!mine && pull.state === 'open' && pull.base.ref === 'main';
     const stops = [
         pull.state !== 'open' && 'Este pull request já não está aberto.',
         fork && 'Vem de outro repositório. O merge faz-se no GitHub.',
         pull.base.ref !== 'main' && 'Não é para main. O merge faz-se no GitHub.',
         pull.draft && 'É um rascunho. Marca-o como pronto no GitHub.',
-        pull.mergeable === false && 'Tem conflitos com o que já está em main.',
+        ours ? says : conflict && 'Tem conflitos com o que já está em main.',
         pull.mergeable == null && 'O GitHub ainda está a ver se há conflitos.',
-        tests === 'missing' && 'Este commit ainda não foi testado.',
+        // GitHub does not test what has conflicts.
+        tests === 'missing' && !conflict && 'Este commit ainda não foi testado.',
         tests === 'pending' && 'Os testes ainda estão a correr.',
-        tests === 'failure' && 'Os testes falharam.',
+        tests === 'failure' && !(ours && says) && 'Os testes falharam.',
         preview === 'failure' && 'A Vercel não conseguiu preparar esta versão.',
     ].filter(Boolean);
-    return { tests, testsUrl: run ? run.html_url : null, preview, fork, conflict: pull.mergeable === false, checking: pull.mergeable == null, stops, ready: !stops.length };
+    return { ...tested, preview, fork, conflict, checking: pull.mergeable == null, ...(ours ? late : { mends: false, clash: null }), stops, ready: !stops.length };
 }
 
 async function look(number) {
@@ -277,13 +393,13 @@ async function look(number) {
     if (!pull) throw refuse(404, 'no_pull', 'Esse pull request não existe.');
     const { sha } = pull.head;
     const [runs, status, deployed, ours] = await Promise.all([
-        github.get(`/actions/workflows/tests.yml/runs?head_sha=${sha}&per_page=20`),
+        runsOf(sha),
         github.get(`/commits/${sha}/status`),
         // Only for the link to the preview: without it the rest still stands.
         github.get(`/deployments?sha=${sha}&per_page=1`).then(([d]) => d && github.get(`/deployments/${d.id}/statuses?per_page=1`)).catch(() => null),
-        rtdb.get(`coach/_admin/pulls/${number}`),
+        rtdb.get(`${PULLS}/${number}`),
     ]);
-    const found = gates(pull, runs, status);
+    const found = gates(pull, runs, status, ours);
     const url = deployed && deployed[0] && deployed[0].environment_url;
     return {
         number, title: pull.title, body: pull.body || '', url: pull.html_url, branch: pull.head.ref, sha, author: pull.user ? pull.user.login : null,
@@ -379,7 +495,20 @@ async function merge(number, sha, uid) {
     await feed.say('merged', pull.title, `alteracoes/pr-${number}`);
 }
 
-const update = (number, sha) => github.put(`/pulls/${number}/update-branch`, { expected_head_sha: sha });
+/** The same as mend() for one, because the owner asked: also when it would fit as it is. */
+async function update(number, sha) {
+    const moved = () => refuse(409, 'moved', 'Este pull request mudou desde que o abriste. Vê o que há de novo e tenta outra vez.');
+    const pull = await look(number);
+    if (!pull.open) throw refuse(409, 'not_open', 'Este pull request já não está aberto.');
+    if (pull.fork) throw refuse(409, 'fork', 'Vem de outro repositório. Atualiza-o no GitHub.');
+    if (pull.sha !== sha) throw moved();
+    let done;
+    try { done = await bring(pull.branch, sha, true); } catch (err) { throw err.github === 422 ? moved() : err; }
+    if (done.joined && await rtdb.get(`${PULLS}/${number}`)) await rtdb.patch(`${PULLS}/${number}`, { joined: done.joined, clash: null });
+    if (!done.clash) return;
+    if (pull.conflict || pull.checking) throw refuse(409, 'clash', WHY.lines({ files: done.clash }));
+    await github.put(`/pulls/${number}/update-branch`, { expected_head_sha: sha });
+}
 
 async function close(number) {
     const pull = await look(number);
@@ -435,11 +564,10 @@ async function revert(number) {
     const title = `Reverter: ${row.title}`.slice(0, 200);
     const pull = await openPull({
         branch: `agent/reverter-${number}`, tree: before.tree.sha, parent: row.sha, message: title, title,
-        body: `Desfaz o pull request #${number} e deixa o site como estava antes dele.\n\n---\nPedido no painel do CubingHQ.`,
+        body: `Desfaz o pull request #${number} e deixa o site como estava antes dele.\n\n---\nPedido no painel do CubingHQ.`, about: { reverts: number },
     });
-    await rtdb.set(`coach/_admin/pulls/${pull.number}`, { reverts: number });
     await feed.say('pull-opened', title, `alteracoes/pr-${pull.number}`);
     return pull.number;
 }
 
-module.exports = { prepare, keep, get, page, diffsOf, filesOf, reject, askAgain, askedAgain, approve, catchUp, release, pulls, look, filesIn, merge, update, close, recheck, revert, releases, gates, bodyOf, PANEL };
+module.exports = { prepare, keep, get, page, diffsOf, filesOf, reject, askAgain, askedAgain, approve, catchUp, release, pulls, look, filesIn, merge, update, mend, noteClash, close, recheck, revert, releases, gates, bodyOf, PANEL };
