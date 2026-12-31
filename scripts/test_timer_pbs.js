@@ -4,7 +4,8 @@
    The records against the timer's own session stats (cube-stats.js) on
    random sessions with +2s and DNFs; an average never spanning two
    sessions; other events left out; what one more solve beats, and what
-   it does not (the first ao5 ever, a DNF, a tie); the cache; and a
+   it does not (the first ao5 ever, a DNF, a tie); which events are a
+   mean of 3, in the timer and in the profile; the cache; and a
    session of thirty thousand solves (a csTimer import) staying quick.
    Then the page: the script order, the notice, the setting, the
    strings.
@@ -84,6 +85,24 @@ const num = v => (v === null || !isFinite(v) ? null : v);
     const g3 = P.afterSolve(pb, s.solves, false);
     check('a DNF beats nothing', g3.filter(g => g.kind === 'single').length === 0);
     check('a slow solve changes nothing', (() => { const pb2 = JSON.parse(before); s.solves.push(solve(30000)); return P.afterSolve(pb2, s.solves, false).length === 0; })());
+}
+
+/* ---- which events are a mean of 3 ----------------------------------- */
+{
+    // The timer and the public profile each say it; both have to say the same.
+    const timer = fs.readFileSync(path.join(ROOT, 'timer.js'), 'utf8');
+    const formats = [...timer.matchAll(/^ +'(\w+)': +\{ name: .*\bformat: '(\w+)'/gm)];
+    const list = (/const MO3 = new Set\(\[([^\]]*)\]\)/.exec(fs.readFileSync(path.join(ROOT, 'profile.js'), 'utf8')) || ['', ''])[1];
+    const inTimer = formats.filter(f => f[2] === 'mo3').map(f => f[1]).join();
+    const inProfile = (list.match(/\w+/g) || []).join();
+    check('every event of the timer has a format', formats.length === 12, formats.length);
+    check('only 6x6 and 7x7 are a mean of 3 in the timer', inTimer === '666,777', inTimer);
+    check('...and in the public profile', inProfile === '666,777', inProfile);
+    const clock = [10000, 20000, 30000, 40000, 90000].map(ms => solve(ms));
+    const mo3 = inTimer.split(',').includes('clock');
+    check('Clock leaves out the best and the worst', P.compute([{ event: 'clock', solves: clock }], 'clock', mo3).ao5 === 30000);
+    clock[4] = solve(90000, 'DNF');
+    check('...so one DNF does not spoil its ao5', P.compute([{ event: 'clock', solves: clock }], 'clock', mo3).ao5 === 30000);
 }
 
 /* ---- the cache ------------------------------------------------------ */

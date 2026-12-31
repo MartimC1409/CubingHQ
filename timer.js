@@ -18,7 +18,7 @@
         'skewb':  { name: 'Skewb',    faces: ['U','R','L','B'],         modifiers: ['', "'"], length: 11, format: 'ao5', puzzle: 'skewb' },
         'sq1':    { name: 'Square-1', puzzle: 'square1', format: 'ao5' },
         'minx':   { name: 'Megaminx', faces: ['R','D','U'],     modifiers: ['', "'", '++', '--'], length: 77, format: 'ao5', puzzle: 'megaminx' },
-        'clock':  { name: 'Clock',    puzzle: 'clock', format: 'mo3' },
+        'clock':  { name: 'Clock',    puzzle: 'clock', format: 'ao5' },
     };
 
     const ALL_EVENT_IDS = ['333','222','444','555','666','777','333oh','pyram','skewb','sq1','minx','clock'];
