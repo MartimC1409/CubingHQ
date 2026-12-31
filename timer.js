@@ -220,6 +220,7 @@
     async function deleteSession(id) {
         if (TSTATE.sessionOrder.length <= 1) return;
         delete TSTATE.sessions[id];
+        hideUndo();
         pbsChanged();
         TSTATE.sessionOrder = TSTATE.sessionOrder.filter(sid => sid !== id);
         if (TSTATE.activeSession === id) {
@@ -364,6 +365,8 @@
                 renderPhaseBadge('READY');
                 break;
             case 'running':
+                // A tap anywhere stops the clock: nothing may be in its way.
+                hideUndo();
                 setDisplayClass('cs-running');
                 renderPhaseBadge();
                 startFrames();
@@ -562,6 +565,7 @@
             .replace('{n}', sess.solves.length).replace('{name}', sessionLabel(sess)))) {
             sess.solves = [];
             sess.clearedAt = Date.now();
+            hideUndo();
             pbsChanged();
             saveState();
             renderSolveList();
@@ -620,6 +624,15 @@
         if (!timerView || !timerView.classList.contains('active')) return;
         // Don't intercept typing
         if (isTypingTarget(e.target)) return;
+        // Keys pressed on the Undo button are the button's.
+        if (_undo && _undo.bar.contains(e.target)) return;
+        // It is up for seconds only: the first Tab goes straight to it.
+        if (e.key === 'Tab' && !e.shiftKey && _undo && !_undo.tabbed) {
+            e.preventDefault();
+            _undo.tabbed = true;
+            _undo.btn.focus();
+            return;
+        }
         // Block inspection time handlers we'll set up first
         if (TSTATE.settings.useManualEntry) return;
 
@@ -659,6 +672,7 @@
         const timerView = $('#timer-view');
         if (!timerView || !timerView.classList.contains('active')) return;
         if (isTypingTarget(e.target)) return;
+        if (_undo && _undo.bar.contains(e.target)) return;
         if (TSTATE.settings.useManualEntry) return;
         if (e.code === 'Space') {
             e.preventDefault();
@@ -708,6 +722,61 @@
         sess.deletedIds = (sess.deletedIds || []).concat(id).slice(-2000);
     }
 
+    // The last solve deleted, for as long as the bar that takes it back is up.
+    const UNDO_MS = 7000;
+    let _undo = null;
+
+    function hideUndo() {
+        if (!_undo) return;
+        clearTimeout(_undo.timer);
+        _undo.bar.remove();
+        _undo = null;
+    }
+
+    function offerUndo(sess, solve, index) {
+        hideUndo();
+        const bar = document.createElement('div');
+        bar.className = 'cs-undo';
+        bar.setAttribute('role', 'alert');
+        const text = document.createElement('span');
+        text.textContent = T('timer.solveDeleted', 'Time deleted: {t}').replace('{t}', fmt(effectiveMs(solve)));
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cs-undo-btn';
+        btn.textContent = T('timer.undoDelete', 'Undo');
+        btn.addEventListener('click', undoDelete);
+        bar.append(text, btn);
+        // On a phone the list is a modal sheet: what is outside it is out of
+        // a screen reader's reach.
+        (document.querySelector('.cs-sheet.open') || document.body).appendChild(bar);
+        const before = sess.solves[index - 1];
+        _undo = { bar, btn, sessionId: sess.id, solve, index, beforeId: before && before.id, tabbed: false };
+        const expire = () => {
+            // Not from under somebody about to press it.
+            if (bar.contains(document.activeElement)) _undo.timer = setTimeout(expire, UNDO_MS);
+            else hideUndo();
+        };
+        _undo.timer = setTimeout(expire, UNDO_MS);
+    }
+
+    function undoDelete() {
+        const { sessionId, solve, index, beforeId } = _undo;
+        hideUndo();
+        const sess = TSTATE.sessions[sessionId];
+        if (!sess) return;
+        // As a new solve: the account may already know the old id as deleted,
+        // and would take it away again.
+        const back = Object.assign({}, solve, { id: uid() });
+        // After the one it followed; a sync may have moved the others.
+        const at = beforeId ? sess.solves.findIndex(s => s.id === beforeId) : -1;
+        sess.solves.splice(at === -1 ? index : at + 1, 0, back);
+        if (_lastStoppedSolveId === solve.id) _lastStoppedSolveId = back.id;
+        pbsChanged();
+        saveState(50);
+        renderSolveList();
+        renderStatsPanel();
+    }
+
     function markLastSolvePenalty(penalty) {
         const sess = getSession();
         if (!sess || sess.solves.length === 0) return;
@@ -729,7 +798,9 @@
         const sess = getSession();
         if (!sess || sess.solves.length === 0) return;
         if (TSTATE.phase !== 'idle') return;
-        tombstone(sess, sess.solves.pop().id);
+        const solve = sess.solves.pop();
+        tombstone(sess, solve.id);
+        offerUndo(sess, solve, sess.solves.length);
         pbsChanged();
         saveState(50);
         renderSolveList();
@@ -739,8 +810,11 @@
     function deleteSolveById(solveId) {
         const sess = getSession();
         if (!sess) return;
+        const index = sess.solves.findIndex(s => s.id === solveId);
+        const solve = sess.solves[index];
         sess.solves = sess.solves.filter(s => s.id !== solveId);
         tombstone(sess, solveId);
+        if (solve) offerUndo(sess, solve, index);
         pbsChanged();
         saveState(50);
         renderSolveList();
@@ -1506,6 +1580,7 @@
                         TSTATE.sessionOrder = data.sessionOrder || Object.keys(data.sessions);
                         TSTATE.activeSession = data.activeSession || TSTATE.sessionOrder[0];
                         if (data.settings) Object.assign(TSTATE.settings, data.settings);
+                        hideUndo();
                         pbsChanged();
                         saveState();
                         rollScramble(TSTATE.sessions[TSTATE.activeSession].event);
@@ -1560,6 +1635,7 @@
 
     function onExit() {
         resetPhaseToIdle();
+        hideUndo();
         const display = setDisplayClass(null);
         if (display) display.textContent = '0.00';
     }

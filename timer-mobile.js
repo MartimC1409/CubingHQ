@@ -127,6 +127,9 @@
         const el = openSheetEl;
         if (!el) return;
         openSheetEl = null;
+        // "Time deleted · Undo" (timer.js) outlives the sheet it was shown in.
+        const undo = el.querySelector('.cs-undo');
+        if (undo) document.body.appendChild(undo);
         el.classList.remove('open');
         sheets.backdrop.classList.remove('open');
         document.body.style.overflow = '';

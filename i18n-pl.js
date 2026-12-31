@@ -1030,6 +1030,8 @@
         'timer.phase.dnf': "DNF (+2)",
         'timer.generating': "Generowanie mieszania…",
         'timer.noSolves': "Brak ułożeń — naciśnij Spację, aby zacząć!",
+        'timer.solveDeleted': "Usunięto czas: {t}",
+        'timer.undoDelete': "Cofnij",
         'timer.avgOf5': "Średnia z 5",
         'timer.meanOf3': "Średnia z 3",
         'stats.count': "Liczba ułożeń",

@@ -1146,6 +1146,46 @@ a.cs-btn-block { display: block; box-sizing: border-box; text-align: center; tex
 @keyframes cs-pb-in { from { opacity: 0; transform: translateY(6px) scale(.92); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .cs-pb-toast { animation: none; } }
 
+/* ---- "Time deleted · Undo" ----
+   The PB notice's shape without its gold: this is not a celebration.
+   Over the phone's sheets (10041), where the list is. */
+.cs-undo {
+    position: fixed;
+    left: 50%;
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    z-index: 10042;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: max-content;
+    max-width: 92vw;
+    padding: 6px 6px 6px 18px;
+    border-radius: 999px;
+    color: var(--clr-text);
+    background: var(--clr-bg-elevated, var(--clr-bg));
+    border: 1px solid var(--clr-border);
+    box-shadow: 0 10px 30px -10px rgba(0, 0, 0, .6);
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+    translate: -50% 0;
+    animation: cs-pb-in .3s ease-out;
+}
+.cs-undo-btn {
+    min-height: 44px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 999px;
+    font: inherit;
+    font-weight: 800;
+    color: var(--clr-bg);
+    background: var(--clr-text);
+    cursor: pointer;
+}
+.cs-undo-btn:focus-visible { outline: 3px solid var(--clr-primary); outline-offset: 2px; }
+/* Clear of the tab bar. */
+@media (max-width: 850px) { body > .cs-undo { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); } }
+@media (prefers-reduced-motion: reduce) { .cs-undo { animation: none; } }
+
 /* ---- A Stackmat or GAN Smart Timer as the input (ext-timers.js) ---- */
 .cs-ext-status {
     display: inline-flex;
