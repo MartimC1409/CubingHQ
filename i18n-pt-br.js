@@ -410,6 +410,7 @@
         'timer.generating': "Gerando scramble…",
         'timer.noSolves': "Ainda sem tempos — pressione espaço para começar!",
         'timer.undoDelete': "Desfazer",
+        'avg.copyFail': "Não foi possível copiar. Selecione os tempos e copie-os.",
         'bt.connecting': "Conectando…",
         'bt.disconnect': "Desconectar",
         'bt.connected': "Conectado",

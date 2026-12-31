@@ -1186,6 +1186,85 @@ a.cs-btn-block { display: block; box-sizing: border-box; text-align: center; tex
 @media (max-width: 850px) { body > .cs-undo { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); } }
 @media (prefers-reduced-motion: reduce) { .cs-undo { animation: none; } }
 
+/* ---- The times behind an average ----
+   Every average in the stats is a button that opens them. */
+.cs-avg-btn {
+    min-width: 24px;
+    min-height: 24px;
+    padding: 0;
+    border: 0;
+    font: inherit;
+    color: inherit;
+    background: none;
+    text-decoration: underline dotted;
+    text-decoration-color: var(--clr-text-muted);
+    text-underline-offset: 4px;
+    cursor: pointer;
+}
+.cs-avg-btn:hover { color: var(--clr-primary); }
+.cs-avg-btn:focus-visible { outline: 2px solid var(--clr-primary); outline-offset: 2px; border-radius: 4px; }
+/* A record is pressed anywhere on its tile. */
+.cs-pbs-grid div { position: relative; }
+.cs-pbs-grid .cs-avg-btn { min-height: 0; }
+.cs-pbs-grid .cs-avg-btn::after { content: ""; position: absolute; inset: 0; }
+.cs-sheet-body .cs-avg-table .cs-avg-btn { width: 100%; min-height: 40px; text-align: right; }
+/* The whole width of the phone's sheet: in half of it the tiles were too narrow to press. */
+.cs-sheet-body .cs-pbs { grid-column: 1 / -1; }
+
+.cs-average {
+    width: min(560px, calc(100vw - 24px));
+    max-height: min(720px, calc(100dvh - 24px));
+    margin: auto;
+    padding: 20px;
+    border: 1px solid var(--clr-border);
+    border-radius: 16px;
+    color: var(--clr-text);
+    background: var(--clr-bg-elevated, var(--clr-bg));
+    box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .7);
+}
+.cs-average[open] { display: flex; flex-direction: column; }
+.cs-average::backdrop { background: rgba(0, 0, 0, .55); }
+.cs-average-title { margin: 0; padding-right: 44px; font-size: 1rem; font-weight: 700; }
+.cs-average-value { margin: 4px 0 0; font-family: var(--font-mono); font-size: 2rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.cs-average-meta { margin: 6px 0 12px; font-size: 0.8rem; color: var(--clr-text-secondary); overflow-wrap: anywhere; }
+.cs-average-note { margin: 10px 0 0; font-size: 0.76rem; color: var(--clr-text-secondary); }
+.cs-average-close {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 999px;
+    font-size: 1.5rem;
+    line-height: 1;
+    color: var(--clr-text-secondary);
+    background: none;
+    cursor: pointer;
+}
+.cs-average-close:hover { color: var(--clr-text); }
+.cs-average-close:focus-visible,
+.cs-average-list:focus-visible { outline: 2px solid var(--clr-primary); outline-offset: -2px; }
+.cs-average-list {
+    flex: 0 1 auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    list-style: none;
+    border-block: 1px solid var(--clr-border);
+}
+.cs-average-list li { display: grid; grid-template-columns: 1.8rem 6rem minmax(0, 1fr); gap: 8px; align-items: baseline; padding: 8px 4px; }
+.cs-average-list li + li { border-top: 1px solid var(--clr-border); }
+.cs-average-num { font-size: 0.74rem; text-align: right; color: var(--clr-text-secondary); }
+.cs-average-time { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.is-excluded .cs-average-time { font-weight: 400; color: var(--clr-text-secondary); }
+.cs-average-scramble { font-family: var(--font-mono); font-size: 0.76rem; line-height: 1.5; color: var(--clr-text-secondary); overflow-wrap: anywhere; }
+.cs-average-foot { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 12px; }
+.cs-average-foot .cs-btn-primary { min-height: 44px; padding-inline: 24px; }
+.cs-average-said { font-size: 0.85rem; }
+
 /* ---- A Stackmat or GAN Smart Timer as the input (ext-timers.js) ---- */
 .cs-ext-status {
     display: inline-flex;

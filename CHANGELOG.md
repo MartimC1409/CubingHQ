@@ -2,6 +2,11 @@
 
 ## 31 de dezembro de 2026
 
+### Timer: os tempos que fazem cada média
+- **Tocar numa média abre a lista dos tempos dela:** a atual, a melhor da sessão e o recorde pessoal, com os scrambles, a data e a sessão. Os tempos que não contam vêm entre parênteses, como nas competições.
+- **Botão Copiar:** põe a média, a data, os tempos e os scrambles em texto. Até lá, nada sai do aparelho.
+- **Vale também para médias com DNF e para a Mean-3** do 6x6, do 7x7 e do Clock, onde contam os três tempos. `scripts/test_timer_average.js` confirma que os tempos mostrados dão sempre o número da tabela.
+
 ### Timer: inspeção com as regras da WCA
 - **Três escolhas em Inspeção:** "Desligado", "WCA (15 s)" e "Rigorosa (15 s)".
 - **Regras da WCA:** passados os 15 segundos o ecrã mostra "+2", e começar nessa altura regista o tempo já com a penalização. Aos 17 segundos é DNF.

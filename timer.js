@@ -254,6 +254,8 @@
     const getWorstSingle  = _stats ? _stats.getWorstSingle  : _noStats;
     const getMean         = _stats ? _stats.getMean         : _noStats;
     const getAverage      = _stats ? _stats.getAverage      : _noStats;
+    const getAverageParts = _stats ? _stats.getAverageParts : _noStats;
+    const getBestAverageAt = _stats ? _stats.getBestAverageAt : _noStats;
     const getBestAverage  = _stats ? _stats.getBestAverage  : _noStats;
     const getStdDev       = _stats ? _stats.getStdDev       : _noStats;
     const getSuccessRate  = _stats ? _stats.getSuccessRate  : _noStats;
@@ -367,6 +369,7 @@
             case 'running':
                 // A tap anywhere stops the clock: nothing may be in its way.
                 hideUndo();
+                closeAverage();
                 setDisplayClass('cs-running');
                 renderPhaseBadge();
                 startFrames();
@@ -624,6 +627,9 @@
         // Only handle when on timer view
         const timerView = $('#timer-view');
         if (!timerView || !timerView.classList.contains('active')) return;
+        // Nor what is pressed on the times of an average: Escape closes that,
+        // not the sheet under it.
+        if (_average) { e.stopImmediatePropagation(); return; }
         // Don't intercept typing
         if (isTypingTarget(e.target)) return;
         // Keys pressed on the Undo button are the button's.
@@ -673,7 +679,7 @@
     function onGlobalKeyup(e) {
         const timerView = $('#timer-view');
         if (!timerView || !timerView.classList.contains('active')) return;
-        if (isTypingTarget(e.target)) return;
+        if (_average || isTypingTarget(e.target)) return;
         if (_undo && _undo.bar.contains(e.target)) return;
         if (TSTATE.settings.useManualEntry) return;
         if (e.code === 'Space') {
@@ -1238,9 +1244,12 @@
                 <span class="cs-label">${label}</span>
                 <strong class="cs-val ${v.cls}">${v.text}</strong>
             </div>`;
-        const cell = (v) => `<td class="${v.cls}">${v.text}</td>`;
-        const avgRow = (label, cur, bestV) => `
-                <tr><th scope="row">${label}</th>${cell(val(cur, fmtMean))}${cell(val(bestV, fmtMean))}</tr>`;
+        const cell = (v, avg) => `<td class="${v.cls}"${v.cls ? '' : ` data-avg="${avg}"`}>${v.text}</td>`;
+        const avgRow = (label, cur, bestV) => {
+            const kind = label === avgLabel ? 'ao5' : label.toLowerCase();
+            return `
+                <tr><th scope="row">${label}</th>${cell(val(cur, fmtMean), `current ${kind}`)}${cell(val(bestV, fmtMean), `best ${kind}`)}</tr>`;
+        };
 
         // Singles first, then every average as current | best on one row:
         // ten stacked lines became five and a three-row table, and the
@@ -1262,6 +1271,18 @@
             </table>
             ${pbBlock(sess.event, avgLabel)}
         `;
+        // Every average opens the times behind it. (The tests draw the panel
+        // on something that is not an element.)
+        const averages = statsEl.querySelectorAll ? statsEl.querySelectorAll('[data-avg]') : [];
+        for (const el of averages) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'cs-avg-btn';
+            btn.textContent = el.textContent;
+            btn.setAttribute('aria-label', `${el.textContent}. ${T('avg.open', 'See the times of this average')}`);
+            btn.addEventListener('click', () => openAverage(...el.dataset.avg.split(' ')));
+            el.replaceChildren(btn);
+        }
     }
 
     // The records of this event over every session (timer-pbs.js).
@@ -1269,15 +1290,120 @@
         if (!pbCache) return '';
         const pb = pbCache.get(event);
         const nSess = TSTATE.sessionOrder.filter(id => TSTATE.sessions[id] && TSTATE.sessions[id].event === event).length;
-        const cell = (label, v, f) => `<div><dt>${esc(label)}</dt><dd class="${v === null ? 'is-empty' : ''}">${v === null ? '—' : esc(f(v))}</dd></div>`;
+        const cell = (label, v, f, kind) => `<div><dt>${esc(label)}</dt><dd class="${v === null ? 'is-empty' : ''}"${v !== null && kind ? ` data-avg="pb ${kind}"` : ''}>${v === null ? '—' : esc(f(v))}</dd></div>`;
         const evName = (EVENT_INFO[event] || {}).name || event;
         return `
             <div class="cs-pbs">
                 <div class="cs-pbs-head"><span>${esc(T('pb.title', 'Personal bests'))}</span><small>${esc(evName)} · ${esc((nSess === 1 ? T('pb.oneSession', '1 session') : T('pb.sessions', '{n} sessions')).replace('{n}', nSess))}</small></div>
                 <dl class="cs-pbs-grid">
-                    ${cell(T('pb.single', 'Single'), pb.single, fmt)}${cell(avgLabel, pb.ao5, fmtMean)}${cell('Ao12', pb.ao12, fmtMean)}${cell('Ao100', pb.ao100, fmtMean)}
+                    ${cell(T('pb.single', 'Single'), pb.single, fmt)}${cell(avgLabel, pb.ao5, fmtMean, 'ao5')}${cell('Ao12', pb.ao12, fmtMean, 'ao12')}${cell('Ao100', pb.ao100, fmtMean, 'ao100')}
                 </dl>
             </div>`;
+    }
+
+    // ---------- the times behind an average ----------
+    let _average = null;         // the dialog, while it is open
+
+    /** 12.34, 14.34+ or DNF, in brackets when it does not count. */
+    function averageTime(solve, excluded) {
+        const time = fmt(effectiveMs(solve)) + (solve.penalty === '+2' ? '+' : '');
+        return excluded ? `(${time})` : time;
+    }
+
+    function averageText(title, when, parts) {
+        const rows = parts.solves.map((s, i) => `${i + 1}. ${averageTime(s, parts.excluded[i])}${s.scramble ? `   ${s.scramble}` : ''}`);
+        return [title, when, '', ...rows].filter((line, i) => i !== 1 || line).join('\n');
+    }
+
+    /** When those solves were made: a moment, or from one to another. */
+    function averageWhen(solves) {
+        const times = solves.map(s => new Date(s.timestamp).getTime()).filter(t => t > 0);
+        if (!times.length) return '';
+        const locale = window.AppI18N && window.AppI18N.locale ? window.AppI18N.locale() : 'en';
+        return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).formatRange(Math.min(...times), Math.max(...times));
+    }
+
+    function closeAverage() {
+        if (_average) _average.close();
+    }
+
+    /** @param which 'current' or 'best' of this session, or 'pb' of all of them */
+    function openAverage(which, kind) {
+        let sess = getSession();
+        // Never over a running clock.
+        if (!sess || _average || isBusy()) return;
+        const mo3 = isMo3Event(sess.event);
+        let size = { ao5: mo3 ? 3 : 5, ao12: 12, ao100: 100 }[kind];
+        let end = sess.solves.length;
+        if (which !== 'current') {
+            const at = which === 'pb' ? pbCache.find(sess.event, kind) : getBestAverageAt(sess.solves, size, mo3);
+            if (!at) return;
+            if (which === 'pb') { sess = at.session; size = at.size; }
+            end = at.end;
+        }
+        const parts = getAverageParts(sess.solves.slice(0, end), size, mo3);
+        if (!parts) return;
+
+        const label = { ao5: mo3 ? 'Mean-3' : 'Ao5', ao12: 'Ao12', ao100: 'Ao100' }[kind];
+        const name = {
+            current: T('avg.current', 'Current {name}'),
+            best: T('avg.best', 'Best {name} of the session'),
+            pb: T('avg.pb', 'Personal best {name}'),
+        }[which].replace('{name}', label);
+        const evName = (EVENT_INFO[sess.event] || {}).name || sess.event;
+        const when = averageWhen(parts.solves);
+
+        const make = (tag, cls, text) => {
+            const el = document.createElement(tag);
+            el.className = cls;
+            if (text) el.textContent = text;
+            return el;
+        };
+        const dialog = make('dialog', 'cs-average');
+        dialog.setAttribute('aria-labelledby', 'cs-average-title');
+        const title = make('h2', 'cs-average-title', name);
+        title.id = 'cs-average-title';
+        const close = make('button', 'cs-average-close', '×');
+        close.type = 'button';
+        close.setAttribute('aria-label', T('aria.close', 'Close'));
+        close.addEventListener('click', closeAverage);
+
+        const list = make('ol', 'cs-average-list');
+        list.tabIndex = 0;       // so the arrow keys can scroll it
+        list.setAttribute('aria-labelledby', 'cs-average-title');
+        parts.solves.forEach((s, i) => {
+            const row = make('li', parts.excluded[i] ? 'is-excluded' : '');
+            row.append(make('span', 'cs-average-num', String(i + 1)), make('strong', 'cs-average-time', averageTime(s, parts.excluded[i])), make('span', 'cs-average-scramble', s.scramble || '—'));
+            list.appendChild(row);
+        });
+
+        const foot = make('div', 'cs-average-foot');
+        const said = make('span', 'cs-average-said');
+        said.setAttribute('role', 'status');
+        const copy = make('button', 'cs-btn-primary', T('avg.copy', 'Copy'));
+        copy.type = 'button';
+        copy.addEventListener('click', async () => {
+            let ok = true;
+            try { await navigator.clipboard.writeText(averageText(`${evName} · ${name}: ${fmtMean(parts.value)}`, when, parts)); } catch (e) { ok = false; }
+            said.textContent = ok ? T('avg.copied', 'Copied') : T('avg.copyFail', 'It could not be copied. Select the times and copy them.');
+        });
+        foot.append(said, copy);
+
+        dialog.append(close, title, make('p', 'cs-average-value', fmtMean(parts.value)),
+            make('p', 'cs-average-meta', [evName, sessionLabel(sess), when].filter(Boolean).join(' · ')), list);
+        if (parts.excluded.includes(true)) dialog.appendChild(make('p', 'cs-average-note', T('avg.brackets', 'In brackets: times that do not count for the average.')));
+        dialog.appendChild(foot);
+        // A click outside it lands on the dialog too, as one on its margins does.
+        dialog.addEventListener('click', (e) => {
+            const box = dialog.getBoundingClientRect();
+            const inside = e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom;
+            if (e.target === dialog && !inside) closeAverage();
+        });
+        dialog.addEventListener('close', () => { _average = null; dialog.remove(); });
+        document.body.appendChild(dialog);
+        _average = dialog;
+        dialog.showModal();
+        copy.focus();
     }
 
     function renderSettings() {
@@ -1639,6 +1765,7 @@
     function onExit() {
         resetPhaseToIdle();
         hideUndo();
+        closeAverage();
         const display = setDisplayClass(null);
         if (display) display.textContent = '0.00';
     }
