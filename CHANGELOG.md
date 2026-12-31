@@ -2,6 +2,12 @@
 
 ## 31 de dezembro de 2026
 
+### Previsão de pódio mais certa
+- **Provas às cegas:** o teu recorde compara-se com os recordes dos outros. Sem recorde, conta o melhor de três que podes esperar do cronómetro, com os DNF.
+- **Quem só tem single** deixa de contar como último: a média é calculada a partir do single e aparece com "≈".
+- **A média que escreves fica guardada** no aparelho, por prova. Apaga-a para voltar à automática.
+- **Avisos certos** quando não estás inscrito, quando o lugar é quase certo e quando a competição só tem FMC ou Multi-Blind.
+
 ### Previsão de pódio na hora
 - **Corrigido:** a previsão ficava presa em "A perguntar à WCA…" e nunca aparecia.
 - **A última competição abre logo**, guardada no aparelho, e os inscritos atualizam-se por trás. A data dos inscritos aparece na página.
