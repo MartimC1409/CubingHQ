@@ -329,7 +329,7 @@ const writes = () => github.asked.filter(a => !a.startsWith('GET'));
     await refusedMerge('tests of another commit', ({ sha }) => { github.next = (method, path) => (path.endsWith('/runs') ? Response.json({ workflow_runs: [{ ...github.runs.find(x => x.head_sha === sha), head_sha: 'b'.repeat(40) }] }) : undefined); }, /não foi testado/);
     await refusedMerge('passed, then run again and failed', setRuns(['success'], ['failure']), /testes falharam/);
     await refusedMerge('Vercel failed', ({ sha }) => github.vercel(sha, 'failure'), /Vercel não conseguiu/);
-    await refusedMerge('conflicts', ({ number }) => { github.conflicts.add(number); }, /conflitos/);
+    await refusedMerge('conflicts', ({ number }) => { github.conflicts.add(number); }, /está a juntá-la/);
     await refusedMerge('a draft', ({ number }) => { github.pulls.get(number).draft = true; }, /rascunho/);
     await refusedMerge('for another branch', ({ number }) => { github.pulls.get(number).base = 'other'; }, /Não é para main/);
     await refusedMerge('from a fork', ({ number }) => { github.pulls.get(number).fork = true; }, /outro repositório/);
@@ -421,12 +421,160 @@ const writes = () => github.asked.filter(a => !a.startsWith('GET'));
     check('once something came after, it is not that simple', (await post('pull-revert', { number: p.number })).body.error.code === 'main_moved');
     check('what was not merged here cannot be undone here', (await post('pull-revert', { number: 5 })).status === 404);
 
+    /* ---- several agents at the same time ---------------------------------------------------------------------- */
+    {
+        const { stampOf } = require('../api/_lib/stamps.js');
+        const LONG = Array.from({ length: 9 }, (_, i) => `const n${i} = ${i};\n`);
+        const withLine = (n, text) => LONG.map((line, i) => (i === n ? text : line)).join('');
+        const pageFor = (code) => `<title>CubingHQ</title>\n<script src="timer.js?v=${stampOf(code)}"></script>\n`;
+        const newsWith = (...entries) => `# Changelog\n\n## 31 de dezembro de 2026\n\n${entries.map(e => `### ${e}\n- ${e}\n\n`).join('')}`;
+        const listOf = (...tests) => `{\n  "scripts": {\n    "test": "${tests.map(t => `node scripts/test_${t}.js`).join(' && ')}"\n  }\n}\n`;
+        /** What every change here touches, besides its own line of code. */
+        const touching = (n, name, code = withLine(n, `const n${n} = '${name}';\n`)) => ({ title: `Mudar ${name}`, files: [file('timer.js', code), file('index.html', pageFor(code)), file('CHANGELOG.md', newsWith(name, 'Primeira')), file('package.json', listOf('a', 'b', name))] });
+        const several = async (...changes) => {
+            await ready();
+            github.push({ 'timer.js': LONG.join(''), 'index.html': pageFor(LONG.join('')), 'CHANGELOG.md': newsWith('Primeira'), 'package.json': listOf('a', 'b') });
+            const ids = [];
+            for (const words of changes) ids.push(await proposed(words));   // all from the same main
+            return ids;
+        };
+        const approve = async (id) => {
+            r = await post('change-approve', { id });
+            if (r.status !== 200) throw new Error(r.text);
+            return headOf(r.body.pr);
+        };
+        const headOf = (number) => { const { branch } = github.pulls.get(number); return { number, branch, sha: github.refs.get(branch) }; };
+        const passing = ({ sha }) => { github.tests(sha); github.vercel(sha, 'success'); };
+        const mergeIt = async (x) => { passing(x); r = await post('pull-merge', { number: x.number, sha: x.sha }); if (r.status !== 200) throw new Error(r.text); };
+        const pullOf = async ({ number }) => (await get('pull', `?number=${number}`)).body.pull;
+        const mend = () => post('pulls-mend', {});
+
+        let ids = await several(touching(1, 'um'), touching(4, 'dois'), touching(7, 'tres'));
+        let [one, two, three] = [await approve(ids[0]), await approve(ids[1]), await approve(ids[2])];
+        check('none waits for another to be opened', [one, two, three].every(x => github.commits.get(x.sha).parents.length === 1));
+        check('nothing to put together yet', (await mend()).body.joined === 0 && writes().filter(w => w.startsWith('PATCH')).length === 0);
+        passing(two);
+        await mergeIt(one);
+        let seen = await pullOf(two);
+        check('the first to go in leaves the others behind', seen.conflict && seen.mends && !seen.ready && seen.stops.length === 1 && /está a juntá-la/.test(seen.stops[0]), seen);
+        r = await mend();
+        check('the panel puts main into each', r.status === 200 && r.body.joined === 2 && r.body.redone === 0 && claude.asked === 3, r.body);
+        const was = two;
+        [two, three] = [headOf(two.number), headOf(three.number)];
+        check('on top of what was there, without losing it', github.commits.get(two.sha).parents.join() === [was.sha, github.refs.get('main')].join());
+        seen = await pullOf(two);
+        check('no conflict is left, and it has to be tested again', !seen.conflict && !seen.mends && !seen.ready && /não foi testado/.test(seen.stops.join()), seen);
+        const both = LONG.map((line, i) => (i === 1 ? "const n1 = 'um';\n" : i === 4 ? "const n4 = 'dois';\n" : line)).join('');
+        check('it has both', github.read(two.branch, 'timer.js') === both && github.read(two.branch, 'index.html') === pageFor(both) && github.read(two.branch, 'CHANGELOG.md') === newsWith('dois', 'um', 'Primeira') && github.read(two.branch, 'package.json') === listOf('a', 'b', 'um', 'dois'), github.read(two.branch, 'package.json'));
+        const count = writes().length;
+        check('asked again it does nothing', (await mend()).body.joined === 0 && writes().length === count);
+        await mergeIt(two);
+        await mend();
+        three = headOf(three.number);
+        await mergeIt(three);
+        check('all three are in, without the owner sorting anything out', github.read('main', 'package.json') === listOf('a', 'b', 'um', 'dois', 'tres') && github.read('main', 'CHANGELOG.md') === newsWith('tres', 'dois', 'um', 'Primeira') && github.read('main', 'index.html') === pageFor(github.read('main', 'timer.js')) && ['um', 'dois', 'tres'].every(name => github.read('main', 'timer.js').includes(`'${name}'`)) && claude.asked === 3);
+        check('it is in the activity log', (await get('audit')).body.entries.filter(e => e.action === 'pulls-mend').map(e => e.target).join() === '1/0,2/0', (await get('audit')).body.entries.map(e => [e.action, e.target]));
+
+        // Approved after another went in: put together before it is opened, and tested once.
+        ids = await several(touching(1, 'um'), touching(4, 'dois'));
+        await mergeIt(await approve(ids[0]));
+        github.next = (method, path) => { if (method !== 'POST' || path !== '/pulls') return undefined; github.next = null; return github.problem(502, 'x'); };
+        r = await post('change-approve', { id: ids[1] });
+        check('cut short after the branch', r.status === 502 && (await change(ids[1])).status === 'pending');
+        two = await approve(ids[1]);
+        check('one approved late is opened with main already in it', (await pullOf(two)).conflict === false && github.commits.get(two.sha).parents.length === 2 && github.read(two.branch, 'package.json') === listOf('a', 'b', 'um', 'dois') && (await rtdb.get(`coach/_admin/pulls/${two.number}`)).joined !== undefined, await rtdb.get(`coach/_admin/pulls/${two.number}`));
+        ids = await several(touching(1, 'um'), touching(4, 'dois'));
+        await mergeIt(await approve(ids[0]));
+        github.next = (method, path) => (path.startsWith('/compare/main') ? github.problem(500, 'x') : undefined);
+        r = await post('change-approve', { id: ids[1] });
+        github.next = null;
+        check('if it cannot be put together then, it is opened all the same', r.status === 200 && (await pullOf({ number: r.body.pr })).mends, r.body);
+        check('and put together later', (await mend()).body.joined === 1 && !(await pullOf({ number: r.body.pr })).conflict);
+
+        // The same line: not for a server to guess.
+        ids = await several(touching(4, 'um'), touching(4, 'dois'));
+        [one, two] = [await approve(ids[0]), await approve(ids[1])];
+        await mergeIt(one);
+        r = await mend();
+        check('what clashes is asked again to its agent', r.body.joined === 0 && r.body.redone === 1 && claude.asked === 3 && headOf(two.number).sha === two.sha, r.body);
+        const asked = claude.sessions[2].text;
+        check('which is told why, and with what', /mexe nas mesmas linhas \(timer\.js\)/.test(asked) && /Título: Mudar dois/.test(asked) && !/O que o dono pediu para mudar/.test(asked), asked);
+        seen = await pullOf(two);
+        check('the owner sees that it is being done', !seen.mends && seen.clash.run && seen.clash.files.join() === 'timer.js' && /timer\.js/.test(seen.stops[0]) && /outra vez a um agente/.test(seen.stops[0]) && (await rtdb.get('coach/_admin/feed') && Object.values(await rtdb.get('coach/_admin/feed')).some(l => l.what === 'pull-again' && l.to === `alteracoes/pr-${two.number}`)), seen);
+        github.asked.length = 0;
+        check('once, and it is not even looked at again', (await mend()).body.redone === 0 && claude.asked === 3 && github.asked.join() === 'GET /pulls', github.asked);
+        const fixed = LONG.map((line, i) => (i === 4 ? "const n4 = 'um e dois';\n" : line)).join('');
+        await tell(codeIn(asked), { hello: true });
+        r = await tell(codeIn(asked), { change: proposal({ files: [file('timer.js', fixed), file('index.html', pageFor(fixed))] }), final: true });
+        r = await post('change-approve', { id: seen.clash.run });
+        check('what comes of it takes its place', r.status === 200 && github.pulls.get(two.number).state === 'closed' && !(await pullOf({ number: r.body.pr })).conflict && github.read(github.pulls.get(r.body.pr).branch, 'timer.js') === fixed, r.body);
+
+        // No place for one more run, or a pause: it waits, says so, and tries again.
+        ids = await several(touching(4, 'um'), touching(4, 'dois'));
+        [one, two] = [await approve(ids[0]), await approve(ids[1])];
+        await mergeIt(one);
+        await post('settings-save', { change: { paused: true } });
+        r = await mend();
+        seen = await pullOf(two);
+        check('with the agents paused none is started', r.status === 200 && r.body.redone === 0 && claude.asked === 2 && seen.mends && /em pausa/.test(seen.stops[0]) && /volta a tentar/.test(seen.stops[0]), seen);
+        await post('settings-save', { change: { paused: false } });
+        check('and it is once they are not', (await mend()).body.redone === 1 && claude.asked === 3 && !(await pullOf(two)).mends);
+        // The owner had already asked for it.
+        ids = await several(touching(4, 'um'), touching(4, 'dois'));
+        [one, two] = [await approve(ids[0]), await approve(ids[1])];
+        await mergeIt(one);
+        r = await post('change-redo', { id: ids[1], key: click() });
+        check('one the owner already asked for is not asked twice', r.status === 200 && (await mend()).body.redone === 0 && claude.asked === 3 && (await pullOf(two)).clash.run === r.body.run, await pullOf(two));
+
+        // Together they read well and do not work.
+        ids = await several(touching(1, 'um'), touching(4, 'dois'));
+        [one, two] = [await approve(ids[0]), await approve(ids[1])];
+        await mergeIt(one);
+        await mend();
+        two = headOf(two.number);
+        github.tests(two.sha, null);
+        check('while the tests run nobody is asked', (await mend()).body.redone === 0 && !(await pullOf(two)).mends);
+        github.runs = [];
+        github.tests(two.sha, 'cancelled');
+        check('nor when they were stopped', (await mend()).body.redone === 0 && !(await pullOf(two)).mends);
+        github.tests(two.sha, 'failure');
+        check('when together they fail, the panel sees to it', (await pullOf(two)).mends && (await mend()).body.redone === 1 && claude.asked === 3);
+        check('and the agent knows it is that', /Sozinha passava nos testes/.test(claude.sessions[2].text) && /deixou de passar nos testes/.test((await pullOf(two)).stops[0]), await pullOf(two));
+        ids = await several(touching(1, 'um'));
+        one = await approve(ids[0]);
+        github.tests(one.sha, 'failure');
+        seen = await pullOf(one);
+        check('one that fails on its own is the owner’s to decide', !seen.mends && seen.stops.includes('Os testes falharam.') && (await mend()).body.redone === 0 && claude.asked === 1, seen);
+
+        ids = await several({ title: 'À parte', files: [file('other.js', 'var o;\n')] });
+        one = await approve(ids[0]);
+        github.push({ 'x.js': 'more' });
+        check('what still fits is left as it is: no new commit, no new tests', (await mend()).body.joined === 0 && headOf(one.number).sha === one.sha && !(await pullOf(one)).conflict);
+
+        // Only what was opened here.
+        await several();
+        const mineOwn = github.open({ branch: 'claude/x', files: { 'timer.js': withLine(1, 'x();\n') } });
+        github.push({ 'timer.js': withLine(1, 'y();\n') });
+        r = await mend();
+        seen = await pullOf({ number: mineOwn });
+        check('a branch from elsewhere is not touched', r.body.joined + r.body.redone === 0 && !seen.mends && /Tem conflitos/.test(seen.stops[0]) && !writes().length, seen);
+        r = await post('pull-update', { number: mineOwn, sha: seen.sha });
+        check('asked by hand, it says which files do not go together', r.status === 409 && r.body.error.code === 'clash' && /timer\.js/.test(r.body.error.message), r.body);
+        check('nobody else can ask', (await call('pulls-mend', { body: {} })).status === 401 && (await get('pulls-mend')).status === 405);
+
+        // What is under way is told to whoever starts next.
+        ids = await several(touching(1, 'um'));
+        await start();
+        check('a new agent knows what the others have ready', /Outras alterações em curso[\s\S]*- Mudar um: timer\.js, index\.html, package\.json/.test(claude.sessions[1].text) || /Outras alterações em curso[\s\S]*- Mudar um: timer\.js/.test(claude.sessions[1].text), claude.sessions[1].text);
+        check('and the first did not hear of any', !/Outras alterações em curso/.test(claude.sessions[0].text));
+    }
+
     /* ---- the rest ------------------------------------------------------------------------------------------ */
     await ready();
     p = await opened({}, about);
     github.push({ 'x.js': 'more' });
     check('bringing it up to date', (await post('pull-update', { number: p.number, sha: p.sha })).status === 200 && github.refs.get(p.branch) !== p.sha);
-    check('has to be the commit that was seen', (await post('pull-update', { number: p.number, sha: p.sha })).status === 502);
+    check('has to be the commit that was seen', (await post('pull-update', { number: p.number, sha: p.sha })).body.error.code === 'moved');
     r = await post('pull-merge', { number: p.number, sha: github.refs.get(p.branch) });
     check('and then it has to be tested again', r.status === 409 && /não foi testado/.test(r.body.error.message));
     r = await post('pull-close', { number: p.number });

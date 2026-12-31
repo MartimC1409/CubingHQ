@@ -29,7 +29,7 @@ const vercel = JSON.parse(read('vercel.json'));
 const rule = vercel.headers.find(h => h.source === '/admin/(.*)');
 const header = (name) => ((rule || { headers: [] }).headers.find(h => h.key === name) || {}).value;
 check('the policy is the closed one', header('Content-Security-Policy') === "default-src 'none'; script-src 'self'; style-src 'self'; "
-    + "img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'", header('Content-Security-Policy'));
+    + "img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'", header('Content-Security-Policy'));
 check('not indexed', header('X-Robots-Tag') === 'noindex, nofollow' && /<meta name="robots" content="noindex, nofollow">/.test(html));
 check('not kept, not sniffed, not told to others', header('Cache-Control') === 'no-store' && header('X-Content-Type-Options') === 'nosniff' && header('Referrer-Policy') === 'no-referrer');
 // The headers are for /admin/; without the slash the page would come bare.
@@ -39,7 +39,9 @@ check('no script in the page', [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/
 check('no style in the page', !/<style\b/i.test(html) && !tags.some(t => /\sstyle\s*=/i.test(t)));
 check('no handler in the page', !tags.some(t => /\son[a-z]+\s*=/i.test(t)));
 const loaded = [...html.matchAll(/(?:src|href)="([^"#][^"]*)"/g)].map(m => m[1]);
-check('nothing from another site, no ads, no analytics', new Set(loaded).size === scripts.length + 2 && loaded.every(u => /^\/(admin|icons)\//.test(u)), loaded.join(', '));
+// Its scripts, its sheet, its manifest and two pictures.
+check('nothing from another site, no ads, no analytics', new Set(loaded).size === scripts.length + 4 && loaded.every(u => u.startsWith('/admin/')), loaded.join(', '));
+check('and all of it exists', loaded.every(u => fs.existsSync(path.join(ROOT, u.split('?')[0]))));
 check('every script of the panel is loaded', scripts.every(f => loaded.some(u => u.startsWith(`/admin/${f}?v=`))), scripts.join(', '));
 check('nor from the sheet', !/@import|url\(/.test(css));
 
@@ -89,10 +91,30 @@ check('nothing public links to it', linking.length === 0, linking.join(', '));
 check('its versions are kept with the rest', htmlFiles().includes(path.join('admin', 'index.html')));
 check('and it is published', !read('.vercelignore').split('\n').some(l => /^\/?(api\/)?admin\/?$/.test(l.trim())));
 
+/* ---- on a phone's home screen --------------------------------------------- */
+
+const own = JSON.parse(read('admin/panel.webmanifest')), theirs = JSON.parse(read('manifest.webmanifest'));
+check('it is an app of its own, not the site again', own.id === '/admin/' && own.start_url === '/admin/' && own.id !== theirs.id && own.short_name !== theirs.short_name && own.display === 'standalone' && own.lang === 'pt-PT');
+// Signing in is on the site: outside the scope a phone would open it apart from the app.
+check('and signing in stays inside it', own.scope === '/');
+/** What a PNG says of itself: its size, and whether it can have see-through parts. */
+const png = (file) => { const b = fs.readFileSync(path.join(ROOT, file)); return { ok: b.toString('latin1', 1, 4) === 'PNG', size: `${b.readUInt32BE(16)}x${b.readUInt32BE(20)}`, clear: b[25] !== 2 }; };
+const touch = /<link rel="apple-touch-icon" href="([^"]+)">/.exec(html)[1];
+for (const { src, sizes } of [{ src: touch, sizes: '180x180' }, ...own.icons]) {
+    const { ok, size, clear } = png(src);
+    check(`${src} is ${sizes}, with no see-through part for iOS to paint black`, ok && size === sizes && !clear, `${size}${clear ? ', see-through' : ''}`);
+}
+check('for every kind of phone', ['192x192 any', '512x512 any', '512x512 maskable'].every(want => own.icons.some(i => `${i.sizes} ${i.purpose}` === want)));
+check('its picture is not the one of the site', !fs.readFileSync(path.join(ROOT, touch)).equals(fs.readFileSync(path.join(ROOT, /<link rel="apple-touch-icon"[^>]*href="([^"]+)"/.exec(read('index.html'))[1].split('?')[0]))));
+check('it opens like an app', /<meta name="apple-mobile-web-app-capable" content="yes">/.test(html) && /<meta name="apple-mobile-web-app-title" content="CHQ Admin">/.test(html) && /<link rel="manifest" href="\/admin\/panel\.webmanifest">/.test(html));
+// Whoever is sent to the site to sign in is brought back, and only to a path of ours.
+const back = /const RETURN_KEY = '([a-z_]+)'/.exec(read('app.js'));
+check('the site brings back whoever the panel sent to sign in', back && js.includes(`sessionStorage.setItem('${back[1]}'`) && /\/\^\\\/\[a-z\]\+\\\/\$\/\.test\(to\)/.test(read('app.js')));
+
 /* ---- for everybody ------------------------------------------------------- */
 
 check('in Portuguese', /<html lang="pt-PT">/.test(html));
-check('it zooms', /name="viewport" content="width=device-width, initial-scale=1"/.test(html));
+check('it zooms', /name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/.test(html));
 check('fields, buttons and lists are big enough to touch', /\.btn, select, input \{\s*min-height: 44px;/.test(css));
 check('focus shows', /:focus-visible \{ outline: 3px/.test(css));
 

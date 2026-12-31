@@ -47,6 +47,31 @@ function walk(a, b, rows, d) {
     return out.reverse();
 }
 
+/**
+ * What turns a into b, as pieces of a and what takes their place.
+ * An addition is as far down as it can be, so that the same place has one
+ * name only.
+ * @param a, b  lines
+ * @returns [{ from, to, lines }], in order and with something equal between any two
+ */
+function changes(a, b) {
+    let start = 0, end = 0;
+    while (start < a.length && start < b.length && a[start] === b[start]) start++;
+    while (end < a.length - start && end < b.length - start && a[a.length - 1 - end] === b[b.length - 1 - end]) end++;
+    const out = [];
+    let at = start, piece = null;
+    for (const [kind, line] of edits(a.slice(start, a.length - end), b.slice(start, b.length - end))) {
+        if (kind === ' ') { piece = null; at++; continue; }
+        if (!piece) out.push(piece = { from: at, to: at, lines: [] });
+        if (kind === '-') piece.to = ++at; else piece.lines.push(line);
+    }
+    out.forEach((p, i) => {
+        const wall = i + 1 < out.length ? out[i + 1].from - 1 : a.length;
+        while (p.from === p.to && p.to < wall && p.lines[0] === a[p.to]) { p.lines.push(p.lines.shift()); p.from = ++p.to; }
+    });
+    return out;
+}
+
 const VERSION = /\?v=[0-9a-f]+/g;
 
 /**
@@ -93,4 +118,4 @@ function newLines(before, after) {
     return linesOf(after).filter(line => !had.has(line)).join('');
 }
 
-module.exports = { diff, newLines };
+module.exports = { diff, newLines, changes, linesOf };

@@ -9,6 +9,7 @@
      GET  pulls                          → { rows, releases, expires }
      GET  pull?number=                   → { pull, files, change, release }
      POST pull-update    { number, sha }
+     POST pulls-mend                     → { joined, redone }, how many of each
      POST pull-merge     { number, sha }     the password again
      POST pull-close     { number }
      POST pull-recheck   { number }      → { release }
@@ -22,6 +23,7 @@ const { route, query } = require('./_lib/guard.js');
 const { text, match, whole, bad } = require('./_lib/input.js');
 const { ID } = require('./_lib/pages.js');
 const audit = require('./_lib/audit.js');
+const feed = require('./_lib/feed.js');
 const changes = require('./_lib/changes.js');
 const github = require('./_lib/github.js');
 const runs = require('./_lib/runs.js');
@@ -53,18 +55,48 @@ const detail = route('GET', async ({ req }) => {
     return { change: shown, diffs };
 });
 
-const redo = async (id, body, admin) => {
-    const key = match(body.key, /^[A-Za-z0-9-]{16,64}$/, 'O pedido');
-    // Over an open pull request it can be only because main moved on.
-    const reason = text(body.reason, 2000, 'O que mudar', { required: (await changes.get(id)).status !== 'open' });
-    const before = await changes.askAgain(id, reason);
+/** Another try at a proposal. @param clash  see changes.askAgain() */
+async function again(id, { reason = null, clash, key }, admin) {
+    const before = await changes.askAgain(id, reason, clash);
     const agent = await agents.get(before.agent ? before.agent.id : 'construtor').catch(() => agents.get('construtor'));
     const run = await runs.start({
         mode: 'change', area: 'site', notes: before.notes || null, mission: agent.mission || null, agent: { id: agent.id, name: agent.name, tone: agent.tone }, item: null, previous: id, key,
     }, admin.uid);
     await changes.askedAgain(id, run);
-    return { run };
+    return run;
+}
+const redo = async (id, body, admin) => {
+    const key = match(body.key, /^[A-Za-z0-9-]{16,64}$/, 'O pedido');
+    // Over an open pull request it can be only because main moved on.
+    const reason = text(body.reason, 2000, 'O que mudar', { required: (await changes.get(id)).status !== 'open' });
+    return { run: await again(id, { reason, key }, admin) };
 };
+
+/**
+ * What a merge leaves to be done in the other pull requests of the panel:
+ * main goes into them, and one that does not go together with it is asked
+ * again to its agent, once. The owner reads and approves what comes of it.
+ */
+const mend = route('POST', async ({ admin }) => {
+    const { joined, left } = await changes.mend();
+    let redone = 0;
+    for (const { number, title, change, clash } of left) {
+        const kept = { ...clash, run: null, error: null };
+        if (change) {
+            try {
+                kept.run = (await changes.get(change)).next;
+                if (!kept.run) {
+                    kept.run = await again(change, { clash, key: `conflict-${number}-${clash.sha}` }, admin);
+                    redone++;
+                    await feed.say('pull-again', title, `alteracoes/pr-${number}`);
+                }
+            } catch (err) { if (!err.status) throw err; kept.error = err.message; }
+        }
+        await changes.noteClash(number, kept);
+    }
+    if (joined || redone) await audit.record(admin.uid, 'pulls-mend', { target: `${joined}/${redone}` });
+    return { joined, redone };
+});
 
 const pullList = route('GET', async () => {
     if (!github.isReady()) return { rows: [], releases: [], connection: github.connection() };
@@ -87,6 +119,7 @@ module.exports = {
     'change-redo': act('change-redo', redo),
     pulls: pullList, pull,
     'pull-update': act('pull-update', async (number, body) => { await changes.update(number, commit(body.sha)); }),
+    'pulls-mend': mend,
     'pull-merge': act('pull-merge', async (number, body, admin) => { await changes.merge(number, commit(body.sha), admin.uid); }, { fresh: true }),
     'pull-close': act('pull-close', async (number) => { await changes.close(number); }),
     'pull-recheck': act('pull-recheck', async (number) => ({ release: await changes.recheck(number) })),
