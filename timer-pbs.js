@@ -24,6 +24,9 @@
         : root.CubeStats;
 
     const KINDS = [['single', 1], ['ao5', 5], ['ao12', 12], ['ao100', 100]];
+    // 6x6, 7x7 and Clock have a mean of 3 where the others have an ao5; it
+    // keeps the ao5's name in the records.
+    const sizeOf = (kind, n, mo3) => (mo3 && kind === 'ao5' ? 3 : n);
 
     const better = (a, b) => a !== null && isFinite(a) && (b === null || a < b);
 
@@ -54,7 +57,7 @@
             const v = bestSingleIn(s.solves);
             if (better(v, out.single)) out.single = v;
             for (const [k, n] of KINDS.slice(1)) {
-                const a = bestAverageIn(s.solves, n, mo3);
+                const a = bestAverageIn(s.solves, sizeOf(k, n, mo3), mo3);
                 if (better(a, out[k])) out[k] = a;
             }
         }
@@ -77,7 +80,8 @@
             pbs[kind] = value;
         };
         if (ms !== null && isFinite(ms)) take('single', ms);
-        for (const [k, n] of KINDS.slice(1)) {
+        for (const [k, size] of KINDS.slice(1)) {
+            const n = sizeOf(k, size, mo3);
             if (solves.length < n) continue;
             const a = Stats.getAverage(solves.slice(-n), n, mo3);
             if (a !== null && isFinite(a)) take(k, a);

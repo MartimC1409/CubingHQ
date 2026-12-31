@@ -321,6 +321,7 @@
             const el = document.getElementById(id);
             if (el) el.textContent = v === null || v === undefined ? '—' : v;
         };
+        set('cs-mstat-avg', d.avgLabel.toUpperCase());
         set('cs-mstat-ao5', d.ao5);
         set('cs-mstat-ao12', d.ao12);
         set('cs-mstat-ao100', d.ao100);

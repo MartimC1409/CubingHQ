@@ -279,7 +279,7 @@
     function showNewPB(gained) {
         const el = document.getElementById('cs-pb-toast');
         if (!el || !gained.length || TSTATE.settings.pbNotice === false) return;
-        const name = { single: T('pb.single', 'Single'), ao5: 'Ao5', ao12: 'Ao12', ao100: 'Ao100' };
+        const name = { single: T('pb.single', 'Single'), ao5: isMo3Event(getSession().event) ? 'Mean-3' : 'Ao5', ao12: 'Ao12', ao100: 'Ao100' };
         const show = (k, v) => (k === 'single' ? fmt(v) : fmtMean(v));
         const parts = gained.map(g => `<span class="cs-pb-item"><b>${esc(name[g.kind])} ${esc(show(g.kind, g.value))}</b> <small>${esc(T('pb.before', 'was {t}').replace('{t}', show(g.kind, g.before)))}</small></span>`);
         el.innerHTML = `<svg class="cs-pb-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a4 4 0 0 1-4 4M7 5H4v2a4 4 0 0 0 4 4"/></svg>`
@@ -1103,7 +1103,7 @@
 
     // The four headline averages the mobile layout shows. Kept here so the
     // numbers have exactly one source, whichever layout is on screen.
-    let _headlineStats = { ao5: null, ao12: null, ao100: null, mean: null };
+    let _headlineStats = { avgLabel: 'Ao5', ao5: null, ao12: null, ao100: null, mean: null };
     function publishHeadlineStats(stats) {
         _headlineStats = stats;
         document.dispatchEvent(new CustomEvent('cs-stats-updated', { detail: stats }));
@@ -1122,10 +1122,10 @@
         const count = getTotalSolves(solves);
         const mean = getMean(solves);
         const best = getBestSingle(solves);
-        const bestAo5 = getBestAverage(solves, 5, isMo3);
+        const bestAo5 = getBestAverage(solves, isMo3 ? 3 : 5, isMo3);
         const bestAo12 = getBestAverage(solves, 12, isMo3);
         const bestAo100 = getBestAverage(solves, 100, isMo3);
-        const curAo5 = getAverage(solves, 5, isMo3);
+        const curAo5 = getAverage(solves, isMo3 ? 3 : 5, isMo3);
         const curAo12 = getAverage(solves, 12, isMo3);
         const curAo100 = getAverage(solves, 100, isMo3);
         const stdDev = getStdDev(solves);
@@ -1135,6 +1135,7 @@
         const sessionName = sessionLabel(sess);
 
         publishHeadlineStats({
+            avgLabel,
             ao5: curAo5 === null ? null : fmtMean(curAo5),
             ao12: curAo12 === null ? null : fmtMean(curAo12),
             ao100: curAo100 === null ? null : fmtMean(curAo100),
