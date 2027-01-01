@@ -29,7 +29,7 @@
             step('Cria o ambiente', ['Em ', site('https://claude.ai/code'), ', no seletor de ambientes, cria um só para os agentes, com o nome CubingHQ Scout. Em “Network access” escolhe “Limited”, deixa “Allow package managers” ligado e põe estes dois endereços em “Allowed domains”. O da base de dados não pode lá estar.'], 'www.thecubinghq.com\nthecubinghq.com'),
             step('Cria a tarefa', ['Em ', site('https://claude.ai/code/routines'), ', cria uma tarefa com o nome CubingHQ Scout, o repositório MartimC1409/CubingHQ, o ambiente que acabaste de criar e o modelo que quiseres. Não lhe dês horário. Em “Connectors” retira todos. Nas instruções cola este texto, e volta a colá-lo se ele mudar aqui:'], prompt),
             step('Liga a tarefa ao painel', ['Abre a tarefa, carrega em “Edit” e junta um acionador (“Trigger”) do tipo API. Copia o endereço e carrega em “Generate token”: o token só aparece uma vez. Na Vercel, em Settings, Environment Variables, só no ambiente Production, guarda o endereço com o nome SCOUT_URL e o token com o nome SCOUT_TOKEN. Depois publica de novo.']),
-            step('Confirma que nada é cobrado à parte', ['Em ', site('https://claude.ai/settings/usage'), ', confirma que os créditos de utilização extra estão desligados. Com eles desligados, quando o plano chega ao limite os agentes não arrancam ou param, em vez de gastar dinheiro.']));
+            step('Confirma que nada é cobrado à parte', ['Em ', site('https://claude.ai/settings/usage'), ', confirma que os créditos de utilização extra estão desligados. Com eles desligados, quando o plano chega ao limite os agentes ficam pendentes, em vez de gastar dinheiro, e continuam sozinhos quando ele volta.']));
         const guide = el('details', { open: !ready }, el('summary', {}, 'Como ligar os agentes'), steps);
         return card('Ligação ao Claude',
             el('p', {}, 'Os agentes correm na tua subscrição do Claude e contam para os limites do teu plano. Não usam créditos da API.'),
@@ -140,7 +140,7 @@
 
     const DONE = {
         login: 'Entrada no painel', logout: 'Saída do painel', 'sessions-revoke': 'Todas as sessões terminadas',
-        'run-start': 'Agente lançado', 'run-stop': 'Agente parado', 'agent-save': 'Agente guardado', 'agent-remove': 'Agente apagado',
+        'run-start': 'Agente lançado', 'run-stop': 'Agente parado', 'run-resume': 'Agente retomado', 'agent-save': 'Agente guardado', 'agent-remove': 'Agente apagado',
         'change-approve': 'Proposta aprovada', 'change-reject': 'Proposta rejeitada', 'change-redo': 'Proposta pedida outra vez',
         'pull-merge': 'Merge feito', 'pull-update': 'Pull request atualizado', 'pulls-mend': 'Pull requests postos em dia', 'pull-close': 'Pull request fechado', 'pull-recheck': 'Publicação verificada', 'pull-revert': 'Pedido para desfazer',
         'visitors-done': 'Mensagem de visitante tratada', 'google-connect': 'Ligação à Google feita', 'google-disconnect': 'Ligação à Google desfeita',

@@ -6,6 +6,7 @@
    /api/auth/alerts-cron   — the daily run (a Vercel cron; needs
                              CRON_SECRET, which Vercel sends itself);
                              it also sends the script-error summary
+                             and resumes agents whose alarm failed
 
    See _lib/comp-alerts.js for what is sent and when. Alerts are by
    email, so they need an account with a confirmed email address.
@@ -84,6 +85,9 @@ async function cron(req, res) {
         if (!want) throw bad(503, 'not_configured', 'CRON_SECRET is not set.');
         if (header !== `Bearer ${want}`) throw bad(401, 'not_cron', 'Not the cron.');
         if (!rtdb.isConfigured()) throw bad(503, 'not_configured', 'Storage is not set up.');
+        // The admin panel's agents are woken at the right hour; this is for when that did not work.
+        // Asked for only here, so that nothing wrong over there can keep anybody from signing in.
+        try { if (!require('../admin/_lib/config.js').problems().length) await require('../admin/_lib/runs.js').wake(); } catch (e) { console.error('[admin] daily wake failed:', e.message); }
         const now = Date.now();
         const meta = (await rtdb.get('coach/_alerts_meta')) || {};
         // Once a day is the promise; a retried or doubled call sends nothing twice.

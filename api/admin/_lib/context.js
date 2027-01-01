@@ -66,6 +66,9 @@ const meanwhile = (clash) => ({
     tests: 'Sozinha passava nos testes. Junta com o que entretanto chegou a main, deixou de passar.',
 }[clash && clash.why] || 'Entrou em conflito com o que entretanto chegou a main.') + ' Refaz a mesma alteração sobre a versão atual, sem desfazer o que lá está.';
 
+/** For a run that goes on in another session: without this it would begin again. */
+const goingOn = ({ turn, steps }) => turn && steps > 0 && '\n## Continuação\nEsta execução já vinha a meio e a sessão anterior parou. O start repõe na tua pasta de trabalho o que ela deixou e diz-te o que já estava feito: continua daí, não recomeces.';
+
 /** What other agents have ready and is not in main yet, with the files each one changes. */
 async function underWay(except) {
     const { rows } = await newest('coach/_admin/changes');
@@ -83,6 +86,7 @@ async function buildChange(run, code) {
         `Modo: ${MODES.change}`,
         `Área: ${name ? `${area} (${name})` : 'todo o site'}`,
         files && `Ficheiros por onde começar: ${files.join(', ')}`,
+        goingOn(run),
         `\n## Notas do dono\n${notesOf(run)}`,
         before && before.result !== 'ready' && `\n## Conversa anterior\nNuma execução anterior paraste e disseste: ${plain(before.question)}\nResposta do dono: ${before.reason}`,
         before && before.result === 'ready' && `\n## Proposta anterior\nEsta execução substitui uma proposta tua que não seguiu. Os ficheiros dela estão na pasta previous/ da tua pasta de trabalho.\nTítulo: ${plain(before.title)}\n${before.reason ? `O que o dono pediu para mudar: ${before.reason}` : meanwhile(before.clash)}`,
@@ -92,7 +96,7 @@ async function buildChange(run, code) {
 }
 
 /**
- * @param run  {mode, area, notes, agent, mission, item, previous}
+ * @param run  {mode, area, notes, agent, mission, item, previous, turn, steps}
  * @param withReports  the owner allowed visitors' reports to be sent
  * @param code  opens the panel to this run; without it this is only to be looked at
  */
@@ -112,6 +116,7 @@ async function build(run, withReports, code = '(criado quando a execução arran
         `Modo: ${MODES[mode]}`,
         `Área: ${area} (${name})`,
         files ? `Ficheiros por onde começar: ${files.join(', ')}` : `Áreas do site (identificador | nome | ficheiros por onde começar):\n${AREAS.map(a => `- ${a.id} | ${a.name} | ${a.files.join(', ')}`).join('\n')}`,
+        goingOn(run),
         `\n## Notas do dono\n${notesOf(run)}`,
         mode !== 'features' && `\n## Bugs já conhecidos (key | título | estado)\n${orNone(lists.bugs)}`,
         mode !== 'bugs' && `\n## Ideias já conhecidas (key | título | estado)\n${orNone(lists.ideas)}`,

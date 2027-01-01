@@ -31,7 +31,7 @@ Faz isso e só isso. Se vires outro problema pelo caminho, não o corrijas: menc
 10. Corre outra vez `node scripts/scout.js run npm test`, inteiro e com zero falhas. É obrigatório e tem de ser depois da última mudança: o finish verifica.
 11. Relê a diferença inteira com `git -C /tmp/cubinghq-scout/site diff HEAD` como se fosse de outra pessoa. Tira o que sobrou das tuas experiências.
 
-Diz ao dono o que vais fazendo, com o step, em frases simples.
+Diz ao dono o que vais fazendo, com o step, em frases simples. Cada step guarda também no painel os ficheiros como estão, para o caso de a utilização do plano acabar a meio. Se a mensagem trouxer "Continuação", o start já os repôs: vê a diferença com o git diff, lê o notas.md e continua a partir daí, sem refazer o que está feito.
 
 ## Quando parar e perguntar
 

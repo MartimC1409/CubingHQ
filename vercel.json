@@ -16,6 +16,16 @@
       "maxDuration": 60,
       "includeFiles": "{fight-engine.js,timer-core.js,vcube-model.js,scramble-engine.js,square1-drawer.js,node_modules/cubing/dist/lib/cubing/**}"
     },
+    "api/admin/wake.js": {
+      "maxDuration": 60,
+      "experimentalTriggers": [
+        {
+          "type": "queue/v2beta",
+          "topic": "admin-wake",
+          "retryAfterSeconds": 60
+        }
+      ]
+    },
     "api/admin/**/*.js": {
       "maxDuration": 60
     }

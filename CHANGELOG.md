@@ -2,6 +2,15 @@
 
 ## 1 de janeiro de 2027
 
+### Painel de gestão: os agentes esperam pelo limite do Claude e continuam sozinhos
+- **Quando a utilização do plano acaba**, os agentes deixam de falhar: ficam "Pendentes", com a hora a que retomam. O que já fizeram fica guardado: ficheiros mudados, relatório, provas e notas.
+- **Quando o limite volta**, o servidor acorda-os logo a seguir, mesmo com o painel fechado. Cada um continua numa sessão nova do Claude, a partir do ponto em que estava. Um agente lançado sem haver utilização também fica à espera, em vez de dar erro.
+- **Se o Claude não disser a que horas volta**, o painel tenta outra vez daí a 5, 10, 20 e depois de 30 em 30 minutos.
+- **Botão "Retomar já"** nos pendentes e nos que deixaram de dar notícias. Uma sessão antiga que volte a aparecer é mandada parar, para não haver duas a fazer o mesmo.
+- **Até 10 agentes ao mesmo tempo**, em vez de 4. O "Em direto" mostra-os todos no computador, e no telemóvel passa-se de um para o outro.
+- **Como funciona:** `.claude/settings.json` avisa o painel quando uma sessão para por causa do limite, e `api/admin/wake.js` recebe da fila da Vercel o aviso de que já passou a hora. Se a fila falhar, o painel aberto e a tarefa diária fazem o mesmo.
+- `scripts/test_admin_waiting.js` confirma tudo isto.
+
 ### Painel de gestão: procurar ideias no site todo
 - **Ao lançar um agente que procura ideias** já se pode escolher "Todo o site" em vez de uma só área. Também dá para criar um agente que trabalhe sempre assim.
 - **O que muda no trabalho dele:** dá uma volta por todas as áreas, vê a fundo as três ou quatro zonas onde uma melhoria faz mais diferença e procura o que liga umas às outras. Cada ideia vem com a sua área, ou com "Todo o site" se atravessar várias.
