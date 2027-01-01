@@ -124,7 +124,7 @@ const practise = {
 
     <p>At two turns per second, an F2L of ${h.f2lTurns} turns takes ${h.f2lTurns / 2} seconds. Compare that with the F2L
     time from your split. If the metronome wins, you are already turning fast enough, and stopping
-    too often. The <a href="/#trainers">trainers</a> include a look-ahead metronome. You tell it
+    too often. The trainers include a <a href="/#trainers/metro">look-ahead metronome</a>. You tell it
     whether you kept the beat, and it goes a little faster or slower the next time.</p>
 
     <h3>3. Name the case and move on</h3>
@@ -191,6 +191,14 @@ const practise = {
         <li><strong>Do not change method.</strong> The pauses come with you. <a href="/guides/cfop-roux-zz.html">The comparison of methods</a> explains when changing does make sense.</li>
         <li><strong>Do not blame the cube</strong> unless it locks up or turns on its own. If it does, <a href="/guides/speedcube-maintenance.html">ten minutes of maintenance</a> usually costs less than a new one.</li>
         <li><strong>Take a day off.</strong> Sore fingers and annoyed solves teach bad habits.</li>
+    </ul>
+
+    <h2 id="now">Train this now</h2>
+
+    <ul>
+        <li><a href="/timer.html">Split the solve on the timer</a>: turn on <strong>Phases</strong> and find your slowest part</li>
+        <li><a href="/#trainers/metro">Look-ahead metronome</a>: one turn per beat, without missing any</li>
+        <li><a href="/#trainers/plan">Today's training</a>: 15, 30 or 60 minutes, made from your times and your goal</li>
     </ul>
 
     <div class="page-next">
@@ -344,7 +352,7 @@ const fingers = {
         <li><strong>Speed up last.</strong> If it breaks when you go faster, go back to the speed at which it did not.</li>
     </ol>
 
-    <p>The algorithm sets in the <a href="/#trainers">trainers</a> can play a case in slow motion and
+    <p>The <a href="/#trainers/algs">algorithm sets</a> in the trainers can play a case in slow motion and
     name the finger for each turn, and let you put a video of your own hands beside it. The video
     stays in your browser.</p>
 
