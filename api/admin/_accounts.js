@@ -16,7 +16,8 @@
 'use strict';
 
 const rtdb = require('../_lib/rtdb.js');
-const { isEmailVerified, NAME_MAX } = require('../_lib/accounts.js');
+const { isEmailVerified } = require('../_lib/accounts.js');
+const { NEUTRAL, shownName } = require('../_lib/names.js');
 const { route } = require('./_lib/guard.js');
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -30,17 +31,16 @@ const quoted = (value) => encodeURIComponent(JSON.stringify(value));
 const dateOf = (at) => new Date(at).toISOString().slice(0, 10);
 const time = (value) => (Number.isFinite(value) && value > 0 ? value : null);
 
-/** Signing up without a name uses the start of the address, which is not ours to show. */
-function shownName(record) {
-    const name = typeof record.name === 'string' ? record.name.trim() : '';
-    const start = String(record.email || '').split('@')[0].slice(0, NAME_MAX);
-    return name && !name.includes('@') && name.toLowerCase() !== start.toLowerCase() ? name : null;
+/** The name somebody chose, or null: never the start of their address, nor the one given to who chose none. */
+function chosenName(record) {
+    const name = shownName(record);
+    return name === NEUTRAL ? null : name;
 }
 
 function shown(uid, record) {
     const byEmail = uid.startsWith('acct_');
     return {
-        name: shownName(record),
+        name: chosenName(record),
         by: byEmail ? 'email' : 'wca',
         wca: !byEmail || !!record.wcaId,
         confirmed: isEmailVerified(record),

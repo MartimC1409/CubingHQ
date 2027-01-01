@@ -190,12 +190,34 @@
         return maskProfanity(input);
     }
 
+    // In a name, a short bad word inside a longer one is nearly always
+    // somebody's surname: Fagundes, Dickson, Yamashita. Those count only
+    // as a whole word. The long ones, and "fuck", count anywhere.
+    var ALL = BLOCK.concat(MASK);
+    var WHOLE_RE = new RegExp('^(?:' + ALL.join('|') + ')s?$');
+    var INSIDE_RE = buildPattern(ALL.filter(function (w) { return w === 'fuck' || (w.length > 4 && w !== 'rapist'); }));
+
+    /**
+     * Whether somebody can call themselves this. For a name being typed,
+     * with room to say no: nothing is replaced.
+     */
+    function allowsName(raw) {
+        var input = String(raw == null ? '' : raw);
+        if (redactContactDetails(input) !== input) return false;
+        var words = input.split(/\s+/).map(function (w) { return normalise(w).text; });
+        // All of it together as well, for "f u c k".
+        if (WHOLE_RE.test(words.join(''))) return false;
+        return !words.some(function (w) { return WHOLE_RE.test(w) || w.search(INSIDE_RE) !== -1; });
+    }
+
     var api = {
         cleanMessage: cleanMessage,
         cleanName: cleanName,
+        allowsName: allowsName,
         isBlocked: containsBlocked
     };
-    // The server checks the names of clubs with it too (api/_lib/clubs.js).
+    // The server checks the names of clubs with it too (api/_lib/clubs.js),
+    // and the ones people change to (api/auth/_name.js).
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     else window.ContentFilter = api;
 })();

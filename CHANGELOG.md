@@ -6,9 +6,25 @@
 - **Ecrã novo, Contas:** quantas há, quantas são novas nos últimos 30 dias, quantas têm a WCA ligada e quantas ainda não confirmaram o email, com um gráfico das contas novas por dia.
 - **A lista**, das mais recentes para as mais antigas: o nome escolhido, quando a conta foi criada, a última entrada, se tem a WCA ligada e se falta confirmar o email. Procura-se por nome e filtra-se.
 - **Sem dados sensíveis:** o email, a password, a fotografia, o WCA ID, os amigos, os tempos e o identificador da conta nunca saem do servidor. Os agentes não recebem a lista.
-- **Quem não escolheu um nome** ficou com o início do email como nome. No painel aparece como "Sem nome escolhido".
+- **Quem não escolheu um nome** aparece como "Sem nome escolhido", e nunca com o início do email.
 - No Início, o número de contas leva a este ecrã.
 - `scripts/test_admin_accounts.js` confirma tudo isto.
+
+### Contas: já se pode mudar o nome a mostrar
+- **Onde:** na conta, por baixo do email, em "Mudar nome". É para contas feitas com email.
+- **Muda em todo o lado de uma vez:** perfil público, amigos, pedidos, grupos, clubes, ligas e desafio diário, também nos dias e semanas já passados. Se a gravação falhar, não muda em lado nenhum.
+- **Nos outros aparelhos** com a sessão aberta, o nome novo chega quando se abre a página inicial.
+- **Nomes recusados:** insultos, endereços de email, números de telefone, links e mais de 40 caracteres. Apelidos como Fagundes, Dickson ou Yamashita são aceites, mesmo tendo lá dentro uma palavra da lista. São dez mudanças por hora, no máximo.
+- **O que fica com o nome antigo:** o histórico de Cube Fights e a lista de bloqueados de quem bloqueou a pessoa.
+- Uma sessão de antes de uma mudança de palavra-passe não serve para mudar o nome. `scripts/test_display_names.js` confirma tudo isto.
+
+### Contas: o nome a mostrar já não vem do email
+- **Conta nova sem nome:** passa a chamar-se "Cuber". Antes ficava com o início do endereço de email, sem aviso, e esse nome aparecia nos rankings, no perfil e aos amigos.
+- **Contas que já tinham um nome desses:** aparecem como "Cuber" no desafio diário, nas ligas, no perfil público, nos amigos, nos grupos, nos clubes, nos duelos e nas salas de Battle. Vale também para os dias e as semanas já passados e para quem tem a sessão aberta desde antes.
+- **Como se reconhece:** é o início do endereço, com maiúsculas ou minúsculas, ou tem um @. Quem já tinha conta e escolheu um nome igual ao início do seu endereço também passa a "Cuber". Numa conta nova, o nome escrito pela pessoa fica, mesmo que seja igual.
+- **Endereço do perfil público:** quem não tem nome já não recebe uma sugestão tirada dele.
+- **O que fica:** o histórico de Cube Fights guarda o nome do adversário sem dizer de que conta é, por isso os duelos antigos continuam com o nome que tinham. Só os dois jogadores os veem.
+- Nada é reescrito na base de dados: os nomes são confirmados quando são lidos. `scripts/test_display_names.js` lê tudo o que os outros podem ver e confirma que não há lá nada do endereço.
 
 ### Painel de gestão: estatísticas do AdSense e do Search Console
 - **Ecrã novo, Estatísticas:** dos últimos 7, 28 ou 90 dias, sempre ao lado do mesmo número de dias antes. No telemóvel vê-se um serviço de cada vez.
@@ -20,6 +36,11 @@
 - `scripts/test_admin_google.js` confirma tudo isto com uma Google falsa.
 
 ## 31 de dezembro de 2026
+
+### Timer: os tempos que fazem cada média
+- **Tocar numa média abre a lista dos tempos dela:** a atual, a melhor da sessão e o recorde pessoal, com os scrambles, a data e a sessão. Os tempos que não contam vêm entre parênteses, como nas competições.
+- **Botão Copiar:** põe a média, a data, os tempos e os scrambles em texto. Até lá, nada sai do aparelho.
+- **Vale também para médias com DNF e para a Mean-3** do 6x6, do 7x7 e do Clock, onde contam os três tempos. `scripts/test_timer_average.js` confirma que os tempos mostrados dão sempre o número da tabela.
 
 ### Timer: ficha de cada tempo
 - **Tocar num tempo da lista abre a ficha dele:** tempo, data, scramble completo com o botão Copiar, fases (quando existem), penalização, comentário e Apagar. No telemóvel abre dentro do painel da lista.

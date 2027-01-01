@@ -294,7 +294,8 @@
         try {
             const prof = JSON.parse(localStorage.getItem('chq_nav_profile') || 'null');
             const n = String((prof && prof.name) || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '').slice(0, 16);
-            return n.length >= 3 ? n : '';
+            // "Cuber" is what an account without a name is called: not an address of its own.
+            return n.length >= 3 && n !== 'cuber' ? n : '';
         } catch (e) { return ''; }
     }
     function syncForm() {

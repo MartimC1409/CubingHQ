@@ -1430,7 +1430,17 @@ select.form-select {
 
 .account-avatar-btn { font-size: 0.78rem; padding: 4px 10px; }
 
-.account-name { margin-bottom: 2px; }
+.account-name { margin-bottom: 2px; overflow-wrap: anywhere; }
+#account-email { margin-bottom: 8px; }
+#account-name-edit { margin-bottom: 12px; }
+#account-name-edit[hidden] { display: none; }
+.account-name-form { align-self: stretch; margin: 6px 0 16px; text-align: left; }
+.account-name-actions { display: flex; gap: 8px; }
+.account-name-actions .lu-btn { flex: 1; }
+/* The dialog is a column that shrinks what it can when a phone is short. */
+#account-name-msg { flex: none; margin: 0 0 16px; }
+#account-name-msg:empty { min-height: 0; margin: 0; }
+[data-theme="light"] #account-name-msg.is-bad { color: #a8231a; }
 
 .account-row {
     display: flex;

@@ -68,7 +68,7 @@
                 el('div', { class: 'filters is-open', role: 'search' }, field('Procurar por nome', search), field('Mostrar', pick)),
                 said, list, more,
                 card('O que não está aqui', el('p', {}, 'O email, a password, a fotografia, o WCA ID, os amigos e os tempos de cada pessoa ficam no servidor. Os agentes também não recebem esta lista.'),
-                    el('p', {}, 'Quem não escolheu um nome ao criar a conta ficou com o início do email como nome, por isso aparece como “Sem nome escolhido”.'),
+                    el('p', {}, 'Quem não escolheu um nome aparece no site como “Cuber” e aqui como “Sem nome escolhido”.'),
                     el('p', {}, 'A última entrada é a última vez que a pessoa escreveu a password. Uma sessão dura 30 dias, por isso pode ser mais antiga do que a última visita.')),
                 el('p', { class: 'soft' }, `Lido ${ago(data.at)}.`),
             ];

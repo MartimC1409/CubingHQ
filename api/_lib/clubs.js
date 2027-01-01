@@ -7,7 +7,7 @@
    ranking shows names of clubs, never their members or the code.
 
      coach/_clubs/<id>            { name, type, code, ownerUid, createdAt,
-                                    members: { uid: { name, at } },
+                                    members: { uid: { name, nameOk, at } },
                                     scores: { week: { uid: avg } },
                                     duels: { week: { opp, by, on } } }
      coach/_club_codes/<CODE>     the club's id
@@ -21,6 +21,7 @@
 const crypto = require('crypto');
 const rtdb = require('./rtdb.js');
 const accounts = require('./accounts.js');
+const { checkNamesIn } = require('./names.js');
 const L = require('../../league.js');
 const filter = require('../../content-filter.js');
 
@@ -44,7 +45,7 @@ async function loadMine(me, id) {
     if (!c.members || !c.members[me.uid]) throw new ClubError(403, 'not_member', 'You are not in that club.');
     return c;
 }
-async function memberCard(uid) { const a = await accounts.findByUid(uid); return { name: String((a && a.name) || 'Cuber').slice(0, 40), at: Date.now() }; }
+async function memberCard(uid) { const a = await accounts.findByUid(uid); return { name: String((a && a.name) || 'Cuber').slice(0, 40), nameOk: !!a, at: Date.now() }; }
 
 /** Work out the club's line of the ranking again, from its members' averages. */
 async function publish(id, week) {
@@ -157,7 +158,7 @@ async function view(me, id) {
     ready();
     const c = await loadMine(me, id), week = L.weekOf(), scores = (c.scores || {})[week] || {}, owner = c.ownerUid === me.uid;
     const s = L.clubScore(scores);
-    const members = Object.entries(c.members || {}).map(([uid, m]) => Object.assign({ name: m.name, avg: typeof scores[uid] === 'number' ? scores[uid] : null, me: uid === me.uid, owner: uid === c.ownerUid }, owner ? { uid } : {}))
+    const members = Object.entries(await checkNamesIn(c.members)).map(([uid, m]) => Object.assign({ name: m.name, avg: typeof scores[uid] === 'number' ? scores[uid] : null, me: uid === me.uid, owner: uid === c.ownerUid }, owner ? { uid } : {}))
         .sort((a, b) => (a.avg === null) - (b.avg === null) || (a.avg || 0) - (b.avg || 0) || a.name.localeCompare(b.name));
     return { id, name: c.name, type: c.type, code: c.code, owner, week, avg: s.avg, n: s.n, members, duel: await duelOf(c, week) };
 }

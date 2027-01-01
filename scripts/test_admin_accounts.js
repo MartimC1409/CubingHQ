@@ -46,7 +46,7 @@ async function only(people) {
 
     /* ---- names that are an address --------------------------------------------------- */
     const names = async (people) => {
-        await only(Object.fromEntries(people.map(([name, email], i) => [`acct_${i}`, { name, email, createdAt: ago(i + 1) }])));
+        await only(Object.fromEntries(people.map(([name, email, nameOk]) => ({ name, email, nameOk })).map((who, i) => [`acct_${i}`, { ...who, createdAt: ago(i + 1) }])));
         return (await get()).body.accounts.map(x => x.name);
     };
     check('a name made from the address is not shown', (await names([['rui.costa', 'rui.costa@example.test'], ['Rui.Costa', 'rui.costa@example.test'], [' rui.costa ', 'rui.costa@example.test']])).every(n => n === null));
@@ -54,10 +54,11 @@ async function only(people) {
     check('nor an address in place of a name', (await names([['rui@other.test', 'rui.costa@example.test'], ['eu: rui@other.test', 'x@example.test']])).every(n => n === null));
     check('one that was chosen is', (await names([['Rui', 'rui.costa@example.test'], ['<b>Rui</b>', 'x@example.test']])).join() === 'Rui,<b>Rui</b>');
     check('and nothing is not a name', (await names([['', 'x@example.test'], [undefined, 'y@example.test'], [7, 'z@example.test']])).every(n => n === null));
+    check('one typed by the person is theirs to show, even so', (await names([['rui', 'rui@example.test', true]])).join() === 'rui');
     await only({});
     await accounts.create({ email: 'sem.nome@example.test', password: 'uma password qualquer' });
     r = await get();
-    check('signing up without a name really ends like that', r.body.accounts[0].name === null && !r.text.includes('sem.nome'), r.body.accounts);
+    check('signing up without a name is having chosen none', (await rtdb.get('accounts'))[accounts.uidFor('sem.nome@example.test')].name === 'Cuber' && r.body.accounts[0].name === null && !r.text.includes('sem.nome'), r.body.accounts);
 
     /* ---- every kind --------------------------------------------------------------------- */
     await only({
