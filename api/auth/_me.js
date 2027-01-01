@@ -61,7 +61,10 @@ module.exports = async function handler(req, res) {
             emailVerified: accounts.isEmailVerified(account),
         } : null;
 
-        sendJson(res, 200, { user: profile || user });
+        // The name was changed on another device: this one's token still
+        // says the old one, to fights and rooms too, so it gets a new token.
+        const renamed = account && account.name !== user.name;
+        sendJson(res, 200, Object.assign({ user: profile || user }, renamed ? { token: session.issue(account) } : {}));
     } catch (err) {
         sendError(res, err);
     }

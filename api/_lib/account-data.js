@@ -4,8 +4,8 @@
    The privacy policy promises both: a copy of what we hold (GDPR
    art. 15 and 20) and its erasure (art. 17), by the person, without
    writing to us. Every place the server keeps something for an
-   account is listed here once, so the copy and the erasure cannot
-   drift apart:
+   account is listed here once, so the copy, the erasure and a change
+   of name cannot drift apart:
 
      accounts/<uid>                   the record (with its friend
                                       requests sent and group list)
@@ -189,6 +189,41 @@ async function erase(uid) {
 }
 
 /**
+ * A new name, on the account and on every copy of it, in one write: all
+ * of them change or none does. Only copies that are there are written, or
+ * a friend from long ago would come back as a name and nothing else.
+ *
+ * Two are out of reach. Nothing says who blocked this account, so they
+ * keep seeing the name they blocked; and Cube Fights history has the
+ * opponent's name without saying whose it is.
+ */
+async function rename(uid, name) {
+    const under = async path => (await rtdb.get(path)) || {};
+    const [friends, asked, askedMe, groups, inClubs, days, weeks] = await Promise.all([
+        `friends/${uid}`, `accounts/${uid}/outgoing_requests`, `friend_requests/${uid}`, `accounts/${uid}/group_ids`,
+        `coach/${uid}/clubs`, `coach/${uid}/daily`, `coach/${uid}/league/weeks`,
+    ].map(under));
+    const copies = [
+        ...Object.keys(friends).map(f => `friends/${f}/${uid}`),
+        ...Object.keys(asked).map(to => `friend_requests/${to}/${uid}/from`),
+        ...Object.keys(askedMe).map(from => `accounts/${from}/outgoing_requests/${uid}/to`),
+        ...Object.keys(groups).map(id => `groups/${id}/members/${uid}`),
+        ...Object.keys(inClubs).map(id => `coach/_clubs/${id}/members/${uid}`),
+        ...Object.keys(days).map(date => `coach/_daily/${date}/${uid}`),
+        ...Object.entries(weeks).map(([week, tier]) => `coach/_league/${week}/${tier}/${uid}`),
+        `coach/_alerts/${uid}`,
+    ];
+    const write = { [`accounts/${uid}/name`]: name, [`accounts/${uid}/nameOk`]: true };
+    // Somebody who plays every day has hundreds: a few at a time.
+    for (let i = 0; i < copies.length; i += 40) {
+        await Promise.all(copies.slice(i, i + 40).map(async (path) => {
+            if ((await rtdb.get(`${path}/name`)) !== null) Object.assign(write, { [`${path}/name`]: name, [`${path}/nameOk`]: true });
+        }));
+    }
+    await rtdb.patch('', write);
+}
+
+/**
  * Before writing for a signed-in person: an email account whose record
  * is gone was deleted (its token is signed, not stored, so it still
  * verifies), and nothing may be written for it again. A WCA sign-in
@@ -207,4 +242,4 @@ async function requireAccount(identity, accounts) {
     await accounts.ensureAccount(identity);
 }
 
-module.exports = { collect, erase, requireAccount };
+module.exports = { collect, erase, rename, requireAccount };

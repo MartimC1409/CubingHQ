@@ -7,6 +7,7 @@
      POST /api/auth/link-wca
      POST /api/auth/unlink-wca
      POST /api/auth/avatar
+     POST /api/auth/name            (change the display name)
      POST /api/auth/request-reset
      POST /api/auth/reset-password
      GET  /api/auth/health
@@ -36,6 +37,7 @@ module.exports = makeDispatcher('action', {
     'link-wca': require('./_link-wca.js'),
     'unlink-wca': require('./_unlink-wca.js'),
     avatar: require('./_avatar.js'),
+    name: require('./_name.js'),
     'request-reset': require('./_request-reset.js'),
     'reset-password': require('./_reset-password.js'),
     health: require('./_health.js'),
