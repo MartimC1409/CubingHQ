@@ -102,6 +102,10 @@ function signedIn(name = 'Ana') {
 }
 const AUTH = signedIn();
 
+// A guest: the secret their browser keeps, and the id it stands for.
+const GUEST = { 'x-chq-guest': 'a'.repeat(32) };
+const GUEST_ID = require('../api/_lib/identity.js').resolveGuest({ headers: GUEST }).uid;
+
 // A throwaway key, generated here rather than checked in, so the service
 // account path is exercised for real: the JWT is actually signed.
 const { generateKeyPairSync } = require('crypto');
@@ -118,8 +122,9 @@ const room = {
     currentScrambleIndex: 0,
     scrambles: { 0: { scramble: "R U R' U'", event: '3x3', createdAt: 1 } },
     createdAt: 1, updatedAt: 1,
-    members: { g_abc: { name: 'Guest', joinedAt: 1 } },
+    members: { g_abc: { name: 'Guest', joinedAt: 1 }, [GUEST_ID]: { name: 'Guest', joinedAt: 1 } },
     solves: {},
+    scramble: "R U R' U'",
 };
 
 (async () => {
@@ -192,16 +197,14 @@ const room = {
     const GUEST_OK = [
         ['GET', '/battle/rooms'],
         ['GET', '/battle/rooms/-NroomId'],
-        ['PATCH', '/battle/rooms/-NroomId/members/g_abc'],
-        ['PUT', '/battle/rooms/-NroomId/solves/3x3/0/g_abc'],
-        ['DELETE', '/battle/rooms/-NroomId/members/g_abc'],
-        ['POST', '/battle_chats/-NroomId'],
+        ['POST', '/battle/rooms/-NroomId/join', {}],
+        ['POST', '/battle/rooms/-NroomId/solve', { event: '3x3', index: 0, time: 9000 }],
+        ['POST', '/battle/rooms/-NroomId/leave', {}],
+        ['POST', '/battle_chats/-NroomId', { text: 'hi' }],
     ];
-    for (const [method, path] of GUEST_OK) {
-        installFetch({ body: 'null' });
-        const payload = { method, path };
-        if (method !== 'GET' && method !== 'DELETE') payload.data = { t: 1 };
-        r = await call(SECRET_ENV, { body: payload });
+    for (const [method, path, data] of GUEST_OK) {
+        installFetch({ body: JSON.stringify(room) });
+        r = await call(SECRET_ENV, { headers: GUEST, body: { method, path, data } });
         eq(`a guest may still ${method} ${path}`, r.status, 200);
     }
 
@@ -213,21 +216,25 @@ const room = {
     eq('and reads as null', r.body, null);
     check('a GET sends no body', sent[0].body === undefined);
 
-    installFetch({ body: 'null' });
+    installFetch({ body: JSON.stringify(room) });
     r = await call(SECRET_ENV, {
-        body: { method: 'PATCH', path: '/battle/rooms/-NroomId/members/g_abc', data: { name: 'Guest' } },
+        headers: GUEST, body: { method: 'POST', path: '/battle/rooms/-NroomId/join', data: {} },
     });
     eq('joining a room succeeds', r.status, 200);
-    eq('as a PATCH', sent[0].method, 'PATCH');
+    eq('as a PATCH', sent[1].method, 'PATCH');
 
-    installFetch({ body: 'null' });
-    r = await call(SECRET_ENV, { body: { method: 'DELETE', path: '/battle/rooms/-NroomId' } });
+    // The stub answers every read with something, so somebody is still there.
+    installFetch({ body: JSON.stringify(room) });
+    r = await call(SECRET_ENV, {
+        headers: GUEST, body: { method: 'POST', path: '/battle/rooms/-NroomId/leave', data: {} },
+    });
     eq('leaving a room succeeds', r.status, 200);
-    eq('as a DELETE', sent[0].method, 'DELETE');
+    eq('as a DELETE', sent[1].method, 'DELETE');
+    check('of their own seat', sent[1].url.startsWith(`${DB}/battle/rooms/-NroomId/members/${GUEST_ID}.json`), sent[1].url);
 
     installFetch({ body: '{"name":"-NmsgId"}' });
     r = await call(SECRET_ENV, {
-        body: { method: 'POST', path: '/battle_chats/-NroomId', data: { text: 'hi', timestamp: 1 } },
+        headers: GUEST, body: { method: 'POST', path: '/battle_chats/-NroomId', data: { text: 'hi' } },
     });
     eq('chat needs no account — guests can talk', r.status, 200);
 
@@ -333,7 +340,7 @@ const room = {
 
     installFetch();
     r = await call(SECRET_ENV, {
-        body: { method: 'PUT', path: '/battle/rooms/-NroomId', data: { x: 'y'.repeat(300 * 1024) } },
+        headers: AUTH, body: { method: 'POST', path: '/battle/rooms', data: { x: 'y'.repeat(300 * 1024) } },
     });
     eq('an oversized write is refused', r.status, 413);
     eq('and is not relayed', sent.length, 0);
@@ -341,18 +348,18 @@ const room = {
     let deep = 'leaf';
     for (let i = 0; i < 20; i++) deep = { down: deep };
     installFetch();
-    r = await call(SECRET_ENV, { body: { method: 'PUT', path: '/battle/rooms/-NroomId', data: deep } });
+    r = await call(SECRET_ENV, { headers: AUTH, body: { method: 'POST', path: '/battle/rooms', data: deep } });
     eq('an absurdly nested write is refused', r.status, 400);
 
     installFetch();
     r = await call(SECRET_ENV, {
-        body: { method: 'PUT', path: '/battle/rooms/-NroomId', data: { 'a/b': 1 } },
+        headers: AUTH, body: { method: 'POST', path: '/battle/rooms', data: { 'a/b': 1 } },
     });
     eq('a key the database cannot store is refused', r.status, 400);
     eq('and is not relayed', sent.length, 0);
 
     installFetch();
-    r = await call(SECRET_ENV, { body: { method: 'PUT', path: '/battle/rooms/-NroomId' } });
+    r = await call(SECRET_ENV, { headers: AUTH, body: { method: 'POST', path: '/battle/rooms' } });
     eq('a write with nothing to write is refused', r.status, 400);
 
     /* ---- what the database says comes through --------------------- */
@@ -434,7 +441,9 @@ const room = {
             // attaches is the whole basis of the room-creation gate.
             headers: Object.assign({}, opts.headers || {},
                 opts.headers && opts.headers.Authorization
-                    ? { authorization: opts.headers.Authorization } : {}),
+                    ? { authorization: opts.headers.Authorization } : {},
+                opts.headers && opts.headers['X-CHQ-Guest']
+                    ? { 'x-chq-guest': opts.headers['X-CHQ-Guest'] } : {}),
             body: JSON.parse(opts.body),
         }, res);
         return {
@@ -452,6 +461,7 @@ const room = {
             // app.js attaches this to every battle call; creating a room
             // is refused without it.
             authToken: () => AUTH.authorization.replace(/^Bearer /, ''),
+            battleGuestKey: () => null,
         };
         vm.runInNewContext(helpers + '\nthis.api = { fbGet, fbSet, fbUpdate, fbPush, fbDelete, fbError };',
             ctx, { filename: 'app.js:fb' });
@@ -486,6 +496,7 @@ const room = {
             RTDB: DB, console: { error() { }, warn() { }, log() { } },
             JSON, Error, Object, Date, Promise, fetch: browserFetch,
             authToken: () => null,
+            battleGuestKey: () => GUEST['x-chq-guest'],
         };
         vm.runInNewContext(helpers + '\nthis.api = { fbGet, fbSet, fbUpdate, fbPush, fbDelete, fbError };',
             ctx, { filename: 'app.js:fb' });
@@ -506,25 +517,34 @@ const room = {
     // Every path app.js actually sends, in one pass — a divergence
     // between the client's routing and the gateway's allowlist shows up
     // as a null here rather than as a broken room in production.
+    const HOSTED = Object.assign({}, room, {
+        host: 'acct_abc', members: { acct_abc: { name: 'Ana', joinedAt: 1 } },
+    });
+    const relayed = global.fetch;
+    global.fetch = async (url, opts = {}) => (opts.method === 'GET'
+        ? { ok: true, status: 200, text: async () => JSON.stringify(HOSTED) } : relayed(url, opts));
     const CLIENT_PATHS = [
         ['GET', '/battle/rooms/-Nreal'],
-        ['PUT', '/battle/rooms/-Nreal/scrambles/1'],
-        ['PATCH', '/battle/rooms/-Nreal'],
-        ['PATCH', '/battle/rooms/-Nreal/members/wca_2019TEST01'],
-        ['PUT', '/battle/rooms/-Nreal/solves/3x3/0/g_abc'],
-        ['DELETE', '/battle/rooms/-Nreal/members/g_abc'],
-        ['GET', '/battle/rooms/-Nreal/members'],
-        ['DELETE', '/battle/rooms/-Nreal'],
+        ['POST', '/battle/rooms/-Nreal/join', { password: null }],
+        ['POST', '/battle/rooms/-Nreal/solve', { event: '3x3', index: 0, time: 12340.5 }],
+        ['POST', '/battle/rooms/-Nreal/scramble', { index: 1, scramble: 'R U' }],
+        ['POST', '/battle/rooms/-Nreal/event', { event: '2x2', scramble: 'R U' }],
+        ['POST', '/battle/rooms/-Nreal/leave', {}],
         ['GET', '/battle_chats/-Nreal'],
-        ['POST', '/battle_chats/-Nreal'],
+        ['POST', '/battle_chats/-Nreal', { userName: 'Ana', text: 'hi' }],
     ];
-    for (const [method, path] of CLIENT_PATHS) {
+    for (const [method, path, data] of CLIENT_PATHS) {
         api = client();
-        const verb = { GET: 'fbGet', PUT: 'fbSet', PATCH: 'fbUpdate', POST: 'fbPush', DELETE: 'fbDelete' }[method];
-        const args = (method === 'GET' || method === 'DELETE') ? [path] : [path, { t: 1 }];
-        await api[verb](...args);
+        if (method === 'GET') await api.fbGet(path); else await api.fbPush(path, data);
         eq(`${method} ${path} is accepted end to end`, api.fbError(), null);
     }
+
+    // And every write app.js makes is one of those.
+    const pushed = [...src.matchAll(/await fbPush\(`?([^,]+?)`?, /g)].map(m => m[1]);
+    const KNOWN = ['BATTLE_PATH', '/battle_chats/${battleChatRoomId}',
+        ...['join', 'leave', 'solve', 'event', 'scramble'].map(x => '${BATTLE_PATH}/${roomId}/' + x)];
+    check('app.js only asks for actions that exist', pushed.length > 0 && pushed.every(x => KNOWN.includes(x)), pushed.join(' | '));
+    check('and uses them all', KNOWN.every(x => pushed.includes(x)), pushed.join(' | '));
 
     /* ---- the health view ------------------------------------------ */
 

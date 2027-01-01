@@ -2,6 +2,13 @@
 
 ## 1 de janeiro de 2027
 
+### Batalhas: as salas passam a ser geridas pelo servidor
+- **Entrar, sair, enviar um tempo, mudar de evento, pedir outro scramble e escrever no chat** são agora ações com regras próprias no servidor, que confirma quem faz cada pedido e guarda só os dados de que precisa.
+- **Quem joga não nota diferença:** criar uma sala continua a pedir conta, e entrar, resolver e conversar continua aberto a convidados.
+- **Quando o anfitrião sai**, é o servidor que passa a sala a outro jogador e que a fecha depois de sair o último.
+- **Convidados:** o identificador guardado no aparelho é renovado na primeira visita. Quem estiver a meio de uma batalha nesse momento tem de recarregar a página e voltar a entrar na sala.
+- `scripts/test_battle_actions.js` confirma tudo isto.
+
 ### Perfil WCA: ver e procurar qualquer competidor
 - **O endereço diz de quem é o perfil:** `#stats/2023CARV02`. Trocar o ID mostra outro competidor, e a ligação pode ser partilhada com quem não tem conta. `#stats` sozinho continua a abrir o teu perfil e completa o endereço com o teu ID.
 - **Pesquisa no topo da página**, por nome ou WCA ID, em toda a base de dados da WCA. Com vários resultados aparece uma lista para escolher; com um só, abre logo.
