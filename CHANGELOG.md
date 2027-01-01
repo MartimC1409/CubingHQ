@@ -2,6 +2,70 @@
 
 ## 1 de janeiro de 2027
 
+### Conta: cria um avatar em vez de pôr uma fotografia
+- **Botão "Criar avatar" na conta**, ao lado de "Mudar foto": um cubo com cara, para quem não quer mostrar a sua. Escolhem-se o cubo, os olhos, a boca, o acessório e o fundo, com pré-visualização e um botão "Aleatório".
+- **Aparece onde aparece a fotografia:** na barra, nos amigos, nos grupos e no perfil público. "Remover" volta às iniciais.
+- **Para voltar a editar:** as peças escolhidas ficam guardadas no aparelho. Para a conta vai só a imagem, pelo mesmo caminho da fotografia.
+- **Os amigos passam a ver a imagem nova:** cada amigo, pedido de amizade e grupo guardava uma cópia da imagem do dia em que se ligaram, e ficava antiga. Agora mudar ou remover a fotografia, ou o avatar, muda também essas cópias. As que já estavam antigas acertam-se na próxima mudança.
+- **Privacidade:** a política de privacidade e a de cookies já dizem o que fica no aparelho.
+- `scripts/test_avatar_maker.js` confirma tudo isto.
+
+### Timer: imagem para partilhar um recorde
+- **O aviso de recorde tem um botão "Partilhar":** cria uma imagem com o evento, o tempo, o recorde anterior e o scramble, ou os tempos da média, nas cores do tema e com o endereço do site.
+- **No telemóvel** abre o menu de partilha. No computador, e nos browsers que não partilham ficheiros, a imagem é descarregada.
+- **A imagem é feita no aparelho**, funciona sem rede, não é enviada para o site e não leva nome.
+- **Com vários recordes no mesmo solve**, o primeiro aparece por inteiro e os outros numa linha cada um. Um Ao100 aparece sem a lista dos cem tempos.
+- **Marcar +2 ou DNF** num recorde acabado de bater já não fecha sempre o aviso: se continuar a ser recorde, fica com o tempo certo.
+- **Com o teclado**, o primeiro Tab vai para o botão, e o aviso não desaparece enquanto o foco lá estiver.
+- `scripts/test_timer_pb_share.js` confirma tudo isto.
+
+### Timer: importar um ficheiro de outra aplicação já não apaga os tempos
+- **Um ficheiro que não seja uma cópia do CubingHQ nem uma exportação do csTimer é recusado**, com uma mensagem a dizê-lo, e os tempos ficam como estavam. Antes bastava ter um campo "sessions" para substituir tudo, e o timer deixava de guardar os solves seguintes.
+- **Se a cópia não couber no espaço do navegador**, o timer avisa e não muda nada. Antes dizia que tinha importado.
+- **As cópias do CubingHQ** continuam a ser importadas como antes.
+- `scripts/test_timer_import_backup.js` confirma tudo isto.
+
+### Timer: limpar uma sessão e voltar a importá-la do csTimer já não a apaga
+- **Com a mesma conta em dois aparelhos**, os tempos importados depois de limpar a sessão ficam nos dois. Antes, a sincronização aplicava-lhes a limpeza antiga e desapareciam de ambos.
+- **Cada tempo trazido para uma sessão que já existia** leva agora a data em que foi importado, e só uma limpeza posterior o apaga.
+- **Os tempos que a limpeza apagou** não voltam nem aparecem repetidos, mesmo que o outro aparelho ainda não soubesse dela.
+- `scripts/test_sync_reimport.js` confirma tudo isto com dois aparelhos.
+
+### Batalhas: mudar o evento da sala muda também o scramble
+- **Ao escolher outro evento**, a sala passa logo para um scramble desse evento. Antes dizia 2x2 e continuava a mostrar o scramble de 3x3, até o anfitrião carregar em "Novo scramble".
+- **Os tempos já feitos** continuam guardados no evento em que foram feitos.
+- **Carregar no evento em que a sala já está** não muda o scramble a ninguém.
+- `scripts/test_battle_event_scramble.js` confirma tudo isto.
+
+### Desafio diário: o +2 e o DNF passam a contar
+- **Quando o relógio para**, o painel do desafio pergunta se o solve ficou certo, se foi +2 ou DNF, e só depois envia o tempo. Antes enviava-o logo, e um +2 marcado a seguir ficava só na sessão do timer.
+- **O +2 e o DNF por baixo do tempo**, e as teclas 1, 2 e 3, também contam enquanto a resposta não for dada.
+- **Sem resposta**, o tempo não vai para a classificação. A pergunta continua lá nesse dia, mesmo depois de recarregar a página, e fazer outro solve envia a tentativa como estiver marcada.
+- **Depois de enviado**, o tempo já não muda, como antes.
+- `scripts/test_daily_penalty.js` confirma tudo isto.
+
+### Batalhas: a entrada nas salas privadas passa a ser confirmada pelo servidor
+- **Ao entrar numa sala privada**, é o servidor que confirma a palavra-passe. As salas novas guardam só um resumo cifrado dela, como já acontece com as contas.
+- **Quem joga não nota diferença:** uma palavra-passe errada continua a mostrar o aviso na janela, e uma falha de outro tipo tem a sua própria mensagem.
+- `scripts/test_battle_private_rooms.js` confirma tudo isto.
+
+### Ligações diretas com os dados de sites bloqueados
+- **Quem bloqueia cookies e dados de sites no browser** passa a abrir por inteiro a página que pediu. Até aqui, o site parava a meio do arranque: `#trainers` aparecia vazia e `#algorithms` sem os algoritmos.
+- **O volume e o silêncio do Simulador** funcionam nesse caso durante a visita, mas não ficam guardados.
+- `scripts/test_storage_blocked.js` abre cada página com o armazenamento bloqueado e com ele a funcionar.
+
+### Simulação: recarregar a página já não a perde
+- **Recarregar a página a meio de uma ronda** traz a simulação de volta, com os teus tempos, os adversários e o aviso "Simulação restaurada!". Antes, a tabela dos adversários ficava vazia e a ronda guardada era apagada.
+- **Os adversários continuam a resolver** depois de a página voltar. Recomeçam no ponto em que estavam quando enviaste o último tempo.
+- **O objetivo e a origem dos adversários** ficam como estavam: os inventados continuam identificados como simulados.
+- **Sem mudanças:** ao fim de mais de cinco minutos sem atividade, a simulação não é reposta.
+- `scripts/test_sim_restore.js` confirma tudo isto.
+
+### Simulador: acabar antes dos outros já não dá o primeiro lugar
+- **Quando acabas a ronda**, os adversários que ainda estavam a meio fazem logo os solves que lhes faltam, e a classificação conta com as médias de todos. Antes contavam como DNF, e quem não fizesse pausas ficava sempre em primeiro.
+- **O lugar, a passagem à ronda seguinte e o histórico** passam a estar certos em todas as rondas. As simulações que já estão no histórico ficam como estavam.
+- `scripts/test_sim_finish_first.js` confirma tudo isto.
+
 ### Painel de gestão: juntar todas as propostas num só pull request
 - **Botão "Juntar todas num só pull request" nas Alterações**, quando há duas ou mais propostas à tua espera. Aprovas todas de uma vez, os testes correm com tudo junto e fazes um só merge.
 - **Antes de juntar**, o painel mostra quais são e avisa se alguma mexe em partes sensíveis ou trata de um bug privado.

@@ -11,6 +11,16 @@
     // of leaking a raw key into the UI.
     const i18nT = (key, fallback) => (window.AppI18N ? window.AppI18N.t(key, fallback) : fallback);
 
+    // ========== STORAGE ==========
+    // A browser that blocks site data throws on any use of localStorage, and a
+    // full one throws on writing. Neither may stop the page: what cannot be
+    // kept only lasts for this visit.
+    const storage = {
+        get: (key) => { try { return localStorage.getItem(key); } catch (e) { return null; } },
+        set: (key, value) => { try { localStorage.setItem(key, value); } catch (e) { /* blocked or full */ } },
+        remove: (key) => { try { localStorage.removeItem(key); } catch (e) { /* blocked */ } },
+    };
+
     // ========== CONSTANTS ==========
     const WCA_API = 'https://www.worldcubeassociation.org/api/v0';
     const WCA_OAUTH_URL = 'https://www.worldcubeassociation.org/oauth/authorize';
@@ -256,7 +266,7 @@
             const params = new URLSearchParams(hash.substring(1));
             const token = params.get('access_token');
             if (token) {
-                localStorage.setItem('wca_access_token', token);
+                storage.set('wca_access_token', token);
                 window._justLoggedIn = true;
                 // Remove token from URL
                 window.history.replaceState(null, null, window.location.pathname);
@@ -271,7 +281,7 @@
     }
 
     async function fetchWCAProfile() {
-        const token = localStorage.getItem('wca_access_token');
+        const token = storage.get('wca_access_token');
         if (!token) return;
 
         try {
@@ -421,6 +431,8 @@
         isSignedIn: () => isSignedIn(),
         openLogin: () => openLoginModal(),
         toast: (message, type) => showToast(message, type),
+        // Avatars (avatar-maker.js), which say in their own dialog what went wrong.
+        saveAvatar: (dataUrl) => saveAvatar(dataUrl, () => {}),
     };
     function announceAuthChange() {
         document.dispatchEvent(new CustomEvent('chq-auth-changed', { detail: { signedIn: isSignedIn() } }));
@@ -881,9 +893,10 @@
         });
     }
 
-    async function saveAvatar(dataUrl) {
+    /** True once it is on the account. */
+    async function saveAvatar(dataUrl, onError = showAccountError) {
         const token = storedAuthToken();
-        if (!token) return;
+        if (!token) return false;
 
         let body = null;
         try {
@@ -898,13 +911,14 @@
         }
 
         if (!body || !body.user) {
-            showAccountError((body && body.error && body.error.message)
+            onError((body && body.error && body.error.message)
                 || i18nT('account.pictureFailed', "That picture couldn't be saved. Try another one."));
-            return;
+            return false;
         }
         setAccountProfile(body.user);
         updateUIAfterLogin();
         renderAccountModal();
+        return true;
     }
 
     async function pickAvatar(file) {
@@ -982,7 +996,7 @@
     }
 
     function signOut() {
-        localStorage.removeItem('wca_access_token');
+        storage.remove('wca_access_token');
         try { localStorage.removeItem(AUTH_TOKEN_KEY); } catch (e) { /* private mode */ }
         forgetNavProfile();
         state.userProfile = null;
@@ -1228,6 +1242,7 @@
     const DIALOG_IDS = [
         '#login-modal', '#premium-modal', '#link-wca-modal', '#account-modal',
         '#create-group-modal', '#reset-password-modal',
+        '#avatar-modal',
     ];
 
     /** The open dialog's inner panel, or null when none is open. */
@@ -1421,7 +1436,7 @@
     // failed to load, so the page is never stuck on the default palette.
     function loadTheme() {
         if (window.AppTheme) return;
-        const saved = localStorage.getItem('sc-theme') || 'dark';
+        const saved = storage.get('sc-theme') || 'dark';
         document.documentElement.setAttribute('data-theme', saved);
     }
 
@@ -1430,7 +1445,7 @@
         const current = document.documentElement.getAttribute('data-theme');
         const next = current === 'dark' ? 'light' : 'dark';
         document.documentElement.setAttribute('data-theme', next);
-        localStorage.setItem('sc-theme', next);
+        storage.set('sc-theme', next);
     }
 
     // ========== NAVIGATION (Hash-based Routing) ==========
@@ -3195,14 +3210,14 @@
 
         if (volSlider) {
             // Restore saved volume
-            const savedVol = localStorage.getItem('sc-comp-volume');
+            const savedVol = storage.get('sc-comp-volume');
             if (savedVol !== null) {
                 compNoiseVolume = parseFloat(savedVol);
                 ambientNoise.volume = compNoiseVolume;
                 volSlider.value = Math.round(compNoiseVolume * 100);
             }
             // Restore saved mute state
-            const savedMuted = localStorage.getItem('sc-comp-muted');
+            const savedMuted = storage.get('sc-comp-muted');
             if (savedMuted === 'true') {
                 compNoiseMuted = true;
                 ambientNoise.volume = 0;
@@ -3219,14 +3234,14 @@
                 if (!compNoiseMuted) {
                     ambientNoise.volume = compNoiseVolume;
                 }
-                localStorage.setItem('sc-comp-volume', compNoiseVolume);
+                storage.set('sc-comp-volume', compNoiseVolume);
             });
         }
 
         if (muteBtn) {
             muteBtn.addEventListener('click', () => {
                 compNoiseMuted = !compNoiseMuted;
-                localStorage.setItem('sc-comp-muted', compNoiseMuted);
+                storage.set('sc-comp-muted', compNoiseMuted);
                 if (compNoiseMuted) {
                     ambientNoise.volume = 0;
                     if (muteOn) muteOn.style.display = 'none';
@@ -5149,32 +5164,18 @@
         const now = Date.now();
         let changed = false;
 
-        const variation = EVENT_VARIATION[state.event] || 0.12;
-
         state.competitors.forEach(comp => {
             if (comp.status === 'finished') return;
 
             if (now >= comp.statusUntil) {
                 if (comp.status === 'waiting') {
                     comp.status = 'solving';
-                    
-                    const solveVariation = comp.avg * variation;
-                    let time = comp.avg + (Math.random() * solveVariation * 2 - solveVariation);
-                    time = Math.max(0.5, time);
-                    comp.nextSolveTime = time;
+                    comp.nextSolveTime = drawSolveTime(comp);
 
-                    comp.statusUntil = now + (time * 1000);
+                    comp.statusUntil = now + (comp.nextSolveTime * 1000);
                     changed = true;
                 } else if (comp.status === 'solving') {
-                    const isDNF = Math.random() < 0.03;
-                    const isPlus2 = !isDNF && Math.random() < 0.05;
-                    const time = comp.nextSolveTime || comp.avg;
-
-                    comp.solves.push({
-                        time: Math.round(time * 100) / 100,
-                        penalty: isDNF ? 'dnf' : (isPlus2 ? '+2' : 'none'),
-                        result: isDNF ? Infinity : (isPlus2 ? Math.round((time + 2) * 100) / 100 : Math.round(time * 100) / 100)
-                    });
+                    addCompetitorSolve(comp);
 
                     comp.best = getCompBest(comp.solves);
                     comp.average = comp.solves.length === state.numSolves ? calculateAverage(comp.solves) : Infinity;
@@ -5194,6 +5195,37 @@
             _lastSimRender = nowTs;
             renderLeaderboard();
         }
+    }
+
+    function drawSolveTime(comp) {
+        const solveVariation = comp.avg * (EVENT_VARIATION[state.event] || 0.12);
+        return Math.max(0.5, comp.avg + (Math.random() * solveVariation * 2 - solveVariation));
+    }
+
+    // Ends the solve a competitor has under way, or a new one if there is none.
+    function addCompetitorSolve(comp) {
+        const isDNF = Math.random() < 0.03;
+        const isPlus2 = !isDNF && Math.random() < 0.05;
+        const time = comp.nextSolveTime || drawSolveTime(comp);
+        comp.nextSolveTime = null;
+
+        comp.solves.push({
+            time: Math.round(time * 100) / 100,
+            penalty: isDNF ? 'dnf' : (isPlus2 ? '+2' : 'none'),
+            result: isDNF ? Infinity : (isPlus2 ? Math.round((time + 2) * 100) / 100 : Math.round(time * 100) / 100)
+        });
+    }
+
+    // The player can be done minutes before the rest of the field. The round
+    // is ranked by averages, so everybody does the attempts they still have
+    // left; without them they would all count as DNF, behind the player.
+    function finishCompetitors() {
+        state.competitors.forEach(comp => {
+            while (comp.solves.length < state.numSolves) addCompetitorSolve(comp);
+            comp.best = getCompBest(comp.solves);
+            comp.average = calculateAverage(comp.solves);
+            comp.status = 'finished';
+        });
     }
 
     function getCompBest(solves) {
@@ -5753,6 +5785,7 @@
         const validSolves = state.solves.filter(s => s.penalty !== 'dnf');
         const best = validSolves.length > 0 ? Math.min(...validSolves.map(s => s.result)) : Infinity;
 
+        finishCompetitors();
         renderLeaderboard();
 
         const playerData = { name: state.playerName, isPlayer: true, best, average: avg };
@@ -5876,6 +5909,7 @@
             comp.solves = [];
             comp.best = Infinity;
             comp.average = Infinity;
+            comp.status = 'waiting';
         });
 
         state.currentSolve = 0;
@@ -5983,7 +6017,7 @@
 
         state.history.unshift(entry);
         if (state.history.length > 50) state.history = state.history.slice(0, 50);
-        localStorage.setItem('sc-history', JSON.stringify(state.history));
+        storage.set('sc-history', JSON.stringify(state.history));
     }
 
     function loadHistory() {
@@ -6046,7 +6080,7 @@
     function clearHistory() {
         if (confirm(i18nT('confirm.clearHistory', 'Clear all simulation history?'))) {
             state.history = [];
-            localStorage.removeItem('sc-history');
+            storage.remove('sc-history');
             renderHistory();
             showToast(i18nT('toast.historyCleared', 'History cleared'), 'info');
         }
@@ -6420,6 +6454,7 @@
             playerName: state.playerName,
             playerWcaId: state.playerWcaId,
             playerAvg: state.playerAvg,
+            playerPRAvg: state.playerPRAvg,
             goalTime: state.goalTime,
             timeLimit: state.timeLimit,
             cutoff: state.cutoff,
@@ -6434,19 +6469,23 @@
             playerData: state.playerData,
         };
 
-        localStorage.setItem(SIM_STATE_KEY, JSON.stringify(stateToSave));
-        localStorage.setItem(LAST_ACTIVITY_KEY, Date.now().toString());
+        storage.set(SIM_STATE_KEY, JSON.stringify(stateToSave));
+        storage.set(LAST_ACTIVITY_KEY, Date.now().toString());
     }
+
+    // JSON has no Infinity: a DNF, or no time yet, comes back from storage as null.
+    const storedTime = (value) => value ?? Infinity;
+    const storedSolves = (solves) => (solves || []).map(s => ({ ...s, result: storedTime(s.result) }));
 
     function tryRestoreSimState() {
         try {
-            const lastActivity = parseInt(localStorage.getItem(LAST_ACTIVITY_KEY), 10);
+            const lastActivity = parseInt(storage.get(LAST_ACTIVITY_KEY), 10);
             if (!lastActivity || (Date.now() - lastActivity) > INACTIVITY_TIMEOUT) {
                 clearSimState();
                 return false;
             }
 
-            const saved = localStorage.getItem(SIM_STATE_KEY);
+            const saved = storage.get(SIM_STATE_KEY);
             if (!saved) return false;
 
             const restored = JSON.parse(saved);
@@ -6461,6 +6500,10 @@
                 return false;
             }
 
+            const competitors = (restored.competitors || []).map(c => ({
+                ...c, solves: storedSolves(c.solves), best: storedTime(c.best), average: storedTime(c.average)
+            }));
+
             // Restore state
             Object.assign(state, {
                 compId: restored.compId || '',
@@ -6473,6 +6516,7 @@
                 playerName: restored.playerName || 'Player',
                 playerWcaId: restored.playerWcaId || '',
                 playerAvg: restored.playerAvg || 12,
+                playerPRAvg: restored.playerPRAvg || null,
                 goalTime: restored.goalTime || null,
                 timeLimit: restored.timeLimit || 600,
                 cutoff: restored.cutoff || 0,
@@ -6480,8 +6524,9 @@
                 liveMode: restored.liveMode || false,
                 currentSolve: restored.currentSolve || 0,
                 scrambles: restored.scrambles,
-                solves: restored.solves || [],
-                competitors: restored.competitors || [],
+                solves: storedSolves(restored.solves),
+                competitors,
+                fieldIsSimulated: competitors.some(c => c.simulated),
                 selectedPenalty: restored.selectedPenalty || 'none',
                 playerData: restored.playerData || null,
                 spacebarTimer: restored.spacebarTimer || false,
@@ -6497,6 +6542,7 @@
             resetTimer();
 
             switchView('dashboard');
+            state.rtInterval = setInterval(updateRealTimeSimulation, 500);
             showToast('🔄 ' + i18nT('toast.simRestored', 'Simulation restored!'), 'info');
             return true;
         } catch (err) {
@@ -6507,13 +6553,13 @@
     }
 
     function clearSimState() {
-        localStorage.removeItem(SIM_STATE_KEY);
-        localStorage.removeItem(LAST_ACTIVITY_KEY);
+        storage.remove(SIM_STATE_KEY);
+        storage.remove(LAST_ACTIVITY_KEY);
     }
 
     function initActivityTracker() {
         const updateActivity = () => {
-            localStorage.setItem(LAST_ACTIVITY_KEY, Date.now().toString());
+            storage.set(LAST_ACTIVITY_KEY, Date.now().toString());
         };
         document.addEventListener('click', updateActivity);
         document.addEventListener('keydown', updateActivity);
@@ -7224,6 +7270,8 @@
             fbLastError = (r.status === 401 || r.status === 403) ? 'denied'
                 : (isBattlePath && r.status === 404) ? 'no_gateway'
                 : 'error';
+            // The gateway's own answer about a room, not a refusal of the database.
+            if (isBattlePath && body.includes('"wrong_password"')) fbLastError = 'wrong_password';
             console.error(`[fb] ${method} ${path} → HTTP ${r.status} ${body}`);
             return null;
         }
@@ -7666,13 +7714,12 @@
             const room = await fbGet(`${BATTLE_PATH}/${roomId}`);
             if (!room) { showToast(i18nT('toast.roomNotFound', 'Room not found'), 'error'); return; }
             const entered = $('#battle-pw-input').value;
-            if (entered !== room.password) {
-                $('#battle-pw-error').style.display = 'flex';
-                return;
-            }
-            $('#battle-password-modal').style.display = 'none';
             $('#battle-pw-error').style.display = 'none';
-            joinBattleRoom(roomId, entered);
+            // Enter presses this button too: one answer at a time.
+            $('#battle-pw-confirm').disabled = true;
+            const wrong = await joinBattleRoom(roomId, entered) === 'wrong_password';
+            $('#battle-pw-confirm').disabled = false;
+            $(wrong ? '#battle-pw-error' : '#battle-password-modal').style.display = wrong ? 'flex' : 'none';
         });
         $('#battle-pw-input').addEventListener('keydown', e => { if (e.key === 'Enter') $('#battle-pw-confirm').click(); });
 
@@ -7731,8 +7778,10 @@
     }
 
     // ----- Join room -----
+    // Answers 'wrong_password' when that is why it did not happen.
     async function joinBattleRoom(roomId, password) {
         const joined = await fbPush(`${BATTLE_PATH}/${roomId}/join`, { password: password || null });
+        if (!joined && fbError() === 'wrong_password') return 'wrong_password';
         if (!joined) { showToast(i18nT('toast.roomJoinFailed', 'Could not join room'), 'error'); return; }
         await enterBattleRoom(roomId, joined);
     }
