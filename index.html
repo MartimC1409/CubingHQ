@@ -118,7 +118,7 @@
     <link rel="stylesheet" href="style.css?v=5057d77d">
     <link rel="stylesheet" href="launch-ui.css?v=91d9aff7">
     <link rel="stylesheet" href="fight.css?v=e77b8e7b">
-    <link rel="stylesheet" href="emerald-ui.css?v=8ec56adc">
+    <link rel="stylesheet" href="emerald-ui.css?v=6da47711">
     <link rel="stylesheet" href="trainers.css?v=88b55b13">
     <link rel="stylesheet" href="zb-learn.css?v=053d95fd">
     <script src="emerald-ui.js?v=1f743b0e" defer></script>
@@ -188,9 +188,9 @@
     <script defer src="/_vercel/insights/script.js"></script>
     <script defer src="/_vercel/speed-insights/script.js"></script>
     <!-- Spanish, Brazilian Portuguese and Polish, fetched by i18n.js only when chosen. -->
-    <link rel="x-chq-dict" hreflang="es" href="i18n-es.js?v=88c3ce8b">
+    <link rel="x-chq-dict" hreflang="es" href="i18n-es.js?v=f1f6eb69">
     <link rel="x-chq-dict" hreflang="pt-BR" href="i18n-pt-br.js?v=c20122bb">
-    <link rel="x-chq-dict" hreflang="pl" href="i18n-pl.js?v=21749ec9">
+    <link rel="x-chq-dict" hreflang="pl" href="i18n-pl.js?v=eaf6cae4">
 </head>
 <body>
     <a href="#app-main" class="skip-link" data-i18n="common.skipToContent">Skip to main content</a>
@@ -927,6 +927,46 @@
 
         <!-- ========== HOME VIEW ========== -->
         <section id="home-view" class="view active">
+            <!-- TODAY — only for somebody with times on this device: the last
+                 session, the daily challenge and today's training
+                 (home-today.js). For anybody else it stays hidden. -->
+            <section class="hd-today" id="home-today" aria-labelledby="hd-title" hidden>
+                <div class="hd-card">
+                    <h2 class="hd-title" id="hd-title" data-i18n="today.title">Today</h2>
+                    <ul class="hd-rows">
+                        <li class="hd-row">
+                            <span class="hd-what" id="hd-last-what" data-i18n="today.last">Last session</span>
+                            <span class="hd-now"><b id="hd-last"></b><small id="hd-last-note"></small></span>
+                            <a class="hd-go" id="hd-last-go" href="timer.html" aria-labelledby="hd-last-what hd-last-go" data-i18n="fight.continue">Continue</a>
+                        </li>
+                        <li class="hd-row">
+                            <span class="hd-what" id="hd-daily-what" data-i18n="daily.title">Daily challenge</span>
+                            <span class="hd-now"><b id="hd-daily"></b></span>
+                            <a class="hd-go" id="hd-daily-go" href="timer.html#daily" aria-labelledby="hd-daily-what hd-daily-go"></a>
+                        </li>
+                        <li class="hd-row">
+                            <span class="hd-what" id="hd-plan-what" data-i18n="today.plan">Today's training</span>
+                            <span class="hd-now"><b id="hd-plan"></b></span>
+                            <a class="hd-go" id="hd-plan-go" href="#trainers/plan" aria-labelledby="hd-plan-what hd-plan-go"></a>
+                        </li>
+                    </ul>
+                </div>
+            </section>
+            <!-- Takes the room for the card before the page is painted, so that
+                 nothing moves when the numbers arrive. It only looks for a
+                 first solve: reading them all waits for home-today.js. -->
+            <script>
+                window.HomeToday = {
+                    reserve: function () {
+                        var has = false;
+                        try { has = (localStorage.getItem('cstimer_data_v2') || '').indexOf('"solves":[{') !== -1; } catch (e) { /* storage blocked */ }
+                        document.getElementById('home-today').hidden = !has;
+                        return has;
+                    }
+                };
+                window.HomeToday.reserve();
+            </script>
+
             <!-- HERO — two columns on a wide screen (one on a phone): on the
                  left the pitch, the two main actions and three facts; on
                  the right a cube on a lit stage and, under it, the gold plate
@@ -3201,7 +3241,7 @@
     <div class="toast-container" id="toast-container">    </div>
     
     
-    <script src="i18n.js?v=17aece03"></script>
+    <script src="i18n.js?v=e37b3d70"></script>
     <!-- Before app.js: it checks for window.AppTheme to avoid double-binding
          the theme button. -->
     <script src="theme.js?v=03678ae7"></script>
@@ -3219,9 +3259,9 @@
     <script src="timer-core.js?v=a6e280d9"></script>
     <script src="timer-pbs.js?v=32cac56e"></script>
     <script src="cstimer-import.js?v=566f425b"></script>
-    <script src="timer.js?v=56e43853"></script>
+    <script src="timer.js?v=faabb6e1"></script>
     <script src="ext-timers.js?v=8626c30b"></script>
-    <script src="daily.js?v=839a75f3"></script>
+    <script src="daily.js?v=55c92d58"></script>
     <script src="timer-mobile.js?v=c432b375"></script>
     <script src="solve-analysis.js?v=b4c9c90e"></script>
     <script src="timer-phases.js?v=3a38ba05"></script>
@@ -3296,7 +3336,9 @@
     <script src="tr-cross.js?v=ed318f78"></script>
     <script src="tr-xcross.js?v=d39cc638"></script>
     <script src="tr-metro.js?v=cd5d9c9c"></script>
-    <script src="tr-evo.js?v=5204811e"></script>
+    <script src="tr-evo.js?v=e812b399"></script>
+    <!-- "Today" on the home page, from the timer, the challenge and the plan. -->
+    <script src="home-today.js?v=1c623bf5"></script>
     <script src="comp-day.js?v=c2c43780"></script>
     <script src="tr-comp.js?v=3f61c4a9"></script>
     <script src="tr-league.js?v=707179e7"></script>
@@ -3305,7 +3347,7 @@
     <script src="gen3d-core.js?v=56d53b55"></script>
     <script src="gen3d-render.js?v=3d69a88f"></script>
     <script src="gen3d.js?v=8c046e69"></script>
-    <script src="app.js?v=c7b4b060"></script>
+    <script src="app.js?v=f96eff63"></script>
     <!-- Opens and closes the Train / Compete / Data menus on desktop. -->
     <script src="nav-menus.js?v=3878df8e"></script>
     <script src="mobile-nav.js?v=75b54be0"></script>

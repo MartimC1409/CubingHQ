@@ -2,6 +2,14 @@
 
 ## 1 de janeiro de 2027
 
+### Página inicial: cartão "Hoje" para quem já tem tempos
+- **No topo da página inicial**, só para quem tem tempos guardados neste aparelho, com ou sem conta. Quem chega pela primeira vez vê a página como estava.
+- **Última sessão:** a prova e a média, igual à do timer, e o botão Continuar, que abre o timer nessa sessão. A sessão do desafio diário só conta se não houver outra.
+- **Desafio diário:** por fazer ou, depois de feito neste aparelho, o tempo e a ligação para a classificação.
+- **Treino de hoje:** por fazer ou os minutos já feitos, e a ligação para o plano.
+- **Nada salta:** o espaço do cartão é reservado antes de a página aparecer, e os tempos só são lidos depois. Nada é enviado.
+- `scripts/test_home_today.js` confirma tudo isto.
+
 ### Painel de gestão: procurar ideias no site todo
 - **Ao lançar um agente que procura ideias** já se pode escolher "Todo o site" em vez de uma só área. Também dá para criar um agente que trabalhe sempre assim.
 - **O que muda no trabalho dele:** dá uma volta por todas as áreas, vê a fundo as três ou quatro zonas onde uma melhoria faz mais diferença e procura o que liga umas às outras. Cada ideia vem com a sua área, ou com "Todo o site" se atravessar várias.

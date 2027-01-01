@@ -1890,6 +1890,18 @@
         e.target.value = '';
     }
 
+    // timer.html#session/<id>, from the home page: opens on that session.
+    // Only once, so a reload stays on the one picked since.
+    function openAskedSession() {
+        const asked = /^#session\/(.+)$/.exec((window.location && window.location.hash) || '');
+        if (!asked) return;
+        try {
+            const id = decodeURIComponent(asked[1]);
+            if (TSTATE.sessions[id]) TSTATE.activeSession = id;
+        } catch (e) { /* not an address of ours */ }
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+
     // ========== PUBLIC API / INIT ==========
     async function init() {
         if (TSTATE.loaded) {
@@ -1905,6 +1917,7 @@
             // First time — create default session
             await newSession(T('timer.sessionN', 'Session {n}').replace('{n}', 1), DEFAULT_EVENT);
         } else {
+            openAskedSession();
             const sess = getSession();
             rollScramble(sess ? sess.event : DEFAULT_EVENT);
         }

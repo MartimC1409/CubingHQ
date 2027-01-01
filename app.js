@@ -1466,6 +1466,8 @@
         $(`#${viewName}-view`).classList.add('active');
         // Past simulations are listed at the foot of the setup view.
         if (viewName === 'setup') { try { renderHistory(); } catch (e) { /* history not loaded yet */ } }
+        // "Today", for somebody with times on this device.
+        if (viewName === 'home' && window.HomeToday) window.HomeToday.refresh();
         // The virtual cube is built the first time it is shown, at its size.
         if (viewName === 'vcube' && window.VCube) window.VCube.open();
         // Gerar 3D: built the first time it is shown; its preview stops when it is left.
