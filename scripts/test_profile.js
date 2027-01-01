@@ -136,6 +136,9 @@ async function call(req) {
         check(`${k} in English and Portuguese`, n === 2, n);
     }
 
+    const suggest = name => new Function('localStorage', `${SRC.match(/function suggestHandle\(\) \{[\s\S]*?\n    \}/)[0]} return suggestHandle();`)({ getItem: () => JSON.stringify({ name }) });
+    check('an address is suggested from the name, and none for an account without one', suggest('Ana Silva') === 'anasilva' && suggest('Cuber') === '', suggest('Cuber'));
+
     console.log(`\n${pass} passed, ${fail} failed`);
     process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

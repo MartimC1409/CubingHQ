@@ -20,6 +20,7 @@
 const { sendJson, sendError, readBody, methodGuard } = require('../_lib/http.js');
 const { resolveSignedInUser } = require('../_lib/identity.js');
 const accounts = require('../_lib/accounts.js');
+const { checkNames } = require('../_lib/names.js');
 const rtdb = require('../_lib/rtdb.js');
 const rate = require('../_lib/ratelimit.js');
 const daily = require('../../daily.js');
@@ -38,7 +39,7 @@ function allowedDate(date, now) {
 }
 
 function ranked(day, meUid) {
-    const list = Object.entries(day || {}).map(([uid, e]) => ({ uid, name: e.name || 'Cuber', time: e.time, penalty: e.penalty || '', at: e.at || 0 }));
+    const list = Object.entries(day || {}).map(([uid, e]) => ({ uid, name: e.name || 'Cuber', nameOk: e.nameOk, time: e.time, penalty: e.penalty || '', at: e.at || 0 }));
     list.sort((a, b) => (daily.effective(a.time, a.penalty) - daily.effective(b.time, b.penalty)) || (a.at - b.at));
     let rank = 0, prev = null;
     list.forEach((e, i) => {
@@ -64,10 +65,11 @@ module.exports = async function handler(req, res) {
             let meUid = null;
             if (req.headers.authorization || req.headers.Authorization) { try { meUid = (await resolveSignedInUser(req)).uid; } catch (e) { meUid = null; } }
             const list = ranked(await rtdb.get(`coach/_daily/${date}`), meUid);
-            const mine = meUid ? list.find(e => e.uid === meUid) || null : null;
+            const shown = await checkNames(list.filter((e, i) => i < 50 || e.me));
+            const mine = shown.find(e => e.me) || null;
             const strip = e => ({ rank: e.rank, name: e.name, time: e.time, penalty: e.penalty, me: !!e.me });
             res.setHeader('Cache-Control', meUid ? 'no-store' : 'public, max-age=30');
-            return sendJson(res, 200, { date, scramble: daily.scrambleFor(date), count: list.length, entries: list.slice(0, 50).map(strip), mine: mine ? strip(mine) : null });
+            return sendJson(res, 200, { date, scramble: daily.scrambleFor(date), count: list.length, entries: shown.slice(0, 50).map(strip), mine: mine ? strip(mine) : null });
         }
         const me = await resolveSignedInUser(req, { required: 'Sign in to be in the ranking.' });
         if (!rate.take(`daily:${me.uid}`, WRITE)) throw bad(429, 'rate_limited', 'Too many attempts.');
@@ -82,7 +84,7 @@ module.exports = async function handler(req, res) {
         if (existing) throw bad(409, 'already', 'You already did today\'s challenge. Your first attempt is the one that counts.');
         const account = await accounts.findByUid(me.uid);
         const name = String((account && account.name) || me.name || 'Cuber').slice(0, 40);
-        await rtdb.set(`coach/_daily/${date}/${me.uid}`, { name, time, penalty, at: now });
+        await rtdb.set(`coach/_daily/${date}/${me.uid}`, { name, nameOk: true, time, penalty, at: now });
         await rtdb.set(`coach/${me.uid}/daily/${date}`, true);
         sendJson(res, 200, { saved: true });
     } catch (err) {

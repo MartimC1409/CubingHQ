@@ -20,6 +20,7 @@
 'use strict';
 
 const crypto = require('crypto');
+const { publicName } = require('./names.js');
 
 const TTL_MS = 30 * 24 * 60 * 60 * 1000;   // 30 days
 const VERSION = 'v1';
@@ -55,7 +56,11 @@ function sign(payload) {
 
 /**
  * A token for this user.
- * @param user { uid, email, name, wcaId?, passwordChangedAt? }
+ * @param user { uid, email, name, nameOk?, wcaId?, passwordChangedAt? }
+ *
+ * `nameOk` (names.js) travels with the name: a token signed before it
+ * existed may carry the start of the address as the name, and verify()
+ * does not hand that on.
  *
  * `wcaId` is present once an account has linked a WCA account. It is
  * carried here so the rest of the server can see the link without a
@@ -70,7 +75,8 @@ function issue(user, now = Date.now()) {
     const claims = {
         uid: user.uid,
         email: user.email || null,
-        name: user.name || 'Cuber',
+        name: publicName(user),
+        nameOk: !!user.nameOk,
         wcaId: user.wcaId || null,
         // Named short and separately from passwordChangedAt on purpose:
         // this is a version stamp compared for equality, not a time to
@@ -112,7 +118,7 @@ function verify(token, now = Date.now()) {
     return {
         uid: claims.uid,
         email: claims.email || null,
-        name: claims.name || 'Cuber',
+        name: publicName(claims),
         wcaId: claims.wcaId || null,
         pwv: Number.isFinite(claims.pwv) ? claims.pwv : 0,
     };

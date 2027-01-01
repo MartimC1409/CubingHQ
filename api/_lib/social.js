@@ -33,6 +33,7 @@
 
 const rtdb = require('./rtdb.js');
 const accounts = require('./accounts.js');
+const { checkNames, checkNamesIn } = require('./names.js');
 
 const NAME_MAX = accounts.NAME_MAX;
 const GROUP_NAME_MIN = 2;
@@ -61,9 +62,15 @@ function snapshot(profile) {
     return {
         uid: profile.uid,
         name: profile.name || 'Cuber',
+        nameOk: !!profile.nameOk,
         avatar: profile.avatar || null,
         wcaId: profile.wcaId || null,
     };
+}
+
+/** A group as its members see it. */
+async function shownGroup(groupId, group) {
+    return Object.assign({ groupId }, group, { members: await checkNamesIn(group.members) });
 }
 
 function checkGroupName(input) {
@@ -168,7 +175,7 @@ async function sendRequest(me, identifier) {
 }
 
 /* ---- blocking ---------------------------------------------------------
-   accounts/<uid>/blocked/<otherUid> = { at, name }. Someone I block
+   accounts/<uid>/blocked/<otherUid> = { at, name, nameOk }. Someone I block
    cannot send me friend requests (they are dropped in silence, as for
    an address with no account) nor add me to a group; a friendship
    between us ends, and requests either way are withdrawn. In Battle
@@ -178,7 +185,7 @@ async function block(me, otherUid) {
     if (!otherUid || otherUid === me.uid || !/^[A-Za-z0-9_-]+$/.test(otherUid)) throw new SocialError(400, 'bad_uid', 'That is not someone to block.');
     const other = await accounts.findByUid(otherUid);
     try {
-        await rtdb.set(`accounts/${me.uid}/blocked/${otherUid}`, { at: Date.now(), name: (other && other.name) || 'Cuber' });
+        await rtdb.set(`accounts/${me.uid}/blocked/${otherUid}`, { at: Date.now(), name: (other && other.name) || 'Cuber', nameOk: !!other });
         await Promise.all([
             rtdb.del(`friends/${me.uid}/${otherUid}`), rtdb.del(`friends/${otherUid}/${me.uid}`),
             rtdb.del(`friend_requests/${me.uid}/${otherUid}`), rtdb.del(`friend_requests/${otherUid}/${me.uid}`),
@@ -197,8 +204,8 @@ async function unblock(me, otherUid) {
 
 async function listBlocked(me) {
     if (!rtdb.isConfigured()) throw notConfigured();
-    const map = (await rtdb.get(`accounts/${me.uid}/blocked`)) || {};
-    return { blocked: Object.entries(map).map(([uid, v]) => ({ uid, name: (v && v.name) || 'Cuber', at: (v && v.at) || 0 })) };
+    const map = await checkNamesIn(await rtdb.get(`accounts/${me.uid}/blocked`));
+    return { blocked: Object.values(map).map(({ uid, name, at }) => ({ uid, name, at: at || 0 })) };
 }
 
 /** Writes both sides of a friendship and clears any request between them. */
@@ -291,7 +298,8 @@ async function listFriends(me) {
         .filter(([uid]) => !friendUids.has(uid))
         .map(([uid, v]) => Object.assign({ uid }, v.to, { sentAt: v.sentAt }));
 
-    return { friends, incoming, outgoing };
+    const [f, i, o] = await Promise.all([friends, incoming, outgoing].map(checkNames));
+    return { friends: f, incoming: i, outgoing: o };
 }
 
 /* ---- groups ---------------------------------------------------------- */
@@ -317,7 +325,7 @@ async function createGroup(me, name, memberUids) {
     }
 
     const members = { [me.uid]: snapshot(Object.assign({ uid: me.uid }, myProfile)) };
-    for (const uid of ids) members[uid] = snapshot(Object.assign({ uid }, friends[uid]));
+    for (const f of await checkNames(ids.map(uid => Object.assign({ uid }, friends[uid])))) members[f.uid] = snapshot(f);
 
     let created;
     try {
@@ -361,15 +369,14 @@ async function listGroups(me) {
     const groupIds = Object.keys(ids || {});
     const groups = await Promise.all(groupIds.map(async (groupId) => {
         const group = await rtdb.get(`groups/${groupId}`);
-        return group ? Object.assign({ groupId }, group) : null;
+        return group ? shownGroup(groupId, group) : null;
     }));
     return groups.filter(Boolean);
 }
 
 async function getGroup(me, groupId) {
     if (!rtdb.isConfigured()) throw notConfigured();
-    const group = await requireMember(me, groupId);
-    return Object.assign({ groupId }, group);
+    return shownGroup(groupId, await requireMember(me, groupId));
 }
 
 /** The owner adds a friend of theirs to the group. */
@@ -390,8 +397,9 @@ async function addToGroup(me, groupId, memberUid) {
     if (!friend) {
         throw new SocialError(400, 'not_a_friend', 'A group can only be made from your friends list.');
     }
+    const [card] = await checkNames([Object.assign({ uid: memberUid }, friend)]);
     try {
-        await rtdb.set(`groups/${groupId}/members/${memberUid}`, snapshot(Object.assign({ uid: memberUid }, friend)));
+        await rtdb.set(`groups/${groupId}/members/${memberUid}`, snapshot(card));
         await rtdb.set(`accounts/${memberUid}/group_ids/${groupId}`, true);
     } catch (e) {
         throw storageFailed();

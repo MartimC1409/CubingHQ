@@ -12,7 +12,7 @@
    nothing to run every Monday.
 
    Kept under /coach (closed in the rules):
-     coach/_league/<week>/<tier>/<uid>   { name, avg, best, solves, at }
+     coach/_league/<week>/<tier>/<uid>   { name, nameOk, avg, best, solves, at }
      coach/<uid>/league                  { tier, last, weeks: { week: tier } }
    ============================================================ */
 'use strict';
@@ -20,6 +20,7 @@
 const { sendJson, sendError, readBody, methodGuard } = require('../_lib/http.js');
 const { resolveSignedInUser } = require('../_lib/identity.js');
 const accounts = require('../_lib/accounts.js');
+const { checkNames } = require('../_lib/names.js');
 const data = require('../_lib/account-data.js');
 const clubs = require('../_lib/clubs.js');
 const rtdb = require('../_lib/rtdb.js');
@@ -58,10 +59,11 @@ module.exports = async function handler(req, res) {
             const list = L.ranked(await rtdb.get(`coach/_league/${w}/${tier}`));
             const z = L.zones(list.length, tier);
             const strip = e => ({ rank: e.rank, name: e.name, avg: e.avg === undefined ? null : e.avg, best: e.best === undefined ? null : e.best, me: e.uid === uid });
-            const mine = uid && list.find(e => e.uid === uid);
+            const shown = await checkNames(list.filter((e, i) => i < 100 || e.uid === uid));
+            const mine = shown.find(e => e.uid === uid);
             const played = !!(me.rec && me.rec.weeks && me.rec.weeks[week] !== undefined);
             res.setHeader('Cache-Control', uid ? 'no-store' : 'public, max-age=30');
-            return sendJson(res, 200, { week: w, current: week, ends: L.endOf(w), tier, count: list.length, up: z.up, down: z.down, entries: list.slice(0, 100).map(strip), mine: mine ? strip(mine) : null, me: { tier: me.tier, move: played ? 0 : me.move, played } });
+            return sendJson(res, 200, { week: w, current: week, ends: L.endOf(w), tier, count: list.length, up: z.up, down: z.down, entries: shown.slice(0, 100).map(strip), mine: mine ? strip(mine) : null, me: { tier: me.tier, move: played ? 0 : me.move, played } });
         }
         const me = await resolveSignedInUser(req, { required: 'Sign in to be in a league.' });
         if (!rate.take(`league:${me.uid}`, WRITE)) throw bad(429, 'rate_limited', 'Too many attempts.');
@@ -79,7 +81,7 @@ module.exports = async function handler(req, res) {
         const ok = solves.filter(s => s.penalty !== 'DNF').map(s => s.time + (s.penalty === '+2' ? 2000 : 0));
         const tier = st.tier === null ? L.firstTier(avg) : st.tier;
         const account = await accounts.findByUid(me.uid);
-        const entry = { name: String((account && account.name) || me.name || 'Cuber').slice(0, 40), solves, at: Date.now() };
+        const entry = { name: String((account && account.name) || me.name || 'Cuber').slice(0, 40), nameOk: true, solves, at: Date.now() };
         if (avg !== null) entry.avg = avg;
         if (ok.length) entry.best = Math.min(...ok);
         await rtdb.set(`coach/_league/${w}/${tier}/${me.uid}`, entry);

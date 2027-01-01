@@ -2,6 +2,14 @@
 
 ## 1 de janeiro de 2027
 
+### Contas: o nome a mostrar já não vem do email
+- **Conta nova sem nome:** passa a chamar-se "Cuber". Antes ficava com o início do endereço de email, sem aviso, e esse nome aparecia nos rankings, no perfil e aos amigos.
+- **Contas que já tinham um nome desses:** aparecem como "Cuber" no desafio diário, nas ligas, no perfil público, nos amigos, nos grupos, nos clubes, nos duelos e nas salas de Battle. Vale também para os dias e as semanas já passados e para quem tem a sessão aberta desde antes.
+- **Como se reconhece:** é o início do endereço, com maiúsculas ou minúsculas, ou tem um @. Quem já tinha conta e escolheu um nome igual ao início do seu endereço também passa a "Cuber". Numa conta nova, o nome escrito pela pessoa fica, mesmo que seja igual.
+- **Endereço do perfil público:** quem não tem nome já não recebe uma sugestão tirada dele.
+- **O que fica:** o histórico de Cube Fights guarda o nome do adversário sem dizer de que conta é, por isso os duelos antigos continuam com o nome que tinham. Só os dois jogadores os veem.
+- Nada é reescrito na base de dados: os nomes são confirmados quando são lidos. `scripts/test_display_names.js` lê tudo o que os outros podem ver e confirma que não há lá nada do endereço.
+
 ### Painel de gestão: estatísticas do AdSense e do Search Console
 - **Ecrã novo, Estatísticas:** dos últimos 7, 28 ou 90 dias, sempre ao lado do mesmo número de dias antes. No telemóvel vê-se um serviço de cada vez.
 - **AdSense:** ganhos de hoje, do mês e do período, RPM, o que está por pagar, o estado do site, os avisos da conta, e o que ganham as páginas, os países e os aparelhos.

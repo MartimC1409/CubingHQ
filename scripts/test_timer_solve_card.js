@@ -226,6 +226,8 @@ const pen = (p, text) => p.document.querySelectorAll('.cs-card-pen').find(b => b
         two.TM.state.sessions.a.solves[2].penalty = 'DNF'; two.TM.state.sessions.a.solves[2].editedAt = Date.now() + 5000;
         await sync(two, 1); await sync(one, 0);
         check('a sync does not touch what is being written', card(one) && one.$('.cs-card-comment').value === 'half a sent' && one.document.activeElement === one.$('.cs-card-comment') && solve(one, 's2').penalty === 'DNF');
+        // An edit is told from the one before by its time, in milliseconds, and nobody types two in the same one.
+        await new Promise(r => setTimeout(r, 5));
         type(one, '.cs-card-comment', 'half a sentence');
         check('...and what follows is kept', solve(one, 's1').comment === 'half a sentence');
         await sync(one, 0); await sync(two, 1);
