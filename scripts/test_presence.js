@@ -39,7 +39,7 @@ function openPage({ hostname = 'www.thecubinghq.com', visible = true, webdriver 
     const listen = (type, fn) => { (on[type] = on[type] || []).push(fn); };
     const document = { visibilityState: visible ? 'visible' : 'hidden', addEventListener: listen };
     vm.runInNewContext(read('presence.js'), {
-        document, window: { addEventListener: listen }, location: { hostname, protocol: 'https:' }, navigator: { webdriver }, crypto: globalThis.crypto, Uint8Array,
+        document, window: { addEventListener: listen }, location: { hostname, protocol: 'https:', pathname: '/timer.html', hash: '' }, navigator: { webdriver }, crypto: globalThis.crypto, Uint8Array,
         setTimeout: (fn, ms) => { timers.set(next, { fn, at: now + ms }); return next++; }, clearTimeout: (id) => timers.delete(id),
         fetch: async (url, options) => { sent.push({ url, options, body: JSON.parse(options.body) }); },
     });
@@ -64,7 +64,7 @@ function openPage({ hostname = 'www.thecubinghq.com', visible = true, webdriver 
     p.pass(2 * SECOND);
     const first = p.sent[0];
     check('then it says that it is there', p.sent.length === 1 && first.url === '/api/auth/presence' && online.ID.test(first.body.id), p.sent);
-    check('with a number and nothing else, and no cookie', Object.keys(first.body).join() === 'id' && first.options.credentials === 'omit');
+    check('with a number, which page it is and nothing else, and no cookie', Object.keys(first.body).join() === 'id,page,opened' && first.options.credentials === 'omit');
     p.pass(3 * MINUTE);
     check('once a minute', p.sent.length === 4 && p.sent.every(s => s.body.id === first.body.id), p.sent.length);
     p.see(false);

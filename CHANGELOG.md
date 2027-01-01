@@ -2,6 +2,13 @@
 
 ## 1 de janeiro de 2027
 
+### Painel de gestão: em que páginas estão e quais são as mais visitadas
+- **No ecrã "Site", por baixo do globo**, há dois quadros novos. "Onde estão agora" diz quantas pessoas estão em cada página neste momento e atualiza-se de 5 em 5 segundos. "Páginas mais visitadas" soma as visitas de hoje, dos últimos 7 dias ou dos últimos 30.
+- **A página inicial conta por partes:** notícias, recordes, treinos, cubo virtual e as outras aparecem cada uma com o seu nome.
+- **Como conta:** uma visita é uma página que esteve aberta e à vista pelo menos segundo e meio. Voltar de outro separador não conta outra vez; recarregar a página conta. Os números começam do zero no dia em que isto fica publicado. Os dias mudam à meia-noite UTC.
+- **Privacidade:** com cada página aberta fica agora também guardado que página é, e só enquanto está aberta. As visitas são só um total por página e por dia, sem nada sobre quem as fez, e são apagadas ao fim de cerca de 30 dias. A política de privacidade foi atualizada.
+- **Ficheiros:** `api/_lib/visits.js` tem a lista das páginas e os nomes. Uma página nova do site tem de entrar lá, e `scripts/test_visits.js` avisa se faltar.
+
 ### Guias: a mesma barra e o mesmo aspeto do resto do site
 - **A barra de cima passa a ser a do site** em todos os guias e páginas de algoritmos: logótipo, menus Treinar, Competir e Dados, conta, idioma e tema. Antes tinham uma barra só com quatro ligações.
 - **No telemóvel** aparece a barra de baixo, com os mesmos separadores e o botão "Mais".

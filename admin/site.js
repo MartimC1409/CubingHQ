@@ -5,7 +5,7 @@
 (function () {
     'use strict';
 
-    const { el, icon, api, announce, page, lead, screens, button, link, outside, card, chip, wide, facts, when, ago, plural, number, nameOf, learn, onlineCard } = window.Panel;
+    const { el, icon, api, announce, page, lead, screens, button, link, outside, card, chip, wide, facts, when, ago, plural, number, nameOf, learn, onlineCards } = window.Panel;
 
     const HOME = 'https://www.thecubinghq.com';
     const DAY = 24 * 60 * 60 * 1000;
@@ -49,7 +49,7 @@
             const down = site ? site.checks.filter(c => !c.ok).length : 0;
             lead(link('lancar/bugs', { class: 'btn main' }, icon('play'), 'Procurar bugs'));
             return [
-                people,
+                ...people,
                 wide(card('O site agora', ...(!site ? [el('p', {}, 'Não consegui verificar. Tenta daqui a um minuto.')] : [el('p', {}, down ? `${plural(down, 'parte do site não responde como devia', 'partes do site não respondem como deviam')}.` : 'Tudo a responder.', ` Verificado ${ago(site.at)}.`), checkRows(site)]),
                     site && site.cron && el('p', { class: 'soft' }, 'Última tarefa diária do servidor: ', when(site.cron), '.')),
                 errors(v.errors)),
@@ -60,6 +60,6 @@
             ];
         });
         // Made once: the screen is drawn again around it, and it goes on counting.
-        const people = onlineCard();
+        const people = onlineCards();
     };
 })();
