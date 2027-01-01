@@ -96,6 +96,7 @@
     <h2>The short version</h2>
     <ul>
         <li>Your solve times, sessions and settings are stored <strong>in your browser</strong>. Signed out, they are not uploaded and we cannot see them. Signed in, your times are also kept on your account, so they are the same on every device you sign in on.</li>
+        <li>Signed in, the algorithms you mark as known or learning are kept on your account as well. Signed out, they stay in your browser.</li>
         <li>You can use almost all of the site with no account at all.</li>
         <li>If you create an account, we store your email address, a display name, and a hash of your password — never the password itself.</li>
         <li>From your account you can download a copy of everything we hold for it, and delete it yourself, at any time.</li>
@@ -113,6 +114,7 @@
 
     <ul>
         <li>Your solve times, sessions, personal bests and simulation history</li>
+        <li>Which algorithms you marked as known or learning, and your practice times for each</li>
         <li>Cube Fights played on one shared device, and their results — the players' names are whatever was typed in</li>
         <li>Your theme, accent colour and language choice</li>
         <li>Timer preferences — inspection, ambient volume, mute state</li>
@@ -126,7 +128,17 @@
     all of it. Signed out, there is no server-side copy, so we cannot restore it for you:
     if a session matters to you, export it before you clear anything. Signed in, your
     timer sessions and virtual-cube times are also kept on your account (see below), and
-    come back when you sign in again.</p>
+    come back when you sign in again. So does what you marked on each algorithm, but not
+    your practice times for it.</p>
+
+    <div class="page-note">
+        <p><strong>New in January 2027: algorithm progress kept on your account.</strong> If
+        you are signed in, which algorithms you marked as known or learning, and when you
+        changed each one, are now also kept on your account, so that they are the same on
+        every device you sign in on. The site shows this under the progress bar ("Saved on
+        this device and on your account"). It stops when you sign out, and it is deleted
+        with the account.</p>
+    </div>
 
     <div class="page-note">
         <p><strong>New in December 2026: times kept on your account.</strong> If you are
@@ -167,6 +179,12 @@
                 <td>So your times are the same on every device you sign in on</td>
                 <td>Performance of a contract — you signed in to an account that keeps them</td>
                 <td>Until you delete them, or delete the account</td>
+            </tr>
+            <tr>
+                <td>Algorithm progress, if you are signed in: which algorithms you marked as known or learning or set back to not learnt, and when you last changed each one (not your practice times, which stay on the device)</td>
+                <td>So your progress is the same on every device you sign in on</td>
+                <td>Performance of a contract — you signed in to an account that keeps it</td>
+                <td>Until you delete the account. Resetting your progress leaves only the date of the reset, so that another device does not undo it</td>
             </tr>
             <tr>
                 <td>Public profile, if you switch it on: the address you choose, a short bio, what you chose to show, and the records your browser works out from your times</td>
@@ -412,13 +430,16 @@
         <li><strong>Download my data</strong> (Account → Download my data) gives you a file
         with everything we hold for your account: the account itself (never the password
         hash), the times kept on it, your public profile, your friends and friend requests,
-        your groups and your Cube Fights history.</li>
+        your groups and your Cube Fights history. What you marked on each algorithm is in
+        the file too.</li>
         <li><strong>Delete my account</strong> (Account → Delete my account) erases all of
         that at once: the account, the times kept on it, your public profile, your
         friendships and requests (on both sides), the groups you own (you leave the
         others), and your Cube Fights history. An account made with an email address asks
         for its password first. Your other devices are signed out. Times kept only on a
-        device stay there unless you also choose to delete them from that device.</li>
+        device stay there unless you also choose to delete them from that device. What you
+        marked on each algorithm is erased from the account too; the copy on your device
+        stays until you reset it or clear your browser's data.</li>
     </ul>
     <p>Battle room messages are not tied to your account and go when their room is
     pruned; a Cube Fight in progress is deleted within a day. If you want either removed

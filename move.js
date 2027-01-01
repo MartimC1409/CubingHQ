@@ -91,7 +91,10 @@
         if (!plain(a) || !plain(a.cases)) return b;
         const cases = Object.assign({}, b.cases, a.cases);
         for (const k of Object.keys(a.cases)) if (plain(b.cases[k]) && (Number(b.cases[k].n) || 0) > (Number((a.cases[k] || {}).n) || 0)) cases[k] = b.cases[k];
-        return Object.assign({}, b, a, { cases, prefs: Object.assign({}, b.prefs, a.prefs) });
+        // The date of each mark goes with the mark that stays.
+        const changed = Object.assign({}, b.changed, a.changed);
+        for (const k of Object.keys(cases)) changed[k] = ((cases[k] === a.cases[k] ? a : b).changed || {})[k];
+        return Object.assign({}, b, a, { cases, changed, prefs: Object.assign({}, b.prefs, a.prefs) });
     }
     /** Anything else: what is missing here is filled in; of two lists, the longer. */
     function fill(a, b) {

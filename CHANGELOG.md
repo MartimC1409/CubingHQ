@@ -2,6 +2,16 @@
 
 ## 1 de janeiro de 2027
 
+### Progresso dos algoritmos guardado na conta
+- **Com sessão iniciada**, os casos marcados como "Sei" ou "A aprender" passam a ir para a conta, como os tempos, e aparecem nos outros aparelhos. Sem sessão, nada sai do aparelho.
+- **Se o mesmo caso for marcado em dois aparelhos**, ganha a marcação mais recente. As marcações antigas, que não tinham data, juntam-se todas; se duas não coincidirem, fica a mais avançada.
+- **"Repor progresso"** também passa para os outros aparelhos e não é desfeito por eles. Com sessão iniciada, a pergunta de confirmação avisa disso.
+- **Por baixo da barra de progresso** lê-se onde as marcações estão guardadas: só no aparelho, no aparelho e na conta, ou à espera de chegar à conta.
+- **Os tempos de treino de cada caso** continuam só no aparelho.
+- **Poucas escritas:** só há envio quando uma marcação muda, e várias seguidas vão juntas.
+- **Privacidade:** a política de privacidade já o diz. As marcações vão em "Descarregar os meus dados" e são apagadas com a conta.
+- `scripts/test_sync_algs.js` confirma tudo isto com dois aparelhos.
+
 ### Guias: a mesma barra e o mesmo aspeto do resto do site
 - **A barra de cima passa a ser a do site** em todos os guias e páginas de algoritmos: logótipo, menus Treinar, Competir e Dados, conta, idioma e tema. Antes tinham uma barra só com quatro ligações.
 - **No telemóvel** aparece a barra de baixo, com os mesmos separadores e o botão "Mais".
