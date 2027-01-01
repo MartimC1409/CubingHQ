@@ -152,6 +152,7 @@
 
     // ---- the pages ------------------------------------------------------------------------------
     const locale = () => (root.AppI18N && root.AppI18N.locale ? root.AppI18N.locale() : document.documentElement.lang || 'en');
+    const siteText = key => root.AppI18N.t(key);              // the site's own dictionary (i18n.js), in all its languages
     const hm = (iso, tz) => { try { return new Date(iso).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', timeZone: tz }); } catch (e) { return new Date(iso).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }); } };
     const dayName = (iso, tz) => { const o = { weekday: 'long', day: 'numeric', month: 'long' }; try { return new Date(iso).toLocaleDateString(locale(), Object.assign({ timeZone: tz }, o)); } catch (e) { return new Date(iso).toLocaleDateString(locale(), o); } };
     const what = m => (m.event && m.event !== 'other' ? `${evName(m.event)}${m.round ? ' · ' + t('day.round', { n: m.round }) : ''}${m.group ? ' · ' + t('day.group', { n: m.group }) : ''}` : m.name);
@@ -268,7 +269,7 @@
             if (!D) { el.innerHTML = P.html(); return; }
             const now = Date.now(), up = nextUp(D.mine, now);
             const openAll = el.querySelector('[data-all]') && el.querySelector('[data-all]').open;
-            el.innerHTML = `<div class="day-top"><h2 class="evo-h">${esc(D.name)}</h2><div class="tr-strip"><button type="button" class="tr-chip" data-a="refresh">${esc(t('day.refresh'))}</button>${D.mine.length ? `<button type="button" class="tr-chip" data-a="cal" aria-expanded="${S.cal ? 'true' : 'false'}">${esc(t('day.cal'))}</button>` : ''}<button type="button" class="tr-chip" data-a="change">${esc(t('day.change'))}</button></div></div>
+            el.innerHTML = `<div class="day-top"><h2 class="evo-h">${esc(D.name)}</h2><div class="tr-strip"><button type="button" class="tr-chip" data-a="refresh">${esc(t('day.refresh'))}</button>${D.mine.length ? `<button type="button" class="tr-chip" data-a="cal" aria-expanded="${S.cal ? 'true' : 'false'}">${esc(t('day.cal'))}</button>` : ''}<button type="button" class="tr-chip" data-a="sim" data-i18n="sim.thisComp">${esc(siteText('sim.thisComp'))}</button><button type="button" class="tr-chip" data-a="change">${esc(t('day.change'))}</button></div></div>
                 ${S.msg ? `<p class="${S.busy ? 'tr-muted' : 'tr-bad'}" role="status">${esc(S.msg)}</p>` : ''}
                 ${S.cal && D.mine.length ? calPanel(D) : ''}
                 ${up.now.map(m => card(m, t('day.now'))).join('')}${up.next ? card(up.next, t('day.next'), t('day.in', { x: until(Date.parse(up.next.start) - now) })) : D.mine.length ? `<p class="tr-panel">${esc(t('day.over'))}</p>` : ''}
@@ -292,6 +293,7 @@
             if (b.dataset.del !== undefined) { pack.splice(+b.dataset.del, 1); TR.save('comppack', pack); render(); }
             else if (b.dataset.a === 'change') { S.day = null; S.comps = null; S.msg = ''; render(); P.start(); }
             else if (b.dataset.a === 'refresh') P.open(S.day.id, true);
+            else if (b.dataset.a === 'sim') root.Simulator.prepare(S.day.id, S.day.wcaId || S.wcaId);
             else if (b.dataset.a === 'cal') { S.cal = !S.cal; render(); el.querySelector('[data-a="cal"]').focus(); }
             else if (b.dataset.a === 'file') {
                 const url = URL.createObjectURL(new Blob([ics(S.day, calOpts())], { type: 'text/calendar' }));

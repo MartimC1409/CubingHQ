@@ -188,9 +188,9 @@
     <script defer src="/_vercel/insights/script.js"></script>
     <script defer src="/_vercel/speed-insights/script.js"></script>
     <!-- Spanish, Brazilian Portuguese and Polish, fetched by i18n.js only when chosen. -->
-    <link rel="x-chq-dict" hreflang="es" href="i18n-es.js?v=88c3ce8b">
-    <link rel="x-chq-dict" hreflang="pt-BR" href="i18n-pt-br.js?v=c20122bb">
-    <link rel="x-chq-dict" hreflang="pl" href="i18n-pl.js?v=21749ec9">
+    <link rel="x-chq-dict" hreflang="es" href="i18n-es.js?v=9f876f79">
+    <link rel="x-chq-dict" hreflang="pt-BR" href="i18n-pt-br.js?v=76c19b95">
+    <link rel="x-chq-dict" hreflang="pl" href="i18n-pl.js?v=03f48a15">
     <!-- The trainers' texts in Polish, fetched by tr-core.js only when chosen. -->
     <link rel="x-chq-trainers" hreflang="pl" href="tr-pl.js?v=08359249">
 </head>
@@ -1396,6 +1396,10 @@
                                 <h2 class="card-title" data-i18n="setup.competition">Competition</h2>
                             </div>
                             <div class="card-body">
+                                <!-- The competition kept by Competition day; app.js shows it. -->
+                                <div class="form-group" id="saved-comp" hidden>
+                                    <button type="button" class="btn btn-secondary" id="saved-comp-btn" style="width: 100%; white-space: normal;"><span><span data-i18n="sim.savedComp">Simulate your competition:</span> <b id="saved-comp-name"></b></span></button>
+                                </div>
                                 <div class="form-group">
                                     <label for="comp-id" class="form-label" data-i18n="setup.competitionId">Competition ID</label>
                                     <div class="input-with-action">
@@ -3203,7 +3207,7 @@
     <div class="toast-container" id="toast-container">    </div>
     
     
-    <script src="i18n.js?v=17aece03"></script>
+    <script src="i18n.js?v=96e9eb80"></script>
     <!-- Before app.js: it checks for window.AppTheme to avoid double-binding
          the theme button. -->
     <script src="theme.js?v=03678ae7"></script>
@@ -3300,14 +3304,14 @@
     <script src="tr-metro.js?v=cd5d9c9c"></script>
     <script src="tr-evo.js?v=5204811e"></script>
     <script src="comp-day.js?v=c2c43780"></script>
-    <script src="tr-comp.js?v=74fd82ed"></script>
+    <script src="tr-comp.js?v=24a21873"></script>
     <script src="tr-league.js?v=707179e7"></script>
     <!-- Gerar 3D: a solve as a video (its timeline, its drawing, the page). -->
     <script src="gen3d-puzzles.js?v=f9256f0d"></script>
     <script src="gen3d-core.js?v=56d53b55"></script>
     <script src="gen3d-render.js?v=3d69a88f"></script>
     <script src="gen3d.js?v=8c046e69"></script>
-    <script src="app.js?v=c7b4b060"></script>
+    <script src="app.js?v=23c5cf88"></script>
     <!-- Opens and closes the Train / Compete / Data menus on desktop. -->
     <script src="nav-menus.js?v=3878df8e"></script>
     <script src="mobile-nav.js?v=75b54be0"></script>

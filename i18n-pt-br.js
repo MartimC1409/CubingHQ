@@ -476,6 +476,8 @@
         'home.cta.desc': "Grátis e no navegador, sem instalar nada. Seus solves ficam no seu dispositivo.",
         'history.empty': "Ainda não há histórico de simulações.<br>Complete uma rodada para ver os resultados aqui.",
         'sim.yourSims': "Suas simulações",
+        'sim.savedComp': "Simular sua competição:",
+        'sim.confirmReplace': "Você tem uma simulação em andamento. Quer abandoná-la e preparar esta competição? Os tempos dela serão perdidos.",
         'history.round': "Rodada",
         'setup.headA': "Treine para o",
         'alert.importBad': "Este arquivo não é uma cópia do CubingHQ nem uma exportação do csTimer.",

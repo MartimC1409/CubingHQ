@@ -8,6 +8,12 @@
 - **Só quem escolhe polaco descarrega estes textos:** estão num ficheiro à parte, `tr-pl.js`.
 - **Teste novo:** `scripts/test_trainers_i18n.js` falha se um idioma do site não existir nos treinos ou se faltar um texto no que já foi traduzido. O `docs/translating.md` explica como continuar.
 
+### Ensaiar a competição a que vais
+- **Em Dia de competição**, o botão "Simular esta competição" abre o Simulador com o WCA ID e a competição já preenchidos e procurados. Já não é preciso saber o ID da competição.
+- **No Simulador**, quem tem uma competição guardada no aparelho vê um atalho com o nome dela, que faz o mesmo.
+- **Nada começa sozinho:** escolhe-se a prova e a ronda e carrega-se em iniciar, como antes. Com uma simulação a meio, o site pergunta primeiro se a pode deixar.
+- `scripts/test_sim_from_compday.js` confirma tudo isto.
+
 ### Painel de gestão: procurar ideias no site todo
 - **Ao lançar um agente que procura ideias** já se pode escolher "Todo o site" em vez de uma só área. Também dá para criar um agente que trabalhe sempre assim.
 - **O que muda no trabalho dele:** dá uma volta por todas as áreas, vê a fundo as três ou quatro zonas onde uma melhoria faz mais diferença e procura o que liga umas às outras. Cada ideia vem com a sua área, ou com "Todo o site" se atravessar várias.
