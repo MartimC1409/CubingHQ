@@ -2,6 +2,12 @@
 
 ## 1 de janeiro de 2027
 
+### Treinos em polaco: a primeira parte
+- **Quem usa o site em polaco** já vê nessa língua a lista de treinos, com os títulos e as descrições de todos, e os três treinos de "A tua evolução": diagnóstico semanal, treino de hoje e quando é que lá chego.
+- **Ainda em inglês:** o interior dos outros treinos. Vão sendo traduzidos um ficheiro de cada vez, e a lista do que falta está em `scripts/test_trainers_i18n.js`.
+- **Só quem escolhe polaco descarrega estes textos:** estão num ficheiro à parte, `tr-pl.js`.
+- **Teste novo:** `scripts/test_trainers_i18n.js` falha se um idioma do site não existir nos treinos ou se faltar um texto no que já foi traduzido. O `docs/translating.md` explica como continuar.
+
 ### Painel de gestão: procurar ideias no site todo
 - **Ao lançar um agente que procura ideias** já se pode escolher "Todo o site" em vez de uma só área. Também dá para criar um agente que trabalhe sempre assim.
 - **O que muda no trabalho dele:** dá uma volta por todas as áreas, vê a fundo as três ou quatro zonas onde uma melhoria faz mais diferença e procura o que liga umas às outras. Cada ideia vem com a sua área, ou com "Todo o site" se atravessar várias.

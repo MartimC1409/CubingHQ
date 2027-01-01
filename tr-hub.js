@@ -115,10 +115,12 @@
         if (a) setTimeout(() => { open(); openTrainer(a.dataset.trnOpen); }, 60);
     });
 
-    document.addEventListener('app-language-changed', () => {
+    function redraw() {
         if (!built) return;
         if (current) openTrainer(current.def.id); else list();
-    });
+    }
+    document.addEventListener('app-language-changed', redraw);
+    document.addEventListener('trainer-texts-loaded', redraw);
 
     function open() { if (!built) { built = true; list(); } }
     // Leaving the page pauses a trainer (its timer stops); coming back finds it as it was.

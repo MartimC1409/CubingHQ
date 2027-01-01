@@ -318,7 +318,7 @@
         get(id, event) { const v = (TR.load('compusual', {})[id || '-'] || {})[event]; return v > 0 ? v : null; },
         set(id, event, ms) { const all = TR.load('compusual', {}), mine = Object.assign({}, all[id || '-']); if (ms) mine[event] = ms; else delete mine[event]; TR.save('compusual', Object.assign({}, all, { [id || '-']: mine })); },
     };
-    const ord = n => (TR.lang() === 'en' ? n + ([, 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th') : n + 'º');
+    const ord = n => (TR.lang() === 'pl' ? n + '.' : TR.lang() === 'en' ? n + ([, 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th') : n + 'º');
     const clock = ms => { const s = ms / 1000; return s >= 60 ? `${Math.floor(s / 60)}:${(s % 60).toFixed(2).padStart(5, '0')}` : s.toFixed(2); };
     function mountPodium(el) {
         const S = { wcaId: savedId(), comps: null, msg: '', busy: false, w: null, event: '333', usual: null, from: '', at: 0 };
