@@ -122,12 +122,12 @@
             el('tbody', {}, ...rows.map(([first, ...rest]) => el('tr', {}, el('th', { scope: 'row' }, first), ...rest.map(v => el('td', {}, v))))))));
 
     /** Bars side by side with their names: how much of each. parts: [{ name, value, tone, to }] */
-    function ranked(title, parts, note) {
+    const ranked = (title, parts, note) => el('section', { class: 'card chart' }, el('h2', {}, title), note && el('p', { class: 'soft' }, note), bars(parts));
+    function bars(parts) {
         const max = Math.max(1, ...parts.map(p => p.value));
-        return el('section', { class: 'card chart' }, el('h2', {}, title), note && el('p', { class: 'soft' }, note),
-            el('ul', { class: 'ranked' }, ...parts.map(({ name, value, tone }) => el('li', {}, el('span', {}, name),
-                svg('svg', { class: 'track', viewBox: '0 0 100 8', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, svg('rect', { class: 'rail', width: 100, height: 8 }), value > 0 && svg('rect', { class: `fill-${tone}`, width: 100 * value / max, height: 8 })),
-                el('strong', {}, number.format(value))))));
+        return el('ul', { class: 'ranked' }, ...parts.map(({ name, value, tone }) => el('li', {}, el('span', {}, name),
+            svg('svg', { class: 'track', viewBox: '0 0 100 8', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, svg('rect', { class: 'rail', width: 100, height: 8 }), value > 0 && svg('rect', { class: `fill-${tone}`, width: 100 * value / max, height: 8 })),
+            el('strong', {}, number.format(value)))));
     }
 
     /** The last days in a line without numbers, for next to one. */
@@ -145,5 +145,5 @@
         el('span', { class: 'figure-note' }, value == null ? 'Não consegui contar agora.' : note),
         trend && trend.length > 1 && spark(trend));
 
-    Object.assign(window.Panel, { daily, ranked, figure, number });
+    Object.assign(window.Panel, { daily, ranked, bars, figure, number });
 })();

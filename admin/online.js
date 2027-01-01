@@ -1,5 +1,6 @@
 /* ============================================================
-   Admin panel — who is on the site now, and a globe with where they are
+   Admin panel — who is on the site now, a globe with where they are, and
+   the pages they are on
    ------------------------------------------------------------
    The globe is drawn here, on a canvas, from the shapes in world.json:
    the panel loads nothing from other sites. Its colours are the sheet's
@@ -11,7 +12,7 @@
 (function () {
     'use strict';
 
-    const { el, api, card, here, onLeave, sessionOver, attended, plural, number } = window.Panel;
+    const { el, api, card, here, onLeave, sessionOver, attended, wide, when, day, plural, number, bars } = window.Panel;
 
     const RAD = Math.PI / 180;
     const SPIN = 5;              // degrees a second
@@ -22,17 +23,17 @@
     /* ---- asking --------------------------------------------------------- */
 
     /**
-     * Calls fn(answer) now and every so often, until this screen is left;
-     * fn(null) when it could not be counted. Nobody at the panel: it waits.
+     * Asks for `what` now and every so often, until this screen is left, and
+     * calls fn(answer); fn(null) when it could not be counted. Nobody at the panel: it waits.
      */
-    function followOnline(every, fn) {
+    function follow(what, every, fn) {
         const mine = here();
         let asking = false;
         async function ask() {
             if (asking || !attended()) return;
             asking = true;
             let now = null;
-            try { now = await api('online'); } catch (err) { if (mine()) sessionOver(err); }
+            try { now = await api(what); } catch (err) { if (mine()) sessionOver(err); }
             asking = false;
             if (mine()) fn(now);
         }
@@ -40,6 +41,7 @@
         onLeave(() => clearInterval(timer));
         ask();
     }
+    const followOnline = (every, fn) => follow('online', every, fn);
 
     /* ---- the shapes ------------------------------------------------------ */
 
@@ -224,10 +226,54 @@
         };
     }
 
-    /* ---- the two together --------------------------------------------------- */
+    /* ---- the pages ---------------------------------------------------------- */
 
-    /** How many there are, the countries they are in and the globe; it follows until the screen is left. */
-    function onlineCard() {
+    const FAILED = 'Não consegui contar agora. Volto a tentar daqui a pouco.';
+
+    /** Names with bars, in a place of its own so that it scrolls and stays where it was. show([{ name, value }], what to say of none) */
+    function pageList(label) {
+        const node = el('div', { class: 'pages-list scrolls', tabindex: '0', role: 'group', 'aria-label': label });
+        let drawn = null;
+        return {
+            node,
+            show(rows, none) {
+                const same = JSON.stringify([rows, none]);
+                if (same === drawn) return;
+                drawn = same;
+                node.replaceChildren(rows.length ? bars(rows.map(row => ({ ...row, tone: '1' }))) : el('p', { class: 'soft' }, none));
+            },
+        };
+    }
+
+    const PERIODS = [[1, 'Hoje'], [7, '7 dias'], [30, '30 dias']];
+    /** The pages opened the most, for the days chosen. */
+    function visitsCard() {
+        const list = pageList('Páginas mais visitadas'), said = el('p', { class: 'soft' });
+        let days = 7, latest = null;
+        const picker = el('div', { class: 'parts always', role: 'group', 'aria-label': 'Período' }, ...PERIODS.map(([n, name]) => el('button', { type: 'button', value: n, onclick: () => { days = n; draw(); } }, name)));
+        function draw() {
+            for (const b of picker.children) b.setAttribute('aria-pressed', String(Number(b.value) === days));
+            if (!latest) return;
+            const { pages } = latest.periods.find(p => p.days === days);
+            list.show(pages.map(({ name, visits }) => ({ name, value: visits })), 'Ainda não há visitas contadas neste período.');
+            const total = pages.reduce((sum, p) => sum + p.visits, 0);
+            const from = new Date(Date.now() - (days - 1) * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+            said.replaceChildren(...(total ? [`${number.format(total)} ${total === 1 ? 'visita' : 'visitas'} ao todo.`, ...(latest.since > from ? [' Só há números desde ', when(Date.parse(latest.since), day), '.'] : [])] : []));
+        }
+        follow('visits', 60 * 1000, (now) => {
+            if (now) latest = now;
+            else if (!latest) { list.show([], FAILED); return; }
+            draw();
+        });
+        draw();
+        return card('Páginas mais visitadas', picker, list.node, said);
+    }
+
+    /* ---- all together ------------------------------------------------------- */
+
+    /** How many there are, the countries they are in and the globe, and under it the pages; it follows until the screen is left. */
+    function onlineCards() {
+        const pages = pageList('Páginas onde estão agora');
         const globe = makeGlobe();
         const total = el('strong', { class: 'online-total' }, '…'), words = el('span', { class: 'soft' }, 'A contar…'), list = el('ul', { class: 'online-list scrolls' });
         const said = el('p', { class: 'soft' }, 'Páginas do site abertas e à vista neste momento. Quem fecha ou muda de separador deixa de contar.');
@@ -243,10 +289,11 @@
         };
         let drawn = '';
         followOnline(5000, (now) => {
-            if (!now) { words.textContent = 'Não consegui contar agora. Volto a tentar daqui a pouco.'; return; }
+            if (!now) { words.textContent = FAILED; if (!drawn) pages.show([], FAILED); return; }
             const places = now.countries.filter(c => c.code).length;
             total.textContent = number.format(now.total);
             words.textContent = now.total ? `${now.total === 1 ? 'pessoa' : 'pessoas'} no site${places ? `, em ${plural(places, 'país', 'países')}` : ''}` : 'Ninguém no site neste momento';
+            pages.show(now.pages.map(({ name, people }) => ({ name: name || 'Página desconhecida', value: people })), 'Ninguém no site neste momento.');
             const same = JSON.stringify(now.countries);
             if (same === drawn) return;
             drawn = same;
@@ -259,8 +306,8 @@
         });
         const node = card(null, el('div', { class: 'online-top' }, el('h2', {}, el('span', { class: 'dot' }), 'No site agora'), el('p', { class: 'online-now' }, total, words)), globe.node, el('div', { class: 'online-where' }, list, said));
         node.classList.add('online');
-        return node;
+        return [node, wide(card('Onde estão agora', el('p', { class: 'soft' }, 'Quantas pessoas estão em cada página neste momento.'), pages.node), visitsCard())];
     }
 
-    Object.assign(window.Panel, { followOnline, onlineCard });
+    Object.assign(window.Panel, { followOnline, onlineCards });
 })();

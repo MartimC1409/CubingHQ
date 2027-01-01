@@ -122,6 +122,7 @@ async function cron(req, res) {
         await rtdb.set('coach/_alerts_meta', { lastRun: now, comps: comps.length, emails: p.emails.length, sent, failed, bootstrap: p.bootstrap });
         // And clears what pages that closed without a word left behind; counting does it.
         try { await require('../_lib/online.js').count(); } catch (e) { console.error('[online] daily run failed:', e.message); }
+        try { await require('../_lib/visits.js').prune(); } catch (e) { console.error('[visits] daily run failed:', e.message); }
         // The same daily run sends the script-error summary (api/_lib/error-log.js).
         let errors = null;
         try { errors = await errorLog.daily(rtdb, mailer, now); } catch (e) { console.error('[errors] daily run failed:', e.message); }
