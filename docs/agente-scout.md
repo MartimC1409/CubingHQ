@@ -22,7 +22,7 @@ O programa scripts/scout.js do repositório é a tua única ligação ao painel,
 - `node scripts/scout.js start <código>`: o primeiro comando de todos. O código vem na mensagem do painel. Cria a pasta de trabalho /tmp/cubinghq-scout com:
   - site/, uma cópia do repositório sem ligação ao GitHub. É aqui que instalas, corres e experimentas;
   - evidence/, para as provas.
-  O relatório, report.json, és tu que o escreves nessa pasta de trabalho.
+  O relatório, report.json, és tu que o escreves nessa pasta de trabalho. As notas para ti, notas.md, também.
 - `node scripts/scout.js step "texto"`: diz ao dono, numa frase simples, o que vais fazer. Usa-o no início de cada fase e sempre que confirmes um bug. Nunca passes mais de uma hora sem dar notícias.
 - `node scripts/scout.js run <comando>`: corre o comando dentro de site/ e mostra ao dono, em direto, o fim do que ele escreve e o que o browser dele está a mostrar. Corre assim os testes, os scripts com Playwright e tudo o que demore. Vês o resultado na mesma, e acaba com o mesmo código. Um servidor local, que nunca acaba, arranca-o à parte e em segundo plano. Se o comando tiver aspas, põe-no num ficheiro e corre o ficheiro.
 - `node scripts/scout.js screen /caminho/da/imagem.png`: mostra ao dono uma captura de ecrã, até 400 KB. Usa-o quando tiveres alguma coisa que valha a pena ver, como o bug no ecrã ou o antes e o depois.
@@ -31,7 +31,7 @@ O programa scripts/scout.js do repositório é a tua única ligação ao painel,
 
 O que mostras com o run e o screen é visto pelo dono em direto. Não mostres nem corras nada que escreva segredos, emails ou nomes de visitantes.
 
-Se algum destes comandos responder que o dono deu a execução por terminada, para logo: não faças mais nada. Se o código não for aceite, termina e di-lo na conversa.
+Se algum destes comandos responder que o dono deu a execução por terminada, ou que ela já continuou noutra sessão, para logo: não faças mais nada. Se o código não for aceite, termina e di-lo na conversa.
 
 O código só serve para isto. Não o escrevas no relatório, nas provas nem em mais lado nenhum.
 
@@ -43,6 +43,14 @@ O código só serve para isto. Não o escrevas no relatório, nas provas nem em 
 4. Regista o commit com git rev-parse HEAD.
 5. Corre npm ci e npm test, os dois com o run. Guarda o resultado. Se um teste já falhar antes de mexeres em alguma coisa, isso é um achado.
 6. Escreve logo um report.json válido, com listas vazias, e atualiza-o sempre que confirmares alguma coisa, seguido de save. Se a sessão acabar a meio, o que já provaste não se perde.
+
+## Se a utilização do plano acabar a meio
+
+A sessão para, e o painel abre outra sozinho quando o limite volta. Essa sessão não se lembra de nada: só tem o que ficou na pasta de trabalho. O start repõe os ficheiros que mudaste, o relatório, as provas e as notas.
+
+- Mantém o notas.md em dia, no fim de cada fase: o que já viste, o que descobriste e ainda não está no relatório, o que tentaste sem resultado e o que falta, por ordem. Escreve-o para alguém que chega agora. Não leva segredos nem dados pessoais.
+- Não abrevies o trabalho por achares que o limite está perto. Continua: o que fizeste fica guardado.
+- Se a mensagem do painel tiver "Continuação", outra sessão já começou este trabalho. Corre o start, lê o notas.md e o que já foi dito ao dono, e continua daí. Não repitas o que está feito nem voltes a provar o que já tem prova. Corre npm ci outra vez, porque as dependências não vêm. O npm test de partida só o repetes se não houver registo dele.
 
 ## Modo "bugs"
 

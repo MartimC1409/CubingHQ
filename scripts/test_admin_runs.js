@@ -9,6 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const { claude, codeIn, tell, clock, db, fresh, call, signIn } = require('./admin_fakes.js');
 const rtdb = require('../api/_lib/rtdb.js');
+const { MAX_OPEN } = require('../api/admin/_lib/runs.js');
 const EXAMPLE = fs.readFileSync(path.join(__dirname, '../docs/agente-scout.md'), 'utf8').match(/```json\n([\s\S]*?)\n```/)[1];
 
 let pass = 0, fail = 0;
@@ -77,7 +78,7 @@ async function running(more) {
     check('the code is not kept', !JSON.stringify(await rtdb.get('coach')).includes(codeIn(s.text).split('.')[1]));
     check('it is in the activity log', (await get('audit')).body.entries.some(e => e.action === 'run-start' && e.target === id));
     const page = (await get('run', `?id=${id}`)).text + (await get('runs')).text + (await get('run-steps', `?id=${id}`)).text;
-    check('no internal field reaches the page', !/"(key|claim|by|collectingAt)"/.test(page) && !page.includes(codeIn(s.text).split('.')[1]));
+    check('no internal field reaches the page', !/"(key|claim|by|turn|waits|collectingAt)"/.test(page) && !page.includes(codeIn(s.text).split('.')[1]));
 
     /* ---- what is refused ------------------------------------------------------ */
     for (const [what, more] of [
@@ -88,14 +89,16 @@ async function running(more) {
 
     /* ---- the places ------------------------------------------------------------ */
     check('an agent that does not exist is a 404', (await start({ agent: 'x' })).status === 404 && (await start({ agent: '1700000000000-00000000' })).status === 404);
-    for (const area of ['fights', 'daily', 'vcube']) check(`one more fits: ${area}`, (await start({ area })).status === 200);
+    for (let i = 2; i <= MAX_OPEN; i++) check(`${i} at the same time fit`, (await start({ area: 'auto' })).status === 200);
+    check('each in an area of its own', new Set(Object.values(await rtdb.get('coach/_admin/runs')).map(x => x.area)).size === MAX_OPEN && MAX_OPEN > 4);
     r = await start({ area: 'api' });
-    check('a fifth at the same time does not', r.status === 409 && r.body.error.code === 'too_many', r.body);
-    check('and leaves nothing behind', Object.keys(await rtdb.get('coach/_admin/runs')).length === 4 && claude.asked === 4);
+    check('one more does not', r.status === 409 && r.body.error.code === 'too_many' && r.body.error.message.includes(`Já há ${MAX_OPEN} `), r.body);
+    check('and leaves nothing behind', Object.keys(await rtdb.get('coach/_admin/runs')).length === MAX_OPEN && claude.asked === MAX_OPEN);
+    check('the page knows how many there can be', (await get('runs')).body.max === MAX_OPEN);
     await ready();
-    for (const area of ['daily', 'vcube', 'timer']) await running({ area });
+    for (let i = 1; i < MAX_OPEN; i++) await running({ area: 'auto' });
     const [a, b] = await Promise.all([start({ area: 'fights' }), start({ area: 'api' })]);
-    check('two at once cannot both take the last place', [a, b].filter(x => x.status === 200).length === 1 && claude.asked === 4, [a.body, b.body]);
+    check('two at once cannot both take the last place', [a, b].filter(x => x.status === 200).length === 1 && claude.asked === MAX_OPEN, [a.body, b.body]);
 
     await ready();
     const twice = { key: 'the-same-click-twice' };
@@ -148,7 +151,7 @@ async function running(more) {
     for (const [status, type, message, headers, expected] of [
         [400, 'invalid_request_error', 'The routine is paused.', {}, /está em pausa no Claude/], [400, 'invalid_request_error', 'text too long', {}, /recusou o pedido/],
         [401, 'authentication_error', `the token ${claude.TOKEN} does not match`, {}, /SCOUT_TOKEN/], [403, 'permission_error', 'x', {}, /subscrição/], [404, 'not_found_error', 'x', {}, /SCOUT_URL/],
-        [429, 'rate_limit_error', 'x', { 'retry-after': '1500' }, /limite de utilização.*25 min/], [429, 'rate_limit_error', 'x', {}, /mais tarde/], [503, 'overloaded_error', 'x', {}, /muita procura/],
+        [503, 'overloaded_error', 'x', {}, /muita procura/],
     ]) {
         await ready();
         logged.length = 0;

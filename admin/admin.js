@@ -298,7 +298,7 @@
     const SOON = 5000, LATER = 20000, IDLE_MS = 15 * 60 * 1000;
     const SEEN_KEY = 'chq_admin_seen';
     const NEWS = {
-        'run-started': ['play', 'Começou a trabalhar'], 'run-done': ['check', 'Acabou'], 'run-stopped': ['stop', 'Parou'], 'change-ready': ['pull', 'Trouxe uma proposta'],
+        'run-started': ['play', 'Começou a trabalhar'], 'run-done': ['check', 'Acabou'], 'run-stopped': ['stop', 'Parou'], 'run-waiting': ['timer', 'Ficou pendente'], 'run-resumed': ['play', 'Retomou o trabalho'], 'change-ready': ['pull', 'Trouxe uma proposta'],
         'pull-again': ['agents', 'Pedida outra vez, porque chocava com outra alteração'],
         'pull-opened': ['pull', 'Pull request aberto'], merged: ['merge', 'Merge feito'], published: ['check', 'Já está no site'], 'release-problem': ['warning', 'Problema na publicação'],
     };
@@ -328,20 +328,23 @@
         } finally {
             asking = false;
             clearTimeout(timer);
-            timer = setTimeout(pulse, latest && latest.runs.length && !slow ? SOON : LATER);
+            timer = setTimeout(pulse, latest && atWork(latest.runs).length && !slow ? SOON : LATER);
         }
     }
 
+    /** The others wait for the plan's usage to come back. */
+    const atWork = (runs) => runs.filter(run => run.status !== 'waiting');
     function drawLive() {
-        const { runs, feed, waiting } = latest;
+        const { runs, feed, waiting } = latest, working = atWork(runs).length, many = working || runs.length;
         const seen = stored(SEEN_KEY) || '';
         unread = feed.filter(line => line.id > seen).length;
         titled();
         $('working').hidden = !runs.length;
-        $('working').replaceChildren(el('span', { class: 'dot' }), el('span', {}, String(runs.length), el('span', { class: 'working-who' }, runs.length === 1 ? ' agente' : ' agentes'), ' a trabalhar'));
+        $('working').replaceChildren(el('span', { class: 'dot' }), el('span', {}, String(many), el('span', { class: 'working-who' }, many === 1 ? ' agente' : ' agentes'), working ? ' a trabalhar' : many === 1 ? ' pendente' : ' pendentes'));
+        $('working').classList.toggle('is-waiting', !working);
         $('bell').replaceChildren(icon('bell'), ...(unread ? [el('span', { class: 'count' }, String(unread))] : []));
         $('bell').setAttribute('aria-label', unread ? `Notícias, ${plural(unread, 'nova', 'novas')}` : 'Notícias');
-        for (const [hash, n, words] of [['#agentes', runs.length, 'a trabalhar'], ['#alteracoes', waiting, 'à tua espera']]) {
+        for (const [hash, n, words] of [['#agentes', runs.length, working ? 'a trabalhar' : 'pendentes'], ['#alteracoes', waiting, 'à tua espera']]) {
             for (const a of document.querySelectorAll(`#nav a[href="${hash}"], #tabs a[href="${hash}"]`)) {
                 a.querySelector('.count')?.remove();
                 if (n) a.append(el('span', { class: 'count' }, String(n), el('span', { class: 'unseen' }, ` ${words}`)));
@@ -363,7 +366,7 @@
     function tellNews(feed) {
         if (!latest) return;
         const last = latest.feed.length ? latest.feed[0].id : '';
-        const fresh = feed.filter(line => line.id > last && line.what !== 'run-started').slice(0, 3);
+        const fresh = feed.filter(line => line.id > last && !['run-started', 'run-resumed'].includes(line.what)).slice(0, 3);
         if (!fresh.length || $('news').matches(':popover-open')) return;
         const toast = el('div', { class: 'toast' }, newsRows(fresh), el('button', { type: 'button', class: 'btn round', 'aria-label': 'Fechar', onclick: () => toast.remove() }, icon('close')));
         $('toasts').append(toast);
@@ -418,7 +421,7 @@
 
     /** A button that waits for what it does and says, next to it, when it fails. */
     function button(label, run, { kind = '', ...props } = {}) {
-        const node = el('button', { type: 'button', class: `btn ${kind}`.trim(), ...props, onclick: () => busy(node, run) }, label);
+        const node = el('button', { type: 'button', class: `btn ${kind}`.trim(), ...props, onclick: () => busy(node, run) }, ...[label].flat());
         return node;
     }
     async function busy(node, run) {

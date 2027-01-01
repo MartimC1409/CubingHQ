@@ -688,6 +688,64 @@ async function one() {
         await page.selectOption('#theme', 'dark');
         ok('the edge of the phone follows the theme', await page.evaluate(() => [...document.querySelectorAll('meta[name="theme-color"]')].every(m => m.content === '#070b0a')));
 
+        /* ---- as many as there can be -------------------------------------------------------- */
+        const most = (await fakes.call('runs', { method: 'GET', cookie })).body.max;
+        while (ids.length < most) {
+            ids.push((await fakes.call('run-start', { cookie, body: { agent: 'bugs', area: 'auto', key: crypto.randomUUID() } })).body.id);
+            const code = fakes.codeIn(fakes.claude.sessions.at(-1).text);
+            await fakes.tell(code, { step: 'Estou a ver se as médias, os recordes e as penalizações batem certo.' });
+            await fakes.tell(code, { screen: { data: png.toString('base64'), title: 'O timer' } });
+            if (![5, 7, most].includes(ids.length)) continue;
+            for (const [width, height] of [[1920, 1080], [1440, 900], [1280, 720], [1000, 640]]) {
+                await at(width, height, 'agentes');
+                await page.locator('.station .monitor-screen img').nth(ids.length - 1).waitFor();
+                const out = await outside(height < 800 ? '.wall, .crew' : '.station, .station .monitor-screen, .station .round, .crew');
+                const small = await page.locator('.station').evaluateAll(all => all.filter(n => n.offsetHeight < 148 || n.offsetWidth < 180).map(n => `${n.offsetWidth}x${n.offsetHeight}`));
+                ok(`${width}×${height}: ${ids.length} at work, ${height < 800 ? 'and only their part scrolls' : 'all in the window'}`, !out.length && !small.length && await scrolls() <= 0, { out, small, scrolls: await scrolls() });
+                const end = page.locator('.station').last();
+                await end.scrollIntoViewIfNeeded();
+                ok(`${width}×${height}: the last of ${ids.length} can be seen whole`, !(await end.evaluate((n) => { const r = n.getBoundingClientRect(), w = n.closest('.stations').getBoundingClientRect(); return r.bottom > w.bottom + 1 || r.top < w.top - 1 || r.right > w.right + 1; })));
+                if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `wall-${ids.length}-${width}.png`) });
+                await at(width, height, 'inicio');
+                await page.locator('.station .monitor-screen img').first().waitFor();
+                const home = await outside('.figure, .stations, .todo-card');
+                ok(`${width}×${height}: the first screen with ${ids.length}`, !home.length && !(await inspect(page)).length, { home, wrong: await inspect(page) });
+                if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `home-${ids.length}-${width}.png`) });
+                await at(width, height, `execucoes/${ids.at(-1)}`);
+                await page.locator('.live .monitor-screen img').waitFor();
+                ok(`${width}×${height}: one of ${ids.length}, and its place among them is in view`, !(await outside('.live > *, .strip [aria-current]')).length && await scrolls() <= 0, await outside('.live > *, .strip [aria-current]'));
+                if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `one-of-${ids.length}-${width}.png`) });
+            }
+            for (const [width, height] of [[768, 1024], [390, 664], [360, 640]]) {
+                await at(width, height, 'agentes');
+                const tablet = width > 600, buttons = page.locator('.strip button'), all = page.locator('.station');
+                await all.nth(ids.length - 1).waitFor({ state: 'attached' });
+                if (!tablet) {
+                    await buttons.nth(ids.length - 1).click();
+                    await page.waitForFunction(() => { const [s, now] = ['.strip', '.strip [aria-current]'].map(q => document.querySelector(q).getBoundingClientRect()); return now.left >= s.left - 1 && now.right <= s.right + 1 && !document.querySelector('.strip [aria-current]').nextElementSibling; }, null, { timeout: 4000 }).then(() => ok(`${width}×${height}: the last of ${ids.length} is at hand`, true), () => ok(`${width}×${height}: the last of ${ids.length} is at hand`, false));
+                }
+                const wrong = await inspect(page);
+                ok(`${width}×${height}: ${ids.length} at work fit, read and can be touched`, !wrong.length && await scrolls() <= 0, { wrong, scrolls: await scrolls() });
+                if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `wall-${ids.length}-${width}.png`) });
+            }
+        }
+        ok('there can be more than four', most === 10);
+        const extra = await fakes.call('run-start', { cookie, body: { agent: 'bugs', area: 'auto', key: crypto.randomUUID() } });
+        ok('one more is refused, saying why', extra.status === 409 && extra.body.error.message.includes('10'), extra.text);
+        // All of them without usage at once, which is how it happens.
+        for (const { text } of fakes.claude.sessions.slice(-most)) await fakes.tell(fakes.codeIn(text), { pause: { until: Date.now() + 2 * 36e5 } });
+        for (const [width, height] of [[1920, 1080], [1440, 900], [1000, 640], [390, 664]]) {
+            await at(width, height, 'agentes');
+            await page.locator('.station.is-waiting').nth(most - 1).waitFor({ state: 'attached' });
+            const cut = await page.locator('.station .begun').evaluateAll(all => all.filter(n => !/^retoma às \d\d:\d\d/.test(n.textContent) || n.clientWidth < 100).map(n => `${n.textContent} in ${n.clientWidth}px`));
+            ok(`${width}×${height}: with all of them waiting, each says until when`, !cut.length && await page.locator('.station [aria-label^="Retomar já"]').first().isVisible() && !(await inspect(page)).length, { cut, wrong: await inspect(page) });
+            if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `wall-waiting-${width}.png`) });
+        }
+        for (const id of ids.splice(4)) await fakes.call('run-stop', { cookie, body: { id } });
+        for (const id of ids) await fakes.call('run-resume', { cookie, body: { id } });
+        // The news of it are over the page for a while; whoever is in a hurry closes them.
+        while (await page.locator('.toast').count()) await page.locator('.toast button').first().click();
+
         /* ---- a decision, while its reasons are read ------------------------------------------- */
         const open = await fakes.call('run-stop', { cookie, body: { id: ids[3] } });
         ok('one is stopped', open.status === 200, open.text);
@@ -807,14 +865,51 @@ async function one() {
         if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'stop.png') });
         await page.click('dialog button.main');
         ok('and then it stops', await page.locator('.chip', { hasText: 'Parada' }).waitFor({ timeout: 8000 }).then(() => true, () => false) && (await fakes.tell(second, { step: 'x' })).status === 410);
-        fakes.claude.next = () => fakes.claude.problem(429, 'rate_limit_error', 'x', { 'retry-after': '1500' });
+
+        /* ---- the plan's usage is spent ------------------------------------------------------ */
+        fakes.queue.on();
+        await page.goto(`${origin}/admin/#lancar/bugs`);
+        await title(page, 'Lançar um agente');
+        await page.click('form .btn.main');
+        await title(page, 'Bugs em');
+        const third = fakes.codeIn(fakes.claude.sessions.at(-1).text);
+        await fakes.tell(third, { hello: true, step: 'O agente começou' });
+        await page.locator('.chip', { hasText: 'A decorrer' }).waitFor();
+        ok('one at work can only be stopped', await page.locator('.lead .btn').allTextContents().then(all => all.join()) === 'Parar');
+        await fakes.tell(third, { pause: { until: Date.now() + 2 * hour } });
+        await page.locator('.chip', { hasText: 'Pendente' }).waitFor();
+        const hourOf = new Intl.DateTimeFormat('pt-PT', { hour: '2-digit', minute: '2-digit' });
+        const back = hourOf.format((await rtdb.get(`coach/_admin/runs/${third.split('.')[0]}`)).resumeAt);
+        ok('without usage it says that it waits, and until when', await page.locator('.notice', { hasText: 'chegou ao limite' }).textContent().then(text => text.includes('Retoma sozinho') && text.includes(back) && !text.includes('deixa o painel aberto')), [back, await page.locator('.notice').allTextContents()]);
+        ok('and can be told to go on now', await page.locator('.lead .btn').allTextContents().then(all => all.join()) === 'Retomar já,Parar');
+        await screen(page, 'run-waiting', 'Bugs em');
+        await page.setViewportSize({ width: 1200, height: 800 });
+        ok('the top says so too', await page.locator('#working', { hasText: '1 agente pendente' }).waitFor().then(() => true, () => false), await page.locator('#working').textContent());
+        await menu(page, 'Agentes');
+        await page.locator('.station .chip', { hasText: 'Pendente' }).waitFor();
+        ok('and so does the wall, with the hour', (await page.locator('.station').textContent()).includes(`retoma às ${back}`) && await page.locator('.member', { hasText: 'pendente' }).count() === 1, await page.locator('.station').textContent());
+        await screen(page, 'agents-waiting', 'Agentes');
+        await page.setViewportSize({ width: 1200, height: 800 });
+        fakes.claude.next = () => fakes.claude.problem(429, 'rate_limit_error', 'x');
+        await page.click('.station [aria-label^="Retomar já"]');
+        ok('asked too early it says that it is still waiting', await page.locator('dialog', { hasText: 'continua no limite' }).waitFor().then(() => true, () => false) && /volta a tentar às/.test(await page.locator('dialog').textContent()));
+        await page.click('dialog button');
+        await page.click('.station [aria-label^="Retomar já"]');
+        ok('asked again, it goes on in a new session', await page.locator('.station .chip', { hasText: 'A arrancar' }).waitFor().then(() => true, () => false) && await page.locator('.station [aria-label^="Retomar já"]').isHidden());
+        await fakes.tell(fakes.codeIn(fakes.claude.sessions.at(-1).text), { pause: { until: Date.now() + 30 * hour } });
+        await page.locator('.station .chip', { hasText: 'Pendente' }).waitFor();
+        ok('on another day it says which', /retoma a \d/.test(await page.locator('.station').textContent()), await page.locator('.station').textContent());
+        await fakes.call('run-stop', { cookie, body: { id: third.split('.')[0] } });
+        fakes.queue.reset();
+
+        fakes.claude.next = () => fakes.claude.problem(403, 'permission_error', 'x');
         await page.goto(`${origin}/admin/#lancar/bugs`);
         await title(page, 'Lançar um agente');
         await page.setViewportSize({ width: 360, height: 640 });
         await page.click('form .btn.main');
-        await page.locator('.problem', { hasText: 'limite de utilização' }).waitFor();
+        await page.locator('.problem', { hasText: 'subscrição' }).waitFor();
         ok('on a phone what went wrong is not under the menu', await page.evaluate(() => document.querySelector('.problem').getBoundingClientRect().bottom <= document.querySelector('#tabs').getBoundingClientRect().top));
-        ok('when Claude says no the form says why', await page.locator('.problem', { hasText: 'limite de utilização' }).waitFor().then(() => true, () => false));
+        ok('when Claude says no the form says why', await page.locator('.problem', { hasText: 'subscrição' }).waitFor().then(() => true, () => false));
         await screen(page, 'run-refused', 'Lançar um agente', 'form .btn.main');
         await menu(page, 'Execuções');
         await page.locator('.row').nth(1).waitFor();

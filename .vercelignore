@@ -12,6 +12,9 @@ scripts/
 admin.html
 admin_records.html
 
+# What Claude Code runs in the agents' sessions.
+.claude/
+
 # Local-only.
 .env
 .env.*

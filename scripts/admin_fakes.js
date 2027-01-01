@@ -2,7 +2,7 @@
    the Firebase REST dialect the panel uses (versions, conditional writes,
    key ranges), the WCA's "who am I", the one request that starts the
    agent's task on Claude, as much of GitHub and of Google as the panel
-   uses, the site itself, and a clock that can be moved.
+   uses, the site itself, Vercel's queue, and a clock that can be moved.
 
    Used by scripts/test_admin_*.js and scripts/admin_e2e.js. Nothing here
    reaches the network: an address it does not know throws. */
@@ -368,6 +368,51 @@ const google = {
     },
 };
 
+/* ---- the queue on Vercel, where the panel asks to be woken ------------------ */
+
+const queue = {
+    TOKEN: 'oidc-token-of-this-request',
+    /** What is waiting to be delivered: { id, at, body }. */
+    messages: [],
+    /** Answers nothing but this status, when there is one. */
+    broken: 0,
+    /** Without it the code is not running on Vercel. */
+    on() {
+        process.env.VERCEL_DEPLOYMENT_ID = 'dpl_test';
+        globalThis[Symbol.for('@vercel/request-context')] = { get: () => ({ headers: { 'x-vercel-oidc-token': queue.TOKEN } }) };
+    },
+    reset() {
+        Object.assign(queue, { messages: [], broken: 0 });
+        delete process.env.VERCEL_DEPLOYMENT_ID;
+        delete globalThis[Symbol.for('@vercel/request-context')];
+    },
+    fetch(url, { method, headers, body }) {
+        if (queue.broken) return new Response('no', { status: queue.broken });
+        if (headers.Authorization !== `Bearer ${queue.TOKEN}` || headers['Vqs-Deployment-Id'] !== 'dpl_test') return new Response('who?', { status: 401 });
+        const root = '/api/v3/topic/admin-wake';
+        if (method === 'POST' && url.pathname === root) {
+            const delay = Number(headers['Vqs-Delay-Seconds']), keeps = Number(headers['Vqs-Retention-Seconds']);
+            if (!(delay >= 0 && delay <= keeps && keeps <= 604800) || headers['Vqs-Routing'] !== 'follow') return new Response('bad headers', { status: 400 });
+            queue.messages.push({ id: `m${queue.messages.length}/${Date.now()}`, at: Date.now() + delay * 1000, body: JSON.parse(body) });
+            return Response.json({ messageId: 'x' }, { status: 201 });
+        }
+        const lease = url.pathname.startsWith(`${root}/consumer/api%2Fadmin%2Fwake/lease/`) && decodeURIComponent(url.pathname.split('/').pop());
+        if (method !== 'DELETE' || !lease) return new Response('no such thing', { status: 404 });
+        queue.messages = queue.messages.filter(m => m.id !== lease);
+        return new Response(null, { status: 204 });
+    },
+    /** Hands over what is due, as Vercel does. @returns the statuses it got */
+    async deliver() {
+        const route = require('../api/admin/wake.js'), statuses = [];
+        for (const { id, body } of queue.messages.filter(m => m.at <= Date.now())) {
+            const res = { statusCode: 200, setHeader() { }, end() { } };
+            await route({ method: 'POST', url: '/api/admin/wake', body, socket: {}, headers: { 'content-type': 'application/json', 'ce-vqsconsumergroup': 'api/admin/wake', 'ce-vqsreceipthandle': id, 'ce-vqsregion': 'iad1' } }, res);
+            statuses.push(res.statusCode);
+        }
+        return statuses;
+    },
+};
+
 /* ---- the site itself ------------------------------------------------------- */
 
 const pages = {
@@ -388,6 +433,7 @@ global.fetch = async (address, options = {}) => {
     if (url.hostname === 'api.anthropic.com') return claude.fetch(url, options);
     if (url.hostname === 'api.github.com') return github.fetch(url, options);
     if (/^(oauth2|adsense|searchconsole)\.googleapis\.com$/.test(url.hostname)) return google.fetch(url, options);
+    if (/^[a-z]+\d\.vercel-queue\.com$/.test(url.hostname)) return queue.fetch(url, options);
     if (url.hostname === HOST) return pages.fetch(url);
     if (url.hostname === 'www.worldcubeassociation.org' && url.pathname === '/api/v0/me') {
         return options.headers.Authorization === 'Bearer wca-token'
@@ -412,6 +458,7 @@ function fresh() {
     claude.reset();
     github.reset();
     google.reset();
+    queue.reset();
     Object.assign(pages, { broken: {}, asked: 0 });
     rate._reset();
     configure();
@@ -451,4 +498,4 @@ async function signIn() {
 const codeIn = (text) => (text.match(/^Código: (\S+)$/m) || [])[1];
 const tell = (code, body, headers) => call('agent', { body, headers: { origin: null, 'x-chq-admin': null, authorization: `Bearer ${code}`, ...headers } });
 
-module.exports = { claude, github, google, pages, codeIn, tell, HOST, OWNER, PASSWORD, configure, clock, db, fresh, tokenFor, call, signIn };
+module.exports = { claude, github, google, queue, pages, codeIn, tell, HOST, OWNER, PASSWORD, configure, clock, db, fresh, tokenFor, call, signIn };

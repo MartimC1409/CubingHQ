@@ -12,6 +12,8 @@
                       exactly what would be sent; nothing is started
      POST run-start   { agent, area, notes, item, key } → { id }
      POST run-stop    { id }           → { run }
+     POST run-resume  { id }           → { run }: in a new session, without waiting
+                      for the usage to come back or because the agent went quiet
    `item` is { kind: bug | idea, id }: what the change is about.
    ============================================================ */
 'use strict';
@@ -34,9 +36,10 @@ const { KEY } = require('./_report-schema.js');
 
 const runId = (value) => match(value, ID, 'O identificador da execução');
 /** A run as the page may see it. */
-const shown = ({ claim, by, collectingAt, files, ...run }) => ({
-    ...run, files: Object.values(files || {}), ended: runs.ENDED.includes(run.status), quiet: runs.isQuiet(run),
-});
+const shown = (run) => {
+    const { claim, by, turn, waits, collectingAt, files, ...rest } = run;
+    return { ...rest, files: Object.values(files || {}), ended: runs.ENDED.includes(run.status), quiet: runs.isQuiet(run) };
+};
 const places = (seen) => AREAS.map(({ id, name }) => ({ id, name, ...(seen || {})[id] }));
 
 const list = route('GET', async ({ req }) => {
@@ -67,6 +70,8 @@ const told = (step) => ({ id: step.id, at: Number(step.id.split('-')[0]), text: 
 
 /** Everything the page follows while it is open, in one answer: asked every few seconds. */
 const live = route('GET', async () => {
+    // Somebody is looking, and that will do if the alarm did not ring.
+    if ((await runs.open()).some(runs.isDue)) await runs.wake();
     const [open, { paused }, { rows: news }, { rows: proposals }] = await Promise.all([runs.open(), settings.load(), feed.page(), changes.page()]);
     const going = await Promise.all(open.map(async ({ id }) => {
         const [run, steps, term] = await Promise.all([runs.current(id), runs.lastSteps(id), runs.term(id)]);
@@ -111,6 +116,15 @@ const stop = route('POST', async ({ body, admin }) => {
     return { run: shown(run) };
 });
 
+const resume = route('POST', async ({ body, admin }) => {
+    const run = await runs.current(runId(body.id));
+    if (runs.ENDED.includes(run.status)) throw refuse(409, 'ended', 'Esta execução já acabou.');
+    if (run.status !== 'waiting' && !runs.isQuiet(run)) throw refuse(409, 'working', 'Este agente já está a trabalhar.');
+    const now = await runs.resume(run.id, true);
+    await audit.record(admin.uid, 'run-resume', { target: run.id, result: now.status });
+    return { run: shown(now) };
+});
+
 /** Bytes an agent sent, to be shown or kept but never opened as a page. */
 function sendBytes(res, bytes, name) {
     const picture = runs.pictureType(bytes);
@@ -141,5 +155,5 @@ const screen = route('GET', async ({ req, res }) => {
 
 module.exports = {
     runs: list, run: detail, 'run-steps': timeline, 'run-file': file, 'run-screen': screen, live,
-    'run-context': preview, 'run-start': start, 'run-stop': stop,
+    'run-context': preview, 'run-start': start, 'run-stop': stop, 'run-resume': resume,
 };
