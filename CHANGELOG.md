@@ -11,6 +11,12 @@
 - **Ficheiros:** `presence.js` nas páginas, `api/_lib/online.js` no servidor, `admin/online.js` no painel. O mapa (`admin/world.json`) vem da Natural Earth, que é de domínio público.
 - `scripts/test_presence.js` confirma tudo isto.
 
+### O site abre mais depressa a partir da segunda visita
+- **O que mudou:** os scripts e os estilos que o browser já tem passam a abrir logo, sem perguntar ao servidor se mudaram. Na página inicial eram cerca de cem perguntas em cada visita, e agora são três ou quatro pedidos.
+- **Nota-se mais em redes lentas:** numa experiência local com 400 ms de espera por resposta, a página inicial começou a aparecer em 0,6 segundos em vez de 1,15. A primeira visita de todas fica igual.
+- **As atualizações continuam a chegar logo:** a página vem sempre do servidor, e cada ficheiro que muda tem um endereço novo. Notícias, recordes e contas continuam a vir da rede.
+- **Segurança:** um ficheiro só fica guardado se o conteúdo corresponder ao seu endereço, para um deploy a meio não deixar ninguém com o ficheiro errado. `scripts/test_sw_stamped.js` confirma tudo isto.
+
 ### Página About: o site diz que é feito com IA
 - **Secção nova, "It's vibecoded, so what? Still helpful."**, a seguir a "Who builds it". Diz que o site é feito com muita ajuda de IA, que tem testes automáticos e que o código é público.
 
