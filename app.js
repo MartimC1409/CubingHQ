@@ -1479,6 +1479,8 @@
         // Trainers: the list is built the first time; a running trainer stops when left.
         if (viewName === 'trainers' && window.TRHub) window.TRHub.open();
         else if (state.currentView === 'trainers' && window.TRHub) window.TRHub.leave();
+        // "Today", for somebody with times on this device.
+        if (viewName === 'home' && window.HomeToday) window.HomeToday.refresh();
         state.currentView = viewName;
         
         if (viewName === 'dashboard' && state.soundEnabled) {

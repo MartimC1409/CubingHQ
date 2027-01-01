@@ -76,6 +76,11 @@
         return (s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}.${c}` : `${s}.${c}`) + (pen === '+2' ? '+' : '');
     }
 
+    // For the card on the home page (home-today.js): today's attempt on this
+    // device, and its time written as it is here.
+    api.done = () => { ui.date = today(); return doneLocally(); };
+    api.fmt = fmt;
+
     async function loadBoard() {
         ui.loading = true; render();
         try {
