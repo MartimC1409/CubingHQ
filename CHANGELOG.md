@@ -2,6 +2,15 @@
 
 ## 1 de janeiro de 2027
 
+### Perfil WCA: ver e procurar qualquer competidor
+- **O endereço diz de quem é o perfil:** `#stats/2023CARV02`. Trocar o ID mostra outro competidor, e a ligação pode ser partilhada com quem não tem conta. `#stats` sozinho continua a abrir o teu perfil e completa o endereço com o teu ID.
+- **Pesquisa no topo da página**, por nome ou WCA ID, em toda a base de dados da WCA. Com vários resultados aparece uma lista para escolher; com um só, abre logo.
+- **No perfil de outra pessoa** não aparecem os botões "Logout" e "Desligar conta WCA", e há um botão "O meu perfil" para voltar ao teu.
+- **Ver outro competidor não mexe no Simulador** nem no nome usado nas batalhas.
+- **Mensagens próprias** para um ID que não existe, um nome sem resultados e a WCA sem responder.
+- **Competidores mais antigos:** as modalidades que já acabaram aparecem com o nome, e um rank que a WCA não dá aparece como "—".
+- `scripts/test_stats_profile.js` confirma tudo isto.
+
 ### Progresso dos algoritmos guardado na conta
 - **Com sessão iniciada**, os casos marcados como "Sei" ou "A aprender" passam a ir para a conta, como os tempos, e aparecem nos outros aparelhos. Sem sessão, nada sai do aparelho.
 - **Se o mesmo caso for marcado em dois aparelhos**, ganha a marcação mais recente. As marcações antigas, que não tinham data, juntam-se todas; se duas não coincidirem, fica a mais avançada.

@@ -85,6 +85,7 @@
                 if (!view && /^#vduel\//.test(hash)) view = 'vcube';    // duel invite
                 if (!view && /^#vsolve\//.test(hash)) view = 'vcube';   // a solve sent as a link
                 if (!view && /^#news\//.test(hash)) view = 'news';      // #news/records
+                if (!view && /^#stats\//.test(hash)) view = 'statistics'; // #stats/2023CARV02
                 if (!view && /^#trainers\//.test(hash)) view = 'trainers'; // #trainers/week
                 if (!view || view === 'home') return;
                 var st = document.createElement('style');
@@ -118,7 +119,7 @@
     <link rel="stylesheet" href="style.css?v=906be084">
     <link rel="stylesheet" href="launch-ui.css?v=91d9aff7">
     <link rel="stylesheet" href="fight.css?v=e77b8e7b">
-    <link rel="stylesheet" href="emerald-ui.css?v=6da47711">
+    <link rel="stylesheet" href="emerald-ui.css?v=3e1f98c2">
     <link rel="stylesheet" href="trainers.css?v=88b55b13">
     <link rel="stylesheet" href="zb-learn.css?v=053d95fd">
     <script src="emerald-ui.js?v=1f743b0e" defer></script>
@@ -189,9 +190,9 @@
     <script defer src="/_vercel/insights/script.js"></script>
     <script defer src="/_vercel/speed-insights/script.js"></script>
     <!-- Spanish, Brazilian Portuguese and Polish, fetched by i18n.js only when chosen. -->
-    <link rel="x-chq-dict" hreflang="es" href="i18n-es.js?v=a8b3fa58">
-    <link rel="x-chq-dict" hreflang="pt-BR" href="i18n-pt-br.js?v=fee2c5a9">
-    <link rel="x-chq-dict" hreflang="pl" href="i18n-pl.js?v=f958c188">
+    <link rel="x-chq-dict" hreflang="es" href="i18n-es.js?v=b63b00d4">
+    <link rel="x-chq-dict" hreflang="pt-BR" href="i18n-pt-br.js?v=1819d3c5">
+    <link rel="x-chq-dict" hreflang="pl" href="i18n-pl.js?v=276c6191">
     <!-- The trainers' texts in Polish, fetched by tr-core.js only when chosen. -->
     <link rel="x-chq-trainers" hreflang="pl" href="tr-pl.js?v=08359249">
 </head>
@@ -1899,17 +1900,24 @@
         <!-- ========== HISTORY VIEW ========== -->
         <!-- Statistics View -->
         <div id="statistics-view" class="view">
-            <div class="container st-page">
+            <div class="container st-page" id="stats-view-top" tabindex="-1">
                 <div class="setup-hero" style="text-align: center; margin-bottom: var(--space-xl); margin-top: var(--space-xl);">
                     <div class="hero-badge" data-i18n="stats.caps">STATISTICS</div>
                     <h1 class="hero-title"><span data-i18n="stats.headA">Official WCA</span> <span class="gradient-text" data-i18n="stats.headB">Profile</span></h1>
                     <p class="hero-subtitle" data-i18n="stats.subtitle">View official World Cube Association statistics, medal counts, and personal records.</p>
                 </div>
+                <form id="stats-search" class="sor-lookup" role="search">
+                    <input type="text" id="stats-query" class="form-input sor-input" placeholder="Name or WCA ID" autocomplete="off" spellcheck="false" aria-label="Find a competitor by name or WCA ID" data-i18n-placeholder="sor.findPh" data-i18n-aria="sor.findAria">
+                    <button type="submit" class="btn btn-primary" data-i18n="sor.find">Find</button>
+                    <a id="stats-mine" class="btn btn-secondary" href="#stats" style="display: none;" data-i18n="stats.mine">My profile</a>
+                </form>
+                <p id="stats-status" class="st-status" role="status"></p>
+                <ul id="stats-results" class="st-results" aria-label="Competitors found" data-i18n-aria="stats.resultsAria"></ul>
                 <div id="stats-placeholder" class="setup-card" style="padding: 4rem 2rem; text-align: center; border: 1px solid var(--clr-border); background: var(--clr-surface);">
                     <div style="font-size: 3rem; margin-bottom: var(--space-md); opacity: 0.8;">📊</div>
                     <h2 style="font-size: 1.5rem; font-weight: 600; color: var(--clr-text); margin-bottom: var(--space-sm);" data-i18n="stats.noProfile">No Profile Loaded</h2>
                     <p style="color: var(--clr-text-muted); font-size: 1.1rem; max-width: 400px; margin: 0 auto; line-height: 1.6;" data-i18n="stats.noProfileDesc">
-                        Sign in and link your WCA account, or look up a WCA ID on the setup page, to view official statistics!
+                        Search for any competitor above, or sign in and link your WCA account to see your own statistics here.
                     </p>
                 </div>
                 <div id="stats-content" style="display: none;">
@@ -3251,7 +3259,7 @@
     <div class="toast-container" id="toast-container">    </div>
     
     
-    <script src="i18n.js?v=81b87a12"></script>
+    <script src="i18n.js?v=1157bbcd"></script>
     <!-- Before app.js: it checks for window.AppTheme to avoid double-binding
          the theme button. -->
     <script src="theme.js?v=03678ae7"></script>
@@ -3357,7 +3365,7 @@
     <script src="gen3d-core.js?v=56d53b55"></script>
     <script src="gen3d-render.js?v=3d69a88f"></script>
     <script src="gen3d.js?v=8c046e69"></script>
-    <script src="app.js?v=be498c33"></script>
+    <script src="app.js?v=2fd49b2e"></script>
     <!-- Opens and closes the Train / Compete / Data menus on desktop. -->
     <script src="nav-menus.js?v=3878df8e"></script>
     <script src="mobile-nav.js?v=75b54be0"></script>

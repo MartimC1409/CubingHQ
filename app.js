@@ -347,6 +347,7 @@
             const linked = state.userProfile.source === 'email' && !!state.userProfile.wca_id;
             unlinkBtn.style.display = linked ? '' : 'none';
         }
+        refreshStatsOwner();
         let navBtn = $('#nav-login-btn') || $('#nav-profile-btn');
         if (navBtn) {
             // In order: a picture the account uploaded, the WCA's picture
@@ -1525,7 +1526,7 @@
 
         // Update URL hash
         if (updateHash) {
-            const hash = VIEW_TO_HASH[viewName] || '#home';
+            const hash = viewName === 'statistics' ? statsHash() : (VIEW_TO_HASH[viewName] || '#home');
             if (window.location.hash !== hash) {
                 window.location.hash = hash;
             }
@@ -1569,6 +1570,13 @@
         if (trainer) {
             switchView('trainers', false);
             if (window.TRHub) window.TRHub.openTrainer(trainer[1]);
+            return;
+        }
+        // A competitor's WCA profile: #stats/2023CARV02; #stats is your own.
+        const wcaProfile = /^#stats(?:\/(.*))?$/.exec(hash);
+        if (wcaProfile) {
+            switchView('statistics', false);
+            showStatsProfile(wcaProfile[1]);
             return;
         }
         // The news, opened on one filter (#news/records) or on one record's
@@ -1865,6 +1873,15 @@
             // the same thing should not be able to mean different things.
             $('#logout-btn').addEventListener('click', signOut);
         }
+
+        $('#stats-search').addEventListener('submit', (e) => {
+            e.preventDefault();
+            searchStatsPeople($('#stats-query').value);
+        });
+        // The list goes away with the click: leave the keyboard at the profile.
+        $('#stats-results').addEventListener('click', (e) => {
+            if (e.target.closest('a')) $('#stats-view-top').focus();
+        });
 
         // Theme (click + keyboard). theme.js binds the same button to open
         // the picker, so only take over when it is absent — otherwise a click
@@ -4236,6 +4253,206 @@
         return window.RecordFormat.decodeMBLD(value);
     }
 
+    // ========== WCA PROFILE PAGE ==========
+    // #stats/2023CARV02 is that competitor's page; #stats on its own is your
+    // own. What it shows is kept apart from state.player*, the person the
+    // Simulator and the battle chat use: looking at somebody is not being them.
+    const WCA_ID_RE = /^\d{4}[A-Z]{4}\d{2}$/;
+    const PAST_EVENT_NAMES = { '333ft': '3x3 With Feet', 'magic': 'Magic', 'mmagic': 'Master Magic', '333mbo': '3x3 Multi-BLD (old)' };
+    const statsPage = {
+        id: '',              // whose page it is, '' when nobody's
+        seq: 0,
+        searchSeq: 0,
+        cache: new Map(),    // wcaId -> the WCA's answer
+    };
+
+    function ownWcaId() {
+        return String((state.userProfile && state.userProfile.wca_id) || state.playerWcaId || '').toUpperCase();
+    }
+
+    function statsHash() {
+        const own = ownWcaId();
+        return own ? `#stats/${own}` : '#stats';
+    }
+
+    /** One of 'placeholder', 'content' or nothing, and a line of text above it. */
+    function setStatsPage(part, message = '') {
+        $('#stats-placeholder').style.display = part === 'placeholder' ? 'block' : 'none';
+        $('#stats-content').style.display = part === 'content' ? 'block' : 'none';
+        $('#stats-status').textContent = message;
+    }
+
+    // Logging out and unlinking belong to your own page only.
+    function refreshStatsOwner() {
+        const mine = String((state.userProfile && state.userProfile.wca_id) || '').toUpperCase();
+        $('#logout-container').style.display = mine && mine === statsPage.id ? '' : 'none';
+        $('#stats-mine').style.display = mine && mine !== statsPage.id ? '' : 'none';
+        $('#stats-mine').href = `#stats/${mine}`;
+        // The sign-in can finish after the page opened on nobody.
+        if (mine && state.currentView === 'statistics' && !statsPage.id) showStatsProfile();
+    }
+
+    async function showStatsProfile(wanted = '') {
+        const id = (wanted || ownWcaId()).trim().toUpperCase();
+        const seq = ++statsPage.seq;
+        statsPage.searchSeq++;
+        statsPage.id = id;
+        $('#stats-results').innerHTML = '';
+        refreshStatsOwner();
+        if (!id) { setStatsPage('placeholder'); return; }
+        if (!WCA_ID_RE.test(id)) { setStatsPage('', i18nT('sor.notFound', 'No WCA competitor with that ID.')); return; }
+        if (window.location.hash !== `#stats/${id}`) history.replaceState(null, '', `#stats/${id}`);
+
+        let data = statsPage.cache.get(id);
+        if (!data) {
+            setStatsPage('', i18nT('stats.loading', 'Loading profile…'));
+            let missing = false;
+            try {
+                const res = await fetch(`${WCA_API}/persons/${id}`);
+                missing = res.status === 404;
+                if (res.ok) data = await res.json();
+            } catch (e) { /* said below */ }
+            if (data) statsPage.cache.set(id, data);
+            if (seq !== statsPage.seq) return;   // somebody else was asked for meanwhile
+            if (!data) {
+                setStatsPage('', missing
+                    ? i18nT('sor.notFound', 'No WCA competitor with that ID.')
+                    : i18nT('stats.loadFailed', 'The WCA did not answer. Try again in a moment.'));
+                return;
+            }
+        }
+        renderStatsProfile(data);
+    }
+
+    /** A WCA ID opens that page; a name is searched in the whole WCA database. */
+    async function searchStatsPeople(raw) {
+        const query = String(raw || '').trim();
+        if (!query) return;
+        const open = (id) => {
+            if (window.location.hash === `#stats/${id}`) showStatsProfile(id);
+            else window.location.hash = `#stats/${id}`;
+        };
+        if (WCA_ID_RE.test(query.toUpperCase())) { open(query.toUpperCase()); return; }
+
+        const seq = ++statsPage.searchSeq;
+        const status = $('#stats-status');
+        $('#stats-results').innerHTML = '';
+        status.textContent = i18nT('stats.searching', 'Searching…');
+        let people = null;
+        try {
+            const res = await fetch(`${WCA_API}/search/users?q=${encodeURIComponent(query)}&persons_table=true`);
+            if (res.ok) people = ((await res.json()).result || []).filter(p => WCA_ID_RE.test(p.wca_id));
+        } catch (e) { /* said below */ }
+        if (seq !== statsPage.searchSeq) return;
+        if (!people) { status.textContent = i18nT('stats.loadFailed', 'The WCA did not answer. Try again in a moment.'); return; }
+        if (!people.length) { status.textContent = i18nT('stats.nobody', 'No competitor found with that name.'); return; }
+        status.textContent = '';
+        if (people.length === 1) { open(people[0].wca_id); return; }
+        $('#stats-results').innerHTML = people.map(p => `
+            <li><a href="#stats/${p.wca_id}">${countryFlagImg(p.country_iso2)}<span>${esc(p.name)}</span><small>${p.wca_id}</small></a></li>`).join('');
+    }
+
+    /** The multi-blind of before 2009: 1SSAATTTTT, solved = 99 - SS. */
+    function decodeOldMulti(value) {
+        const s = String(value);
+        return `${99 - Number(s.slice(1, 3))}/${Number(s.slice(3, 5))}`;
+    }
+
+    function renderStatsProfile(data) {
+        setStatsPage('content');
+        if ($('#stats-name')) $('#stats-name').textContent = data.person.name;
+        if ($('#stats-country')) $('#stats-country').textContent = data.person.country ? data.person.country.name : 'N/A';
+        if ($('#stat-comps-count')) $('#stat-comps-count').textContent = data.competition_count;
+        if ($('#stat-gold')) $('#stat-gold').textContent = data.medals.gold;
+        if ($('#stat-silver')) $('#stat-silver').textContent = data.medals.silver;
+        if ($('#stat-bronze')) $('#stat-bronze').textContent = data.medals.bronze;
+        if ($('#stats-wcaid')) $('#stats-wcaid').textContent = data.person.wca_id;
+
+        const genderMap = { 'm': 'Male', 'f': 'Female', 'o': 'Other' };
+        if ($('#stats-gender-badge')) {
+            if (data.person.gender && genderMap[data.person.gender]) {
+                if ($('#stats-gender')) $('#stats-gender').textContent = genderMap[data.person.gender];
+                $('#stats-gender-badge').style.display = 'inline-block';
+            } else {
+                $('#stats-gender-badge').style.display = 'none';
+            }
+        }
+
+        const totalEvents = Object.keys(data.personal_records).length;
+        const totalMedals = data.medals.gold + data.medals.silver + data.medals.bronze;
+        if ($('#stats-total-events')) $('#stats-total-events').textContent = totalEvents;
+        if ($('#stats-total-medals')) $('#stats-total-medals').textContent = totalMedals;
+
+        // Populate PR Table
+        const prBody = $('#stats-pr-body');
+        if (prBody) {
+            prBody.innerHTML = totalEvents ? '' : `<tr><td colspan="5" style="padding: 1.5rem;">${esc(i18nT('stats.noResults', 'No official results yet.'))}</td></tr>`;
+            const prEvents = Object.keys(data.personal_records);
+            // The WCA gives no national rank to somebody who changed country.
+            const rank = n => (n ? `#${n}` : '—');
+            const wcaOrderFull = [
+                '333', '222', '444', '555', '666', '777',
+                '333bf', '333fm', '333oh', 'clock', 'minx',
+                'pyram', 'skewb', 'sq1', '444bf', '555bf', '333mbf'
+            ];
+            prEvents.sort((a, b) => {
+                let idxA = wcaOrderFull.indexOf(a);
+                let idxB = wcaOrderFull.indexOf(b);
+                if (idxA === -1) idxA = 999;
+                if (idxB === -1) idxB = 999;
+                return idxA - idxB;
+            });
+
+            prEvents.forEach(eventId => {
+                const pr = data.personal_records[eventId];
+                const tr = document.createElement('tr');
+
+                let singleStr = '—';
+                let avgStr = '—';
+                let worldRank = null;
+                let nationalRank = null;
+
+                if (pr.single) {
+                    if (eventId === '333fm') singleStr = String(pr.single.best);
+                    else if (eventId === '333mbo') singleStr = decodeOldMulti(pr.single.best);
+                    else if (eventId === '333mbf') singleStr = decodeMBLD(pr.single.best);
+                    else singleStr = formatTime(pr.single.best / 100);
+                    worldRank = pr.single.world_rank;
+                    nationalRank = pr.single.country_rank;
+                }
+
+                if (pr.average) {
+                    if (eventId === '333fm') avgStr = (pr.average.best / 100).toFixed(2);
+                    else avgStr = formatTime(pr.average.best / 100);
+                    if (!pr.single || (pr.average.world_rank < pr.single.world_rank)) {
+                        worldRank = pr.average.world_rank;
+                        nationalRank = pr.average.country_rank;
+                    }
+                }
+
+                tr.innerHTML = `
+                    <td class="lb-name" style="font-weight: 600; text-align: center;">${EVENT_NAMES[eventId] || PAST_EVENT_NAMES[eventId] || esc(eventId)}</td>
+                    <td class="lb-best" style="font-family: var(--font-mono); font-weight: 500; text-align: center;">${singleStr}</td>
+                    <td class="lb-avg" style="font-family: var(--font-mono); font-weight: 500; text-align: center;">${avgStr}</td>
+                    <td style="font-family: var(--font-mono); color: var(--clr-primary); font-weight: 600; text-align: center;">${rank(nationalRank)}</td>
+                    <td style="font-family: var(--font-mono); color: var(--clr-primary); font-weight: 600; text-align: center;">${rank(worldRank)}</td>
+                `;
+                prBody.appendChild(tr);
+            });
+        }
+
+        if ($('#stats-avatar')) {
+            const avatar2 = data.person.avatar;
+            if (avatar2 && !avatar2.is_default && avatar2.thumb_url) {
+                $('#stats-avatar').removeAttribute('src');   // not the last person's face while this one loads
+                $('#stats-avatar').src = avatar2.thumb_url;
+                $('#stats-avatar').style.display = 'block';
+            } else {
+                $('#stats-avatar').style.display = 'none';
+            }
+        }
+    }
+
     // ========== WCA API: PERSON LOOKUP ==========
     async function lookupWCAProfile(overrideWcaId = null, quiet = false) {
         const wcaId = (typeof overrideWcaId === 'string' ? overrideWcaId : ($('#wca-id') ? $('#wca-id').value : '')).trim().toUpperCase();
@@ -4257,6 +4474,8 @@
             state.playerData = data;
             state.playerWcaId = data.person.wca_id;
             state.playerName = data.person.name;
+            statsPage.cache.set(state.playerWcaId, data);
+            if (state.currentView === 'statistics' && statsPage.id === state.playerWcaId) renderStatsProfile(data);
 
             // Display info ALWAYS (so if user visits stats or setup page, it's populated)
             if ($('#wca-display-name')) $('#wca-display-name').textContent = data.person.name;
@@ -4275,99 +4494,8 @@
                     }
                 }
 
-                // Populate Statistics Tab
-                if ($('#stats-placeholder')) $('#stats-placeholder').style.display = 'none';
-                if ($('#stats-content')) $('#stats-content').style.display = 'block';
-                if ($('#stats-name')) $('#stats-name').textContent = data.person.name;
-                if ($('#stats-country')) $('#stats-country').textContent = data.person.country ? data.person.country.name : 'N/A';
-                if ($('#stat-comps-count')) $('#stat-comps-count').textContent = data.competition_count;
-                if ($('#stat-gold')) $('#stat-gold').textContent = data.medals.gold;
-                if ($('#stat-silver')) $('#stat-silver').textContent = data.medals.silver;
-                if ($('#stat-bronze')) $('#stat-bronze').textContent = data.medals.bronze;
-                if ($('#stats-wcaid')) $('#stats-wcaid').textContent = data.person.wca_id;
-
-                const genderMap = { 'm': 'Male', 'f': 'Female', 'o': 'Other' };
-                if ($('#stats-gender-badge')) {
-                    if (data.person.gender && genderMap[data.person.gender]) {
-                        if ($('#stats-gender')) $('#stats-gender').textContent = genderMap[data.person.gender];
-                        $('#stats-gender-badge').style.display = 'inline-block';
-                    } else {
-                        $('#stats-gender-badge').style.display = 'none';
-                    }
-                }
-
-                const totalEvents = Object.keys(data.personal_records).length;
-                const totalMedals = data.medals.gold + data.medals.silver + data.medals.bronze;
-                if ($('#stats-total-events')) $('#stats-total-events').textContent = totalEvents;
-                if ($('#stats-total-medals')) $('#stats-total-medals').textContent = totalMedals;
-
-                // Populate PR Table
-                const prBody = $('#stats-pr-body');
-                if (prBody) {
-                    prBody.innerHTML = '';
-                    const prEvents = Object.keys(data.personal_records);
-                    const wcaOrderFull = [
-                        '333', '222', '444', '555', '666', '777',
-                        '333bf', '333fm', '333oh', 'clock', 'minx',
-                        'pyram', 'skewb', 'sq1', '444bf', '555bf', '333mbf'
-                    ];
-                    prEvents.sort((a, b) => {
-                        let idxA = wcaOrderFull.indexOf(a);
-                        let idxB = wcaOrderFull.indexOf(b);
-                        if (idxA === -1) idxA = 999;
-                        if (idxB === -1) idxB = 999;
-                        return idxA - idxB;
-                    });
-
-                    prEvents.forEach(eventId => {
-                        const pr = data.personal_records[eventId];
-                        const tr = document.createElement('tr');
-
-                        let singleStr = '—';
-                        let avgStr = '—';
-                        let worldRank = '—';
-                        let nationalRank = '—';
-
-                        if (pr.single) {
-                            if (eventId === '333fm') singleStr = String(pr.single.best);
-                            else if (eventId === '333mbf') singleStr = decodeMBLD(pr.single.best);
-                            else singleStr = formatTime(pr.single.best / 100);
-                            worldRank = pr.single.world_rank;
-                            nationalRank = pr.single.country_rank;
-                        }
-
-                        if (pr.average) {
-                            if (eventId === '333fm') avgStr = (pr.average.best / 100).toFixed(2);
-                            else avgStr = formatTime(pr.average.best / 100);
-                            if (!pr.single || (pr.average.world_rank < pr.single.world_rank)) {
-                                worldRank = pr.average.world_rank;
-                                nationalRank = pr.average.country_rank;
-                            }
-                        }
-
-                        tr.innerHTML = `
-                            <td class="lb-name" style="font-weight: 600; text-align: center;">${EVENT_NAMES[eventId] || eventId}</td>
-                            <td class="lb-best" style="font-family: var(--font-mono); font-weight: 500; text-align: center;">${singleStr}</td>
-                            <td class="lb-avg" style="font-family: var(--font-mono); font-weight: 500; text-align: center;">${avgStr}</td>
-                            <td style="font-family: var(--font-mono); color: var(--clr-primary); font-weight: 600; text-align: center;">#${nationalRank}</td>
-                            <td style="font-family: var(--font-mono); color: var(--clr-primary); font-weight: 600; text-align: center;">#${worldRank}</td>
-                        `;
-                        prBody.appendChild(tr);
-                    });
-                }
-
                 // Update PR display for selected event
                 updatePRDisplay();
-
-                if ($('#stats-avatar')) {
-                    const avatar2 = data.person.avatar;
-                    if (avatar2 && !avatar2.is_default && avatar2.thumb_url) {
-                        $('#stats-avatar').src = avatar2.thumb_url;
-                        $('#stats-avatar').style.display = 'block';
-                    } else {
-                        $('#stats-avatar').style.display = 'none';
-                    }
-                }
 
                 if ($('#wca-info-display')) $('#wca-info-display').style.display = 'block';
                 if ($('#wca-error-display')) $('#wca-error-display').style.display = 'none';
