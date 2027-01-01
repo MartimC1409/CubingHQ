@@ -6,6 +6,7 @@
 
      - texts: each module brings its own, in en, pt and es (pt-BR
        reads pt), through TR.text(); the page language decides;
+       Polish has a file of its own, tr-pl.js;
      - the cube: the sticker model of zb-core.js, held the WCA way
        (white on top, green in front) for scrambles, read face by
        face, drawn as a net, a top view or a corner in 3D;
@@ -35,6 +36,20 @@
         if (s === undefined) return key;
         if (vars && typeof s === 'string') Object.keys(vars).forEach(v => { s = s.split('{' + v + '}').join(vars[v]); });
         return s;
+    }
+    // A language with its own file is fetched only by the people who choose it. The
+    // page names the file, so scripts/version_assets.js keeps its version current.
+    const asked = {};
+    function fetchTexts() {
+        const l = root.AppI18N && root.AppI18N.base ? root.AppI18N.base() : 'en';
+        const link = document.querySelector(`link[rel="x-chq-trainers"][hreflang="${l}"]`);
+        if (!link || asked[l]) return;
+        asked[l] = true;
+        const s = document.createElement('script');
+        s.src = link.getAttribute('href');
+        s.onload = () => document.dispatchEvent(new CustomEvent('trainer-texts-loaded'));
+        s.onerror = () => { asked[l] = false; s.remove(); };
+        document.head.appendChild(s);
     }
     const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -290,4 +305,8 @@
     };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     root.TR = api;
+    if (typeof document !== 'undefined') {
+        document.addEventListener('app-language-changed', fetchTexts);
+        fetchTexts();
+    }
 })(typeof window !== 'undefined' ? window : globalThis);

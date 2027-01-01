@@ -147,11 +147,12 @@
             persons: (w.persons || []).filter(p => p.registration && p.registration.status === 'accepted').map(p => ({ name: p.name, wcaId: p.wcaId, countryIso2: p.countryIso2, registration: { status: 'accepted', eventIds: p.registration.eventIds || [] },
                 personalBests: (p.personalBests || []).filter(b => !SKIP.has(b.eventId) && (b.type === 'single' || b.type === 'average')).map(b => ({ eventId: b.eventId, type: b.type, best: b.best })) })) };
     }
-    TR.comp = { compIdOf, codeOf, flat, dayOf, nextUp, ics, field, bestOfThree, places, forecast, needFor, slim, RECORD, SINGLE, SKIP };
+    TR.comp = { compIdOf, codeOf, flat, dayOf, nextUp, ics, field, bestOfThree, places, forecast, needFor, slim, timerRecent, RECORD, SINGLE, SKIP };
     if (typeof module !== 'undefined' && module.exports) module.exports = TR.comp;
 
     // ---- the pages ------------------------------------------------------------------------------
     const locale = () => (root.AppI18N && root.AppI18N.locale ? root.AppI18N.locale() : document.documentElement.lang || 'en');
+    const siteText = key => root.AppI18N.t(key);              // the site's own dictionary (i18n.js), in all its languages
     const hm = (iso, tz) => { try { return new Date(iso).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', timeZone: tz }); } catch (e) { return new Date(iso).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }); } };
     const dayName = (iso, tz) => { const o = { weekday: 'long', day: 'numeric', month: 'long' }; try { return new Date(iso).toLocaleDateString(locale(), Object.assign({ timeZone: tz }, o)); } catch (e) { return new Date(iso).toLocaleDateString(locale(), o); } };
     const what = m => (m.event && m.event !== 'other' ? `${evName(m.event)}${m.round ? ' · ' + t('day.round', { n: m.round }) : ''}${m.group ? ' · ' + t('day.group', { n: m.group }) : ''}` : m.name);
@@ -268,7 +269,7 @@
             if (!D) { el.innerHTML = P.html(); return; }
             const now = Date.now(), up = nextUp(D.mine, now);
             const openAll = el.querySelector('[data-all]') && el.querySelector('[data-all]').open;
-            el.innerHTML = `<div class="day-top"><h2 class="evo-h">${esc(D.name)}</h2><div class="tr-strip"><button type="button" class="tr-chip" data-a="refresh">${esc(t('day.refresh'))}</button>${D.mine.length ? `<button type="button" class="tr-chip" data-a="cal" aria-expanded="${S.cal ? 'true' : 'false'}">${esc(t('day.cal'))}</button>` : ''}<button type="button" class="tr-chip" data-a="change">${esc(t('day.change'))}</button></div></div>
+            el.innerHTML = `<div class="day-top"><h2 class="evo-h">${esc(D.name)}</h2><div class="tr-strip"><button type="button" class="tr-chip" data-a="refresh">${esc(t('day.refresh'))}</button>${D.mine.length ? `<button type="button" class="tr-chip" data-a="cal" aria-expanded="${S.cal ? 'true' : 'false'}">${esc(t('day.cal'))}</button>` : ''}<button type="button" class="tr-chip" data-a="sim" data-i18n="sim.thisComp">${esc(siteText('sim.thisComp'))}</button><button type="button" class="tr-chip" data-a="change">${esc(t('day.change'))}</button></div></div>
                 ${S.msg ? `<p class="${S.busy ? 'tr-muted' : 'tr-bad'}" role="status">${esc(S.msg)}</p>` : ''}
                 ${S.cal && D.mine.length ? calPanel(D) : ''}
                 ${up.now.map(m => card(m, t('day.now'))).join('')}${up.next ? card(up.next, t('day.next'), t('day.in', { x: until(Date.parse(up.next.start) - now) })) : D.mine.length ? `<p class="tr-panel">${esc(t('day.over'))}</p>` : ''}
@@ -292,6 +293,7 @@
             if (b.dataset.del !== undefined) { pack.splice(+b.dataset.del, 1); TR.save('comppack', pack); render(); }
             else if (b.dataset.a === 'change') { S.day = null; S.comps = null; S.msg = ''; render(); P.start(); }
             else if (b.dataset.a === 'refresh') P.open(S.day.id, true);
+            else if (b.dataset.a === 'sim') root.Simulator.prepare(S.day.id, S.day.wcaId || S.wcaId);
             else if (b.dataset.a === 'cal') { S.cal = !S.cal; render(); el.querySelector('[data-a="cal"]').focus(); }
             else if (b.dataset.a === 'file') {
                 const url = URL.createObjectURL(new Blob([ics(S.day, calOpts())], { type: 'text/calendar' }));
@@ -304,21 +306,28 @@
         return { leave() { clearInterval(tick); } };
     }
 
+    /** The last 50 solves of an event on the timer, up to a moment (ms) if there is one; a DNF is null, and left out unless asked for. */
+    function timerSolves(event, dnfs, until) {
+        const TM = root.TimerModule;
+        let ss = TM && TM.state && TM.state.loaded && TM.state.sessions;
+        if (!ss) { try { ss = (JSON.parse(localStorage.getItem('cstimer_data_v2') || 'null') || {}).sessions; } catch (e) { ss = null; } }
+        return Object.values(ss || {}).flatMap(x => (x.solves || []).filter(s => (s.event || x.event) === event && (dnfs || s.penalty !== 'DNF') && !(s.timestamp > until))).sort((a, b) => a.timestamp - b.timestamp).slice(-50).map(s => (s.penalty === 'DNF' ? null : s.time + (s.penalty === '+2' ? 2000 : 0)));
+    }
     /** What the visitor does lately on the timer in an event (ms), as the event is ranked, or null. */
     function timerUsual(event) {
-        const TM = root.TimerModule;
-        let ss = TM && TM.state && TM.state.sessions;
-        if (!ss) { try { ss = (JSON.parse(localStorage.getItem('cstimer_data_v2') || 'null') || {}).sessions; } catch (e) { ss = null; } }
-        const solo = SINGLE.has(event);
-        const v = Object.values(ss || {}).flatMap(x => (x.solves || []).filter(s => (s.event || x.event) === event && (solo || s.penalty !== 'DNF'))).sort((a, b) => a.timestamp - b.timestamp).slice(-50).map(s => (s.penalty === 'DNF' ? null : s.time + (s.penalty === '+2' ? 2000 : 0)));
-        return solo ? bestOfThree(v) : v.length >= 5 ? TR.mean(v) : null;
+        return SINGLE.has(event) ? bestOfThree(timerSolves(event, true)) : timerRecent(event).mean;
+    }
+    /** The recent average on the timer (ms), for the Simulator, which averages every event: mean is null while solves are missing. */
+    function timerRecent(event, until) {
+        const v = timerSolves(event, false, until);
+        return { n: v.length, missing: Math.max(0, 5 - v.length), mean: v.length >= 5 ? TR.mean(v) : null };
     }
     // The averages written by hand: { WCA ID: { event: ms } }.
     const written = {
         get(id, event) { const v = (TR.load('compusual', {})[id || '-'] || {})[event]; return v > 0 ? v : null; },
         set(id, event, ms) { const all = TR.load('compusual', {}), mine = Object.assign({}, all[id || '-']); if (ms) mine[event] = ms; else delete mine[event]; TR.save('compusual', Object.assign({}, all, { [id || '-']: mine })); },
     };
-    const ord = n => (TR.lang() === 'en' ? n + ([, 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th') : n + 'º');
+    const ord = n => (TR.lang() === 'pl' ? n + '.' : TR.lang() === 'en' ? n + ([, 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th') : n + 'º');
     const clock = ms => { const s = ms / 1000; return s >= 60 ? `${Math.floor(s / 60)}:${(s % 60).toFixed(2).padStart(5, '0')}` : s.toFixed(2); };
     function mountPodium(el) {
         const S = { wcaId: savedId(), comps: null, msg: '', busy: false, w: null, event: '333', usual: null, from: '', at: 0 };
