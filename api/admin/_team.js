@@ -18,11 +18,10 @@ const claude = require('./_lib/claude.js');
 const github = require('./_lib/github.js');
 const runs = require('./_lib/runs.js');
 const team = require('./_lib/team.js');
-const { AREAS } = require('./_agents/areas.js');
+const { AREAS, placesFor } = require('./_agents/areas.js');
 const { MODES } = require('./_agents/scout.js');
 
 const TONES = 6;
-const PLACES = AREAS.map(a => a.id);
 
 const list = route('GET', async () => {
     const [all, { rows: latest }, { paused }] = await Promise.all([team.all(), runs.page(), settings.load()]);
@@ -38,7 +37,7 @@ const save = route('POST', async ({ body, admin }) => {
     const id = body.id == null ? null : match(body.id, ID, 'O agente');
     const work = oneOf(body.work, MODES, 'O trabalho');
     const saved = await team.save(id, {
-        name: text(body.name, 40, 'Nome', { required: true }), work, area: oneOf(body.area, [...PLACES, work === 'change' ? 'site' : 'auto'], 'Área'),
+        name: text(body.name, 40, 'Nome', { required: true }), work, area: oneOf(body.area, placesFor(work), 'Área'),
         mission: text(body.mission, 4000, 'Missão', { required: true }), tone: whole(body.tone, 0, TONES - 1, 'Escolhe uma das cores.'),
     });
     await audit.record(admin.uid, 'agent-save', { target: saved });

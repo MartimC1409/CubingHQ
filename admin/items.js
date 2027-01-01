@@ -266,7 +266,7 @@
 
     /** @param build  (areas) → {nodes, read}: the fields, and what they say */
     function byHand(kind, title, label, build) {
-        page(title, () => api('ideas'), ({ areas }) => {
+        page(title, () => api(kind === 'bug' ? 'findings' : 'ideas'), ({ areas }) => {
             const { nodes, read } = build(areas.map(a => [a.id, a.name]));
             const save = el('button', { class: 'btn main' }, label);
             return [el('form', { class: 'card form', onsubmit: (event) => {

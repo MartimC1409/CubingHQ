@@ -1,7 +1,7 @@
 /* ============================================================
    Runs of the agents
 
-     GET  runs?before=<id>             → { rows, next, areas, paused, ready, max }
+     GET  runs?before=<id>             → { rows, next, areas, whole, paused, ready, max }
      GET  run?id=                      → { run, suspicions }
      GET  run-steps?id=&after=<step>   → { run, steps, term }
      GET  run-file?id=&name=           → the file
@@ -29,11 +29,8 @@ const agents = require('./_lib/team.js');
 const changes = require('./_lib/changes.js');
 const feed = require('./_lib/feed.js');
 const github = require('./_lib/github.js');
-const { AREAS } = require('./_agents/areas.js');
+const { AREAS, WHOLE, placesFor } = require('./_agents/areas.js');
 const { KEY } = require('./_report-schema.js');
-
-// To look for something it is one area at a time; a change can be anywhere.
-const AREA_IDS = { look: [...AREAS.map(a => a.id), 'auto'], change: [...AREAS.map(a => a.id), 'site'] };
 
 const runId = (value) => match(value, ID, 'O identificador da execução');
 /** A run as the page may see it. */
@@ -48,7 +45,7 @@ const list = route('GET', async ({ req }) => {
     // Finishes any that was cut short. A failure here only means old news.
     else await Promise.all((await runs.open()).map(({ id }) => runs.current(id).catch(err => console.error('[admin] run:', id, err.message))));
     const [{ rows, next }, { paused }, seen] = await Promise.all([runs.page(before), settings.load(), runs.areas()]);
-    return { rows: rows.map(shown), next, paused, ready: claude.isReady(), canChange: github.isReady(), max: runs.MAX_OPEN, areas: places(seen) };
+    return { rows: rows.map(shown), next, paused, ready: claude.isReady(), canChange: github.isReady(), max: runs.MAX_OPEN, areas: places(seen), whole: seen[WHOLE.id] || {} };
 });
 
 const detail = route('GET', async ({ req }) => {
@@ -89,7 +86,7 @@ async function asked(body) {
     if (change && !item && !notes && !agent.mission) throw bad('Diz o que queres que o agente faça.');
     return {
         mode: agent.work, agent: { id: agent.id, name: agent.name, tone: agent.tone }, mission: agent.mission || null, notes, item,
-        area: item ? 'site' : oneOf(body.area, change ? AREA_IDS.change : AREA_IDS.look, 'Área'),
+        area: item ? WHOLE.id : oneOf(body.area, placesFor(agent.work), 'Área'),
     };
 }
 

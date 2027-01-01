@@ -81,7 +81,7 @@ async function running(more) {
 
     /* ---- what is refused ------------------------------------------------------ */
     for (const [what, more] of [
-        ['no agent', { agent: undefined }], ['an agent with a strange name', { agent: { id: 'bugs' } }], ['an area that does not exist', { area: 'x' }], ['endless notes', { notes: 'a'.repeat(2001) }],
+        ['no agent', { agent: undefined }], ['an agent with a strange name', { agent: { id: 'bugs' } }], ['an area that does not exist', { area: 'x' }], ['the whole site, for bugs', { area: 'site' }], ['endless notes', { notes: 'a'.repeat(2001) }],
         ['notes that are not text', { notes: { a: 1 } }], ['no key', { key: undefined }], ['a strange key', { key: '../../../../../../x' }],
     ]) check(`${what} is refused`, (await start(more)).status === 400);
     check('and none of it left anything behind', claude.asked === 1 && Object.keys(await rtdb.get('coach/_admin/runs')).length === 1);
@@ -126,6 +126,15 @@ async function running(more) {
     r = await post('run-context', { agent: 'bugs', area: 'auto', notes: 'x' });
     check('the preview is what would be sent, for the area it would be', r.status === 200 && r.body.area === 'daily' && /Área: daily/.test(r.body.text), r.body);
     check('without a code that works', !codeIn(r.body.text) && /^Código: \(/m.test(r.body.text));
+
+    const [whole, wholeCode] = await running({ agent: 'ideias', area: 'site' });
+    check('ideas can be looked for in the whole site', (await run(whole)).area === 'site' && /^Área: site \(Todo o site\)$/m.test(claude.sessions.at(-1).text));
+    const spread = ['trainers', undefined].map((area, i) => ({ ...JSON.parse(EXAMPLE).ideas[0], key: `idea-${i}`, area }));
+    r = await tell(wholeCode, { report: report({ bugs: [], ideas: spread }), final: true });
+    const kept = await rtdb.get('coach/_admin/ideas');
+    check('and each one is kept in its area', r.status === 200 && kept['idea-0'].area === 'trainers' && kept['idea-1'].area === 'site', r.body);
+    check('the panel knows when that was', (await get('runs')).body.whole.features === (await run(whole)).at && Object.keys(await rtdb.get('coach/_admin/areas')).join() === 'site');
+    check('and automatic still has every area to see', (await post('run-context', { agent: 'ideias', area: 'auto' })).body.area === 'daily');
     const { AREAS } = require('../api/admin/_agents/areas.js');
     await rtdb.set('coach/_admin/open', null);
     await rtdb.set('coach/_admin/areas', Object.fromEntries(AREAS.map(({ id: name }, i) => [name, { bugs: 1000 + (i + 3) % AREAS.length, features: 1000 + (i + 5) % AREAS.length }])));

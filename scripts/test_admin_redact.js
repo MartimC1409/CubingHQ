@@ -8,6 +8,7 @@ const { fresh, claude } = require('./admin_fakes.js');
 const { redact } = require('../api/admin/_lib/redact.js');
 const context = require('../api/admin/_lib/context.js');
 const rtdb = require('../api/_lib/rtdb.js');
+const { AREAS } = require('../api/admin/_agents/areas.js');
 
 let pass = 0, fail = 0;
 function check(label, cond, extra) {
@@ -76,7 +77,12 @@ check('nothing is nothing', redact(null) === '' && redact(undefined) === '');
     const both = await context.build({ mode: 'both', area: 'timer', notes: null }, true);
     check('allowed, recent reports go in without who sent them', both.includes('- [idea] /timer.html: quero modo escuro, [email]') && !both.includes('relato antigo'));
     check('rejected ideas carry the reason', both.includes('- idea-a | Ideia A | motivo: Não quero') && both.includes('- idea-b | Ideia B | later'));
-    for (const secret of ['ana@example.com', 'acct_abc', 'SECRETUA', 'secretStack', 'PRIVADA', 'x@y.z']) check(`${secret} never goes`, !both.includes(secret) && !bugs.includes(secret));
+    const all = await context.build({ mode: 'features', area: 'site', notes: null }, false);
+    check('for the whole site it lists every area and where each begins', /^Área: site \(Todo o site\)$/m.test(all) && AREAS.every(a => all.includes(`- ${a.id} | ${a.name} | ${a.files.join(', ')}`)) && !all.includes('undefined'), all.slice(0, 600));
+    check('with the errors of all of them', all.includes('other area') && all.includes('timer.js:2') && all.includes('Erros de script em todo o site'));
+    check('and the ideas there are, without the bugs', all.includes('- idea-b | Ideia B | later') && !all.includes('Bug A'));
+
+    for (const secret of ['ana@example.com', 'acct_abc', 'SECRETUA', 'secretStack', 'PRIVADA', 'x@y.z']) check(`${secret} never goes`, ![both, bugs, all].some(text => text.includes(secret)));
 
     await rtdb.set('coach/_admin/findings', Object.fromEntries(Array.from({ length: 900 }, (_, i) => [`bug-${i}`, { title: `á${'x'.repeat(190)}`, status: 'new', lastSeen: i }])));
     const big = await context.build({ mode: 'both', area: 'timer', notes: 'a'.repeat(2000) }, true);

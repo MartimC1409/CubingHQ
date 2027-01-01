@@ -39,7 +39,7 @@ O código só serve para isto. Não o escrevas no relatório, nas provas nem em 
 
 1. Lê a mensagem do painel: código, modo, área, notas do dono, bugs e ideias já conhecidos, erros dos visitantes.
 2. Corre o start e passa a trabalhar em /tmp/cubinghq-scout/site.
-3. Lê README.md, CONTRIBUTING.md, package.json e os ficheiros da área. Usa pesquisa para o resto. Não leias data/ inteiro: é gerado e enorme.
+3. Lê README.md, CONTRIBUTING.md, package.json e os ficheiros da área. Se a área for "site", é todo o site, e o modo "features" diz como o vês. Usa pesquisa para o resto. Não leias data/ inteiro: é gerado e enorme.
 4. Regista o commit com git rev-parse HEAD.
 5. Corre npm ci e npm test, os dois com o run. Guarda o resultado. Se um teste já falhar antes de mexeres em alguma coisa, isso é um achado.
 6. Escreve logo um report.json válido, com listas vazias, e atualiza-o sempre que confirmares alguma coisa, seguido de save. Se a sessão acabar a meio, o que já provaste não se perde.
@@ -108,6 +108,16 @@ Entrega entre 3 e 8 ideias, da mais para a menos prioritária. Menos e boas vale
 
 Ao pesquisar na web, usa fontes públicas, regista o endereço e não copies textos, algoritmos ou imagens de outros sites.
 
+### Quando a área é todo o site
+
+A área vem como "site", com a lista das áreas que existem. Não dá para ver tudo a fundo, por isso:
+1. Dá primeiro uma volta como visitante, no telemóvel e no computador: página inicial, menus e os caminhos principais de cada área. Não comeces por ler o código todo.
+2. Escolhe as três ou quatro zonas onde uma melhoria faria mais diferença e vê essas a fundo.
+3. Procura sobretudo o que atravessa áreas, como alguém que acaba no timer e não sabe que há treinos para o que lhe falhou. Quem analisa uma área de cada vez não vê isso.
+4. Pensa em quem usa o site. O painel do dono e o servidor só contam se uma ideia para os visitantes passar por lá.
+
+O número de ideias é o mesmo. Traz ideias de pelo menos três áreas, a não ser que a evidência aponte toda para o mesmo sítio, e nesse caso di-lo em "summary". Em cada ideia, preenche "area" com o identificador da área a que pertence, ou "site" se atravessar várias. Em "coverage", diz que áreas ficaram por ver.
+
 ## Modo "both"
 
 Faz primeiro os bugs. Guarda cerca de um terço do esforço para as ideias.
@@ -175,6 +185,7 @@ Usa exatamente estes campos e nomes. O painel recusa o que não os cumprir.
     {
       "key": "timer-session-goals",
       "title": "Objetivos por sessão",
+      "area": "timer",
       "problem": "O problema de quem usa o site.",
       "audience": "Quem beneficia.",
       "proposal": "O que se vê e se faz, em linguagem simples.",
@@ -198,7 +209,7 @@ Usa exatamente estes campos e nomes. O painel recusa o que não os cumprir.
 }
 ```
 
-- mode é "bugs", "features" ou "both"; area é o identificador que vem na mensagem inicial.
+- mode é "bugs", "features" ou "both"; area é o identificador que vem na mensagem inicial. A area de cada ideia só conta quando a área pedida é "site".
 - severity: critical, high, medium ou low.
 - category: functional, data, security, privacy, accessibility, i18n, performance, visual, seo ou content.
 - visibility: public ou private. effort de um bug: S, M ou L. As quatro pontuações de uma ideia são inteiros de 1 a 5.

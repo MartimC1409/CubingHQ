@@ -37,7 +37,7 @@ const mine = (more) => ({ name: 'Revisor de textos', work: 'both', area: 'auto',
     check('three come with the panel', r.body.rows.length === 3 && r.body.rows.every(a => a.builtIn && a.name && a.about) && r.body.canChange && r.body.ready, r.body);
     for (const [what, more] of [
         ['no name', { name: ' ' }], ['an endless name', { name: 'a'.repeat(41) }], ['no mission', { mission: '' }], ['an endless mission', { mission: 'a'.repeat(4001) }], ['a made up work', { work: 'all' }],
-        ['an area that does not exist', { area: 'x' }], ['the whole site, to look at', { area: 'site' }], ['a choice left open, to change', { work: 'change', area: 'auto' }], ['a colour that is not there', { tone: 9 }], ['a tone that is not a number', { tone: '1' }], ['somebody else\'s id', { id: 'bugs' }],
+        ['an area that does not exist', { area: 'x' }], ['the whole site, to look for bugs as well', { area: 'site' }], ['the whole site, to look for bugs', { work: 'bugs', area: 'site' }], ['a choice left open, to change', { work: 'change', area: 'auto' }], ['a colour that is not there', { tone: 9 }], ['a tone that is not a number', { tone: '1' }], ['somebody else\'s id', { id: 'bugs' }],
     ]) check(`${what} is refused`, (await post('agent-save', mine(more))).status === 400);
     check('one that is not there cannot be changed', (await post('agent-save', mine({ id: '1700000000000-00000000' }))).status === 404);
     r = await post('agent-save', mine());
@@ -46,6 +46,11 @@ const mine = (more) => ({ name: 'Revisor de textos', work: 'both', area: 'auto',
     await post('agent-save', mine({ id, name: 'Revisor' }));
     check('and changed, staying one', (await get('agents')).body.rows.length === 4 && (await get('agents')).body.rows.at(-1).name === 'Revisor');
     check('it is in the activity log', (await get('audit')).body.entries.filter(e => e.action === 'agent-save').length === 2);
+    for (const area of ['site', 'auto', 'timer']) {
+        r = await post('agent-save', mine({ work: 'features', area }));
+        check(`one that looks for ideas can have ${area}`, r.status === 200 && (await get('agents')).body.rows.at(-1).area === area, r.body);
+        await post('agent-remove', { id: r.body.id });
+    }
 
     const [rid, code] = await running({ agent: id, notes: 'Só o inglês' });
     const { text } = claude.sessions[0];

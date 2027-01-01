@@ -78,6 +78,10 @@ const bug = (more) => ({ title: 'Um bug', status: 'new', severity: 'low', catego
     r = await post('idea-update', { create: idea });
     const id = r.body.id;
     check('an idea by hand gets its priority', (await get('idea', `?id=${id}`)).body.item.priority === 4.8);
+    const wide = (await post('idea-update', { create: { ...idea, title: 'Para tudo', area: 'site' } })).body.id;
+    check('one can be about the whole site', (await get('idea', `?id=${wide}`)).body.areaName === 'Todo o site' && (await get('ideas', '?area=site')).body.rows.map(x => x.title).join() === 'Para tudo' && (await get('ideas')).body.areas.at(-1).id === 'site');
+    await rtdb.set(`coach/_admin/ideas/${wide}`, null);
+    check('a bug is always somewhere', (await post('finding-update', { create: { title: 'x', severity: 'low', category: 'i18n', area: 'site', actual: 'y' } })).status === 400 && !(await get('findings')).body.areas.some(a => a.id === 'site'));
     check('a score out of range is refused', (await post('idea-update', { create: { ...idea, score: { ...idea.score, effort: 0 } } })).status === 400);
     await post('idea-update', { create: { ...idea, title: 'Melhor', score: { impact: 5, reach: 5, confidence: 5, effort: 1 } } });
     check('ideas come by priority', (await get('ideas')).body.rows.map(x => x.title).join() === 'Melhor,Ideia');

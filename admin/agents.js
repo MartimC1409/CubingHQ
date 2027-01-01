@@ -29,7 +29,11 @@
     const face = ({ name, tone }) => el('span', { class: `face tone-${tone || 0}`, 'aria-hidden': 'true' }, name.slice(0, 1).toUpperCase());
     // Runs from before there were several agents have none.
     const agentOf = (run) => run.agent || { id: null, name: 'Scout', tone: 0 };
-    const subject = (run) => (run.item ? run.item.title : run.mode === 'change' ? 'Alteração ao site' : `${{ bugs: 'Bugs', features: 'Ideias', both: 'Bugs e ideias' }[run.mode]} em ${nameOf(run.area)}`);
+    /** Where an agent can be sent, by its work: the same the server takes (_agents/areas.js). */
+    const placesFor = (work, areas) => [
+        work !== 'change' && ['auto', 'Automática: a que está há mais tempo por ver'], (work === 'change' || work === 'features') && ['site', 'Todo o site'], ...areas.map(a => [a.id, a.name]),
+    ].filter(Boolean);
+    const subject = (run) => (run.item ? run.item.title : run.mode === 'change' ? 'Alteração ao site' : `${{ bugs: 'Bugs', features: 'Ideias', both: 'Bugs e ideias' }[run.mode]} em ${run.area === 'site' ? 'todo o site' : nameOf(run.area)}`);
 
     function counted({ counts: c, mode, change, ended }) {
         if (mode === 'change') return change ? 'entregou uma proposta' : ended ? 'sem proposta' : null;
@@ -256,15 +260,16 @@
             learn(data);
             // The same for every try of this form, so a click that was sent twice is one run.
             const key = crypto.randomUUID();
-            const seen = (area, work) => {
+            const seen = (id, work) => {
+                const area = id === 'site' ? data.whole : data.areas.find(a => a.id === id), o = id === 'site' ? 'o' : 'a';
                 const last = { bugs: area.bugs, features: area.features, both: Math.min(area.bugs || 0, area.features || 0) }[work];
-                return last ? `analisada a ${day.format(last)}` : 'ainda não analisada';
+                return last ? `analisad${o} a ${day.format(last)}` : `ainda não analisad${o}`;
             };
             const first = data.team.find(a => a.id === chosen) || data.team.find(a => a.id === 'construtor' && about) || data.team[0];
             const who = choice(data.team.map(a => [a.id, a.name]), first.id, { onchange: refresh });
             const area = el('select'), notes = el('textarea', { rows: 5, maxlength: 2000 });
             const start = el('button', { class: 'btn main' }), blocked = el('div'), does = el('p', { class: 'soft' });
-            const where = field('Área', area);
+            const where = field('Área', area, ' ');
             const wish = field(about ? 'Notas para o agente (opcional)' : 'O que queres que ele faça?', notes, ' ');
             const [wishLabel, , wishHint] = wish.children;
             let agent;
@@ -273,11 +278,13 @@
                 const before = agent;
                 agent = data.team.find(a => a.id === who.value);
                 const change = agent.work === 'change';
-                const old = before && (before.work === 'change') === change ? area.value : agent.area;
-                area.replaceChildren(change ? el('option', { value: 'site' }, 'Todo o site') : el('option', { value: 'auto' }, 'Automática: a que está há mais tempo por ver'),
-                    ...data.areas.map(a => el('option', { value: a.id }, change ? a.name : `${a.name} (${seen(a, agent.work)})`)));
-                area.value = old;
+                const all = placesFor(agent.work, data.areas), old = area.value;
+                area.replaceChildren(...all.map(([value, text]) => el('option', { value }, change || value === 'auto' ? text : `${text} (${seen(value, agent.work)})`)));
+                // What was chosen stays, if this one can be sent there too.
+                area.value = before && (before.work === 'change') === change && all.some(([value]) => value === old) ? old : agent.area;
                 where.hidden = !!about;
+                where.lastChild.hidden = agent.work !== 'features';
+                where.lastChild.textContent = 'Em “Todo o site” ele dá uma volta por tudo e vê cada parte menos a fundo.';
                 does.textContent = agent.about || agent.mission;
                 // An agent with a mission of its own knows what to do without being told.
                 const needed = change && !about && !agent.mission;
@@ -332,7 +339,7 @@
             const look = el('div', { class: 'station-top' }), missionField = field('Missão', mission, ' ');
             function refresh() {
                 const change = work.value === 'change', chosen = area.value || (old && old.area);
-                const all = [change ? ['site', 'Todo o site'] : ['auto', 'Automática: a que está há mais tempo por ver'], ...data.areas.map(a => [a.id, a.name])];
+                const all = placesFor(work.value, data.areas);
                 area.replaceChildren(...all.map(([value, text]) => el('option', { value }, text)));
                 area.value = all.some(([value]) => value === chosen) ? chosen : all[0][0];
                 missionField.lastChild.textContent = change ? 'O que deve fazer sempre que o lançares. Por exemplo: “Revê os textos em espanhol e corrige os erros de escrita.”' : 'A que deve estar atento. Por exemplo: “Usa o site só com o teclado, num ecrã de telemóvel, e vê onde uma pessoa fica presa.”';
