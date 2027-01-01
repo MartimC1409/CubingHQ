@@ -11,7 +11,7 @@
 (function () {
     'use strict';
 
-    const { el, icon, api, announce, page, lead, screens, onLeave, onLive, slowDown, pulse, ask, problem, button, busy, link, outside, card, chip, bullets, facts, field, choice, parts, longer, backTo, when, ago, plural, day, time, dateTime, sessionOver, go, here } = window.Panel;
+    const { el, icon, api, announce, page, lead, screens, onLeave, onLive, slowDown, pulse, ask, problem, button, busy, link, outside, card, chip, bullets, facts, field, choice, parts, longer, backTo, when, ago, plural, day, time, dateTime, sessionOver, go, here, attachments, sizeOf } = window.Panel;
 
     const WORKS = { bugs: 'Procura bugs', features: 'Procura ideias', both: 'Procura bugs e ideias', change: 'Muda o site' };
     const TONES = ['Verde', 'Violeta', 'Laranja', 'Azul', 'Rosa', 'Cinzento'];
@@ -60,7 +60,7 @@
 
     const fileUrl = (id, name) => `/api/admin/run-file?${new URLSearchParams({ id, name })}`;
     const screenUrl = (id, at) => `/api/admin/run-screen?${new URLSearchParams({ id, at })}`;
-    const fileLink = (id, name) => el('a', { href: fileUrl(id, name), target: '_blank', rel: 'noopener' }, name);
+    const fileLink = (id, name, label = name) => el('a', { href: fileUrl(id, name), target: '_blank', rel: 'noopener' }, label);
 
     async function stopRun(id) {
         const sure = await ask('Parar este agente?', [
@@ -295,6 +295,7 @@
             const where = field('Área', area, ' ');
             const wish = field(about ? 'Notas para o agente (opcional)' : 'O que queres que ele faça?', notes, ' ');
             const [wishLabel, , wishHint] = wish.children;
+            const files = attachments();
             let agent;
 
             function refresh() {
@@ -321,7 +322,7 @@
             }
             refresh();
 
-            const asked = () => ({ agent: agent.id, area: about ? undefined : area.value, notes: notes.value, item: about || undefined });
+            const asked = () => ({ agent: agent.id, area: about ? undefined : area.value, notes: notes.value, item: about || undefined, files: files.names() });
             const preview = button('Ver o que vai ser enviado', async () => {
                 const { text } = await api('run-context', { method: 'POST', body: asked() });
                 await ask('Mensagem para o agente', [
@@ -332,6 +333,7 @@
             const submit = (event) => {
                 event.preventDefault();
                 busy(start, async () => {
+                    await files.send(key);
                     const { id } = await api('run-start', { method: 'POST', body: { ...asked(), key } });
                     pulse();
                     go(`execucoes/${id}`);
@@ -340,10 +342,10 @@
             return [blocked,
                 data.item && card(kind === 'bug' ? 'O bug' : 'A ideia', el('p', {}, link(`${ITEMS[kind][1]}/${itemId}`, {}, data.item.title)),
                     data.item.visibility === 'private' && el('p', { class: 'notice' }, 'É privado. A correção vai para um repositório público, por isso o agente não explica nela o problema em pormenor. Lê bem o texto da proposta antes de aprovares.')),
-                el('form', { class: 'card form', onsubmit: submit },
-                    field('Agente', who), does, where, wish,
+                files.listen(el('form', { class: 'card form', onsubmit: submit },
+                    field('Agente', who), does, where, wish, files.node,
                     el('p', { class: 'soft' }, 'Conta para os limites do teu plano do Claude, como uma conversa longa. Se chegar ao limite, fica pendente e continua sozinho quando ele voltar. O modelo é o que escolheste na tarefa, em ', outside('https://claude.ai/code/routines', 'claude.ai'), '.'),
-                    el('div', { class: 'actions' }, start, preview))];
+                    el('div', { class: 'actions' }, start, preview)))];
         });
     }
 
@@ -479,6 +481,7 @@
                     ['Conversa', now.session && outside(`https://claude.ai/code/${now.session}`, 'Abrir no Claude')],
                     ['Sobre', now.item && link(`${ITEMS[now.item.kind][1]}/${now.item.id}`, {}, now.item.kind === 'bug' ? 'Um bug' : 'Uma ideia')],
                     ['Notas', now.notes],
+                    ['Anexos', (now.attached || []).length > 0 && bullets(now.attached.map(f => el('span', {}, fileLink(now.id, `attachments/${f.name}`, f.name), ` (${sizeOf(f.size)})`)))],
                 ]));
                 warnings.replaceChildren(...[
                     now.error && problem({ message: now.error }),
