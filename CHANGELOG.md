@@ -2,6 +2,9 @@
 
 ## 1 de janeiro de 2027
 
+### Página About: o site diz que é feito com IA
+- **Secção nova, "It's vibecoded, so what? Still helpful."**, a seguir a "Who builds it". Diz que o site é feito com muita ajuda de IA, que tem testes automáticos e que o código é público.
+
 ### Painel de gestão: os agentes esperam pelo limite do Claude e continuam sozinhos
 - **Quando a utilização do plano acaba**, os agentes deixam de falhar: ficam "Pendentes", com a hora a que retomam. O que já fizeram fica guardado: ficheiros mudados, relatório, provas e notas.
 - **Quando o limite volta**, o servidor acorda-os logo a seguir, mesmo com o painel fechado. Cada um continua numa sessão nova do Claude, a partir do ponto em que estava. Um agente lançado sem haver utilização também fica à espera, em vez de dar erro.
