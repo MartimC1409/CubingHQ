@@ -30,8 +30,8 @@
     // What is ours to carry (never what ads or analytics stored)...
     const OURS = /^(chq_|cubinghq_|cstimer_|sc-|sc_|sor-|battle_uid$|wca_access_token$)/;
     // ...except what belongs to this address: the cookie answer (asked
-    // again), the sync's notes (rebuilt), visits and one-off markers.
-    const STAYS = ['sc-consent', 'chq_sync_seen', 'chq_visits', 'chq_install_dismissed', 'chq_wca_link_intent', 'chq_last_room_created', M.MOVED_KEY];
+    // again), the sync's and the theme's notes (rebuilt), visits and one-off markers.
+    const STAYS = ['sc-consent', 'chq_sync_seen', 'sc-prefs', 'chq_visits', 'chq_install_dismissed', 'chq_wca_link_intent', 'chq_last_room_created', M.MOVED_KEY];
     const ACCOUNT = ['chq_auth_token', 'wca_access_token', 'chq_nav_profile', 'chq_profile_handle', 'chq_profile_published'];
     const HISTORY = { 'sc-history': 'id', chq_fight_history: 'at' };
     const HISTORY_MAX = 50;          // app.js and fight-ui.js keep 50

@@ -12,6 +12,7 @@
      wca_links/<wcaId>                the WCA ID → account map
      coach/<uid>                      the times kept on the account,
                                       the marks on algorithm cases,
+                                      the theme and accent colour,
                                       the public profile, and what the
                                       retired AI Coach kept
      coach/_handles/<handle>          the profile's address
@@ -112,6 +113,8 @@ async function collect(uid) {
     for (let i = 0; i < (algs.chunks || 0); i++) {
         for (const { k, s, c } of (sync.parts && sync.parts[`a_${i}`]) || []) if (s !== 'new') algorithmProgress.push({ case: k, status: s, changedAt: c ? new Date(c).toISOString() : null });
     }
+    const preferences = {};
+    for (const [name, p] of Object.entries((sync.index && sync.index.prefs) || {})) preferences[name] = { value: p.v, changedAt: p.at ? new Date(p.at).toISOString() : null };
     const otherCoach = coach ? Object.assign({}, coach) : null;
     if (otherCoach) { delete otherCoach.sync; delete otherCoach.profile; delete otherCoach.daily; delete otherCoach.league; delete otherCoach.clubs; }
     return {
@@ -121,6 +124,7 @@ async function collect(uid) {
         account: record,
         times,
         algorithmProgress,
+        preferences,
         publicProfile: (coach && coach.profile) || null,
         friends: await checkNamesIn(friends),
         friendRequestsReceived: await requests(requestsIn, 'from'),

@@ -17,6 +17,10 @@
    ones the person knows or is learning, and when that changed: up to
    1000 of { k: case, s: status, c: when }.
 
+   The theme and the accent colour are in the index itself, one entry
+   each (prefs/theme, prefs/accent): { v: value, at: when }. Only the
+   names and values of PREFS are taken; anything else is refused.
+
    Where it lives. Under /coach/<uid>/sync: /coach is closed to the
    world in the database rules (it held the AI Coach's synced data),
    so the times are private without a change to the rules, and the
@@ -38,6 +42,9 @@ const accountData = require('../_lib/account-data.js');
 
 const PART_NAME = /^(t_[A-Za-z0-9_-]{1,40}_\d{1,4}|[va]_\d{1,4})$/;
 const INDEX_KEY = /^(timer\/[A-Za-z0-9_-]{1,40}|order|vcube|algs)$/;
+// The same names and values as theme.js offers.
+const PREFS = { theme: ['dark', 'light'], accent: ['orange', 'green', 'blue', 'red'] };
+const PREF_KEY = new RegExp(`^prefs/(${Object.keys(PREFS).join('|')})$`);
 const MAX_PART_SOLVES = 1000;
 const MAX_PARTS_PER_CALL = 60;
 const MAX_INDEX_KEYS = 400;
@@ -60,7 +67,7 @@ function cleanSolve(s) {
     if (!/^[A-Za-z0-9_.-]{1,60}$/.test(id) || !isFinite(time) || time < 0 || time > 24 * 3600 * 1000) return null;
     const out = { id, time: Math.round(time) };
     if (s.penalty === '+2' || s.penalty === 'DNF') out.penalty = s.penalty;
-    for (const k of ['timestamp', 'at', 'editedAt', 'inspectionMs', 'moves']) {
+    for (const k of ['timestamp', 'at', 'editedAt', 'addedAt', 'inspectionMs', 'moves']) {
         if (Number(s[k]) > 0 && isFinite(Number(s[k]))) out[k] = Math.round(Number(s[k]));
     }
     if (typeof s.scramble === 'string' && s.scramble) out.scramble = s.scramble.slice(0, 600);
@@ -74,6 +81,13 @@ function cleanMark(m) {
     if (!m || typeof m !== 'object' || typeof m.k !== 'string' || !/^[^|]{1,20}\|[^|]{1,40}\|[^|]{1,60}$/.test(m.k)) return null;
     if (!['new', 'learning', 'known'].includes(m.s)) return null;
     return { k: m.k, s: m.s, c: Number(m.c) > 0 ? Math.round(Math.min(Number(m.c), 8e15)) : 0 };
+}
+
+/** A preference: one of its values, and when it was chosen (0: before choices had a date). */
+function cleanPref(name, e) {
+    const at = e && e.at;
+    if (!e || !PREFS[name].includes(e.v) || !Number.isFinite(at) || at < 0) throw bad(400, 'bad_pref', `Not a value for ${name}.`);
+    return { v: e.v, at: Math.round(Math.min(at, 8e15)) };
 }
 
 /** An index entry: a handful of short fields. */
@@ -136,6 +150,8 @@ module.exports = async function handler(req, res) {
         const keys = Object.keys(index);
         if (keys.length > MAX_INDEX_KEYS) throw bad(413, 'too_large', 'Send fewer sessions at a time.');
         for (const key of keys) {
+            const pref = PREF_KEY.exec(key);
+            if (pref) { writes[`index/${key}`] = cleanPref(pref[1], index[key]); continue; }
             if (!INDEX_KEY.test(key)) throw bad(400, 'bad_index', `Not an index entry: ${key}`);
             writes[`index/${key}`] = cleanEntry(key, index[key]);
         }
@@ -153,4 +169,4 @@ module.exports = async function handler(req, res) {
     }
 };
 
-module.exports._internal = { cleanSolve, cleanEntry, PART_NAME, INDEX_KEY };
+module.exports._internal = { cleanSolve, cleanEntry, PART_NAME, INDEX_KEY, PREFS };

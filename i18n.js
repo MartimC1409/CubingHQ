@@ -855,6 +855,9 @@
             'theme.green': 'Green',
             'theme.blue': 'Blue',
             'theme.red': 'Red',
+            'theme.local': 'Only on this device',
+            'theme.local.on': 'This device has a theme and accent of its own. What you change here stays here.',
+            'theme.local.off': 'Your theme and accent are the same on every device you are signed in on.',
 
             // ----- Login modal -----
             'login.welcome': 'Sign in to CubingHQ',
@@ -1447,6 +1450,8 @@
             'daily.loading': 'Loading the ranking…',
             'daily.count': '{n} people today',
             'daily.first': 'Nobody yet today: be the first.',
+            'daily.ask': 'Was the solve fine? Choose, and your time counts.',
+            'daily.fine': 'Fine',
             'bug.link': 'Report a problem',
             'bug.title': 'Report a problem',
             'bug.intro': 'Something broken, wrong or missing? Tell us: it goes straight to the people who run CubingHQ.',
@@ -2796,6 +2801,9 @@
             'theme.green': 'Verde',
             'theme.blue': 'Azul',
             'theme.red': 'Vermelho',
+            'theme.local': 'Só neste aparelho',
+            'theme.local.on': 'Este aparelho tem um tema e uma cor só dele. O que mudares aqui fica aqui.',
+            'theme.local.off': 'O tema e a cor são os mesmos em todos os aparelhos onde tens sessão iniciada.',
 
             // ----- Modal de login -----
             'login.welcome': 'Entrar no CubingHQ',
@@ -3384,6 +3392,8 @@
             'daily.loading': 'A carregar a classificação…',
             'daily.count': '{n} pessoas hoje',
             'daily.first': 'Ainda ninguém hoje: sê o primeiro.',
+            'daily.ask': 'O solve ficou certo? Escolhe, e o teu tempo passa a contar.',
+            'daily.fine': 'Certo',
             'bug.link': 'Reportar um problema',
             'bug.title': 'Reportar um problema',
             'bug.intro': 'Algo avariado, errado ou em falta? Conta-nos: vai diretamente para quem gere o CubingHQ.',

@@ -812,6 +812,7 @@
         saveState(50);
         renderSolveList();
         renderStatsPanel();
+        penaltyChanged(last);
     }
 
     function deleteLastSolve() {
@@ -865,11 +866,19 @@
         saveState(50);
         renderSolveList();
         renderStatsPanel();
+        penaltyChanged(s);
+    }
+
+    // The daily challenge follows its attempt until it is sent (daily.js).
+    function penaltyChanged(solve) {
+        document.dispatchEvent(new CustomEvent('cs-solve-penalty', { detail: { solve } }));
     }
 
     /** A typed time → ms; NaN, 0 or less when it is not one. */
     function parseTime(raw) {
         // Accept formats: "1234" = 12.34s, "1.23", "12:34.5"
+        // Portuguese, Spanish and Polish write the decimals after a comma
+        raw = raw.replace(',', '.');
         let ms = null;
         if (raw.includes(':')) {
             const parts = raw.split(':');
@@ -1320,7 +1329,7 @@
         const valid = (ok) => { error.hidden = ok; raw.input.setAttribute('aria-invalid', String(!ok)); };
         valid(true);
         raw.input.addEventListener('change', () => {
-            const ms = parseTime(raw.input.value.trim().replace(',', '.'));
+            const ms = parseTime(raw.input.value.trim());
             valid(ms > 0);
             if (!(ms > 0)) return;
             raw.input.value = fmt(ms);
@@ -1749,13 +1758,13 @@
     // imported before (the same csTimer session, known by its first solve)
     // only gets the solves it did not have, so importing again later just
     // brings the new times over.
-    function writeNow() {
+    function writeNow(from = TSTATE) {
         try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify({
-                sessions: TSTATE.sessions,
-                sessionOrder: TSTATE.sessionOrder,
-                settings: TSTATE.settings,
-                activeSession: TSTATE.activeSession,
+                sessions: from.sessions,
+                sessionOrder: from.sessionOrder,
+                settings: from.settings,
+                activeSession: from.activeSession,
             }));
             return true;
         } catch (e) { return false; }
@@ -1805,9 +1814,11 @@
                 ...(x.comment && x.comment.trim() ? { comment: x.comment.trim() } : {}),
             }));
             if (p.have) {
-                // Brought back on purpose: an earlier "clear session" must
-                // not take them away again when the account sync merges.
-                delete p.have.clearedAt;
+                // Brought here on purpose: an earlier "clear session", on any
+                // device, must not take them away when the account sync merges
+                // (that device's clock may be ahead of this one's).
+                const addedAt = Math.max(Date.now(), (Number(p.have.clearedAt) || 0) + 1);
+                for (const x of solves) x.addedAt = addedAt;
                 p.have.solves.push(...solves);
                 added.push(solves);
             } else {
@@ -1857,6 +1868,46 @@
             .replace('{s}', fmtN(nSess)).replace('{n}', fmtN(nSolves)) + skippedText);
     }
 
+    // ---- importing a backup of this timer ------------------------------
+    const isPlain = o => !!o && typeof o === 'object' && !Array.isArray(o);
+    const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+
+    // Other timers have "sessions" in their files too. Only what exportJSON
+    // writes can take the place of the sessions here: each one under its id,
+    // with an event the timer has and solves it can read.
+    function isBackup(data) {
+        if (!isPlain(data) || !isPlain(data.sessions)) return false;
+        const all = Object.entries(data.sessions);
+        return all.length > 0 && all.every(([id, s]) => isPlain(s) && s.id === id
+            && hasOwn(EVENT_INFO, s.event)
+            && Array.isArray(s.solves)
+            && s.solves.every(x => isPlain(x) && !!x.id && Number.isFinite(x.time) && x.time >= 0));
+    }
+
+    function importBackup(data) {
+        const ids = Object.keys(data.sessions);
+        const order = Array.isArray(data.sessionOrder) ? data.sessionOrder.filter(id => ids.includes(id)) : [];
+        const sessionOrder = [...new Set([...order, ...ids])];
+        const next = {
+            sessions: data.sessions,
+            sessionOrder,
+            activeSession: ids.includes(data.activeSession) ? data.activeSession : sessionOrder[0],
+            settings: Object.assign({}, TSTATE.settings, isPlain(data.settings) ? data.settings : {}),
+        };
+        // Saved first: if it does not fit, what is here has not been touched.
+        if (!writeNow(next)) {
+            alert(T('timer.cst.full', "There is not enough room in this browser's storage for these solves. Nothing was imported."));
+            return;
+        }
+        Object.assign(TSTATE, next);
+        hideUndo();
+        pbsChanged();
+        saveState();
+        rollScramble(getSession().event);
+        renderAll();
+        alert(T('alert.importOk', 'Import successful!'));
+    }
+
     async function importJSON(e) {
         const file = e.target.files?.[0];
         if (!file) return;
@@ -1866,19 +1917,8 @@
                 const data = JSON.parse(reader.result);
                 if (window.CsTimerImport && window.CsTimerImport.isCsTimer(data)) {
                     importCsTimer(data);
-                } else if (data.sessions) {
-                    if (confirm(T('confirm.replaceData', 'Replace all current data with imported data?'))) {
-                        TSTATE.sessions = data.sessions;
-                        TSTATE.sessionOrder = data.sessionOrder || Object.keys(data.sessions);
-                        TSTATE.activeSession = data.activeSession || TSTATE.sessionOrder[0];
-                        if (data.settings) Object.assign(TSTATE.settings, data.settings);
-                        hideUndo();
-                        pbsChanged();
-                        saveState();
-                        rollScramble(TSTATE.sessions[TSTATE.activeSession].event);
-                        renderAll();
-                        alert(T('alert.importOk', 'Import successful!'));
-                    }
+                } else if (isBackup(data)) {
+                    if (confirm(T('confirm.replaceData', 'Replace all current data with imported data?'))) importBackup(data);
                 } else {
                     alert(T('alert.importBad', 'This file is neither a CubingHQ backup nor a csTimer export.'));
                 }
@@ -2002,6 +2042,19 @@
         renderTwisty();
         return id;
     }
+    // The penalty chosen in the challenge's panel, whatever session is open.
+    function setDailyPenalty({ scramble, time, penalty }) {
+        const sess = Object.values(TSTATE.sessions).find(s => s && s.daily);
+        const solve = sess && sess.solves.find(x => x.scramble === scramble && x.time === time);
+        if (!solve || (solve.penalty || '') === penalty) return;
+        solve.penalty = penalty;
+        solve.editedAt = Date.now();
+        pbsChanged();
+        saveState(50);
+        renderSolveList();
+        renderStatsPanel();
+        syncSolveActions();
+    }
 
     // ---- the account sync (sync.js) ---------------------------------
     // The sessions as they are now, read and written back synchronously.
@@ -2055,6 +2108,7 @@
         applySyncData,
         isBusy,
         startDaily,
+        setDailyPenalty,
         getPhase: () => TSTATE.phase,
         getCurrentScramble: () => TSTATE.currentScramble,
         getCurrentEvent: () => getSession()?.event || DEFAULT_EVENT,

@@ -10,8 +10,9 @@
 
    On the timer, "Daily challenge" loads it into a session of its own;
    the first solve of it counts (one attempt a day, as in competition)
-   and goes to the day's ranking (/api/auth/daily). Signed out, it
-   can still be done, just not ranked.
+   and goes to the day's ranking (/api/auth/daily), once the panel has
+   asked whether it was fine, a +2 or a DNF: what was sent cannot be
+   changed. Signed out, it can still be done, just not ranked.
 
    The pure part is exposed as window.ChqDaily (and module.exports).
    ============================================================ */
@@ -65,10 +66,19 @@
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const $ = id => document.getElementById(id);
     const DONE_KEY = 'chq_daily_done';
-    const ui = { open: false, armed: false, date: today(), board: null, mine: null, loading: false, msg: '' };
+    const ui = { open: false, armed: false, date: today(), board: null, mine: null, done: null, loading: false, msg: '' };
 
     function token() { try { return localStorage.getItem('chq_auth_token') || localStorage.getItem('wca_access_token'); } catch (e) { return null; } }
-    function doneLocally() { try { const d = JSON.parse(localStorage.getItem(DONE_KEY) || '{}'); return d.date === ui.date ? d : null; } catch (e) { return null; } }
+    // Today's attempt: { date, time, penalty }, with `ask` until the panel's question is answered.
+    function doneLocally() {
+        let d = null;
+        try { d = JSON.parse(localStorage.getItem(DONE_KEY)); } catch (e) { /* private mode */ }
+        return [d, ui.done].find(x => x && x.date === ui.date) || null;
+    }
+    function keep(done) {
+        ui.done = done;
+        try { localStorage.setItem(DONE_KEY, JSON.stringify(done)); } catch (e) { /* private mode */ }
+    }
     function fmt(ms, pen) {
         if (pen === 'DNF') return 'DNF';
         const v = effective(ms, pen);
@@ -95,8 +105,7 @@
     }
 
     async function submit(solve) {
-        const local = { date: ui.date, time: solve.time, penalty: solve.penalty || '' };
-        try { localStorage.setItem(DONE_KEY, JSON.stringify(local)); } catch (e) { /* private mode */ }
+        keep({ date: ui.date, time: solve.time, penalty: solve.penalty || '' });
         if (!token()) { ui.msg = T('daily.signinToRank', 'Done! Sign in to be in the day\'s ranking next time.'); render(); return; }
         try {
             const res = await fetch('/api/auth/daily', {
@@ -112,6 +121,16 @@
             } else ui.msg = T('daily.sent', 'In the ranking!');
         } catch (e) { ui.msg = T('daily.failed', 'Your time could not be sent just now.'); }
         loadBoard();
+    }
+
+    /** The question is answered: with a penalty, or '' for the time as it stands. */
+    function answer(penalty) {
+        const done = doneLocally();
+        if (!done || !done.ask) return;
+        const solve = { time: done.time, penalty: penalty || done.penalty };
+        ui.msg = '';
+        submit(solve);
+        root.TimerModule.setDailyPenalty({ scramble: scrambleFor(ui.date), ...solve });
     }
 
     // Load the day's scramble into the challenge's own session.
@@ -137,6 +156,8 @@
             <p class="cs-cross-note">${esc(T('daily.rules', 'The same 3x3 scramble for everyone today. One attempt: your first solve counts.'))}</p>`;
         if (done) h += `<p class="cs-daily-mine">${esc(T('daily.yours', 'Your time today'))}: <b>${esc(fmt(done.time, done.penalty))}</b>${ui.mine && ui.mine.rank ? ` · ${esc(T('daily.rank', '#{n} of {m}').replace('{n}', ui.mine.rank).replace('{m}', ui.board && ui.board.count || ui.mine.rank))}` : ''}</p>`;
         else if (!ui.armed) h += `<button type="button" class="cs-btn-primary cs-daily-go" data-daily="arm">${esc(T('daily.go', 'Do today\'s challenge'))}</button>`;
+        if (done && done.ask) h += `<p class="cs-daily-msg" role="status">${esc(T('daily.ask', 'Was the solve fine? Choose, and your time counts.'))}</p>
+            <div class="cs-daily-ask">${['', '+2', 'DNF'].filter(p => !p || p !== done.penalty).map(p => `<button type="button" class="${p ? 'cs-btn-secondary' : 'cs-btn-primary'}" data-daily-pen="${p}">${p || esc(T('daily.fine', 'Fine'))}</button>`).join('')}</div>`;
         if (!token()) h += `<p class="cs-cross-note">${esc(T('daily.signin', 'Sign in to be in the ranking.'))}</p>`;
         if (ui.msg) h += `<p class="cs-daily-msg" role="status">${esc(ui.msg)}</p>`;
         if (ui.loading) h += `<p class="cs-cross-note">${esc(T('daily.loading', 'Loading the ranking…'))}</p>`;
@@ -156,17 +177,33 @@
         if (!btn || !box) return;
         btn.addEventListener('click', () => { ui.open = !ui.open; if (ui.open) { ui.date = today(); loadBoard(); } render(); });
         ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup'].forEach(t => box.addEventListener(t, e => e.stopPropagation()));
-        box.addEventListener('click', (e) => { if (e.target.closest('[data-daily="arm"]')) arm(); });
+        box.addEventListener('click', (e) => {
+            if (e.target.closest('[data-daily="arm"]')) arm();
+            const pen = e.target.closest('[data-daily-pen]');
+            if (pen) answer(pen.dataset.dailyPen);
+        });
         // timer.html#daily opens it.
         if (/^#daily$/.test(location.hash)) { ui.open = true; loadBoard(); render(); }
     });
     // The attempt: the first solve recorded after arming, in the challenge's session.
     document.addEventListener('cs-solve-recorded', (e) => {
-        if (!ui.armed) return;
+        // On to another solve without answering: the attempt goes as it is marked.
+        if (!ui.armed) { answer(''); return; }
         const d = e.detail || {};
         if (!d.solve || d.solve.scramble !== scrambleFor(ui.date)) return;
         ui.armed = false;
-        submit(d.solve);
+        if (d.solve.penalty === 'DNF') { submit(d.solve); return; }
+        keep({ date: ui.date, time: d.solve.time, penalty: d.solve.penalty || '', ask: true });
+        ui.open = true;
+        ui.msg = '';
+        render();
+    });
+    // A +2 or a DNF marked on the timer itself, before the answer.
+    document.addEventListener('cs-solve-penalty', (e) => {
+        const { solve } = e.detail, done = doneLocally();
+        if (!done || !done.ask || solve.time !== done.time || solve.scramble !== scrambleFor(ui.date)) return;
+        keep({ ...done, penalty: solve.penalty });
+        render();
     });
     document.addEventListener('app-language-changed', render);
 })(typeof self !== 'undefined' ? self : this);

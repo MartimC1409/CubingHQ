@@ -28,6 +28,12 @@
    mark wins, and a reset is a mark like any other. Nothing is ever
    taken as deleted because it is missing here.
 
+   The theme and the accent colour (theme.js) follow the account as well,
+   each on its own in the index: the later change wins. A choice from
+   before they were dated does not replace one made on another device,
+   and the first time an account is used in a browser, what the account
+   has wins. "Only on this device" leaves that device out of it.
+
    It runs a few seconds after a change, when the page is put away,
    on load, and on "Sync now". Moves of virtual-cube solves (for the
    analysis) stay on the device that made them.
@@ -64,7 +70,9 @@
     /**
      * Two lists of solves → one: by id, the later edit winning (a tie keeps
      * the first, which is this device's and may carry the moves), without
-     * what was deleted, oldest first.
+     * what was deleted, oldest first. "Clear session" takes what was there
+     * at that moment: a solve imported after it (addedAt) stays, however
+     * long ago it was done.
      */
     function mergeSolves(a, b, deletedIds, clearedAt, tsKey) {
         const gone = new Set(deletedIds || []);
@@ -72,7 +80,7 @@
         for (const list of [a || [], b || []]) {
             for (const s of list) {
                 if (!s || !s.id || gone.has(s.id)) continue;
-                if (clearedAt && tsOf(s, tsKey) && tsOf(s, tsKey) <= clearedAt) continue;
+                if (clearedAt && tsOf(s, tsKey) && Math.max(tsOf(s, tsKey), tsOf(s, 'addedAt')) <= clearedAt) continue;
                 const have = byId.get(s.id);
                 if (!have || (Number(s.editedAt) || 0) > (Number(have.editedAt) || 0)) byId.set(s.id, s);
             }
@@ -124,7 +132,7 @@
     const timerFp = s => fingerprint(s, s.solves || [], 'timestamp');
     const stripTimer = s => {
         const o = { id: s.id, time: s.time };
-        for (const k of ['penalty', 'scramble', 'event', 'timestamp', 'editedAt', 'comment']) if (s[k] !== undefined && s[k] !== '') o[k] = s[k];
+        for (const k of ['penalty', 'scramble', 'event', 'timestamp', 'editedAt', 'addedAt', 'comment']) if (s[k] !== undefined && s[k] !== '') o[k] = s[k];
         return o;
     };
     const stripVcube = s => {
@@ -141,10 +149,11 @@
      *   timer:  { read() → {sessions, sessionOrder} | null, write(data) } | null
      *   vcube:  { read() → {solves, deleted, clearedAt} | null, write(data) } | null
      *   algs:   { read() → marks, write(marks) } | null
+     *   prefs:  { read() → {name: {v, at}} | null (kept to this device), write(changes) } | null
      *   seen:   what this device last synced { timer: {sid: v}, vcube: v }
      * Returns { pulled, pushed }.
      */
-    async function run({ api, timer, vcube, algs, seen }) {
+    async function run({ api, timer, vcube, algs, prefs, seen }) {
         seen.timer = seen.timer || {};
         const index = (await api.index()) || {};
         const remoteT = index.timer || {};
@@ -290,6 +299,20 @@
             }
         }
 
+        const chosen = prefs ? prefs.read() : null;
+        if (chosen) {
+            const remote = index.prefs || {}, take = {};
+            for (const [name, p] of Object.entries(chosen)) {
+                const r = remote[name];
+                // A date from before this account was used here is not its.
+                const at = r && !seen.prefs && p.at > 0 ? -1 : p.at;
+                if (r && (r.at > at || (r.at === at && at > 0 && r.v !== p.v))) take[name] = r;
+                else if (p.v && (!r || at > r.at)) idx[`prefs/${name}`] = { v: p.v, at: Math.max(0, p.at) };
+            }
+            if (Object.keys(take).length) prefs.write(take);
+            seen.prefs = true;
+        }
+
         // 3. write: parts in batches, the index with the last one.
         const names = Object.keys(parts);
         if (names.length || Object.keys(idx).length) {
@@ -408,6 +431,8 @@
         return P ? { read: () => P.marks(), write: list => P.applyMarks(list) } : null;
     }
 
+    function prefsIO() { return root.AppTheme ? root.AppTheme.prefs : null; }
+
     async function sync() {
         const who = token();
         if (!who) { setStatus('signedOut'); return; }
@@ -418,7 +443,7 @@
         setStatus('syncing');
         const seen = loadSeen(who.uid);
         try {
-            await run({ api: http(who.token), timer: timerIO(), vcube: vcubeIO(), algs: algsIO(), seen });
+            await run({ api: http(who.token), timer: timerIO(), vcube: vcubeIO(), algs: algsIO(), prefs: prefsIO(), seen });
             saveSeen(seen);
             st.at = Date.now();
             setStatus('synced');
@@ -471,6 +496,8 @@
     document.addEventListener('cs-timer-saved', () => { if (signedIn()) schedule(5000); });
     root.addEventListener('vcube-times-changed', () => { if (signedIn()) schedule(5000); });
     root.addEventListener('alg-progress-changed', (e) => { if (e.detail && e.detail.marks && signedIn()) schedule(5000); });
+    // Back from "Only on this device": the account's look, without the wait.
+    document.addEventListener('app-prefs-changed', (e) => { if (signedIn()) schedule(e.detail.joined ? 200 : 5000); });
     // Put away: sync now, it may be a while.
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && signedIn() && st.timerId) sync(); });
     // Signed in or out in another tab, or here (app.js writes the token).

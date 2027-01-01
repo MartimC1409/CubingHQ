@@ -32,9 +32,9 @@
         '444bf': '4x4 BLD', '555bf': '5x5 BLD'
     };
 
-    /** Seconds -> "9.87" / "1:02.45"; Infinity is a DNF. */
+    /** Seconds -> "9.87" / "1:02.45"; Infinity is a DNF, and so is the null it turns into in JSON. */
     function formatTime(seconds) {
-        if (seconds === Infinity) return 'DNF';
+        if (seconds === Infinity || seconds === null) return 'DNF';
         if (seconds < 60) return seconds.toFixed(2);
         const mins = Math.floor(seconds / 60);
         const secs = (seconds % 60).toFixed(2).padStart(5, '0');

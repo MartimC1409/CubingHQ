@@ -12,12 +12,17 @@
    The saved choice is applied by a tiny inline snippet in each
    page <head> so there is no flash of the wrong colours; this
    module owns the picker and the persistence.
+
+   Signed in, both follow the account (sync.js), so each keeps when it
+   was last changed (sc-prefs), unless the person asked for them to be
+   "Only on this device".
    ============================================================ */
 (function () {
     'use strict';
 
     const MODE_KEY = 'sc-theme';
     const ACCENT_KEY = 'sc-accent';
+    const PREFS_KEY = 'sc-prefs';      // { at: { theme, accent }, local: true }
 
     const MODES = ['dark', 'light'];
     const ACCENTS = ['orange', 'green', 'blue', 'red'];
@@ -70,16 +75,80 @@
 
     function setMode(mode) {
         if (MODES.indexOf(mode) === -1) return;
-        write(MODE_KEY, mode);
+        choose('theme', mode);
         apply(mode, getAccent());
         render();
     }
 
     function setAccent(accent) {
         if (ACCENTS.indexOf(accent) === -1) return;
-        write(ACCENT_KEY, accent);
+        choose('accent', accent);
         apply(getMode(), accent);
         render();
+    }
+
+    // ---------- following the account (sync.js) ----------
+
+    const CHOICES = { theme: [MODE_KEY, MODES], accent: [ACCENT_KEY, ACCENTS] };
+
+    function notes() {
+        let n = null;
+        try { n = JSON.parse(localStorage.getItem(PREFS_KEY)); } catch (e) { /* private mode, or not ours */ }
+        return { at: (n && n.at) || {}, local: !!(n && n.local) };
+    }
+    /** When a choice was made: 0 if it has no date, -1 if the account's comes first. */
+    function madeAt(name) {
+        const at = notes().at[name];
+        if (!read(CHOICES[name][0], CHOICES[name][1], null)) return -1;
+        return at === -1 || (at > 0 && at <= 8e15) ? at : 0;
+    }
+    const isLocalOnly = () => notes().local;
+    const changed = (joined) => document.dispatchEvent(new CustomEvent('app-prefs-changed', { detail: { joined } }));
+
+    /** A choice made here. Later than the one it replaces, whatever the clock says. */
+    function choose(name, value) {
+        const [key, allowed] = CHOICES[name];
+        if (read(key, allowed, null) === value) return;
+        const n = notes();
+        n.at[name] = Math.max(Date.now(), madeAt(name) + 1);
+        write(key, value);
+        write(PREFS_KEY, JSON.stringify(n));
+        if (!n.local) changed(false);
+    }
+
+    function setLocalOnly(on) {
+        // Switched off, this device goes back to what the account has.
+        write(PREFS_KEY, JSON.stringify(on ? { at: notes().at, local: true } : { at: { theme: -1, accent: -1 } }));
+        if (!on) changed(true);
+        render();
+    }
+
+    const prefs = {
+        read() {
+            if (isLocalOnly()) return null;
+            const out = {};
+            for (const [name, [key, allowed]] of Object.entries(CHOICES)) out[name] = { v: read(key, allowed, null), at: madeAt(name) };
+            return out;
+        },
+        write(changes) {
+            const n = notes(), before = getMode() + getAccent();
+            for (const [name, { v, at }] of Object.entries(changes)) {
+                const [key, allowed] = CHOICES[name];
+                if (allowed.indexOf(v) === -1) continue;      // from a newer version of the site
+                write(key, v);
+                n.at[name] = at;
+            }
+            write(PREFS_KEY, JSON.stringify(n));
+            if (getMode() + getAccent() === before) return;
+            apply(getMode(), getAccent());
+            render();
+        },
+    };
+
+    function signedIn() {
+        if (window.ChqSync && window.ChqSync.signedIn) return window.ChqSync.signedIn();
+        // The guides and the algorithm pages have no sync of their own.
+        try { return !!(localStorage.getItem('chq_auth_token') || localStorage.getItem('wca_access_token')); } catch (e) { return false; }
     }
 
     function toggleMode() {
@@ -142,6 +211,15 @@
                     </button>`).join('')}
             </div>
 
+            ${signedIn() ? `
+            <button type="button" class="theme-local-btn" role="switch" aria-checked="${isLocalOnly()}" aria-describedby="theme-local-hint">
+                <span>${T('theme.local', 'Only on this device')}</span>
+                <span class="theme-local-track" aria-hidden="true"></span>
+            </button>
+            <p class="theme-fx-hint" id="theme-local-hint">${isLocalOnly()
+                ? T('theme.local.on', 'This device has a theme and accent of its own. What you change here stays here.')
+                : T('theme.local.off', 'Your theme and accent are the same on every device you are signed in on.')}</p>` : ''}
+
             ${window.ChqEffects ? `
             <span class="theme-pop-label" data-i18n="theme.effects">${T('theme.effects', 'Visual effects')}</span>
             <div class="theme-mode-group theme-fx-group" role="group" aria-label="${T('theme.effects', 'Visual effects')}">
@@ -159,6 +237,11 @@
         });
         popover.querySelectorAll('[data-mode]').forEach(btn => {
             btn.addEventListener('click', () => setMode(btn.dataset.mode));
+        });
+        const local = popover.querySelector('.theme-local-btn');
+        if (local) local.addEventListener('click', () => {
+            setLocalOnly(!isLocalOnly());
+            popover.querySelector('.theme-local-btn').focus();      // render() made it anew
         });
         popover.querySelectorAll('[data-accent-choice]').forEach(btn => {
             btn.addEventListener('click', () => setAccent(btn.dataset.accentChoice));
@@ -262,5 +345,6 @@
     window.AppTheme = {
         getMode, getAccent, setMode, setAccent, toggleMode,
         open, close, MODES, ACCENTS,
+        isLocalOnly, setLocalOnly, prefs,
     };
 })();
