@@ -11,7 +11,7 @@ const http = require('http');
 const os = require('os');
 const path = require('path');
 const { execFileSync, spawn } = require('child_process');
-const { claude, github, fresh, call, signIn } = require('./admin_fakes.js');
+const { claude, github, codeIn, fresh, call, signIn } = require('./admin_fakes.js');
 const rtdb = require('../api/_lib/rtdb.js');
 const { codeOf } = require('../api/admin/_lib/runs.js');
 const route = require('../api/admin/[action].js');
@@ -267,6 +267,113 @@ const server = http.createServer((req, res) => {
     await scout('run', 'npm', 'test');
     r = await scout('finish');
     check('a link to somewhere else is not followed', r.code === 1 && /só ficheiros normais/.test(r.out) && !/root:/.test(r.out), r);
+
+    /* ---- the usage is spent: from one session to the next --------------------------------- */
+    /** As Claude Code calls it when a session stops, with its own record of it next to it. */
+    const hook = (event, lines = [], dir = folder) => new Promise((done) => {
+        const transcript = path.join(tmp, `transcript-${++count}.jsonl`);
+        fs.writeFileSync(transcript, `${lines.map(line => JSON.stringify(line)).join('\n')}\n{"half a line`);
+        const child = spawn(process.execPath, ['scripts/scout.js', 'hook'], { cwd: repo, env: { ...process.env, SCOUT_PANEL: panel, SCOUT_DIR: dir, SCOUT_WAIT_MS: '1' } });
+        let out = '';
+        child.stdout.on('data', d => { out += d; });
+        child.stderr.on('data', d => { out += d; });
+        child.on('close', code => done({ code, out }));
+        child.stdin.end(typeof event === 'string' ? event : JSON.stringify({ transcript_path: transcript, ...event }));
+    });
+    const LIMIT = { hook_event_name: 'StopFailure', error: 'rate_limit', last_assistant_message: "You've hit your 5-hour limit · resets 3pm (UTC)" };
+    const until = Math.floor(Date.now() / 1000) + 7200;
+    const noted = [{ type: 'user', message: { content: 'x' } }, { type: 'assistant', isApiErrorMessage: true, quotaLimits: { status: 'rejected', resetsAt: until } }];
+    const half = async (of) => JSON.parse(await rtdb.get(`coach/_admin/halves/${of}`));
+    /** The run goes on in a new session, on another machine. @returns its code */
+    const moveOn = async () => {
+        const answer = await call('run-resume', { cookie, body: { id } });
+        if (answer.status !== 200) throw new Error(answer.text);
+        folder = path.join(tmp, `work-${++count}`);
+        return codeIn(claude.sessions.at(-1).text);
+    };
+    await new Promise(done => setTimeout(done, 20));
+
+    ({ id, code, cookie } = await launched(undefined, CHANGE));
+    seed();
+    await scout('start', code);
+    asked.length = 0;
+    await scout('step', 'Ainda nada mudou');
+    await scout('step', 'E continua');
+    check('what did not change is sent once', asked.length === 2 && (await half(id)).files.length === 0);
+    fs.writeFileSync(file('site/timer.js'), 'const a = 1;\nconst b = 5; // "ção"\n');
+    fs.writeFileSync(file('site/novo.sh'), '#!/bin/sh\n', { mode: 0o755 });
+    fs.writeFileSync(file('site/foto.png'), png);
+    fs.rmSync(file('site/old.js'));
+    await scout('step', 'Mudei o timer');
+    check('each step leaves the work as it is', (await half(id)).files.map(f => `${f.op} ${f.path}`).sort().join() === 'delete old.js,put foto.png,put novo.sh,put timer.js', await half(id));
+    await scout('run', 'npm', 'test');
+    fs.writeFileSync(file('notas.md'), 'Falta ver no telemóvel.\n');
+    fs.writeFileSync(file('evidence/antes.png'), png);
+    fs.writeFileSync(file('site/enorme.bin'), Buffer.alloc(4 * 1024 * 1024, 1));
+    r = await hook(LIMIT, noted);
+    let now = await run(id);
+    check('when the limit comes the run waits for the hour Claude gave', r.code === 0 && !r.out && now.status === 'waiting' && now.until === until * 1000, [r, now]);
+    check('with the notes, the proofs and the work', (await half(id)).words['notas.md'] === 'Falta ver no telemóvel.\n' && Object.keys(now.files).length === 1);
+    check('without what is too big, saying so', (await half(id)).left.join() === 'enorme.bin' && (await half(id)).files.length === 4, (await half(id)).left);
+    check('and nothing of it is a proposal', !(await rtdb.get('coach/_admin/changes')) && !(await rtdb.get('coach/_admin/drafts')));
+
+    const old = folder, newer = await moveOn();
+    r = await scout('start', newer);
+    check('the next session has it all back', r.code === 0 && fs.readFileSync(file('site/timer.js'), 'utf8') === 'const a = 1;\nconst b = 5; // "ção"\n' && !fs.existsSync(file('site/old.js')) && fs.readFileSync(file('site/foto.png')).equals(png) && (fs.statSync(file('site/novo.sh')).mode & 0o111) !== 0 && fs.readFileSync(file('evidence/antes.png')).equals(png) && fs.readFileSync(file('notas.md'), 'utf8') === 'Falta ver no telemóvel.\n', r);
+    check('and is told what was done and what is missing', /já vinha a meio\. Não recomeces/.test(r.out) && /4 ficheiros mudados/.test(r.out) && /- Mudei o timer/.test(r.out) && !/- O agente começou/.test(r.out) && /grandes: enorme\.bin/.test(r.out) && /evidence\/antes\.png/.test(r.out), r.out);
+    fs.writeFileSync(file('proposal.json'), JSON.stringify({ ...PROPOSAL, evidence: [{ file: 'evidence/antes.png', note: 'x' }] }));
+    asked.length = 0;
+    r = await scout('finish');
+    check('the tests it ran still count, and the proofs are not sent again', r.code === 0 && /Entregue/.test(r.out) && asked.length === 1, r);
+    check('what it delivers is the whole change', (await rtdb.get(`coach/_admin/changes/${id}`)).files.length === 4);
+    const mine = folder;
+    folder = old;
+    r = await scout('step', 'Ainda aqui estou');
+    check('the old session is sent away', r.code === 1 && /continuou noutra sessão/.test(r.out), r);
+    check('and may stop', (await hook({ hook_event_name: 'Stop' })).out === '');
+    folder = mine;
+    asked.length = 0;
+    check('after delivering, the limit is nobody\'s business', !(await hook(LIMIT, noted)).out && !(await hook({ hook_event_name: 'Stop' })).out && !asked.length);
+
+    ({ id, code, cookie } = await launched());
+    await scout('start', code);
+    write({ bugs: [{ ...bug, evidence: proof('evidence/nada.png') }], mode: 'both' });
+    r = await hook({ ...LIMIT, last_assistant_message: 'x' });
+    check('a report is kept as good as it is, for the owner too', (await run(id)).status === 'waiting' && !(await run(id)).until && /nada\.png/.test(await rtdb.get(`coach/_admin/drafts/${id}`)), r);
+    // The site has moved on so much that this commit is not in the new copy.
+    await rtdb.set(`coach/_admin/halves/${id}`, JSON.stringify({ ...await half(id), base: 'f'.repeat(40), files: [{ path: 'timer.js', op: 'put', mode: '100644', encoding: 'utf-8', content: 'meu\n' }, { path: '../fora.js', op: 'put', mode: '100644', encoding: 'utf-8', content: 'x' }] }));
+    r = await scout('start', await moveOn());
+    check('work on a version that is gone is put next to the copy', r.code === 0 && /refaz sobre a versão atual/.test(r.out) && fs.readFileSync(file('previous/timer.js'), 'utf8') === 'meu\n' && fs.readFileSync(file('site/timer.js'), 'utf8') === 'const a = 1;\nconst b = 2;\n' && !fs.existsSync(path.join(tmp, 'fora.js')), r);
+    check('with the report', JSON.parse(fs.readFileSync(file('report.json'), 'utf8')).bugs.length === 1);
+
+    ({ id, code, cookie } = await launched());
+    for (const content of [`Código: ${code}\nModo: both`, [{ type: 'text', text: 'instruções' }, { type: 'text', text: `Código: ${code}\nModo: both` }]]) {
+        await rtdb.patch(`coach/_admin/runs/${id}`, { status: 'starting' });
+        await hook(LIMIT, [{ type: 'mode' }, { type: 'user', message: { content } }, noted[1]]);
+        check('a session stopped before it began finds the code in the message', (await run(id)).status === 'waiting' && (await run(id)).until === until * 1000, await run(id));
+    }
+    asked.length = 0;
+    for (const lines of [[], [{ type: 'user', message: { content: 'Muda o timer' } }], [{ type: 'user', message: { content: [{ type: 'tool_result', content: `Código: ${code}` }] } }], [{ type: 'assistant', message: { content: `Código: ${code}` } }]]) for (const event of [LIMIT, { hook_event_name: 'Stop' }]) {
+        r = await hook(event, lines);
+        check('in a session that is not an agent\'s it does nothing', r.code === 0 && !r.out && !asked.length && !fs.existsSync(folder), r);
+    }
+    for (const event of ['', '{', '[]', 'null']) check(`“${event}” does not trouble it`, (await hook(event)).code === 0);
+
+    await scout('start', code);
+    r = await hook({ hook_event_name: 'Stop' });
+    check('an agent that stops without delivering is told to go on', JSON.parse(r.out).decision === 'block' && /ainda não foi entregue/.test(JSON.parse(r.out).reason), r);
+    check('once', !(await hook({ hook_event_name: 'Stop', stop_hook_active: true })).out);
+    // The words of the message, for when Claude Code keeps its record in some other way.
+    const inZone = (at, timeZone, options) => new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', minute: '2-digit', hour12: true, ...options }).format(at).replace(/\s(AM|PM)/, (_, half12) => half12.toLowerCase()).replace(':00', '');
+    const soon = (Math.floor(Date.now() / 60000) + 95) * 60000, far = soon + 3 * 24 * 3600 * 1000;
+    for (const [said, at] of [[`resets ${inZone(soon, 'UTC')} (UTC)`, soon], [`resets ${inZone(soon, 'America/New_York')} (America/New_York)`, soon], [`resets ${inZone(far, 'Europe/Lisbon', { month: 'short', day: 'numeric' })} (Europe/Lisbon)`, far], ['resets em breve', undefined], ['', undefined]]) {
+        await hook({ ...LIMIT, last_assistant_message: `You've hit your weekly limit · ${said}` });
+        check(`“${said}” is understood`, (await run(id)).status === 'waiting' && (await run(id)).until === at, [(await run(id)).until, at]);
+    }
+    trouble = Array(60).fill(502);
+    r = await hook(LIMIT, noted);
+    check('with the panel down it gives up in silence', r.code === 0 && !r.out, r);
+    trouble = [];
 
     /* ---- the owner ends it --------------------------------------------------------- */
     ({ id, code, cookie } = await launched());

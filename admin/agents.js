@@ -16,11 +16,15 @@
     const WORKS = { bugs: 'Procura bugs', features: 'Procura ideias', both: 'Procura bugs e ideias', change: 'Muda o site' };
     const TONES = ['Verde', 'Violeta', 'Laranja', 'Azul', 'Rosa', 'Cinzento'];
     const STATES = {
-        starting: ['A arrancar'], running: ['A decorrer', 'good'], collecting: ['A guardar', 'good'],
+        starting: ['A arrancar'], running: ['A decorrer', 'good'], waiting: ['Pendente', 'wait'], collecting: ['A guardar', 'good'],
         done: ['Concluída', 'good'], partial: ['Parcial'], stopped: ['Parada'], failed: ['Falhou', 'bad'],
     };
 
     const stateChip = (run) => (run.quiet ? chip('Sem notícias', 'bad') : chip(...STATES[run.status]));
+    /** When one that waits for the plan's usage goes on: only the hour, if it is today. */
+    const goesOn = (run) => `${run.until ? 'retoma' : 'volta a tentar'} ${day.format(run.resumeAt) === day.format(Date.now()) ? 'às' : 'a'} ${(day.format(run.resumeAt) === day.format(Date.now()) ? time : dateTime).format(run.resumeAt)}`;
+    /** It can go on in another session: it waits, or nobody knows of it. */
+    const canResume = (run) => run.status === 'waiting' || run.quiet;
     const lasted = (ms) => { const all = Math.round(ms / 60000); return all < 1 ? 'menos de 1 min' : all < 60 ? `${all} min` : `${Math.floor(all / 60)} h ${all % 60} min`; };
     // What the server calls the areas, from the last list it sent.
     let names = {};
@@ -68,6 +72,13 @@
         announce('Agente parado');
         pulse();
         return true;
+    }
+
+    async function resumeRun(id) {
+        const { run } = await api('run-resume', { method: 'POST', body: { id } });
+        pulse();
+        if (run.status !== 'waiting') return announce('O agente está a retomar o trabalho');
+        await ask('Ainda não deu', [el('p', {}, run.error || 'O Claude ainda não aceita mais trabalho, porque o teu plano continua no limite.'), el('p', {}, `O agente continua pendente e ${goesOn(run)}.`)], null, { no: 'Fechar' });
     }
 
     /* ---- one agent at work ---------------------------------------------- */
@@ -127,16 +138,20 @@
     /** A card that follows one of the open runs. How much of it shows depends on the room it gets (admin.css, .station). */
     function station(first) {
         const eye = monitor(), term = terminal();
-        const state = el('span'), begun = el('span'), title = link(`execucoes/${first.id}`), steps = el('ol', { class: 'timeline' });
+        const state = el('span'), begun = el('span', { class: 'begun' }), title = link(`execucoes/${first.id}`), steps = el('ol', { class: 'timeline' });
         const agent = agentOf(first), about = `${agent.name}, ${subject(first)}`;
+        const resume = button(icon('play'), () => resumeRun(first.id), { kind: 'round', title: 'Retomar já', 'aria-label': `Retomar já: ${about}` });
         const node = el('article', { class: 'card station', 'data-run': first.id }, el('div', { class: 'station-in' },
             el('div', { class: 'station-top' }, face(agent), el('div', {}, el('h3', {}, title), el('p', { class: 'soft' }, state, begun)),
-                el('div', { class: 'actions' }, link(`execucoes/${first.id}`, { class: 'btn round see', title: 'Ver tudo', 'aria-label': `Ver tudo: ${about}` }, icon('expand')),
-                    button(icon('stop'), () => stopRun(first.id), { kind: 'round bad', title: 'Parar', 'aria-label': `Parar: ${about}` }))),
+                el('div', { class: 'actions' }, resume, link(`execucoes/${first.id}`, { class: 'btn round see', title: 'Ver tudo', 'aria-label': `Ver tudo: ${about}` }, icon('expand')),
+                    button(icon('stop'), () => stopRun(first.id), { kind: 'round bad stop', title: 'Parar', 'aria-label': `Parar: ${about}` }))),
             eye.node, term.node, steps));
         function update(run) {
             title.textContent = subject(run);
-            begun.textContent = `${agent.name} · ${ago(run.at)}`;
+            begun.textContent = run.status === 'waiting' ? `${goesOn(run)} · ${agent.name}` : `${agent.name} · ${ago(run.at)}`;
+            resume.hidden = !canResume(run);
+            node.classList.toggle('can-resume', canResume(run));
+            node.classList.toggle('is-waiting', run.status === 'waiting');
             state.replaceChildren(stateChip(run));
             eye.update(run);
             term.update(run.term);
@@ -157,14 +172,21 @@
     function strip(make) {
         const node = el('nav', { class: 'strip', 'aria-label': 'Agentes a trabalhar' });
         let drawn = null, on = null;
-        const mark = (id) => { on = id; for (const one of node.children) one.toggleAttribute('aria-current', one.dataset.id === id); };
+        const mark = (id) => {
+            on = id;
+            for (const one of node.children) {
+                one.toggleAttribute('aria-current', one.dataset.id === id);
+                // With many of them it is wider than the screen; the page itself stays where it is.
+                if (one.dataset.id === id && node.scrollWidth > node.clientWidth) node.scrollTo({ left: one.offsetLeft - (node.clientWidth - one.offsetWidth) / 2 });
+            }
+        };
         return { node, mark, update(runs) {
-            const now = runs.map(run => `${run.id}${run.quiet}`).join();
+            const now = runs.map(run => `${run.id}${run.quiet}${run.status === 'waiting'}`).join();
             if (now === drawn) return;
             drawn = now;
             // The same agent can be on two things at once: then what it is on tells them apart.
             const named = (run) => (runs.filter(other => agentOf(other).name === agentOf(run).name).length < 2 ? agentOf(run).name : run.item || run.mode === 'change' ? subject(run) : nameOf(run.area));
-            node.replaceChildren(...runs.map(run => make(run, { 'data-id': run.id, class: run.quiet && 'is-bad', title: subject(run), 'aria-label': `${agentOf(run).name}: ${subject(run)}` }, face(agentOf(run)), el('span', {}, named(run)))));
+            node.replaceChildren(...runs.map(run => make(run, { 'data-id': run.id, class: run.quiet ? 'is-bad' : run.status === 'waiting' && 'is-waiting', title: subject(run), 'aria-label': `${agentOf(run).name}: ${subject(run)}${run.status === 'waiting' ? ', pendente' : ''}` }, face(agentOf(run)), el('span', {}, named(run)))));
             node.hidden = runs.length < 2;
             mark(on);
         } };
@@ -223,8 +245,9 @@
         return { node, update(runs) {
             const working = runs.filter(run => agentOf(run).id === agent.id);
             if (working.length) agent.last = { id: working[0].id, at: working[0].at };
-            node.classList.toggle('is-working', working.length > 0);
-            last.replaceChildren(' · ', agent.last ? link(`execucoes/${agent.last.id}`, {}, working.length ? 'a trabalhar agora' : ago(agent.last.at)) : 'ainda não trabalhou');
+            const busyNow = working.filter(run => run.status !== 'waiting');
+            node.classList.toggle('is-working', busyNow.length > 0);
+            last.replaceChildren(' · ', agent.last ? link(`execucoes/${agent.last.id}`, {}, busyNow.length ? 'a trabalhar agora' : working.length ? 'pendente' : ago(agent.last.at)) : 'ainda não trabalhou');
         } };
     }
 
@@ -319,7 +342,7 @@
                     data.item.visibility === 'private' && el('p', { class: 'notice' }, 'É privado. A correção vai para um repositório público, por isso o agente não explica nela o problema em pormenor. Lê bem o texto da proposta antes de aprovares.')),
                 el('form', { class: 'card form', onsubmit: submit },
                     field('Agente', who), does, where, wish,
-                    el('p', { class: 'soft' }, 'Conta para os limites do teu plano do Claude, como uma conversa longa. O modelo é o que escolheste na tarefa, em ', outside('https://claude.ai/code/routines', 'claude.ai'), '.'),
+                    el('p', { class: 'soft' }, 'Conta para os limites do teu plano do Claude, como uma conversa longa. Se chegar ao limite, fica pendente e continua sozinho quando ele voltar. O modelo é o que escolheste na tarefa, em ', outside('https://claude.ai/code/routines', 'claude.ai'), '.'),
                     el('div', { class: 'actions' }, start, preview))];
         });
     }
@@ -459,9 +482,22 @@
                 ]));
                 warnings.replaceChildren(...[
                     now.error && problem({ message: now.error }),
-                    now.quiet && el('p', { class: 'notice' }, now.seenAt ? 'O agente não dá notícias há mais de 2 horas. Pode ter chegado ao limite do teu plano, ou estar à espera de ti na conversa.' : 'O agente ainda não deu sinal. Abre a conversa no Claude para veres se arrancou.'),
+                    now.status === 'waiting' && el('p', { class: 'notice' }, now.error ? 'O que o agente já fez está guardado. ' : 'O teu plano do Claude chegou ao limite de utilização. O que o agente já fez está guardado. ',
+                        now.until ? 'Retoma sozinho assim que o limite voltar: ' : 'Volta a tentar sozinho: ', when(now.resumeAt), '.',
+                        now.alarm === false && ' Não consegui marcar essa hora no servidor, por isso deixa o painel aberto ou carrega em “Retomar já” quando quiseres.'),
+                    now.quiet && el('p', { class: 'notice' }, now.seenAt ? 'O agente não dá notícias há mais de 2 horas. Pode estar à espera de ti na conversa. Se ela parou, retoma: continua noutra conversa, a partir do que ficou guardado.' : 'O agente ainda não deu sinal. Abre a conversa no Claude para veres se arrancou, ou retoma para tentar outra vez.'),
                 ].filter(Boolean));
                 eye.update(now);
+                act(now);
+            };
+            let acting = null;
+            /** What can be done to it changes while it is looked at; the buttons only then. */
+            const act = (now) => {
+                const which = now.ended ? 'none' : canResume(now) ? 'resume' : 'stop';
+                if (which === acting) return;
+                if (acting) pulse();   // the top of the page says it too
+                acting = which;
+                lead(...(which === 'none' ? [] : [which === 'resume' && button(['Retomar', longer(' já')], () => resumeRun(id).finally(() => line.start()), { kind: 'main' }), button(which === 'resume' ? [icon('stop'), longer('Parar')] : 'Parar', async () => { if (await stopRun(id)) await redraw({ quietly: true }); }, { kind: 'bad', 'aria-label': 'Parar' })].filter(Boolean)));
             };
             describe(run);
 
@@ -474,7 +510,6 @@
             });
 
             if (!run.ended) {
-                lead(button('Parar', async () => { if (await stopRun(id)) await redraw({ quietly: true }); }, { kind: 'bad' }));
                 backTo('agentes');
                 line.start();
                 const others = strip((other, props, ...inside) => link(`execucoes/${other.id}`, props, ...inside));
@@ -485,7 +520,6 @@
                 return [others.node, warnings, el('div', { class: 'desk pocket live' }, el('section', { class: 'card eye' }, el('h2', { class: 'unseen' }, 'O ecrã do agente'), eye.node), which.node, said, typed, about)];
             }
 
-            lead();
             const history = el('details', { class: 'card', ontoggle: () => { if (history.open && !history.dataset.asked) { history.dataset.asked = '1'; line.start(); } } },
                 el('summary', {}, el('h2', {}, 'O que o agente foi fazendo')), run.screenAt && eye.node, line.node, run.screenAt && term.node);
             return [status, warnings, ...results(run, suspicions, bugs, ideas), run.steps > 0 && history];

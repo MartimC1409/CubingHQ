@@ -105,9 +105,14 @@ const writes = () => github.asked.filter(a => !a.startsWith('GET'));
     check('not even at the same time', [one, two].filter(x => x.status === 200).length === 1, [one.body, two.body]);
     r = await post('run-stop', { id });
     check('stopped with nothing, the bug goes back', r.body.run.status === 'stopped' && (await item('bug', 'media')).status === 'confirmed' && !(await change(id)));
-    claude.next = () => claude.problem(429, 'rate_limit_error', 'x', {});
+    claude.next = () => claude.problem(403, 'permission_error', 'x', {});
     await start(about);
     check('and also when Claude says no', (await item('bug', 'media')).status === 'confirmed');
+    claude.next = () => claude.problem(429, 'rate_limit_error', 'x', {});
+    r = await start(about);
+    check('waiting for usage it is still being dealt with', (await item('bug', 'media')).status === 'in_progress' && (await start(about)).body.error.code === 'taken');
+    await post('run-stop', { id: r.body.id });
+    check('until the owner gives up on it', (await item('bug', 'media')).status === 'confirmed');
     check('a bug that is private says so to the agent', /Privado: sim/.test(claude.sessions[1].text));
 
     /* ---- what may be proposed ---------------------------------------------------- */

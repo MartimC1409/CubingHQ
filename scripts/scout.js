@@ -7,6 +7,14 @@
      node scripts/scout.js screen <imagem>  shows the owner a picture
      node scripts/scout.js save             checks the work and sends what there is so far
      node scripts/scout.js finish           the same, and ends the run; refuses while something is wrong
+     node scripts/scout.js hook             for Claude Code, not for the agent: .claude/settings.json
+                                            calls it when a session stops. In any session that is
+                                            not an agent's it does nothing
+
+   When the plan's usage is spent the session stops half way, and the panel
+   goes on with the run in another one. What that one needs goes to the
+   panel with every step and when the session stops: how the copy is, what
+   was written down and the proofs. start puts it all back.
 
    The work is report.json, or in the mode "change" proposal.json and
    whatever is different in the copy.
@@ -31,9 +39,14 @@ const FILE_MAX = 1.5 * 1024 * 1024;
 const SCREEN_MAX = 400 * 1024;
 // Vercel takes 4.5 MB in a request.
 const BODY_MAX = 4.3 * 1024 * 1024;
+const HALF_MAX = 3.5 * 1024 * 1024;
+const PROOFS_MAX = 40;
 const LOOK_MS = Number(process.env.SCOUT_LOOK_MS) || 4000;
 const TAIL = 6000;
 const TESTS = 'npm test';
+const CODE = /^(\d{13}-[0-9a-f]{8}\.){1,2}[\w-]+$/;
+/** What the agent writes in its folder, besides the proofs. */
+const WORDS = ['report.json', 'proposal.json', 'notas.md'];
 const ROOT = path.join(__dirname, '..');
 const at = (name) => path.join(DIR, name);
 
@@ -46,7 +59,7 @@ const state = () => {
 const remember = (value) => fs.writeFileSync(at('run.json'), JSON.stringify(value), { mode: 0o600 });
 const wait = (ms) => new Promise(done => setTimeout(done, ms));
 
-/** The owner ended the run. */
+/** The owner ended the run, or it went on in another session. */
 class Over extends Stop { }
 
 /** Asks again when there is no answer or the panel is busy; everything sent can be sent twice. */
@@ -71,23 +84,27 @@ async function send(code, body, tries = TRIES) {
     throw new Stop(`O painel não respondeu depois de ${tries} tentativas: ${last} O trabalho está em ${DIR}; tenta outra vez daqui a uns minutos.`);
 }
 
+const HELLO = 'O agente começou';
+
 async function start(code) {
-    if (!/^\d{13}-[0-9a-f]{8}\.[\w-]+$/.test(code || '')) throw new Stop('O código não tem o formato certo. Copia-o inteiro da mensagem do painel.');
+    if (!CODE.test(code || '')) throw new Stop('O código não tem o formato certo. Copia-o inteiro da mensagem do painel.');
     // The panel knows the session by the name in its address on claude.ai.
     const session = (process.env.CLAUDE_CODE_REMOTE_SESSION_ID || '').replace(/^cse_/, 'session_');
-    const { mode, area, previous } = await send(code, { hello: true, step: 'O agente começou', ...(/^session_[A-Za-z0-9]+$/.test(session) && { session }) });
+    const { mode, area, previous, before } = await send(code, { hello: true, step: HELLO, ...(/^session_[A-Za-z0-9]+$/.test(session) && { session }) });
     fs.mkdirSync(at('evidence'), { recursive: true });
-    if (!fs.existsSync(at('site'))) {
+    const empty = !fs.existsSync(at('site'));
+    if (empty) {
         execFileSync('git', ['clone', '--quiet', ROOT, at('site')], { stdio: ['ignore', 'ignore', 'inherit'] });
         execFileSync('git', ['-C', at('site'), 'remote', 'remove', 'origin']);
     }
     const base = fs.existsSync(at('run.json')) ? state().base : git('rev-parse', 'HEAD').trim();
     remember({ code, mode, area, base, sent: {}, checks: {} });
     if (previous) unpack(previous);
+    const earlier = before && empty ? await restore(before) : [];
     console.log([
         `Tudo pronto. Modo: ${mode}. Área: ${area}.`, `Trabalha em ${at('site')}, uma cópia sem ligação ao GitHub.`,
         mode === 'change' ? `Proposta: ${at('proposal.json')}. As alterações são o que mudares na cópia.` : `Relatório: ${at('report.json')}`,
-        `Provas: ${at('evidence')}/`, previous && `Proposta anterior: ${at('previous')}/, feita sobre o commit ${previous.baseCommit}.`,
+        `Provas: ${at('evidence')}/`, previous && `Proposta anterior: ${at('previous')}/, feita sobre o commit ${previous.baseCommit}.`, ...earlier,
     ].filter(Boolean).join('\n'));
 }
 
@@ -104,6 +121,155 @@ function unpack({ files }) {
         fs.writeFileSync(at(`previous/${name}`), Buffer.from(file.content, file.encoding === 'base64' ? 'base64' : 'utf8'));
     }
     if (gone.length) fs.writeFileSync(at('previous-apagados.txt'), `${gone.join('\n')}\n`);
+}
+
+/* ---- from one session to the next ---------------------------------------- */
+
+const sha1 = (bytes) => crypto.createHash('sha1').update(bytes).digest('hex');
+/** How much it takes inside a request, where it is text inside text. */
+const weight = (value) => Buffer.byteLength(JSON.stringify(JSON.stringify(value)));
+
+/** The work as it stands, good or not, as text; null when the panel has it already. */
+function unsaved({ base, checks, half }) {
+    const words = {}, files = [], left = [];
+    for (const name of WORDS) if (fs.existsSync(at(name))) words[name] = fs.readFileSync(at(name), 'utf8');
+    let room = HALF_MAX - weight({ base, checks, words });
+    for (const file of changedFiles(base)) {
+        const size = weight(file);
+        if (size > room) { left.push(file.path); continue; }
+        room -= size;
+        files.push(file);
+    }
+    const text = JSON.stringify({ base, checks, words, files, left });
+    return room < 0 || sha1(text) === half ? null : text;
+}
+
+/** Sends it, with something else or alone. It is only a precaution: what fails here stops nothing. */
+async function keep(more, tries) {
+    const run = state();
+    let text = null;
+    try { text = unsaved(run); } catch (err) { /* git is busy, or a file went away: the next one will do */ }
+    if (!text && !more) return;
+    await send(run.code, { ...more, ...(text && { half: text }) }, tries);
+    if (text) remember({ ...state(), half: sha1(text) });
+}
+
+/** Puts back what an earlier session left. @returns what to tell the agent about it */
+async function restore({ half, files, steps }) {
+    const { code } = state(), said = ['', 'Esta execução já vinha a meio. Não recomeces: continua de onde ficou.'];
+    if (half) {
+        const { kept: text } = await send(code, { want: 'half' });
+        const old = JSON.parse(text);
+        for (const name of WORDS) if (old.words[name]) fs.writeFileSync(at(name), old.words[name]);
+        let same = true;
+        try { git('checkout', '--quiet', '--detach', `${old.base}^{commit}`); } catch (err) { same = false; }
+        if (same) {
+            for (const file of old.files) layDown(file);
+            remember({ ...state(), base: old.base, checks: old.checks || {}, half: sha1(text) });
+            said.push(old.files.length ? `A cópia está como estava: ${old.files.length} ${old.files.length === 1 ? 'ficheiro mudado' : 'ficheiros mudados'}. Falta só instalar outra vez com npm ci.` : 'Na cópia não havia nada mudado.');
+        } else {
+            unpack(old);
+            if (old.files.length) said.push(`O site mudou muito entretanto. O que tinhas mudado está em ${at('previous')}/: refaz sobre a versão atual.`);
+        }
+        if (old.left.length) said.push(`Ficaram de fora, por serem grandes: ${old.left.slice(0, 10).join(', ')}.`);
+        const written = WORDS.filter(name => old.words[name]);
+        if (written.length) said.push(`Também tens o que escreveste: ${written.map(at).join(', ')}.`);
+    }
+    const sent = {};
+    for (const name of files) {
+        const { kept: data } = await send(code, { want: name });
+        if (!data || !safePath(name) || !name.startsWith('evidence/')) continue;
+        const bytes = Buffer.from(data, 'base64');
+        fs.mkdirSync(path.dirname(at(name)), { recursive: true });
+        fs.writeFileSync(at(name), bytes);
+        sent[name] = sha1(bytes);
+    }
+    remember({ ...state(), sent });
+    const told = steps.filter(step => step !== HELLO).slice(-40);
+    return [...said, files.length && `Provas que já tinhas: ${files.join(', ')}`, told.length && `O que já disseste ao dono, por ordem:\n${told.map(step => `- ${step}`).join('\n')}`].filter(line => line === '' || line);
+}
+
+/** One file of an earlier session, in the copy. */
+function layDown({ path: file, op, mode, encoding, content }) {
+    const name = safePath(file);
+    // Only what can be a file of the site: a link could point anywhere.
+    if (!name || (op !== 'delete' && !/^100(644|755)$/.test(mode))) return;
+    const full = at(`site/${name}`);
+    if (op === 'delete') { fs.rmSync(full, { force: true }); return; }
+    fs.mkdirSync(path.dirname(full), { recursive: true });
+    fs.writeFileSync(full, Buffer.from(content, encoding === 'base64' ? 'base64' : 'utf8'));
+    fs.chmodSync(full, mode === '100755' ? 0o755 : 0o644);
+}
+
+/* ---- when the session stops ---------------------------------------------- */
+
+/** Claude Code's own record of the session, a line for each thing said. */
+function record(file) {
+    try { return fs.readFileSync(file, 'utf8').split('\n').map((line) => { try { return JSON.parse(line); } catch (e) { return null; } }).filter(Boolean); } catch (e) { return []; }
+}
+
+/** The code in the message of the panel, for a session that stopped before start. */
+function codeIn(lines) {
+    for (const { type, message } of lines.slice(0, 50)) {
+        if (type !== 'user' || !message) continue;
+        const parts = typeof message.content === 'string' ? [message.content] : (message.content || []).map(part => (part.type === 'text' ? part.text : ''));
+        for (const part of parts) { const [, code] = /^Código: (\S+)$/m.exec(part) || []; if (code && CODE.test(code)) return code; }
+    }
+    return null;
+}
+
+/** When the usage comes back: as Claude Code noted it, or else as it says it, “resets Jan 4, 3:04pm (UTC)”. */
+function backAt(lines, said) {
+    const noted = lines.slice(-20).reverse().find(line => line.isApiErrorMessage && line.quotaLimits && line.quotaLimits.resetsAt);
+    if (noted) return noted.quotaLimits.resetsAt * 1000;
+    const [, month, date, hour, minute = '00', half, zone] = /resets (?:([A-Z][a-z]{2}) (\d{1,2}), )?(\d{1,2})(?::(\d{2}))?(am|pm)(?: \(([\w/+-]+)\))?/.exec(said || '') || [];
+    if (!hour) return null;
+    const MINUTE = 60 * 1000, now = Math.floor(Date.now() / MINUTE) * MINUTE;
+    const format = new Intl.DateTimeFormat('en-US', { timeZone: zone, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true });
+    for (let t = now; t < now + 8 * 24 * 60 * MINUTE; t += MINUTE) {
+        const at = Object.fromEntries(format.formatToParts(t).map(({ type, value }) => [type, value]));
+        if (at.hour === hour && at.minute === minute && at.dayPeriod.toLowerCase() === half && (!month || (at.month === month && at.day === date))) return t;
+    }
+    return null;
+}
+
+/** The proofs there are in the folder, whether or not the report speaks of them yet. */
+function proofs() {
+    return fs.readdirSync(at('evidence'), { recursive: true, withFileTypes: true }).filter(entry => entry.isFile())
+        .map(entry => path.relative(DIR, path.join(entry.parentPath, entry.name))).filter(name => safePath(name) === name)
+        .filter((name) => { const { size } = fs.statSync(at(name)); return size > 0 && size <= FILE_MAX; }).slice(0, PROOFS_MAX);
+}
+
+/** Everything the next session will want. What does not get there stops nothing. */
+async function leave() {
+    const run = state();
+    const tries = [
+        async () => { for (const name of proofs()) await sendProof(name, fs.readFileSync(at(name)), 2); },
+        // A change goes to the owner only when it is whole. A report is good at any time.
+        async () => { if (run.mode !== 'change') await send(run.code, read(run).body, 2); },
+        () => keep(null, 2),
+    ];
+    for (const part of tries) { try { await part(); } catch (err) { if (err instanceof Over) throw err; } }
+}
+
+/** What Claude Code calls when the agent's turn ends: by itself, or because the usage is spent. */
+async function hook() {
+    let input = '';
+    for await (const part of process.stdin) input += part;
+    const event = JSON.parse(input);
+    let run = null;
+    try { run = state(); } catch (err) { /* it never started, or this is somebody else's session */ }
+    if (run && run.over) return;
+    if (event.hook_event_name === 'Stop') {
+        // Close to the limit Claude rounds off and ends its turn as if it was done. Told to go
+        // on, either it does or it finds the limit. Only once: again, and it has its reasons.
+        if (run && !event.stop_hook_active) console.log(JSON.stringify({ decision: 'block', reason: 'Esta execução ainda não foi entregue. Se falta trabalho, continua. Se já acabaste, corre node scripts/scout.js finish, mesmo que não tenhas encontrado nada. Se estás à espera de um comando em segundo plano, espera que ele acabe.' }));
+        return;
+    }
+    const lines = record(event.transcript_path), code = run ? run.code : codeIn(lines);
+    if (!code) return;
+    if (run) await leave();
+    await send(code, { pause: { until: backAt(lines, event.last_assistant_message) } });
 }
 
 /* ---- working where the owner can see ------------------------------------ */
@@ -239,6 +405,14 @@ function read({ mode, area }) {
     return { body: { report: text }, wrong, cut, files, counts: `${report.bugs.length} bugs, ${report.ideas.length} ideias, ${report.suspicions.length} suspeitas` };
 }
 
+/** Sends a proof, unless the panel has it as it is. */
+async function sendProof(name, bytes, tries) {
+    const run = state(), print = sha1(bytes);
+    if (run.sent[name] === print) return;
+    await send(run.code, { file: { name, data: bytes.toString('base64') } }, tries);
+    remember({ ...state(), sent: { ...run.sent, [name]: print } });
+}
+
 async function deliver(final) {
     const run = state();
     let found;
@@ -247,14 +421,9 @@ async function deliver(final) {
     if (wrong.length) console.log(`Por corrigir:\n${wrong.map(w => `- ${w}`).join('\n')}`);
     if (cut.length) console.log(`Encurtado pelo painel:\n${cut.map(c => `- ${c}`).join('\n')}`);
     if (final && wrong.length) throw new Stop('Nada foi entregue. Corrige ou retira o que está na lista e repete o finish.');
-    for (const [name, bytes] of files) {
-        const print = crypto.createHash('sha1').update(bytes).digest('hex');
-        if (run.sent[name] === print) continue;
-        await send(run.code, { file: { name, data: bytes.toString('base64') } });
-        run.sent[name] = print;
-        remember(run);
-    }
+    for (const [name, bytes] of files) await sendProof(name, bytes);
     const { warnings } = await send(run.code, { ...body, final });
+    if (final) remember({ ...state(), over: true });
     if (warnings && warnings.length) console.log(`O painel vai avisar o dono:\n${warnings.map(w => `- ${w}`).join('\n')}`);
     console.log(final ? `Entregue: ${counts}. A execução acabou.` : `Guardado no painel: ${counts}. Ainda não está entregue: isso é com o finish.`);
 }
@@ -264,12 +433,14 @@ const COMMANDS = {
     async step(words) {
         const text = words.join(' ').trim();
         if (!text) throw new Stop('Diz o que estás a fazer: node scripts/scout.js step "texto"');
-        await send(state().code, { step: text.slice(0, 300) });
+        await keep({ step: text.slice(0, 300) });
     },
     run: work,
     screen: ([file]) => show(file),
-    save: () => deliver(false),
+    save: async () => { await deliver(false); await keep().catch((err) => { if (err instanceof Over) throw err; }); },
     finish: () => deliver(true),
+    // Whoever is at the keyboard did not ask for this: it is silent, and never fails.
+    hook: () => hook().catch((err) => { if (err instanceof Over) throw err; }),
 };
 
 const [name, ...rest] = process.argv.slice(2);
@@ -277,6 +448,8 @@ const [name, ...rest] = process.argv.slice(2);
     if (!Object.hasOwn(COMMANDS, name || '')) throw new Stop('Comandos: start <código>, step "texto", run <comando>, screen <imagem>, save, finish');
     await COMMANDS[name](rest);
 })().catch((err) => {
+    if (err instanceof Over && fs.existsSync(at('run.json'))) remember({ ...state(), over: true });
+    if (name === 'hook') return;
     console.error(err instanceof Stop ? err.message : err);
     process.exit(1);
 });
