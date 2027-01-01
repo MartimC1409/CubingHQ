@@ -5677,8 +5677,12 @@
             : i18nT('dash.roundComplete', 'Round Complete!');
         $('#round-end-overlay').style.display = 'flex';
 
+        const played = { event: state.event, average: avg };
+        const against = againstTimer(played);
+        $('#round-end-compare').textContent = timerSentence(played, against, true);
+
         if (placement <= 3) spawnConfetti();
-        saveToHistory(avg, placement, total, best);
+        saveToHistory(avg, placement, total, best, against && against.usual);
         saveSimState();
     }
 
@@ -5733,8 +5737,74 @@
         saveSimState();
     }
 
+    // ========== AGAINST THE TIMER ==========
+    /**
+     * A round's average next to the recent one of the same event on the
+     * timer, in seconds: { usual, gap }, or { missing } solves to have one.
+     * null when there is nothing to compare: a DNF average, or an event
+     * that is not a time. A past round is compared with the timer of its day.
+     */
+    function againstTimer(entry) {
+        const Comp = window.TR && window.TR.comp;
+        // JSON has no Infinity: a DNF comes back from storage as null.
+        if (!Comp || !Number.isFinite(entry.average) || Comp.SKIP.has(entry.event)) return null;
+        let usual = entry.usual;
+        if (!usual) {
+            const recent = Comp.timerRecent(entry.event, entry.date ? Date.parse(entry.date) : undefined);
+            if (recent.missing) return { missing: recent.missing };
+            usual = Math.round(recent.mean / 10) / 100;
+        }
+        return { usual, gap: Math.round((entry.average - usual) * 100) / 100 };
+    }
+
+    /** "2.45 s", or "1:03.55" from a minute up. */
+    function gapText(gap) {
+        const size = Math.abs(gap);
+        return size < 60 ? `${formatTime(size)} s` : formatTime(size);
+    }
+
+    /** What againstTimer found, in words. now: the round has just ended. */
+    function timerSentence(entry, against, now) {
+        if (!against) return '';
+        const eventStr = EVENT_NAMES[entry.event] || entry.eventName;
+        if (against.missing) {
+            // Solves done today do not change what the timer had back then.
+            if (!now) return i18nT('sim.vs.short', 'The timer did not have enough {event} solves by then to compare.').replace('{event}', eventStr);
+            return (against.missing === 1
+                ? i18nT('sim.vs.missingOne', 'To compare with the timer you need {n} more {event} solve there.')
+                : i18nT('sim.vs.missing', 'To compare with the timer you need {n} more {event} solves there.'))
+                .replace('{n}', against.missing).replace('{event}', eventStr);
+        }
+        const diff = against.gap > 0 ? i18nT('sim.vs.more', '{s} more')
+            : against.gap < 0 ? i18nT('sim.vs.less', '{s} less')
+                : i18nT('sim.vs.same', 'the same');
+        return (now
+            ? i18nT('sim.vs.now', 'You did {a}. On the timer, your recent average is {u}: {d} here.')
+            : i18nT('sim.vs.then', 'You did {a}. On the timer, your recent average was {u}: {d} here.'))
+            .replace('{a}', formatTime(entry.average)).replace('{u}', formatTime(against.usual))
+            .replace('{d}', diff.replace('{s}', gapText(against.gap)));
+    }
+
+    /** The differences of each event with three rounds or more, oldest first. One round alone says little. */
+    function renderSimTrend() {
+        const byEvent = new Map();
+        state.history.forEach(entry => {
+            const against = againstTimer(entry);
+            if (!against || against.missing) return;
+            byEvent.set(entry.event, [against.gap, ...(byEvent.get(entry.event) || [])]);
+        });
+        const sign = (gap) => (gap > 0 ? '+' : gap < 0 ? '−' : '');
+        const lines = [...byEvent].filter(([, gaps]) => gaps.length >= 3).map(([event, gaps]) => {
+            const list = gaps.slice(-6).map(gap => `<span>${esc(sign(gap) + gapText(gap))}</span>`).join(' → ');
+            return `<p>${esc(i18nT('sim.trend', 'Difference from the timer in {event}, oldest to newest:').replace('{event}', EVENT_NAMES[event] || event))} ${list}</p>`;
+        });
+        const box = $('#sim-trend');
+        box.innerHTML = lines.join('');
+        box.hidden = lines.length === 0;
+    }
+
     // ========== HISTORY ==========
-    function saveToHistory(avg, placement, total, best) {
+    function saveToHistory(avg, placement, total, best, usual) {
         const entry = {
             id: Date.now(),
             date: new Date().toISOString(),
@@ -5749,7 +5819,9 @@
             placement, total,
             solves: [...state.solves],
             goal: state.goalTime,
-            wcaId: state.playerWcaId
+            wcaId: state.playerWcaId,
+            // The timer's recent average on that day, in seconds, if there was one.
+            usual: usual || undefined
         };
 
         state.history.unshift(entry);
@@ -5767,6 +5839,7 @@
     function renderHistory() {
         const list = $('#history-list');
         const empty = $('#history-empty');
+        renderSimTrend();
 
         if (state.history.length === 0) {
             empty.style.display = 'block';
@@ -5791,6 +5864,9 @@
             // in the language of the day they were saved.
             const roundStr = entry.round && entry.numRounds ? getRoundName(entry.round, entry.numRounds) : entry.roundName;
             const eventStr = EVENT_NAMES[entry.event] || entry.eventName;
+            const against = againstTimer(entry);
+            const sentence = `<p class="history-item-vs">${esc(timerSentence(entry, against, false))}</p>`;
+            const attempts = (entry.solves || []).map(s => `<li>${esc(s.penalty === 'dnf' ? 'DNF' : timeStr(s.result) + (s.penalty === '+2' ? ' (+2)' : ''))}</li>`).join('');
 
             item.innerHTML = `
                 <div class="history-item-header">
@@ -5803,6 +5879,8 @@
                     <div class="history-stat"><span class="history-stat-label">${esc(i18nT('history.best', 'Best'))}</span><span class="history-stat-value">${esc(timeStr(entry.best))}</span></div>
                     <div class="history-stat"><span class="history-stat-label">${esc(i18nT('history.placement', 'Placement'))}</span><span class="history-stat-value">${esc(`${entry.placement}/${entry.total}`)}</span></div>
                 </div>
+                ${against && !against.missing ? sentence : ''}
+                ${attempts ? `<details class="history-item-solves"><summary>${esc(i18nT('sim.seeTimes', 'See the times'))}</summary><ol>${attempts}</ol>${against && against.missing ? sentence : ''}</details>` : ''}
             `;
             list.appendChild(item);
         });

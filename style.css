@@ -1746,6 +1746,50 @@ body {
     color: var(--clr-text);
 }
 
+/* Against the timer: a fact, in the same colour whichever way it goes. */
+.sim-trend,
+.history-item-vs,
+.round-end-compare {
+    color: var(--clr-text-secondary);
+    font-size: 0.9rem;
+    line-height: 1.6;
+}
+
+.sim-trend { margin-bottom: var(--space-md); }
+.sim-trend p { margin: 0; }
+.sim-trend span { font-family: var(--font-mono); font-weight: 600; color: var(--clr-text); white-space: nowrap; }
+.history-item-vs { margin: var(--space-sm) 0 0; }
+.round-end-compare { margin: calc(-1 * var(--space-md)) 0 var(--space-xl); }
+/* A tall card on a small phone scrolls, so its buttons stay within reach. */
+.round-end-overlay { overflow-y: auto; }
+.round-end-card { margin: auto; }
+@media (max-width: 850px) { .round-end-overlay { padding-bottom: calc(72px + env(safe-area-inset-bottom)); } }
+.round-end-compare:empty { display: none; }
+
+.history-item-solves summary {
+    display: inline-block;
+    padding: 0.7rem 0;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--clr-text);
+    cursor: pointer;
+}
+
+.history-item-solves summary::before { content: "\25B8"; display: inline-block; width: 1.1em; }
+.history-item-solves[open] summary::before { content: "\25BE"; }
+.history-item-solves summary::-webkit-details-marker { display: none; }
+
+.history-item-solves ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 1.4rem;
+    margin: 0;
+    padding: 0;
+    list-style-position: inside;
+    font-family: var(--font-mono);
+    color: var(--clr-text);
+}
+
 /* ============================================================
    TOAST NOTIFICATIONS
    ============================================================ */
