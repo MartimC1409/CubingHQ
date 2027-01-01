@@ -189,9 +189,10 @@ async function call(handlerPath, req, env) {
     r = await call('../api/auth/_signup.js', { body: { email: 'not-an-address', password: 'a good password' } });
     eq('a bad address is refused at signup', r.status, 400);
 
-    // No display name: derived from the address rather than left blank.
+    // No display name: a neutral one, never taken from the address
+    // (the whole of it is in test_display_names.js).
     r = await call('../api/auth/_signup.js', { body: { email: 'solo@example.com', password: 'a good password' } });
-    eq('a nameless signup still gets a name', r.body.user.name, 'solo');
+    eq('a nameless signup still gets a name', r.body.user.name, 'Cuber');
 
     /* ---- the welcome email ------------------------------------------ */
 

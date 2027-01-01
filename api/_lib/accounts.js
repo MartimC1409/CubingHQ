@@ -17,6 +17,7 @@
 
 const crypto = require('crypto');
 const rtdb = require('./rtdb.js');
+const { NAME_MAX, cleanName, shownName, publicName } = require('./names.js');
 
 // scrypt's cost. N=16384 is the node default and lands around 100ms on
 // a serverless instance — slow enough to matter to someone guessing,
@@ -27,7 +28,6 @@ const SALT_BYTES = 16;
 const EMAIL_MAX = 254;
 const PASSWORD_MIN = 8;
 const PASSWORD_MAX = 200;
-const NAME_MAX = 40;
 
 class AccountError extends Error {
     constructor(status, code, message) {
@@ -69,12 +69,6 @@ function checkPassword(input) {
         throw new AccountError(400, 'bad_password', 'That password is too long.');
     }
     return password;
-}
-
-function cleanName(input, email) {
-    const name = String(input == null ? '' : input).trim().replace(/\s+/g, ' ');
-    if (!name) return email.split('@')[0].slice(0, NAME_MAX) || 'Cuber';
-    return name.slice(0, NAME_MAX);
 }
 
 /**
@@ -134,6 +128,11 @@ async function verifyPassword(stored, password) {
     return key.length === expected.length && crypto.timingSafeEqual(key, expected);
 }
 
+/** A stored record as everything else gets it, its name one that can be shown; or null. */
+function known(uid, record) {
+    return record ? Object.assign({ uid }, record, { name: publicName(record), nameOk: true }) : null;
+}
+
 /** The stored record, or null. */
 async function find(email) {
     if (!rtdb.isConfigured()) throw notConfigured();
@@ -142,7 +141,7 @@ async function find(email) {
     try { record = await rtdb.get(`accounts/${uid}`); } catch (e) {
         throw new AccountError(503, 'storage', 'Accounts are temporarily unavailable.');
     }
-    return record ? Object.assign({ uid }, record) : null;
+    return known(uid, record);
 }
 
 /**
@@ -166,7 +165,8 @@ async function create({ email, password, name }) {
     const uid = uidFor(email);
     const record = {
         email,
-        name: cleanName(name, email),
+        name: cleanName(name),
+        nameOk: true,
         password: await hashPassword(password),
         createdAt: Date.now(),
         lastLoginAt: Date.now(),
@@ -177,7 +177,7 @@ async function create({ email, password, name }) {
     try { await rtdb.set(`accounts/${uid}`, record); } catch (e) {
         throw new AccountError(503, 'storage', 'Your account could not be saved. Try again shortly.');
     }
-    return { uid, email, name: record.name };
+    return { uid, email, name: record.name, nameOk: true };
 }
 
 /**
@@ -205,7 +205,7 @@ async function authenticate({ email, password }) {
         .catch(e => console.error('[accounts] could not record last login:', e.message));
 
     return {
-        uid: record.uid, email: record.email, name: record.name || 'Cuber',
+        uid: record.uid, email: record.email, name: record.name, nameOk: true,
         passwordChangedAt: record.passwordChangedAt || 0,
     };
 }
@@ -241,7 +241,7 @@ async function findByUid(uid) {
     try { record = await rtdb.get(`accounts/${uid}`); } catch (e) {
         throw new AccountError(503, 'storage', 'Accounts are temporarily unavailable.');
     }
-    return record ? Object.assign({ uid }, record) : null;
+    return known(uid, record);
 }
 
 /** Which account, if any, has claimed a WCA id. */
@@ -299,7 +299,7 @@ async function linkWca({ uid, wcaId, wcaName, wcaAccountId }) {
     }
 
     return {
-        uid, email: account.email, name: account.name || 'Cuber',
+        uid, email: account.email, name: account.name, nameOk: true,
         wcaId, wcaName: patch.wcaName,
         passwordChangedAt: account.passwordChangedAt || 0,
     };
@@ -313,7 +313,7 @@ async function unlinkWca(uid) {
     if (!account) throw new AccountError(401, 'no_account', 'That sign-in is not valid.');
     if (!account.wcaId) {
         return {
-            uid, email: account.email, name: account.name || 'Cuber', wcaId: null,
+            uid, email: account.email, name: account.name, nameOk: true, wcaId: null,
             passwordChangedAt: account.passwordChangedAt || 0,
         };
     }
@@ -331,7 +331,7 @@ async function unlinkWca(uid) {
     }
 
     return {
-        uid, email: account.email, name: account.name || 'Cuber', wcaId: null,
+        uid, email: account.email, name: account.name, nameOk: true, wcaId: null,
         passwordChangedAt: account.passwordChangedAt || 0,
     };
 }
@@ -395,7 +395,9 @@ async function ensureAccount(identity) {
     if (account) return account;
 
     const record = {
+        // The WCA's, or a session's, which session.js already checked.
         name: (identity.name || 'Cuber').slice(0, NAME_MAX),
+        nameOk: true,
         email: identity.email || null,
         wcaId: identity.wcaId || null,
         createdAt: Date.now(),
@@ -512,7 +514,7 @@ async function resetPassword({ uid, token, password }) {
     }
 
     return {
-        uid, email: account.email, name: account.name || 'Cuber',
+        uid, email: account.email, name: account.name, nameOk: true,
         wcaId: account.wcaId || null, passwordChangedAt: now,
     };
 }
@@ -580,7 +582,7 @@ async function requireVerifiedEmail(uid) {
 
 module.exports = {
     isEmailVerified, startEmailVerification, verifyEmail, requireVerifiedEmail, verifyEmailWithoutMail,
-    normalizeEmail, checkPassword, cleanName, uidFor,
+    normalizeEmail, checkPassword, cleanName, shownName, uidFor,
     hashPassword, verifyPassword, find, create, authenticate,
     findByUid, accountForWcaId, linkWca, unlinkWca, normalizeWcaId,
     setAvatar, publicProfile, ensureAccount,

@@ -36,6 +36,7 @@
 
 const rtdb = require('./rtdb.js');
 const clubs = require('./clubs.js');
+const { checkNamesIn } = require('./names.js');
 
 const safeKey = s => String(s).replace(/[.$#[\]/\x00-\x1f\x7f]/g, '_').slice(0, 128);
 
@@ -57,7 +58,16 @@ async function leagueEntries(uid, coach) {
     return out;
 }
 
-/** A copy of everything held for `uid`, as one object. */
+/** Requests, { uid: { [side]: who, sentAt } }, with names that can be shown (names.js). */
+async function requests(map, side) {
+    const who = await checkNamesIn(Object.fromEntries(Object.entries(map || {}).map(([uid, r]) => [uid, r && r[side]])));
+    return Object.fromEntries(Object.entries(map || {}).map(([uid, r]) => [uid, Object.assign({}, r, { [side]: who[uid] })]));
+}
+
+/**
+ * A copy of everything held for `uid`, as one object. Their own record is
+ * as it is stored; other people's names are as the site shows them.
+ */
 async function collect(uid) {
     const account = (await rtdb.get(`accounts/${uid}`)) || null;
     const coach = (await rtdb.get(`coach/${uid}`)) || null;
@@ -70,7 +80,7 @@ async function collect(uid) {
     ]);
     const groups = {};
     for (const gid of Object.keys((account && account.group_ids) || {})) {
-        try { const g = await rtdb.get(`groups/${gid}`); if (g) groups[gid] = g; } catch (e) { /* skip one */ }
+        try { const g = await rtdb.get(`groups/${gid}`); if (g) groups[gid] = Object.assign({}, g, { members: await checkNamesIn(g.members) }); } catch (e) { /* skip one */ }
     }
     const record = account ? Object.assign({}, account) : null;
     if (record) {
@@ -79,6 +89,8 @@ async function collect(uid) {
         delete record.resetToken;
         delete record.resetTokenHash;
         delete record.resetExpires;
+        if (record.outgoing_requests) record.outgoing_requests = await requests(record.outgoing_requests, 'to');
+        if (record.blocked) record.blocked = await checkNamesIn(record.blocked);
     }
     // The synced times come back as sessions of solves, not as storage parts.
     let times = null;
@@ -102,8 +114,8 @@ async function collect(uid) {
         account: record,
         times,
         publicProfile: (coach && coach.profile) || null,
-        friends: friends || {},
-        friendRequestsReceived: requestsIn || {},
+        friends: await checkNamesIn(friends),
+        friendRequestsReceived: await requests(requestsIn, 'from'),
         groups,
         cubeFights: { history: fightHistory || {}, record: fightStats || null },
         competitionAlerts: alerts || null,
