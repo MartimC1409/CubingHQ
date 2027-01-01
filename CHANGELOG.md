@@ -2,6 +2,14 @@
 
 ## 1 de janeiro de 2027
 
+### Painel de gestão: juntar todas as propostas num só pull request
+- **Botão "Juntar todas num só pull request" nas Alterações**, quando há duas ou mais propostas à tua espera. Aprovas todas de uma vez, os testes correm com tudo junto e fazes um só merge.
+- **Antes de juntar**, o painel mostra quais são e avisa se alguma mexe em partes sensíveis ou trata de um bug privado.
+- **Uma que mexa nas mesmas linhas que outra** fica à tua espera, com o motivo. As restantes seguem.
+- **Se fechares esse pull request sem merge**, as propostas voltam a ficar à tua espera: podes juntá-las outra vez ou aprová-las uma a uma, por exemplo para descobrir qual faz falhar os testes.
+- **Os pull requests que já estavam abertos** continuam como estão.
+- `scripts/test_admin_join_all.js` confirma tudo isto.
+
 ### Painel de gestão: corrigir todos os bugs de uma vez
 - **Botão "Corrigir todos" nos Bugs:** mostra os bugs por corrigir e entrega-os todos a um só agente. Os que já têm um agente ou um pull request não entram.
 - **Uma só proposta para todos:** aprovas uma vez, abre um pull request e fazes um merge. Quando a alteração fica publicada, os bugs passam todos a corrigidos.

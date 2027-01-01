@@ -4,7 +4,8 @@
      coach/_admin/changes/<id>        the proposal; the id is its run's
      coach/_admin/change-files/<id>   { baseCommit, files } as text
      coach/_admin/change-diffs/<id>   { <n>: hunks } as text, in the order of `files`
-     coach/_admin/pulls/<number>      { change, joined, clash } the pull requests opened here
+     coach/_admin/pulls/<number>      { change, joined, clash } the pull requests opened here;
+                                      `changes`, [{ id, title }], when it is of several
      coach/_admin/releases/<number>   what was merged here and how it went
 
    An agent only ever hands in a proposal. The owner reads it and decides,
@@ -15,6 +16,10 @@
    Agents work at the same time, so what one of them changed often finds
    main no longer as it was. mend() puts the two together (join.js) and
    leaves out only what does not go together, which an agent does again.
+
+   approveAll() opens one pull request for several proposals, put together
+   the same way. Closed without a merge, each goes back to waiting: that is
+   how the owner finds the one that fails, or takes one out.
 
    A proposal is pending, opening, open, merged or closed; rejected or
    redo when the owner did not want it as it was; answer when the agent
@@ -155,7 +160,7 @@ async function get(id) {
 }
 const page = async (before) => {
     const { rows, next } = await newest(ROOT, before);
-    return { rows: rows.map(({ id, at, status, result, title, item, agent, pr, files, error }) => ({ id, at, status, result, title, item, agent, pr, error, files: (files || []).length })), next };
+    return { rows: rows.map(({ id, at, status, result, title, item, agent, pr, files, error }) => ({ id, at, status, result, title, item, agent, pr, error, files: (files || []).length, sensitive: (files || []).filter(f => f.sensitive).map(f => f.path) })), next };
 };
 const diffsOf = async (id) => JSON.parse(await rtdb.get(`coach/_admin/change-diffs/${id}`) || '{}');
 /** What a new try starts from, as the agent's program takes it. */
@@ -310,10 +315,8 @@ function beganAs(item, before) {
     return { ...item, list: item.list.map(bug => ({ ...bug, was: was.get(bug.id) || bug.was })) };
 }
 
-/** @param confirmed  the owner said yes to the files marked in red */
-async function approve(id, confirmed) {
-    const asked = await get(id);
-    if ((asked.files || []).some(f => f.sensitive) && !confirmed) throw refuse(409, 'sensitive', 'Esta proposta mexe em partes sensíveis do site. Confirma que as viste.');
+/** Keeps a proposal for whoever is opening its pull request. @returns it */
+async function take(id) {
     const claim = crypto.randomUUID();
     const row = await rtdb.transact(path(id), (now) => {
         if (!now || !(now.status === 'pending' || (now.status === 'opening' && now.opening < Date.now() - OPENING_MS))) return undefined;
@@ -323,7 +326,27 @@ async function approve(id, confirmed) {
         if (row.status === 'opening') throw refuse(409, 'busy', 'O pull request já está a ser criado. Espera um momento.');
         throw refuse(409, 'decided', 'Esta proposta já foi decidida.');
     }
-    const change = { id, ...row };
+    return { id, ...row };
+}
+
+/** A proposal whose pull request is open: what it was for, and the one it was made to replace. */
+async function opened(change, pull, more) {
+    // If that one was still waiting.
+    const old = change.from ? await get(change.from).catch(() => null) : null;
+    if (old && old.status === 'open') await close(old.pr).catch(err => console.error('[admin] pull:', old.pr, err.message));
+    // What the bug goes back to if this one is closed too: not to that pull request.
+    const item = old ? beganAs(change.item, old.item) : change.item || null;
+    await settle(change.id, 'open', { pr: pull.number, item, decidedAt: Date.now(), ...more });
+    await items.updateEach(change.item, { status: 'in_review' });
+}
+/** Back to where it was: trying again picks up what was already made. */
+const putBack = (id, err) => settle(id, 'pending', { error: err.status ? err.message : 'Algo falhou no servidor.' }).catch(() => { });
+
+/** @param confirmed  the owner said yes to the files marked in red */
+async function approve(id, confirmed) {
+    const asked = await get(id);
+    if ((asked.files || []).some(f => f.sensitive) && !confirmed) throw refuse(409, 'sensitive', 'Esta proposta mexe em partes sensíveis do site. Confirma que as viste.');
+    const change = await take(id);
     let pull;
     try {
         const { baseCommit, files } = await filesOf(id);
@@ -336,19 +359,87 @@ async function approve(id, confirmed) {
         const tree = await github.post('/git/trees', { base_tree: base.tree.sha, tree: entries });
         pull = await openPull({ branch: branchOf(change), tree: tree.sha, parent: baseCommit, message: `${change.title}\n\n${change.summary}`, title: change.title, body: bodyOf(change), about: { change: id } });
     } catch (err) {
-        // Back to where it was: trying again picks up what was already made.
-        await settle(id, 'pending', { error: err.status ? err.message : 'Algo falhou no servidor.' }).catch(() => { });
+        await putBack(id, err);
         throw err;
     }
-    // The one it was made to replace, if that one was still waiting.
-    const old = change.from ? await get(change.from).catch(() => null) : null;
-    if (old && old.status === 'open') await close(old.pr).catch(err => console.error('[admin] pull:', old.pr, err.message));
-    // What the bug goes back to if this one is closed too: not to that pull request.
-    const item = old ? beganAs(change.item, old.item) : change.item || null;
-    await settle(id, 'open', { pr: pull.number, item, decidedAt: Date.now() });
-    await items.updateEach(change.item, { status: 'in_review' });
+    await opened(change, pull);
     await feed.say('pull-opened', change.title, `alteracoes/pr-${pull.number}`);
     return { ...change, status: 'open', pr: pull.number };
+}
+
+/**
+ * Puts proposals one after the other over what main has now.
+ * @returns { entries, kept, left: [{ id, title, why }] }  `entries`: what to
+ *          change in main; `left`: what does not go together with the ones before it
+ */
+async function together(list, main) {
+    const made = new Map(), fromGitHub = reader(), sites = new Map();
+    const read = async (sha) => made.get(sha) || fromGitHub(sha);
+    const make = (bytes) => { const sha = blobId(bytes); made.set(sha, bytes); return sha; };
+    const site = (commit) => { if (!sites.has(commit)) sites.set(commit, siteAt(commit)); return sites.get(commit); };
+    const start = await site(main), now = new Map(start), kept = [], left = [];
+    for (const change of list) {
+        const { baseCommit, files } = await filesOf(change.id);
+        const base = await site(baseCommit), theirs = new Map(base);
+        for (const f of files) { if (f.op === 'delete') theirs.delete(f.path); else theirs.set(f.path, { mode: f.mode, sha: make(bytesOf(f)) }); }
+        const { entries, clash } = await join(base, now, theirs, read);
+        if (clash.length) { left.push({ id: change.id, title: change.title, why: `Não se consegue juntar às outras: mexe nas mesmas linhas (${clash.join(', ')}).` }); continue; }
+        for (const { path: name, mode, sha, content } of entries) { if (sha === null) now.delete(name); else now.set(name, { mode, sha: sha || make(Buffer.from(content)) }); }
+        kept.push(change);
+    }
+    const changed = [...now].filter(([name, e]) => { const was = start.get(name); return !was || was.sha !== e.sha || was.mode !== e.mode; });
+    const entries = [...start.keys()].filter(name => !now.has(name)).map(name => ({ path: name, mode: '100644', type: 'blob', sha: null }));
+    for (const [name, { mode, sha }] of changed) entries.push({ path: name, mode, type: 'blob', ...(made.has(sha) ? { bytes: made.get(sha) } : { sha }) });
+    return { entries, kept, left };
+}
+
+/** What the pull request of several says: GitHub takes 65536 characters. */
+const bodyOfAll = (list) => [
+    ...list.map(c => `## ${c.title}\n\n${c.summary.length > 1500 ? `${c.summary.slice(0, 1500)}…` : c.summary}`),
+    '---\nPropostas preparadas por agentes e aprovadas em conjunto no painel do CubingHQ. O resultado que conta é o dos testes deste pull request.',
+].join('\n\n');
+
+/**
+ * One pull request for several proposals.
+ * @param confirmed  the owner said yes to the files marked in red
+ * @returns { pr, left }, those that did not go along and why; they go on waiting
+ */
+async function approveAll(ids, confirmed) {
+    // Always in the same order: two at once meet at the first one, and the news stay by age.
+    const asked = await Promise.all([...ids].sort().map(get));
+    if (asked.some(c => (c.files || []).some(f => f.sensitive)) && !confirmed) throw refuse(409, 'sensitive', 'Há propostas que mexem em partes sensíveis do site. Confirma que as viste.');
+    const taken = [];
+    let pull, kept, left;
+    try {
+        for (const { id } of asked) taken.push(await take(id));
+        const main = (await github.get('/git/ref/heads/main')).object.sha;
+        let entries;
+        ({ entries, kept, left } = await together(taken, main));
+        if (!kept.length) throw refuse(409, 'clash', 'Nenhuma destas propostas se consegue juntar ao que está agora em main. Aprova-as uma a uma: o painel pede aos agentes que as refaçam.');
+        if (!entries.length) throw refuse(409, 'nothing', 'O que estas propostas mudam já está em main.');
+        const [base, blobs] = await Promise.all([github.get(`/git/commits/${main}`), eight(entries, async ({ bytes, ...entry }) => {
+            if (!bytes) return entry;
+            const content = bytes.toString();
+            return { ...entry, ...(isText(bytes) && Buffer.from(content).equals(bytes) ? { content } : { sha: (await github.post('/git/blobs', { content: bytes.toString('base64'), encoding: 'base64' })).sha }) };
+        })]);
+        const tree = await github.post('/git/trees', { base_tree: base.tree.sha, tree: blobs });
+        const title = kept.length === 1 ? kept[0].title : `Junta ${kept.length} alterações ao site`;
+        // The same ones over the same main are the same branch, however often it is tried.
+        const mark = crypto.createHash('sha1').update([main, ...kept.map(c => c.id)].join()).digest('hex').slice(0, 8);
+        pull = await openPull({
+            branch: `agent/juntar-alteracoes-${mark}`, tree: tree.sha, parent: main, message: `${title}\n\n${kept.map(c => `- ${c.title}`).join('\n')}`, title,
+            body: bodyOfAll(kept), about: { changes: kept.map(c => ({ id: c.id, title: c.title })), clash: null },
+        });
+    } catch (err) {
+        // One decided meanwhile is no fault of the others.
+        const why = ['decided', 'busy'].includes(err.code) ? {} : err;
+        await Promise.all(taken.map(({ id }) => (why === err ? putBack(id, err) : settle(id, 'pending'))));
+        throw err;
+    }
+    await Promise.all(left.map(({ id, why }) => settle(id, 'pending', { error: why })));
+    await eight(kept, change => opened(change, pull, { joint: true }));
+    await feed.say('pull-opened', pull.title, `alteracoes/pr-${pull.number}`);
+    return { pr: pull.number, left };
 }
 
 /* ---- pull requests ------------------------------------------------------------ */
@@ -367,14 +458,17 @@ const WHY = {
     lines: ({ files }) => `Mexe nas mesmas linhas que outra alteração que entrou primeiro (${files.join(', ')}).`,
     tests: () => 'Junta com o que entrou entretanto em main, deixou de passar nos testes.',
 };
+/** The way on with a pull request of several proposals: no agent made it, so none does it again. */
+const APART = 'Se o fechares sem merge, as propostas voltam a ficar à tua espera: podes juntá-las outra vez ou aprová-las uma a uma.';
 /** What is being done about a pull request that main left behind, without the owner. */
-function behind({ change, joined, clash }, sha, conflict, broke) {
+function behind({ change, changes, joined, clash }, sha, conflict, broke) {
     const known = clash && clash.sha === sha ? clash : null;
     if (!conflict && !(joined === sha && broke)) return { mends: false, clash: null, says: null };
     const why = known && WHY[known.why](known);
     if (known && known.run) return { mends: false, clash: known, says: `${why} Já foi pedida outra vez a um agente, a partir do que está agora em main. Quando ele acabar, recebes uma proposta nova para aprovar.` };
-    if (known && !change) return { mends: false, clash: known, says: `${why} Pede a um agente que faça esta alteração.` };
+    if (known && !change) return { mends: false, clash: known, says: `${why} ${changes ? APART : 'Pede a um agente que faça esta alteração.'}` };
     if (known) return { mends: true, clash: known, says: `${why} O painel ainda não conseguiu pedi-la outra vez a um agente e volta a tentar.${known.error ? ` ${known.error}` : ''}` };
+    if (changes && !conflict) return { mends: false, clash: null, says: `${WHY.tests()} ${APART}` };
     return { mends: true, clash: null, says: conflict ? 'O painel está a juntá-la com o que entrou entretanto em main. A seguir os testes correm outra vez.' : 'Junta com o que entrou entretanto em main, deixou de passar nos testes. O painel vai pedi-la outra vez a um agente.' };
 }
 
@@ -400,11 +494,14 @@ function gates(pull, runs, status, mine) {
         // GitHub does not test what has conflicts.
         tests === 'missing' && !conflict && 'Este commit ainda não foi testado.',
         tests === 'pending' && 'Os testes ainda estão a correr.',
-        tests === 'failure' && !(ours && says) && 'Os testes falharam.',
+        tests === 'failure' && !(ours && says) && `Os testes falharam.${ours && mine.changes ? ` ${APART}` : ''}`,
         preview === 'failure' && 'A Vercel não conseguiu preparar esta versão.',
     ].filter(Boolean);
     return { ...tested, preview, fork, conflict, checking: pull.mergeable == null, ...(ours ? late : { mends: false, clash: null }), stops, ready: !stops.length };
 }
+
+/** The proposals a pull request is made of. */
+const proposalsIn = ({ change, changes }) => (changes ? changes.map(c => c.id) : change ? [change] : []);
 
 async function look(number) {
     const pull = await github.get(`/pulls/${number}`, { orNull: true });
@@ -423,7 +520,7 @@ async function look(number) {
         number, title: pull.title, body: pull.body || '', url: pull.html_url, branch: pull.head.ref, sha, author: pull.user ? pull.user.login : null,
         at: Date.parse(pull.created_at), open: pull.state === 'open', merged: !!pull.merged_at,
         added: pull.additions, removed: pull.deletions, files: pull.changed_files,
-        previewUrl: found.preview === 'success' && url ? url : null, change: ours ? ours.change || null : null, ...found,
+        previewUrl: found.preview === 'success' && url ? url : null, change: ours ? ours.change || null : null, changes: ours ? ours.changes || null : null, ...found,
     };
 }
 
@@ -458,11 +555,21 @@ async function catchUp(change) {
     if (change.status !== 'open') return change;
     const pull = await github.get(`/pulls/${change.pr}`, { orNull: true });
     if (!pull || pull.state === 'open') return change;
-    if (pull.merged_at) await merged(change.pr, pull, change.id);
+    if (pull.merged_at) await merged(change.pr, pull, [change.id]);
     else await closed(change);
     return get(change.id);
 }
 async function closed(change) {
+    if (change.joint) {
+        // It was not this one that was turned down. Unless it is already on its way again.
+        let back = false;
+        await rtdb.transact(path(change.id), (now) => {
+            back = !!now && now.status === 'open' && now.pr === change.pr;
+            return back ? { ...now, status: 'pending', pr: null, joint: null, decidedAt: null } : undefined;
+        });
+        if (back) await items.updateEach(change.item, { status: 'in_progress' });
+        return;
+    }
     await settle(change.id, 'closed', {});
     await release(change);
 }
@@ -475,18 +582,23 @@ async function commitOf(number) {
     return (await github.get('/commits?sha=main&per_page=100')).find(c => made.test(c.commit.message.split('\n')[0])) || null;
 }
 
-/** @param sha  the commit it became, when it is known */
-async function merged(number, pull, id, uid, sha) {
+/**
+ * @param ids  the proposals in it to be seen to
+ * @param sha  the commit it became, when it is known
+ */
+async function merged(number, pull, ids, uid, sha) {
     const commit = sha ? await github.get(`/git/commits/${sha}`) : await commitOf(number);
     if (commit) {
+        const { change, changes } = await rtdb.get(`${PULLS}/${number}`) || {};
         await rtdb.transact(`${RELEASES}/${number}`, row => (row ? undefined : {
-            at: Date.parse(pull.merged_at) || Date.now(), by: uid || null, title: pull.title, sha: commit.sha, before: commit.parents[0].sha, change: id || null, state: 'publishing',
+            at: Date.parse(pull.merged_at) || Date.now(), by: uid || null, title: pull.title, sha: commit.sha, before: commit.parents[0].sha, change: change || (!changes && ids[0]) || null, changes: changes ? changes.map(c => c.id) : null, state: 'publishing',
         }));
     }
-    if (!id) return;
-    const { item } = await settle(id, 'merged', {}).then(() => get(id));
-    // Too old to be followed: it has been out for long.
-    if (!commit) await items.settled(item);
+    for (const id of ids) {
+        const { item } = await settle(id, 'merged', {}).then(() => get(id));
+        // Too old to be followed: it has been out for long.
+        if (!commit) await items.settled(item);
+    }
 }
 
 /**
@@ -509,7 +621,7 @@ async function merge(number, sha, uid) {
         // No answer: it is done or it is not, and GitHub knows.
         if (!(await github.get(`/pulls/${number}`)).merged_at) throw err;
     }
-    await merged(number, await github.get(`/pulls/${number}`), pull.change, uid, done && done.sha);
+    await merged(number, await github.get(`/pulls/${number}`), proposalsIn(pull), uid, done && done.sha);
     await feed.say('merged', pull.title, `alteracoes/pr-${number}`);
 }
 
@@ -533,7 +645,7 @@ async function close(number) {
     if (!pull.open) throw refuse(409, 'not_open', 'Este pull request já não está aberto.');
     if (pull.fork) throw refuse(409, 'fork', 'Vem de outro repositório. Fecha-o no GitHub.');
     await github.patch(`/pulls/${number}`, { state: 'closed' });
-    if (pull.change) await closed(await get(pull.change));
+    for (const id of proposalsIn(pull)) await closed(await get(id));
 }
 
 /** Asks Vercel, through GitHub, whether a merge is out; when it is, looks at the site itself. */
@@ -550,10 +662,7 @@ async function follow(number, row) {
     const next = { ...row, state: problem ? 'problem' : 'live', problem, checks, checkedAt: Date.now() };
     const kept = await rtdb.transact(`${RELEASES}/${number}`, now => (now && now.state === row.state && now.checkedAt === row.checkedAt ? next : undefined));
     if (kept.checkedAt !== next.checkedAt) return kept;
-    if (!problem && row.change) {
-        const { item } = await get(row.change);
-        await items.settled(item);
-    }
+    if (!problem) for (const id of row.changes || (row.change ? [row.change] : [])) await items.settled((await get(id)).item);
     if (row.state === 'publishing' || !problem) await feed.say(problem ? 'release-problem' : 'published', row.title, `alteracoes/pr-${number}`);
     return next;
 }
@@ -588,4 +697,4 @@ async function revert(number) {
     return pull.number;
 }
 
-module.exports = { prepare, keep, get, page, diffsOf, filesOf, reject, askAgain, askedAgain, approve, catchUp, release, pulls, look, filesIn, merge, update, mend, noteClash, close, recheck, revert, releases, gates, bodyOf, PANEL };
+module.exports = { prepare, keep, get, page, diffsOf, filesOf, reject, askAgain, askedAgain, approve, approveAll, catchUp, release, pulls, look, filesIn, merge, update, mend, noteClash, close, recheck, revert, releases, gates, bodyOf, PANEL };

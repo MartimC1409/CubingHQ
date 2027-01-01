@@ -606,6 +606,42 @@ async function one() {
         await late;
         ok('what came in from outside is put in on the next visit', await other.locator('.stops', { hasText: 'ainda não foi testado' }).waitFor({ timeout: 15000 }).then(() => true, () => false) && headOf(opens[1]) !== before && fakes.github.read(fakes.github.pulls.get(opens[1]).branch, 'timer.js').includes('outside();'));
         await other.close();
+
+        /* ---- every proposal that waits, in one pull request ------------------------------------- */
+        const rest = code(1, 'one();\n').replace(lines[8], 'outside();\n'), put = (line, by) => rest.replace(lines[line], by);
+        for (const [name, files] of [['Quarta', [text('timer.js', put(3, 'four();\n')), text('index.html', pageFor(put(3, 'four();\n')))]], ['Quinta', [text('timer.js', put(6, 'five();\n')), text('api/five.js', 'five();\n')]], ['Sexta', [text('timer.js', put(3, 'six();\n'))]]]) {
+            await fakes.call('run-start', { cookie, body: { agent: 'construtor', area: 'site', notes: name, key: `all-in-one-${name}` } });
+            const given = await fakes.tell(lastCode(), { change: proposal({ title: `Alteração ${name}`, summary: `Muda a ${name}.`, evidence: [], files, baseCommit: fakes.github.refs.get('main') }), final: true });
+            if (given.status !== 200) throw new Error(given.text);
+        }
+        await page.goto(`${origin}/admin/#alteracoes`);
+        const joinThem = page.locator('button', { hasText: 'Juntar todas num só pull request (3)' });
+        await joinThem.waitFor();
+        await screen(page, 'join-all', 'Alterações');
+        await joinThem.focus();
+        await page.keyboard.press('Enter');
+        const asking = page.locator('dialog', { hasText: 'Juntar 3 propostas' });
+        await asking.waitFor();
+        ok('it says what goes, and what is sensitive in it', await asking.locator('li').count() === 3 && await asking.locator('text=api/five.js').isVisible());
+        await screen(page, 'join-all-ask', 'Alterações', 'dialog *');
+        const pullsBefore = fakes.github.pulls.size;
+        await asking.locator('button', { hasText: 'Cancelar' }).click();
+        await joinThem.waitFor();
+        ok('saying no opens nothing', fakes.github.pulls.size === pullsBefore);
+        await joinThem.click();
+        await page.click('dialog button.main');
+        const leftOut = page.locator('dialog', { hasText: 'sem 1 proposta' });
+        ok('it says which one did not go along, and why', await leftOut.locator('li', { hasText: 'Alteração Sexta' }).locator('text=timer.js').waitFor().then(() => true, () => false));
+        await screen(page, 'join-all-left', 'Alterações', 'dialog *');
+        await leftOut.locator('button').click();
+        await title(page, 'Junta 2 alterações ao site');
+        ok('one pull request has the others', fakes.github.pulls.size === pullsBefore + 1 && await page.locator('.card', { hasText: 'As propostas que junta' }).locator('a').count() === 2);
+        await screen(page, 'join-all-pull', 'Junta 2 alterações ao site');
+        await page.click('text=Fechar sem merge');
+        await page.click('dialog button.main');
+        await page.locator('.road', { hasText: 'Fechado sem merge' }).waitFor();
+        await page.goto(`${origin}/admin/#alteracoes`);
+        ok('closed, they all wait again', await joinThem.waitFor().then(() => true, () => false));
     }
 
     /* ==== as big as the window, and at work from a phone ==== */

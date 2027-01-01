@@ -141,7 +141,7 @@
     const DONE = {
         login: 'Entrada no painel', logout: 'Saída do painel', 'sessions-revoke': 'Todas as sessões terminadas',
         'run-start': 'Agente lançado', 'run-stop': 'Agente parado', 'run-resume': 'Agente retomado', 'agent-save': 'Agente guardado', 'agent-remove': 'Agente apagado',
-        'change-approve': 'Proposta aprovada', 'change-reject': 'Proposta rejeitada', 'change-redo': 'Proposta pedida outra vez',
+        'change-approve': 'Proposta aprovada', 'changes-join': 'Propostas juntas num só pull request', 'change-reject': 'Proposta rejeitada', 'change-redo': 'Proposta pedida outra vez',
         'pull-merge': 'Merge feito', 'pull-update': 'Pull request atualizado', 'pulls-mend': 'Pull requests postos em dia', 'pull-close': 'Pull request fechado', 'pull-recheck': 'Publicação verificada', 'pull-revert': 'Pedido para desfazer',
         'visitors-done': 'Mensagem de visitante tratada', 'google-connect': 'Ligação à Google feita', 'google-disconnect': 'Ligação à Google desfeita',
         'finding-update': 'Bug alterado', 'finding-create': 'Bug registado', 'idea-update': 'Ideia alterada', 'idea-create': 'Ideia registada',
