@@ -19,7 +19,7 @@ const AREAS = [
     { id: 'account', name: 'Conta, sincronização e perfil', files: ['sync.js', 'profile.js', 'account-tools.js', 'safety.js', 'content-filter.js', 'nav-session.js', 'move*.js', 'move.html', 'api/auth/', 'api/social/'] },
     { id: 'i18n', name: 'Traduções', files: ['i18n*.js'] },
     { id: 'content', name: 'Guias, algoritmos e páginas legais', files: ['guides/', 'algorithms/', 'about.html', 'contact.html', 'privacy.html', 'cookies.html', 'terms.html'] },
-    { id: 'quality', name: 'Acessibilidade, desempenho e modo offline', files: ['sw.js', 'manifest.webmanifest', 'install.js', 'sitemap.xml', 'robots.txt', 'mobile-nav.js', 'nav-menus.js', 'theme.js', 'motion.js', 'emerald-ui.js', 'cube-decor.js', 'consent.js', 'analytics.js', 'errlog.js', 'bug-report.js', '*.css'] },
+    { id: 'quality', name: 'Acessibilidade, desempenho e modo offline', files: ['sw.js', 'manifest.webmanifest', 'install.js', 'sitemap.xml', 'robots.txt', 'mobile-nav.js', 'nav-menus.js', 'theme.js', 'motion.js', 'emerald-ui.js', 'cube-decor.js', 'consent.js', 'analytics.js', 'presence.js', 'errlog.js', 'bug-report.js', '*.css'] },
     { id: 'admin', name: 'O próprio painel', files: ['admin/', 'api/admin/'] },
     { id: 'api', name: 'Servidor e base de dados', files: ['api/', 'vercel.json'] },
 ];

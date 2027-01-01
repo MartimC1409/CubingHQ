@@ -2,6 +2,15 @@
 
 ## 1 de janeiro de 2027
 
+### Painel de gestão: quem está no site agora, com um globo
+- **No ecrã "Site"**, um cartão novo diz quantas pessoas estão no site neste momento e em que países. Ao lado, um globo mostra onde estão. Atualiza-se sozinho de 5 em 5 segundos.
+- **O globo roda devagar.** Pode ser arrastado, e carregar num país da lista vira-o para lá e deixa-o parado. Quem pediu menos movimento no computador vê-o sempre parado.
+- **No Início**, o número "No site agora" fica no lugar de "Site". Se alguma parte do site não responder, volta a aparecer o aviso do problema.
+- **Como conta:** cada página aberta e à vista avisa o servidor uma vez por minuto, e outra vez quando deixa de estar à vista. Uma página que desapareça sem avisar deixa de contar ao fim de dois minutos e meio. Duas páginas à vista ao mesmo tempo contam como duas pessoas.
+- **Privacidade:** fica guardado um número ao acaso, diferente em cada visita, a hora e o país. Não fica o endereço IP, a conta nem a página, e nada é guardado no aparelho. A política de privacidade já o diz.
+- **Ficheiros:** `presence.js` nas páginas, `api/_lib/online.js` no servidor, `admin/online.js` no painel. O mapa (`admin/world.json`) vem da Natural Earth, que é de domínio público.
+- `scripts/test_presence.js` confirma tudo isto.
+
 ### O site abre mais depressa a partir da segunda visita
 - **O que mudou:** os scripts e os estilos que o browser já tem passam a abrir logo, sem perguntar ao servidor se mudaram. Na página inicial eram cerca de cem perguntas em cada visita, e agora são três ou quatro pedidos.
 - **Nota-se mais em redes lentas:** numa experiência local com 400 ms de espera por resposta, a página inicial começou a aparecer em 0,6 segundos em vez de 1,15. A primeira visita de todas fica igual.

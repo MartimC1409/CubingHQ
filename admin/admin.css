@@ -393,6 +393,37 @@ table { border-collapse: collapse; }
 .ranked strong { text-align: right; font-variant-numeric: tabular-nums; }
 .track { width: 100%; height: 10px; border-radius: 5px; }
 
+/* ---- who is on the site now ---- */
+
+.online { display: grid; gap: 12px var(--gap); }
+.online > * { min-width: 0; }
+.online-where { display: flex; flex-direction: column; }
+.online h2 { display: flex; align-items: center; gap: 10px; }
+.online-now { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; margin: 0; }
+.online-total { font-size: 56px; line-height: 1.1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+/* Six and a half: the one that is cut says that there are more. */
+.online-list { max-height: 306px; margin: 0 -8px 12px; padding: 0; overflow: auto; list-style: none; }
+.online-list li + li { border-top: 1px solid var(--line); }
+.online-list li > * { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 46px; padding: 4px 12px; border: 0; border-radius: var(--round-in); background: none; color: var(--ink); font: inherit; text-align: left; }
+.online-list button { cursor: pointer; }
+.online-list button:hover { background: var(--hover); }
+.online-list button[aria-pressed="true"] { background: var(--accent-soft); }
+.online-list :focus-visible { outline-offset: -3px; }
+.online-list strong { font-variant-numeric: tabular-nums; }
+.online-where > :last-child { margin: auto 0 0; font-size: 14px; }
+.globe { align-self: center; justify-self: center; width: 100%; max-width: 420px; }
+/* A finger that goes up or down on it moves the page, one that goes sideways turns it. */
+.globe canvas { display: block; width: 100%; aspect-ratio: 1; cursor: grab; touch-action: pan-y; }
+.globe canvas:active { cursor: grabbing; }
+.ink-sea { color: var(--sunk); }
+.ink-land { color: light-dark(#c3d0ca, #2c3d36); }
+.ink-edge { color: var(--card); }
+.ink-lit { color: var(--accent); }
+.ink-text { color: var(--ink); }
+.ink-paper { color: var(--card); }
+@media (max-width: 699px) { .globe { max-width: 340px; } }
+@media (min-width: 700px) { .online { grid-template: auto 1fr / minmax(0, 1fr) minmax(0, 1fr); } .globe { grid-area: 1 / 2 / 3 / 3; } }
+
 /* ---- what Google says ---- */
 
 .stats-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 16px; margin: 8px 0 12px; }

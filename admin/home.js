@@ -4,7 +4,7 @@
 (function () {
     'use strict';
 
-    const { el, icon, api, page, lead, screens, here, onLive, newsRows, link, card, plural, me, parts, longer, stations, daily, ranked, figure } = window.Panel;
+    const { el, icon, api, page, lead, screens, here, onLive, newsRows, link, card, plural, me, parts, longer, stations, daily, ranked, figure, followOnline } = window.Panel;
 
     const DAY = 24 * 60 * 60 * 1000;
     const CONNECT = { missing: 'Liga o GitHub para os agentes poderem mudar o site', invalid: 'O valor da ligação ao GitHub está errado' };
@@ -31,7 +31,8 @@
         ].filter(Boolean);
     }
 
-    function figures(o) {
+    /** @param online  who is on the site now: undefined until it was asked, null when it could not be counted */
+    function figures(o, online) {
         const last = (list) => list[list.length - 1];
         const { players, found } = o.series;
         const a = o.accounts, before = a && a.history.filter(h => h.date <= o.dates[o.dates.length - 8]).pop();
@@ -42,15 +43,24 @@
             figure({ label: 'Desafio diário', picture: 'timer', value: players && last(players), note: players && `hoje, ${players[players.length - 2]} ontem`, trend: players }),
             figure({ label: 'Bugs por resolver', picture: 'bug', to: 'bugs', value: o.bugs.open, note: o.bugs.urgent ? plural(o.bugs.urgent, 'grave por confirmar', 'graves por confirmar') : 'nenhum grave por confirmar', trend: found, bad: o.bugs.urgent > 0 }),
             figure({ label: 'À espera de ti', picture: 'pull', to: 'alteracoes', value: waiting, note: o.pulls ? plural(o.pulls.open, 'pull request aberto', 'pull requests abertos') : 'alterações por decidir' }),
-            figure({ label: 'Site', picture: 'site', to: 'site', value: o.site && (down ? plural(down, 'problema', 'problemas') : 'No ar'), note: o.site && `${o.site.checks.length - down} de ${o.site.checks.length} partes a responder`, bad: down > 0 }));
+            down ? figure({ label: 'Site', picture: 'site', to: 'site', value: plural(down, 'problema', 'problemas'), note: `${o.site.checks.length - down} de ${o.site.checks.length} partes a responder`, bad: true })
+                : figure({ label: 'No site agora', picture: 'site', to: 'site', value: online === undefined ? '…' : online && online.total, note: o.site ? 'site no ar' : 'não consegui verificar o site' }));
     }
 
     screens.inicio = () => {
         page(`Olá, ${me().name || 'administrador'}`, () => api('overview'), (o) => {
             lead(link('lancar', { class: 'btn main' }, icon('play'), 'Lançar', longer(' um agente')));
-            const notices = el('div'), todo = el('div', { class: 'scrolls' }), news = el('div', { class: 'scrolls' }), numbers = el('div', { class: 'top' }, figures(o));
+            const notices = el('div'), todo = el('div', { class: 'scrolls' }), news = el('div', { class: 'scrolls' }), numbers = el('div', { class: 'top' });
             const stillHere = here();
-            let told = null;
+            let told = null, online;
+            const drawNumbers = () => numbers.replaceChildren(figures(o, online));
+            drawNumbers();
+            followOnline(15000, (now) => {
+                const before = online && online.total;
+                online = now;
+                // Only when it is another number: what is under a finger stays there.
+                if (!now || now.total !== before) drawNumbers();
+            });
             // A merge made outside the panel leaves the others behind just the same.
             if (o.pulls && o.pulls.mends) window.Panel.mendPulls();
             const drawTodo = (live) => {
@@ -65,7 +75,7 @@
                 drawTodo(live);
                 // Something happened: the numbers are counted again.
                 const now = `${live.feed.length && live.feed[0].id} ${live.waiting}`;
-                if (told !== null && now !== told) api('overview').then((fresh) => { if (stillHere()) { o = fresh; numbers.replaceChildren(figures(o)); drawTodo(live); } }, () => { /* the next one tries again */ });
+                if (told !== null && now !== told) api('overview').then((fresh) => { if (stillHere()) { o = fresh; drawNumbers(); drawTodo(live); } }, () => { /* the next one tries again */ });
                 told = now;
                 news.replaceChildren(live.feed.length ? newsRows(live.feed.slice(0, 12)) : el('p', { class: 'soft' }, 'Ainda não aconteceu nada. Aqui aparece o que os agentes fazem e o que é publicado.'));
             });

@@ -8,8 +8,8 @@
    they are built with, on window.Panel, and the one question asked over
    and over while the panel is open: what is going on. The screens
    themselves are in home.js, agents.js, changes.js, items.js, site.js,
-   accounts.js, stats.js and settings.js, and what they draw charts with in
-   charts.js.
+   accounts.js, stats.js and settings.js, what they draw charts with in
+   charts.js, and who is on the site now, with its globe, in online.js.
 
    Everything on screen is built with el(), which puts text in as text.
    What people and agents write ends up here, so there is no HTML from
@@ -314,7 +314,10 @@
     function slowDown() { slow = true; onLeave(() => { slow = false; pulse(); }); }
 
     // Left alone with nothing to follow, it stops asking, and the session ends as it should.
-    const needed = () => isInside() && document.visibilityState === 'visible' && ((latest && latest.runs.length > 0) || Date.now() - touched < IDLE_MS);
+    const inFront = () => isInside() && document.visibilityState === 'visible', rested = () => Date.now() - touched >= IDLE_MS;
+    const needed = () => inFront() && ((latest && latest.runs.length > 0) || !rested());
+    /** For a screen that asks by itself: whether there is somebody to ask for. */
+    const attended = () => inFront() && !rested();
     async function pulse() {
         clearTimeout(timer);
         if (asking || !needed()) return;
@@ -531,7 +534,7 @@
     }
 
     const Panel = window.Panel = {
-        el, svg, icon, api, announce, page, lead, screens, onLeave, onLive, slowDown, pulse, newsRows, isInside, leave, sessionOver, withPassword, ask,
+        el, svg, icon, api, announce, page, lead, screens, onLeave, onLive, slowDown, attended, pulse, newsRows, isInside, leave, sessionOver, withPassword, ask,
         problem, button, busy, link, outside, card, chip, wide, copyable, bullets, facts, field, choice, parts, longer, backTo, when, ago, plural, day, time, dateTime,
         me: () => me,
         go: (to) => { if (location.hash === `#${to}`) go(); else location.hash = to; },
@@ -557,9 +560,9 @@
         document.addEventListener('pointerdown', (event) => { if (!event.target.closest('#side, #more')) openSide(false); });
         for (const kind of ['pointerdown', 'keydown', 'wheel']) {
             document.addEventListener(kind, () => {
-                const rested = !needed();
+                const asleep = !needed();
                 touched = Date.now();
-                if (rested) pulse();
+                if (asleep) pulse();
             }, { passive: true });
         }
         window.addEventListener('hashchange', () => { if (isInside()) go(); });
