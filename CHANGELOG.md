@@ -13,6 +13,11 @@
 
 ## 31 de dezembro de 2026
 
+### Timer: os tempos que fazem cada média
+- **Tocar numa média abre a lista dos tempos dela:** a atual, a melhor da sessão e o recorde pessoal, com os scrambles, a data e a sessão. Os tempos que não contam vêm entre parênteses, como nas competições.
+- **Botão Copiar:** põe a média, a data, os tempos e os scrambles em texto. Até lá, nada sai do aparelho.
+- **Vale também para médias com DNF e para a Mean-3** do 6x6, do 7x7 e do Clock, onde contam os três tempos. `scripts/test_timer_average.js` confirma que os tempos mostrados dão sempre o número da tabela.
+
 ### Timer: ficha de cada tempo
 - **Tocar num tempo da lista abre a ficha dele:** tempo, data, scramble completo com o botão Copiar, fases (quando existem), penalização, comentário e Apagar. No telemóvel abre dentro do painel da lista.
 - **Comentários:** os que vieram do csTimer passam a ver-se, e podes escrever os teus, até 200 caracteres. Ficam no aparelho e, com sessão iniciada, na conta. Não entram no perfil público.
