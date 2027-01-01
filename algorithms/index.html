@@ -35,7 +35,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/style.css?v=906be084">
-    <link rel="stylesheet" href="/page.css?v=c3da21cf">
+    <link rel="stylesheet" href="/launch-ui.css?v=91d9aff7">
+    <link rel="stylesheet" href="/page.css?v=196c7d80">
     <link rel="stylesheet" href="/emerald-ui.css?v=6da47711">
     <script src="/emerald-ui.js?v=1f743b0e" defer></script>
 
@@ -48,21 +49,143 @@
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1447384831345579"
      crossorigin="anonymous"></script>
     <script defer src="/_vercel/speed-insights/script.js"></script>
+    <!-- Spanish, Brazilian Portuguese and Polish, fetched by i18n.js only when chosen. -->
+    <link rel="x-chq-dict" hreflang="es" href="/i18n-es.js?v=cafe5eb8">
+    <link rel="x-chq-dict" hreflang="pt-BR" href="/i18n-pt-br.js?v=6c69737f">
+    <link rel="x-chq-dict" hreflang="pl" href="/i18n-pl.js?v=3f7c0a01">
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"3x3 algorithms: F2L, OLL and PLL, explained","description":"What F2L, OLL and PLL are, how many algorithms each one has, which to learn first, and how to read the notation and the drawings. With every case on its own page.","inLanguage":"en","mainEntityOfPage":"https://www.thecubinghq.com/algorithms/","datePublished":"2026-12-30","dateModified":"2026-12-30","author":{"@type":"Person","name":"Martim","url":"https://www.thecubinghq.com/about.html#author"},"publisher":{"@type":"Organization","name":"CubingHQ","url":"https://www.thecubinghq.com/"}}</script>
 </head>
 <body class="page-body">
+    <a href="#main" class="skip-link" data-i18n="common.skipToContent">Skip to main content</a>
 
-<header class="page-topbar">
-    <a class="page-topbar-brand" href="/">Cubing<span class="brand-accent">HQ</span></a>
-    <nav class="page-topbar-links" aria-label="Site pages">
-        <a href="/guides/">Guides</a>
-        <a href="/algorithms/">Algorithms</a>
-        <a href="/about.html">About</a>
-        <a href="/contact.html">Contact</a>
-    </nav>
-</header>
+    <!-- The bar of index.html, with links where that one has buttons.
+         scripts/test_guides_layout.js keeps them the same. -->
+    <header id="site-header">
+        <nav class="navbar">
+            <a class="nav-brand" id="nav-logo" href="/">
+                <div class="brand-icon">
+                    <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+                        <rect x="2" y="2" width="8" height="8" rx="1.5" fill="#FF6B35"/>
+                        <rect x="12" y="2" width="8" height="8" rx="1.5" fill="#F7C948"/>
+                        <rect x="22" y="2" width="8" height="8" rx="1.5" fill="#2ECC71"/>
+                        <rect x="2" y="12" width="8" height="8" rx="1.5" fill="#E74C3C"/>
+                        <rect x="12" y="12" width="8" height="8" rx="1.5" fill="currentColor" opacity="0.15"/>
+                        <rect x="22" y="12" width="8" height="8" rx="1.5" fill="#3498DB"/>
+                        <rect x="2" y="22" width="8" height="8" rx="1.5" fill="#9B59B6"/>
+                        <rect x="12" y="22" width="8" height="8" rx="1.5" fill="#1ABC9C"/>
+                        <rect x="22" y="22" width="8" height="8" rx="1.5" fill="#FF6B35"/>
+                    </svg>
+                </div>
+                <span class="brand-name">Cubing<span class="brand-accent">HQ</span></span>
+            </a>
+        </nav>
+    </header>
 
-<main class="page-wrap page-wrap--ref">
+    <div class="nav-links" id="nav-links" role="navigation" aria-label="Primary navigation" data-i18n-aria="aria.primaryNav">
+        <a class="nav-btn" id="nav-home-btn" href="/" title="Home" data-i18n="nav.home" data-i18n-title="nav.home">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            Home
+        </a>
+        <a class="nav-btn" id="nav-news-btn" href="/#news" title="Speedcubing news" data-i18n="nav.news" data-i18n-title="news.navTitle">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8M15 18h-5M10 6h8v4h-8z"/></svg>
+            News
+        </a>
+        <a class="nav-btn" id="nav-guides-btn" href="/guides/" title="Guides" data-i18n="footer.guides" data-i18n-title="footer.guides">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v15H6.5A2.5 2.5 0 0 0 4 20.5 2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>
+            Guides
+        </a>
+        <div class="nav-group" data-group="train">
+            <button type="button" class="nav-btn nav-group-btn" id="nav-train-toggle" aria-expanded="false" aria-controls="nav-menu-train" title="Train" data-i18n-title="nav.group.train">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg>
+                <span class="nav-group-label" data-i18n="nav.group.train">Train</span>
+                <svg class="nav-caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="nav-menu" id="nav-menu-train">
+                <a class="nav-btn" id="nav-timer-btn" href="/timer.html" title="Timer" data-i18n="nav.timer" data-i18n-title="nav.timer">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    Timer
+                </a>
+                <a class="nav-btn" id="nav-simulation-btn" href="/#simulation" title="Comp Simulation" data-i18n="nav.compsim" data-i18n-title="home.card.sim">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+                    Comp Sim
+                </a>
+                <a class="nav-btn active" aria-current="page" id="nav-algorithms-btn" href="/#algorithms" title="Algorithms & Drills" data-i18n="nav.algorithms" data-i18n-title="title.algs">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                    Algorithms
+                </a>
+                <a class="nav-btn" id="nav-trainers-btn" href="/#trainers" title="Trainers" data-i18n="nav.trainers" data-i18n-title="trn.navTitle">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
+                    Trainers
+                </a>
+                <a class="nav-btn" id="nav-tutorial-btn" href="/#tutorial" title="Learn to solve the cube" data-i18n="nav.tutorial" data-i18n-title="tut.navTitle">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.5A1.5 1.5 0 0 1 3.5 4H9a3 3 0 0 1 3 3v13a2.5 2.5 0 0 0-2.5-2.5H3.5A1.5 1.5 0 0 1 2 16z"/><path d="M22 5.5A1.5 1.5 0 0 0 20.5 4H15a3 3 0 0 0-3 3v13a2.5 2.5 0 0 1 2.5-2.5h6a1.5 1.5 0 0 0 1.5-1.5z"/></svg>
+                    Learn
+                </a>
+                <a class="nav-btn" id="nav-vcube-btn" href="/#vcube" title="Virtual cube" data-i18n="nav.vcube" data-i18n-title="vcube.navTitle">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>
+                    Virtual cube
+                </a>
+                <a class="nav-btn" id="nav-generate-btn" href="/#gen3d" title="Generate 3D" data-i18n="nav.gen3d" data-i18n-title="gen3d.navTitle">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="14" height="14" rx="2"/><path d="m16 10 6-3v10l-6-3"/><path d="M9 8.5 5.5 10.5v3L9 15.5l3.5-2v-3z"/></svg>
+                    Generate 3D
+                </a>
+            </div>
+        </div>
+        <div class="nav-group" data-group="compete">
+            <button type="button" class="nav-btn nav-group-btn" id="nav-compete-toggle" aria-expanded="false" aria-controls="nav-menu-compete" title="Compete" data-i18n-title="nav.group.compete">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="M13 19l6-6M16 16l4 4M19 21l2-2"/><path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/><path d="M5 14l4 4M7 17l-3 3M3 19l2 2"/></svg>
+                <span class="nav-group-label" data-i18n="nav.group.compete">Compete</span>
+                <svg class="nav-caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="nav-menu" id="nav-menu-compete">
+                <a class="nav-btn nav-btn--battle" id="nav-battle-btn" href="/#battle" title="Battle" data-i18n="nav.battle" data-i18n-title="nav.battle">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 10c-.83 0-1.5-.67-1.5-1.5v-5c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5v5c0 .83-.67 1.5-1.5 1.5z"/><path d="M20.5 10H19V8.5c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/><path d="M9.5 14c.83 0 1.5.67 1.5 1.5v5c0 .83-.67 1.5-1.5 1.5S8 21.33 8 20.5v-5c0-.83.67-1.5 1.5-1.5z"/><path d="M3.5 14H5v1.5c0 .83-.67 1.5-1.5 1.5S2 16.33 2 15.5 2.67 14 3.5 14z"/><path d="M14 14.5c0-.83.67-1.5 1.5-1.5h5c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5h-5c-.83 0-1.5-.67-1.5-1.5z"/><path d="M15.5 19H14v1.5c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5-.67-1.5-1.5-1.5z"/><path d="M10 9.5C10 8.67 9.33 8 8.5 8h-5C2.67 8 2 8.67 2 9.5S2.67 11 3.5 11h5c.83 0 1.5-.67 1.5-1.5z"/><path d="M8.5 5H10V3.5C10 2.67 9.33 2 8.5 2S7 2.67 7 3.5 7.67 5 8.5 5z"/></svg>
+                    Battle
+                </a>
+                <a class="nav-btn nav-btn--fights" id="nav-fights-btn" href="/#fights" title="Cube Fights" data-i18n="nav.fights" data-i18n-title="fight.navTitle">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" y1="14" x2="9" y2="18"/><line x1="7" y1="17" x2="4" y2="20"/><line x1="3" y1="19" x2="5" y2="21"/></svg>
+                    Fights
+                </a>
+                <a class="nav-btn nav-btn--friends" id="nav-friends-btn" href="/#friends" title="Friends" data-i18n="nav.friends" data-i18n-title="nav.friends">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    <span id="friends-badge" class="friends-nav-badge" style="display:none;">0</span>
+                    Friends
+                </a>
+            </div>
+        </div>
+        <div class="nav-group" data-group="data">
+            <button type="button" class="nav-btn nav-group-btn" id="nav-data-toggle" aria-expanded="false" aria-controls="nav-menu-data" title="Data" data-i18n-title="nav.group.data">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>
+                <span class="nav-group-label" data-i18n="nav.group.data">Data</span>
+                <svg class="nav-caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="nav-menu" id="nav-menu-data">
+                <a class="nav-btn" id="nav-records-btn" href="/#records" title="Records & Rankings" data-i18n="nav.records" data-i18n-title="title.records">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>
+                    Records
+                </a>
+                <a class="nav-btn" id="nav-sor-btn" href="/#sor" title="Sum of Ranks" data-i18n="nav.sor" data-i18n-title="sor.navTitle">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="4" y1="20" x2="4" y2="13"/><line x1="10" y1="20" x2="10" y2="9"/><line x1="16" y1="20" x2="16" y2="5"/><line x1="20" y1="20" x2="4" y2="20"/></svg>
+                    Sum of Ranks
+                </a>
+                <a class="nav-btn" id="nav-competitions-btn" href="/#competitions" title="Competitions" data-i18n="nav.competitions" data-i18n-title="common.competitions">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                    Competitions
+                </a>
+            </div>
+        </div>
+        <!-- Login Button -->
+        <a class="nav-btn" id="nav-login-btn" href="/#home" title="Login" data-i18n="nav.login" data-i18n-title="nav.login">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+            Login
+        </a>
+        <div class="theme-toggle" id="theme-toggle" title="Toggle theme" role="button" tabindex="0" aria-label="Toggle light/dark theme" data-i18n-title="title.toggleTheme" data-i18n-aria="aria.toggleTheme">
+            <svg class="theme-icon sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+            <svg class="theme-icon moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </div>
+    </div>
+
+<main id="main" lang="en" class="page-wrap page-wrap--ref">
     <p class="page-crumb"><a href="/">Home</a> → Algorithms</p>
 
     <h1>3x3 algorithms, and what they are for</h1>
@@ -182,25 +305,32 @@
 
 <footer class="site-footer">
     <div class="site-footer-inner">
-        <nav class="site-footer-nav" aria-label="Footer">
-            <a href="/">Home</a>
-            <a href="/timer.html">Timer</a>
-            <a href="/guides/">Guides</a>
-            <a href="/algorithms/">Algorithms</a>
-            <a href="/about.html">About</a>
-            <a href="/contact.html">Contact</a>
-            <a href="/privacy.html">Privacy</a>
-            <a href="/cookies.html">Cookies</a>
-            <a href="/terms.html">Terms</a>
-            <button type="button" class="site-footer-linkbtn" onclick="window.CubingConsent &amp;&amp; window.CubingConsent.reopen()">Cookie settings</button>
+        <nav class="site-footer-nav" aria-label="Footer" data-i18n-aria="aria.footerNav">
+            <a href="/" data-i18n="nav.home">Home</a>
+            <a href="/timer.html" data-i18n="nav.timer">Timer</a>
+            <a href="/guides/" data-i18n="footer.guides">Guides</a>
+            <a href="/algorithms/" data-i18n="nav.algorithms">Algorithms</a>
+            <a href="/about.html" data-i18n="footer.aboutLink">About</a>
+            <a href="/contact.html" data-i18n="footer.contact">Contact</a>
+            <a href="/privacy.html" data-i18n="footer.privacy">Privacy</a>
+            <a href="/cookies.html" data-i18n="footer.cookies">Cookies</a>
+            <a href="/terms.html" data-i18n="footer.terms">Terms</a>
+            <button type="button" class="site-footer-linkbtn" data-i18n="footer.cookieSettings" onclick="window.CubingConsent &amp;&amp; window.CubingConsent.reopen()">Cookie settings</button>
         </nav>
         <div class="site-footer-legal">
-            <span><strong>CubingHQ</strong> — an unofficial fan project, not affiliated with the <a href="https://www.worldcubeassociation.org" target="_blank" rel="noopener noreferrer">WCA</a>. "Rubik's Cube" is a trademark of Spin Master.</span>
-            <span>Algorithms sourced from <a href="https://speedcubedb.com" target="_blank" rel="noopener noreferrer">SpeedCubeDB</a> · Scrambles &amp; puzzle rendering by <a href="https://js.cubing.net" target="_blank" rel="noopener noreferrer">cubing.js</a> · Inspired by <a href="https://cstimer.net" target="_blank" rel="noopener noreferrer">csTimer</a>.</span>
+            <span data-i18n-html="footer.about"><strong>CubingHQ</strong> — an unofficial fan project, not affiliated with the <a href="https://www.worldcubeassociation.org" target="_blank" rel="noopener noreferrer">WCA</a>. "Rubik's Cube" is a trademark of Spin Master.</span>
+            <span data-i18n-html="footer.credits">Algorithms sourced from <a href="https://speedcubedb.com" target="_blank" rel="noopener noreferrer">SpeedCubeDB</a> · Scrambles &amp; puzzle rendering by <a href="https://js.cubing.net" target="_blank" rel="noopener noreferrer">cubing.js</a> · Inspired by <a href="https://cstimer.net" target="_blank" rel="noopener noreferrer">csTimer</a>.</span>
         </div>
-        <p class="vg-motto">Road to sub-10</p>
+        <p class="vg-motto" data-i18n="footer.motto">Road to sub-10</p>
     </div>
 </footer>
+
+<script src="/i18n.js?v=3e64ed28"></script>
+<script src="/theme.js?v=03678ae7"></script>
+<!-- Before mobile-nav.js, which moves the buttons it may replace. -->
+<script src="/nav-session.js?v=a7df27e8"></script>
+<script src="/nav-menus.js?v=3878df8e"></script>
+<script src="/mobile-nav.js?v=75b54be0"></script>
 
 </body>
 </html>

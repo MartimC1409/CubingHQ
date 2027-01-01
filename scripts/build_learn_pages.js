@@ -444,6 +444,13 @@ Object.defineProperty(h, 'luck', { enumerable: true, get() {
 const tables = html => html.replace(/(<table class="page-table">\s*)(<tr><th>[\s\S]*?<\/tr>)([\s\S]*?)(\s*<\/table>)/g, '$1<thead>$2</thead><tbody>$3</tbody>$4');
 const algs = html => html.replace(/\{\{([^}]+)\}\}/g, (_, a) => `<code>${a}</code>`);
 
+// The bar comes lit for the guides; the algorithm pages light their own item.
+function lit(head, from, to) {
+    const on = id => `class="nav-btn active" aria-current="page" id="${id}"`, off = id => `class="nav-btn" id="${id}"`;
+    if (!head.includes(on(from)) || !head.includes(off(to))) throw new Error('the bar has no ' + from + ' or ' + to);
+    return head.replace(on(from), off(from)).replace(off(to), on(to));
+}
+
 function render(page) {
     const shell = read('guides/index.html');
     const url = HOST + page.file.replace(/index\.html$/, '');
@@ -459,8 +466,10 @@ function render(page) {
     head = set(head, /(<meta property="og:type" content=")[^"]*(">)/, 'article');
     head = set(head, /(<meta property="og:url" content=")[^"]*(">)/, url);
     head = head.replace('</head>', () => facts({ title: page.title, description: page.description, url, published: page.date || DATE }) + '</head>');
-    const wrap = page.file.startsWith('algorithms/') ? 'page-wrap page-wrap--ref' : 'page-wrap';
-    return `${head.replace('<html', '<!-- Written by scripts/build_learn_pages.js: edit scripts/learn_pages.js, learn_guides.js or learn_content.js, not this file. -->\n<html')}<main class="${wrap}">
+    const algorithms = page.file.startsWith('algorithms/');
+    if (algorithms) head = lit(head, 'nav-guides-btn', 'nav-algorithms-btn');
+    const wrap = algorithms ? 'page-wrap page-wrap--ref' : 'page-wrap';
+    return `${head.replace('<html', '<!-- Written by scripts/build_learn_pages.js: edit scripts/learn_pages.js, learn_guides.js or learn_content.js, not this file. -->\n<html')}<main id="main" lang="en" class="${wrap}">
     <p class="page-crumb">${page.crumb}</p>
 ${tables(algs(page.body(page.date ? Object.create(h, { date: { value: page.date } }) : h)))}
 ${shell.slice(end)}`;
