@@ -13,7 +13,7 @@
 (function () {
     'use strict';
 
-    const { el, icon, api, announce, page, lead, screens, onLeave, pulse, ask, problem, button, link, outside, card, chip, bullets, facts, field, longer, when, ago, plural, withPassword, go, here, face } = window.Panel;
+    const { el, icon, api, announce, page, lead, screens, onLeave, pulse, ask, problem, button, link, outside, card, chip, bullets, facts, field, longer, when, ago, plural, withPassword, go, here, face, aboutLinks } = window.Panel;
 
     const REPO = 'https://github.com/MartimC1409/CubingHQ';
     const DASHBOARD = 'https://vercel.com/dashboard';
@@ -26,7 +26,6 @@
     const PREVIEW = { success: ['Pronta', 'good'], failure: ['Falhou', 'bad'], pending: ['A preparar'], missing: ['Por preparar'] };
     const RELEASE = { publishing: ['A publicar'], live: ['Publicada', 'good'], problem: ['Com problemas', 'bad'] };
     const OPS = { add: 'novo', delete: 'apagado' };
-    const KINDS = { bug: ['bugs', 'Bug'], idea: ['ideias', 'Ideia'] };
 
     /* ---- what changes, line by line ------------------------------------------ */
 
@@ -196,20 +195,23 @@
             };
             const reject = async () => {
                 const reason = el('textarea', { rows: 3, maxlength: 2000 });
-                const sure = await ask('Rejeitar esta proposta?', [el('p', {}, 'O site fica como está. O bug ou a ideia volta à lista de onde veio.'), field('Motivo (opcional)', reason)], 'Rejeitar a proposta', { bad: true, submit: () => api('change-reject', { method: 'POST', body: { id, reason: reason.value } }) });
+                const sure = await ask('Rejeitar esta proposta?', [el('p', {}, c.item && c.item.kind === 'bugs' ? 'O site fica como está. Os bugs voltam à lista de onde vieram.' : 'O site fica como está. O bug ou a ideia volta à lista de onde veio.'), field('Motivo (opcional)', reason)], 'Rejeitar a proposta', { bad: true, submit: () => api('change-reject', { method: 'POST', body: { id, reason: reason.value } }) });
                 if (sure) { announce('Proposta rejeitada'); pulse(); await redraw({ quietly: true }); }
             };
             return [
                 facts([['Estado', chip(...STATUS[c.status])], ['Agente', c.agent && el('span', { class: 'who-is' }, face(c.agent), c.agent.name)], ['Entregue', when(c.at)],
-                    ['Sobre', c.item && link(`${KINDS[c.item.kind][0]}/${c.item.id}`, {}, c.item.title)], ['Pull request', c.pr && link(`alteracoes/pr-${c.pr}`, {}, String(c.pr))],
+                    ['Sobre', c.item && c.item.kind !== 'bugs' && aboutLinks(c.item)], ['Pull request', c.pr && link(`alteracoes/pr-${c.pr}`, {}, String(c.pr))],
                     ['Como foi feita', link(`execucoes/${c.id}`, {}, 'Ver a execução')], ['Tentativa anterior', c.from && link(`alteracoes/${c.from}`, {}, 'Ver')], ['Nova tentativa', c.next && link(`execucoes/${c.next}`, {}, 'Ver')], ['A tua resposta', c.reason], ['O que pediste', c.notes]]),
                 c.error && problem({ message: `O pull request não foi aberto. ${c.error}` }),
-                c.status === 'pending' && c.item && c.item.private && el('p', { class: 'notice' }, 'O bug é privado. Se aprovares, o título, o texto e o código desta proposta ficam públicos no GitHub antes de a correção estar no site. Confirma que não explicam como abusar do problema.'),
+                c.status === 'pending' && c.item && c.item.private && el('p', { class: 'notice' }, `${c.item.kind === 'bugs' ? 'Há bugs privados entre estes' : 'O bug é privado'}. Se aprovares, o título, o texto e o código desta proposta ficam públicos no GitHub antes de a correção estar no site. Confirma que não explicam como abusar do problema.`),
                 c.pr && el('div', { class: 'actions' }, link(`alteracoes/pr-${c.pr}`, { class: 'btn main' }, 'Ver o pull request')),
                 c.status === 'opening' && el('p', { class: 'notice' }, 'O pull request está a ser criado. Se continuar assim daqui a dois minutos, volta a abrir este ecrã.'),
                 c.status === 'opening' && button('Ver outra vez', () => redraw({ quietly: true })),
                 c.result !== 'ready' && card(RESULT[c.result] || 'O que o agente respondeu', c.question && el('p', { class: 'text' }, c.question)),
                 card(c.result === 'ready' ? 'O que muda' : 'O que o agente viu', el('p', { class: 'text' }, c.summary), ...text('Causa', c.cause), ...text('Como voltar atrás', c.revert)),
+                c.item && c.item.kind === 'bugs' && card(c.result === 'ready' ? 'Os bugs que corrige' : 'Os bugs que pediste', aboutLinks(c.item)),
+                (c.notFixed || []).length > 0 && card('Ficaram por corrigir', el('p', { class: 'soft' }, 'Estes bugs não estão nesta proposta e voltaram à lista.'),
+                    bullets(c.notFixed.map(bug => el('span', { class: 'text' }, link(`bugs/${bug.key}`, {}, bug.title), `: ${bug.why}`)))),
                 (warnings.length > 0 || sensitive.length > 0) && card('Vê com atenção', warnings.length > 0 && bullets(warnings), sensitive.length > 0 && el('p', {}, `Mexe em ${plural(sensitive.length, 'ficheiro sensível', 'ficheiros sensíveis')}: ${sensitive.map(f => f.path).join(', ')}.`)),
                 files.length > 0 && filesCard(files, (f, n) => diffs[n]),
                 ((c.checks || []).length > 0 || (c.tested || []).length > 0 || (c.notTested || []).length > 0) && card('Como foi testado', el('p', { class: 'soft' }, 'É o que o agente diz. Quando o pull request abrir, o GitHub volta a correr os testes todos.'),

@@ -4,7 +4,7 @@
    #agentes          who is at work, live, next to all the agents there are:
                      as big as the window, so nobody is below the fold
    #lancar/<agent>   gives one of them something to do; with /bug/<id> or
-                     /idea/<id> it is about that one
+                     /idea/<id> it is about that one, with /bugs about all there are to fix
    #agente/<id>      makes an agent, or changes one
    #execucoes        every time one of them worked, and each of those
    ============================================================ */
@@ -38,6 +38,13 @@
         work !== 'change' && ['auto', 'Automática: a que está há mais tempo por ver'], work !== 'both' && ['site', 'Todo o site'], ...areas.map(a => [a.id, a.name]),
     ].filter(Boolean);
     const subject = (run) => (run.item ? run.item.title : run.mode === 'change' ? 'Alteração ao site' : `${{ bugs: 'Bugs', features: 'Ideias', both: 'Bugs e ideias' }[run.mode]} em ${run.area === 'site' ? 'todo o site' : nameOf(run.area)}`);
+
+    /** The way to what a run or a change is for. */
+    function aboutLinks(item) {
+        if (!item) return null;
+        if (item.kind === 'bugs') return bullets(item.list.map(bug => link(`bugs/${bug.id}`, {}, bug.title)));
+        return link(`${ITEMS[item.kind][1]}/${item.id}`, {}, item.title);
+    }
 
     function counted({ counts: c, mode, change, ended }) {
         if (mode === 'change') return change ? 'entregou uma proposta' : ended ? 'sem proposta' : null;
@@ -275,12 +282,14 @@
     const ITEMS = { bug: ['finding', 'bugs', 'Corrigir este bug'], idea: ['idea', 'ideias', 'Fazer esta ideia'] };
 
     function launch(chosen, kind, itemId) {
-        const about = Object.hasOwn(ITEMS, kind || '') && itemId ? { kind, id: itemId } : null;
+        const every = kind === 'bugs', about = every ? { kind } : Object.hasOwn(ITEMS, kind || '') && itemId ? { kind, id: itemId } : null;
         page('Lançar um agente', async () => {
-            const [team, runs, item] = await Promise.all([api('agents'), api('runs'), about && api(ITEMS[kind][0], { query: { id: itemId } })]);
-            return { ...runs, team: team.rows.filter(a => !about || a.work === 'change'), item: item && item.item };
+            const [team, runs, item, bugs] = await Promise.all([api('agents'), api('runs'), about && !every && api(ITEMS[kind][0], { query: { id: itemId } }), every && api('findings', { query: { status: 'to_fix' } })]);
+            return { ...runs, team: team.rows.filter(a => !about || a.work === 'change'), item: item && item.item, bugs };
         }, (data) => {
             learn(data);
+            const these = every ? data.bugs.rows.slice(0, data.bugs.together) : [];
+            if (every && !these.length) return [card(null, el('p', {}, 'Não há bugs por corrigir. Os que já têm um agente ou um pull request não contam.'), el('div', { class: 'actions' }, link('bugs', { class: 'btn main' }, 'Ver os bugs')))];
             // The same for every try of this form, so a click that was sent twice is one run.
             const key = crypto.randomUUID();
             const seen = (id, work) => {
@@ -315,7 +324,7 @@
                 notes.required = needed;
                 wishLabel.textContent = needed ? 'O que queres que ele mude?' : 'Notas para o agente (opcional)';
                 wishHint.textContent = change ? 'Por exemplo: “Troca o texto do botão de começar para Iniciar”. No fim vês a proposta e decides.' : 'Por exemplo: “Confirma as médias com DNF”.';
-                start.textContent = about ? ITEMS[kind][2] : { bugs: 'Procurar bugs', features: 'Procurar ideias', both: 'Procurar bugs e ideias', change: 'Pedir a alteração' }[agent.work];
+                start.textContent = every ? (these.length === 1 ? 'Corrigir este bug' : `Corrigir estes ${these.length} bugs`) : about ? ITEMS[kind][2] : { bugs: 'Procurar bugs', features: 'Procurar ideias', both: 'Procurar bugs e ideias', change: 'Pedir a alteração' }[agent.work];
                 const notice = agentNotice(data, agent.work);
                 blocked.replaceChildren(...(notice ? [notice] : []));
                 start.disabled = !!notice;
@@ -339,7 +348,7 @@
                     go(`execucoes/${id}`);
                 });
             };
-            return [blocked,
+            return [blocked, every && together(these, data.bugs.total),
                 data.item && card(kind === 'bug' ? 'O bug' : 'A ideia', el('p', {}, link(`${ITEMS[kind][1]}/${itemId}`, {}, data.item.title)),
                     data.item.visibility === 'private' && el('p', { class: 'notice' }, 'É privado. A correção vai para um repositório público, por isso o agente não explica nela o problema em pormenor. Lê bem o texto da proposta antes de aprovares.')),
                 files.listen(el('form', { class: 'card form', onsubmit: submit },
@@ -347,6 +356,17 @@
                     el('p', { class: 'soft' }, 'Conta para os limites do teu plano do Claude, como uma conversa longa. Se chegar ao limite, fica pendente e continua sozinho quando ele voltar. O modelo é o que escolheste na tarefa, em ', outside('https://claude.ai/code/routines', 'claude.ai'), '.'),
                     el('div', { class: 'actions' }, start, preview)))];
         });
+    }
+
+    /** The bugs that one agent is about to be given. @param total  how many there are, when they do not all fit */
+    function together(bugs, total) {
+        const secret = bugs.filter(bug => bug.visibility === 'private').length;
+        return card(bugs.length < total ? `Os ${bugs.length} bugs mais graves de ${total}` : plural(bugs.length, 'bug por corrigir', 'bugs por corrigir'),
+            el('p', {}, 'Um só agente corrige-os e traz uma só proposta: aprovas uma vez e fazes um merge. Os que ele não conseguir corrigir voltam à lista, com o motivo.'),
+            bugs.length < total && el('p', { class: 'soft' }, `São ${bugs.length} de cada vez, para conseguires ler a proposta. Depois de lançares este agente, podes lançar outro para os que faltam.`),
+            secret > 0 && el('p', { class: 'notice' }, `${secret === 1 ? 'Um deles é privado' : `${secret} deles são privados`}. A correção vai para um repositório público. Lê bem o texto da proposta antes de aprovares.`),
+            // Folded when there are many: the button to start is below.
+            el('details', { open: bugs.length <= 5 }, el('summary', {}, 'Ver quais são'), window.Panel.itemRows('bug', bugs)));
     }
 
     /* ---- making one ------------------------------------------------------------------ */
@@ -479,7 +499,7 @@
                     ['Última notícia', !now.ended && now.seenAt && ago(now.seenAt)],
                     ['Duração', now.ended && now.status !== 'failed' && lasted(now.endedAt - now.at)],
                     ['Conversa', now.session && outside(`https://claude.ai/code/${now.session}`, 'Abrir no Claude')],
-                    ['Sobre', now.item && link(`${ITEMS[now.item.kind][1]}/${now.item.id}`, {}, now.item.kind === 'bug' ? 'Um bug' : 'Uma ideia')],
+                    ['Sobre', now.item && (now.item.kind === 'bugs' ? aboutLinks(now.item) : link(`${ITEMS[now.item.kind][1]}/${now.item.id}`, {}, now.item.kind === 'bug' ? 'Um bug' : 'Uma ideia'))],
                     ['Notas', now.notes],
                     ['Anexos', (now.attached || []).length > 0 && bullets(now.attached.map(f => el('span', {}, fileLink(now.id, `attachments/${f.name}`, f.name), ` (${sizeOf(f.size)})`)))],
                 ]));
@@ -554,7 +574,7 @@
                 el('ul', { class: 'bullets' }, ...files.map(f => el('li', {}, fileLink(run.id, f.name))))),
         ];
     }
-    Object.assign(window.Panel, { agentNotice, learn, nameOf, face, stations, fileUrl, fileLink });
+    Object.assign(window.Panel, { agentNotice, learn, nameOf, face, aboutLinks, stations, fileUrl, fileLink });
 
     screens.agentes = agents;
     screens.agente = edit;

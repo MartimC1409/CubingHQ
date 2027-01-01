@@ -2,7 +2,8 @@
    Admin panel — runs of the agents
    ------------------------------------------------------------
      coach/_admin/runs/<id>          the run: what was asked, how it is going, what came out
-     coach/_admin/open/<id>          { key, area, about }: the ones that have not ended
+     coach/_admin/open/<id>          { key, area, about }: the ones that have not ended;
+                                     `about` has the bugs or the idea it is for
      coach/_admin/steps/<id>/<step>  what the agent said it was doing
      coach/_admin/files/<id>/<file>  its proofs, in base64
      coach/_admin/drafts/<id>        its report or its change so far, already checked, as text
@@ -22,7 +23,7 @@
 
    A run in the mode "change" does not report: it hands in a change to the
    site, which waits for the owner (changes.js). It may be about a bug or
-   an idea, which is in progress while it lasts.
+   an idea, or about several bugs, which are in progress while it lasts.
 
    When the plan's usage is spent the run waits, with its place and all it
    has, and goes on by itself when there is usage again. A session of
@@ -121,11 +122,30 @@ async function pickArea(mode) {
     return AREAS.filter(area => !busy.has(area.id)).sort((a, b) => last(a) - last(b))[0].id;
 }
 
+/** What an open run is for, in the words the others are compared with. */
+const aboutOf = (item) => items.eachOf(item).map(({ kind, id }) => `${kind}:${id}`);
+// One alone was kept as text, before a run could be for several.
+const isOn = (row, about) => [row.about || []].flat().includes(about);
+
+/** All the bugs there are to fix; or, for another try, those the last one was for that nothing came of yet. */
+async function bugsFor(before, going) {
+    if (!before) {
+        const all = await items.toFix(going.flatMap(row => row.about || []).filter(about => about.startsWith('bug:')).map(about => about.slice(4)));
+        if (!all) throw refuse(409, 'no_bugs', 'Não há bugs por corrigir.');
+        return all;
+    }
+    const now = await Promise.all(before.item.list.map(async bug => ({ ...bug, now: await items.get('bug', bug.id) })));
+    const left = now.filter(bug => bug.now && (items.TO_FIX.includes(bug.now.status) || bug.now.change === before.id) && items.KINDS.bug.open.includes(bug.now.status));
+    if (!left.length) throw refuse(409, 'no_bugs', 'Estes bugs já foram tratados de outra maneira.');
+    return items.several(left.map(({ now: { title, visibility }, ...bug }) => ({ ...bug, title, private: visibility === 'private', was: before.status === 'open' ? 'in_review' : bug.was })));
+}
+
 /** The bug or the idea a change is for, and the status to give it back if nothing comes of it. */
-async function itemFor({ item, previous }) {
+async function itemFor({ item, previous }, going) {
     const before = previous ? await changes.get(previous) : null;
     const asked = before ? before.item : item;
     if (!asked) return null;
+    if (asked.kind === 'bugs') return bugsFor(before, going);
     const now = await items.get(asked.kind, asked.id);
     if (!now) throw refuse(404, 'no_item', asked.kind === 'bug' ? 'Esse bug não existe.' : 'Essa ideia não existe.');
     if (!before && now.status === 'in_review') throw refuse(409, 'taken', 'Já há um pull request aberto para isto. Vê-o nas Alterações.');
@@ -156,6 +176,7 @@ function runOf(code) {
 
 /**
  * Takes one of the places.
+ * @param about  from aboutOf(): no two runs are for the same one
  * @returns the id it is under: another one when this same click already came
  */
 async function reserve(id, { key, area, about }) {
@@ -166,7 +187,7 @@ async function reserve(id, { key, area, about }) {
         const twin = all.find(([, r]) => r.key === key);
         taken = twin ? twin[0] : id;
         if (twin) return undefined;
-        if (about && all.some(([, r]) => r.about === about)) throw refuse(409, 'taken', 'Já há um agente a tratar disto.');
+        if (about.some(one => all.some(([, r]) => isOn(r, one)))) throw refuse(409, 'taken', 'Já há um agente a tratar disto.');
         if (all.length >= MAX_OPEN) throw refuse(409, 'too_many', `Já há ${MAX_OPEN} execuções a decorrer. Espera que uma acabe ou para-a.`);
         return { ...rows, [id]: { key, area, about } };
     });
@@ -184,9 +205,9 @@ async function start({ key, ...ask }, uid) {
     const { paused, visitorReports } = await settings.load();
     if (paused) throw refuse(409, 'paused', 'O agente está em pausa. Tira a pausa nas Definições para lançar uma execução.');
     if (!claude.isReady()) throw refuse(409, 'not_set_up', 'Falta ligar o agente ao Claude. Abre as Definições para veres como.');
-    const same = Object.entries(await rtdb.get(OPEN) || {}).find(([, r]) => r.key === key);
-    if (same) return same[0];
-    const item = await itemFor(ask);
+    const going = await rtdb.get(OPEN) || {}, same = Object.keys(going).find(other => going[other].key === key);
+    if (same) return same;
+    const item = await itemFor(ask, Object.values(going));
     if (ask.mode === 'change' && !github.isReady()) throw refuse(409, 'no_github', 'Falta ligar o painel ao GitHub, para onde vão as alterações. Abre as Definições para veres como.');
     const area = item ? item.area || WHOLE.id : ask.area === 'auto' ? await pickArea(ask.mode) : ask.area;
 
@@ -197,11 +218,11 @@ async function start({ key, ...ask }, uid) {
     // Before asking Claude: once the agent is there it has to find its run.
     await rtdb.set(path(id), run);
     let taken;
-    try { taken = await reserve(id, { key, area, about: item ? `${item.kind}:${item.id}` : null }); } finally {
+    try { taken = await reserve(id, { key, area, about: aboutOf(item) }); } finally {
         if (taken !== id) await rtdb.del(path(id));
     }
     if (taken !== id) return taken;
-    if (item) await items.update(item.kind, item.id, { status: 'in_progress' });
+    await items.updateEach(item, { status: 'in_progress' });
 
     try {
         // If others are already waiting for the plan, this one would only be turned away.
@@ -340,7 +361,7 @@ const term = (id) => rtdb.get(`coach/_admin/terms/${id}`);
 
 /** What the agent hands in, checked, as it is kept until the end. */
 async function examine(run, { report, change }) {
-    if (run.mode === 'change') return changes.prepare(change);
+    if (run.mode === 'change') return changes.prepare(change, run.item);
     try { return schema.check(report, run); } catch (err) { throw err instanceof schema.BadReport ? refuse(422, 'bad_report', err.message) : err; }
 }
 

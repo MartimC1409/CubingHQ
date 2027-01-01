@@ -16,7 +16,8 @@
      POST run-stop    { id }           → { run }
      POST run-resume  { id }           → { run }: in a new session, without waiting
                       for the usage to come back or because the agent went quiet
-   `item` is { kind: bug | idea, id }: what the change is about, and `files`
+   `item` is { kind: bug | idea, id }, what the change is about, or
+   { kind: bugs } for all the bugs there are to fix, and `files`
    the names of those that go with the request.
    ============================================================ */
 'use strict';
@@ -89,7 +90,7 @@ const live = route('GET', async () => {
 async function asked(body) {
     const agent = await agents.get(text(body.agent, 40, 'O agente', { required: true }));
     const change = agent.work === 'change';
-    const item = body.item == null ? null : { kind: oneOf((body.item || {}).kind, ['bug', 'idea'], 'O pedido'), id: match((body.item || {}).id, KEY, 'O pedido') };
+    const item = body.item == null ? null : body.item.kind === 'bugs' ? { kind: 'bugs' } : { kind: oneOf((body.item || {}).kind, ['bug', 'idea'], 'O pedido'), id: match((body.item || {}).id, KEY, 'O pedido') };
     if (item && !change) throw bad('Este agente não muda o site.');
     const notes = text(body.notes, 2000, 'Notas');
     if (change && !item && !notes && !agent.mission) throw bad('Diz o que queres que o agente faça.');

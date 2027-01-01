@@ -529,6 +529,26 @@ async function one() {
         ok('the list has what waits, what is open and what came of the rest', await page.locator('.card', { hasText: 'Últimas publicações' }).locator('.chip', { hasText: 'Publicada' }).count() === 1 && await page.locator('.card', { hasText: 'Já decididas' }).locator('.row').count() === 3 && await page.locator('.card', { hasText: 'Nenhuma proposta por decidir' }).isVisible());
         await screen(page, 'changes', 'Alterações');
 
+        /* ---- every bug at once ------------------------------------------------------------------ */
+        await rtdb.patch('coach/_admin/findings/bug-pequeno', { status: 'new' });
+        await menu(page, 'Bugs');
+        await page.click('text=Corrigir todos');
+        await title(page, 'Lançar um agente');
+        await page.locator('form .btn.main').waitFor();
+        ok('all the bugs to fix go to one agent', await page.locator('form .btn.main').textContent() === 'Corrigir estes 2 bugs' && await page.locator('.card .row').count() === 2);
+        await screen(page, 'fix-all', 'Lançar um agente');
+        await page.click('form .btn.main');
+        await title(page, 'Corrigir 2 bugs');
+        await fakes.tell(lastCode(), { change: proposal({ title: 'Corrige os bugs do timer', evidence: [], files: [text('timer.js', 'const a = 7;\n')], notFixed: [{ key: 'bug-mau', why: `Não o consegui repetir. ${nasty}` }] }), final: true });
+        await page.locator('.btn.main', { hasText: 'Ver a proposta' }).click({ timeout: 8000 });
+        await title(page, 'Corrige os bugs do timer');
+        ok('the proposal says which it fixes and which it does not', await page.locator('.card', { hasText: 'Os bugs que corrige' }).locator('a').allTextContents().then(t => t.join()) === 'Texto cortado' && await page.locator('.card', { hasText: 'Ficaram por corrigir' }).locator('text=Não o consegui repetir').isVisible());
+        await screen(page, 'proposal-all', 'Corrige os bugs do timer');
+        await page.click('text=Rejeitar');
+        await page.click('dialog button.main, dialog button.bad');
+        await page.locator('.facts .chip', { hasText: 'Rejeitada' }).waitFor();
+        ok('turned down, they are all back in the list', (await rtdb.get('coach/_admin/findings/bug-pequeno')).status === 'new' && (await rtdb.get('coach/_admin/findings/bug-mau')).status === 'new');
+
         /* ---- three agents at the same time ------------------------------------------------------ */
         const { stampOf } = require('../api/_lib/stamps.js');
         const cookie = (await page.context().cookies()).map(c => `${c.name}=${c.value}`).join('; ');

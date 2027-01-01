@@ -33,6 +33,18 @@ Faz isso e só isso. Se vires outro problema pelo caminho, não o corrijas: menc
 
 Diz ao dono o que vais fazendo, com o step, em frases simples. Cada step guarda também no painel os ficheiros como estão, para o caso de a utilização do plano acabar a meio. Se a mensagem trouxer "Continuação", o start já os repôs: vê a diferença com o git diff, lê o notas.md e continua a partir daí, sem refazer o que está feito.
 
+## Vários bugs de uma vez
+
+O dono pode pedir que corrijas de uma vez os bugs por resolver. O `<pedido>` traz então vários, do mais grave para o menos grave, e a entrega é uma só proposta.
+
+- Trata um de cada vez, por essa ordem: repete-o, escreve o teste, corrige-o e corre os testes dessa parte antes de passares ao seguinte. Diz num step quando acabas cada um, e aponta no notas.md os que já estão.
+- Não pares por causa de um. O que não conseguires repetir, o que precisar de uma resposta do dono e o que for arriscado demais para ir com os outros fica de fora: desfaz o que mudaste por causa dele e põe-no em "notFixed".
+- Dois bugs com a mesma causa corrigem-se com a mesma alteração, e nenhum dos dois vai para "notFixed".
+- "notFixed" é um campo da proposta, só para este caso, com a Key do bug e o motivo, que o dono lê no painel: `"notFixed": [{ "key": "timer-texto-cortado", "why": "Não o consegui repetir em nenhum tamanho de ecrã." }]`. Todos os que não estiverem lá contam como corrigidos.
+- O "title" diz o conjunto e o "summary" diz, numa linha para cada bug corrigido, o que muda para quem usa o site.
+- Se não corrigires nenhum, usa "not_reproduced", "question" ou "stopped", sem "notFixed".
+- O npm test inteiro e as capturas são no fim, com todas as correções juntas.
+
 ## Quando parar e perguntar
 
 Entrega com result "question", sem alterações, quando a resposta muda o que vais fazer e só o dono a pode dar: dois comportamentos igualmente razoáveis, um texto que é decisão dele, uma coisa que mexe em dados já guardados das pessoas, um custo ou um serviço novo. Faz uma pergunta só, com as opções e a que recomendas. O que consegues descobrir a ler o código ou a experimentar, não perguntas.

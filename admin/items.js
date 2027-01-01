@@ -76,7 +76,8 @@
             let typing;
             const search = el('input', { type: 'search', maxlength: 100, value: filters.q, oninput: () => { clearTimeout(typing); typing = setTimeout(() => { filters.q = search.value; refresh(); }, 300); } });
             draw(first);
-            lead(link('novo-bug', { class: 'btn main' }, icon('plus'), 'Registar', longer(' um bug')));
+            lead(first.toFix > 0 && link('lancar/construtor/bugs', { class: 'btn main' }, icon('play'), 'Corrigir todos', longer(` (${first.toFix})`)),
+                link('novo-bug', { class: `btn ${first.toFix ? '' : 'main'}`.trim() }, icon('plus'), 'Registar', longer(' um bug')));
             // On a phone only the search is at hand; the others are a touch away.
             const box = el('div', { class: 'filters', role: 'search' },
                 el('div', { class: 'filters-first' }, field('Procurar', search), el('button', { type: 'button', class: 'btn filters-more', 'aria-expanded': 'false', onclick: (event) => event.currentTarget.setAttribute('aria-expanded', String(box.classList.toggle('is-open'))) }, icon('filter'), 'Filtros')),

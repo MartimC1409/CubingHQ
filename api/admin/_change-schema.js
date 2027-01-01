@@ -10,7 +10,7 @@
    ============================================================ */
 'use strict';
 
-const { safePath } = require('./_report-schema.js');
+const { KEY, safePath } = require('./_report-schema.js');
 
 // A request to the panel takes 4.5 MB, and this travels as text inside JSON.
 const MAX = { bytes: 3 * 1024 * 1024, files: 200, title: 90, text: 4000, list: 20 };
@@ -74,6 +74,10 @@ function checkWords(raw) {
         question: readText(raw.question, 'question', MAX.text, !ready),
         tested: readLines(raw.tested, 'tested'), notTested: readLines(raw.notTested, 'notTested'),
         revert: readText(raw.revert, 'revert'),
+        notFixed: readList(raw.notFixed, 'notFixed', (bug) => {
+            if (!isObject(bug) || !KEY.test(bug.key)) throw new BadChange('notFixed: cada linha tem a "key" do bug e o "why".');
+            return { key: bug.key, why: readText(bug.why, `notFixed, ${bug.key}`, 500, true) };
+        }),
         evidence: readList(raw.evidence, 'evidence', (e) => {
             const file = isObject(e) && safePath(e.file);
             if (!file || !file.startsWith('evidence/')) throw new BadChange('evidence: cada captura tem um "file" dentro de evidence/.');
@@ -97,6 +101,7 @@ function check(text) {
     if (twice) throw new BadChange(`${twice}: aparece mais do que uma vez.`);
     if (words.result === 'ready' && !files.length) throw new BadChange('Não há nenhum ficheiro alterado. Se não há nada para mudar, usa outro "result" e explica em "question".');
     if (words.result !== 'ready' && files.length) throw new BadChange('Só uma proposta com result "ready" pode trazer ficheiros.');
+    if (words.result !== 'ready' && words.notFixed.length) throw new BadChange('notFixed: só numa proposta com result "ready". Nas outras, todos os bugs voltam à lista.');
     const checks = readList(raw.checks, 'checks', (c) => {
         const command = isObject(c) && readText(c.command, 'checks', 300);
         return command ? { command, exitCode: Number.isInteger(c.exitCode) ? c.exitCode : null } : null;

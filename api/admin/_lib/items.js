@@ -10,12 +10,15 @@
 
    `runs` holds the runs that reported it. Ending a run a second time finds
    itself in there and counts nothing twice.
+
+   A change to the site is for one of them, { kind: 'bug' | 'idea', id, … },
+   or for several bugs at once: { kind: 'bugs', title, list: [{ id, … }] }.
    ============================================================ */
 'use strict';
 
 const rtdb = require('../../_lib/rtdb.js');
 const { newId } = require('./pages.js');
-const { KEY } = require('../_report-schema.js');
+const { KEY, SEVERITIES } = require('../_report-schema.js');
 
 const KINDS = {
     bug: {
@@ -34,6 +37,10 @@ const KINDS = {
     },
 };
 const LOG_LINES = 60;
+/** The bugs that nobody is on and still have to be fixed. */
+const TO_FIX = ['new', 'confirmed'];
+// More in one proposal and nobody can read it through before saying yes.
+const TOGETHER = 20;
 
 const line = (what, more) => ({ [newId()]: { what, ...more } });
 /** The oldest lines go first: ids are in order of time. */
@@ -111,6 +118,27 @@ async function update(kind, id, change) {
     return before && after;
 }
 
+/** The worst first, and of those the last seen. */
+const worstFirst = (a, b) => SEVERITIES.indexOf(a.severity) - SEVERITIES.indexOf(b.severity) || b.lastSeen - a.lastSeen;
+
+/**
+ * The bugs to be fixed in one go, as what a change is for.
+ * @param except  the ids of those an agent is already on
+ * @returns null when there are none
+ */
+async function toFix(except = []) {
+    const bugs = Object.entries(await all('bug')).map(([id, bug]) => ({ id, ...bug })).filter(bug => TO_FIX.includes(bug.status) && !except.includes(bug.id)).sort(worstFirst).slice(0, TOGETHER);
+    return bugs.length ? several(bugs.map(({ id, title, status, visibility }) => ({ id, title, was: status, private: visibility === 'private' }))) : null;
+}
+const several = (list) => ({ kind: 'bugs', title: list.length === 1 ? 'Corrigir 1 bug' : `Corrigir ${list.length} bugs`, private: list.some(bug => bug.private), list });
+
+/** Each of those a change is for: { kind, id, was, … }. */
+const eachOf = (item) => (!item ? [] : item.kind === 'bugs' ? (item.list || []).map(bug => ({ kind: 'bug', ...bug })) : [item]);
+/** The same change for all it is for. @param change  the fields, or what gives them for each */
+const updateEach = (item, change) => Promise.all(eachOf(item).map(one => update(one.kind, one.id, typeof change === 'function' ? change(one) : change)));
+const giveBack = (item) => updateEach(item, ({ was }) => ({ status: was }));
+const settled = (item) => updateEach(item, ({ kind }) => ({ status: kind === 'bug' ? 'resolved' : 'shipped' }));
+
 /** One written by the owner. @returns its id */
 async function create(kind, details) {
     const id = `manual-${newId()}`;
@@ -119,4 +147,4 @@ async function create(kind, details) {
     return id;
 }
 
-module.exports = { KINDS, all, get, keep, update, create };
+module.exports = { KINDS, TO_FIX, TOGETHER, all, get, keep, update, create, worstFirst, toFix, several, eachOf, updateEach, giveBack, settled };
