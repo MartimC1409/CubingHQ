@@ -9,13 +9,15 @@
      - navigations      -> network-first (deploys take effect at once)
      - /data/ (news, records, ranks, meta)
                         -> network-first, the cache only when offline
+     - scripts and styles whose ?v= is the stamp of their content
+                        -> cache-first, once the stamp has been checked
      - same-origin GET  -> stale-while-revalidate
      - cross-origin     -> untouched, straight to the network
 
    Bump CACHE_VERSION to retire every previous cache.
    ============================================================ */
 
-const CACHE_VERSION = 'v25';
+const CACHE_VERSION = 'v26';
 const CACHE_NAME = `cubinghq-${CACHE_VERSION}`;
 
 // Enough to boot the app offline on a first visit. Runtime caching picks up
@@ -106,6 +108,39 @@ function isVersioned(url) {
     return url.searchParams.has('v');
 }
 
+// scripts/version_assets.js writes ?v= as the first eight characters of the
+// SHA-1 of the file, so the same URL is always the same bytes and there is
+// nothing to ask the server. The home page has some hundred of these, and a
+// returning visitor used to wait for an answer about each one.
+function stampOf(url) {
+    const v = url.searchParams.get('v');
+    return /^[0-9a-f]{8}$/.test(v || '') ? v : null;
+}
+
+async function hasStamp(res, stamp) {
+    const hash = await crypto.subtle.digest('SHA-1', await res.clone().arrayBuffer());
+    return Array.from(new Uint8Array(hash, 0, 4), (b) => b.toString(16).padStart(2, '0')).join('') === stamp;
+}
+
+// The server looks only at the name: a page from before a deploy asks for the
+// old stamp and gets the new file. That one is used, as it always was, but
+// never kept, or going back to the old release would bring the wrong file.
+async function handleStamped(request, stamp) {
+    const cache = await caches.open(CACHE_NAME);
+    const kept = await cache.match(request);
+    if (kept) return kept;
+    let res;
+    // First whatever the browser has from before this worker, then the server.
+    for (const mode of ['force-cache', 'no-cache']) {
+        try { res = await fetch(request, { cache: mode }); } catch (err) { return res || Response.error(); }
+        if (isCacheableResponse(res) && await hasStamp(res, stamp)) {
+            cache.put(request, res.clone()).catch(() => {});
+            break;
+        }
+    }
+    return res;
+}
+
 // The generated data the daily workflow commits: the news feed, record
 // holders, Sum of Ranks boards and the export's date. These keep their
 // names while their contents change every day, so stale-while-revalidate
@@ -129,11 +164,15 @@ async function handleDailyData(request) {
 /**
  * Static assets.
  *
- * Versioned URLs go to the network first and fall back to cache only
- * when offline. Everything else keeps stale-while-revalidate, which is
- * the right trade for a URL that never changes its name.
+ * Stamped URLs come from the cache (handleStamped). Other versioned URLs
+ * go to the network first and fall back to cache only when offline.
+ * Everything else keeps stale-while-revalidate, which is the right trade
+ * for a URL that never changes its name.
  */
 async function handleStatic(request, url) {
+    const stamp = stampOf(url);
+    if (stamp) return handleStamped(request, stamp);
+
     const cache = await caches.open(CACHE_NAME);
 
     if (isVersioned(url)) {
