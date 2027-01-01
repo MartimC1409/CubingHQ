@@ -249,6 +249,17 @@ textarea { border-radius: var(--round-in); font: inherit; resize: vertical; }
     .filters:not(.is-open) > :not(.filters-first) { display: none; }
 }
 
+/* Files that go with what is asked of an agent (attach.js). */
+.attach { margin-bottom: 16px; }
+.attach .problem { margin: 8px 0 0; overflow-wrap: anywhere; }
+.attach .problem:empty { display: none; }
+.attached { list-style: none; margin: 8px 0 0; padding: 0; }
+.attached li { display: flex; align-items: center; gap: 12px; padding: 4px 0; }
+.attached li + li { border-top: 1px solid var(--line); }
+.attached .soft { flex: none; font-size: 14px; }
+.attached-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.form.is-over { outline: 3px dashed var(--accent); outline-offset: -8px; }
+
 /* An empty alert keeps its place in the page, not its margin. */
 .problem:empty { margin: 0; }
 .problem { color: var(--bad); font-weight: 600; }

@@ -10,11 +10,14 @@
                       going on, and how many proposals wait for the owner
      POST run-context { agent, area, notes, item, reports } → { area, text }
                       exactly what would be sent; nothing is started
-     POST run-start   { agent, area, notes, item, key } → { id }
+     POST run-attach  { key, name, data } → { ok }: a file for the run that run-start
+                      will begin with the same key, in base64
+     POST run-start   { agent, area, notes, item, files, key } → { id }
      POST run-stop    { id }           → { run }
      POST run-resume  { id }           → { run }: in a new session, without waiting
                       for the usage to come back or because the agent went quiet
-   `item` is { kind: bug | idea, id }: what the change is about.
+   `item` is { kind: bug | idea, id }: what the change is about, and `files`
+   the names of those that go with the request.
    ============================================================ */
 'use strict';
 
@@ -28,6 +31,7 @@ const claude = require('./_lib/claude.js');
 const context = require('./_lib/context.js');
 const runs = require('./_lib/runs.js');
 const agents = require('./_lib/team.js');
+const attachments = require('./_lib/attachments.js');
 const changes = require('./_lib/changes.js');
 const feed = require('./_lib/feed.js');
 const github = require('./_lib/github.js');
@@ -37,8 +41,8 @@ const { KEY } = require('./_report-schema.js');
 const runId = (value) => match(value, ID, 'O identificador da execução');
 /** A run as the page may see it. */
 const shown = (run) => {
-    const { claim, by, turn, waits, collectingAt, files, ...rest } = run;
-    return { ...rest, files: Object.values(files || {}), ended: runs.ENDED.includes(run.status), quiet: runs.isQuiet(run) };
+    const { claim, by, turn, waits, collectingAt, files, attached, ...rest } = run;
+    return { ...rest, files: Object.values(files || {}), attached: (attached || []).map(({ name, size }) => ({ name, size })), ended: runs.ENDED.includes(run.status), quiet: runs.isQuiet(run) };
 };
 const places = (seen) => AREAS.map(({ id, name }) => ({ id, name, ...(seen || {})[id] }));
 
@@ -75,7 +79,7 @@ const live = route('GET', async () => {
     const [open, { paused }, { rows: news }, { rows: proposals }] = await Promise.all([runs.open(), settings.load(), feed.page(), changes.page()]);
     const going = await Promise.all(open.map(async ({ id }) => {
         const [run, steps, term] = await Promise.all([runs.current(id), runs.lastSteps(id), runs.term(id)]);
-        const { coverage, refused, cut, notes, mission, ...brief } = shown(run);
+        const { coverage, refused, cut, notes, mission, attached, ...brief } = shown(run);
         return { ...brief, last: steps.map(told), term };
     }));
     return { runs: going.sort((a, b) => b.at - a.at), feed: news.slice(0, 15), waiting: proposals.filter(c => ['pending', 'answer'].includes(c.status)).length, paused, ready: claude.isReady(), areas: places() };
@@ -98,12 +102,19 @@ async function asked(body) {
 const preview = route('POST', async ({ body }) => {
     const ask = await asked(body);
     const area = ask.area === 'auto' ? await runs.pickArea(ask.mode) : ask.area;
-    const { visitorReports } = await settings.load();
-    return { area, text: await context.build({ ...ask, area }, visitorReports || body.reports === true) };
+    const { visitorReports } = await settings.load(), attached = attachments.names(body.files).map(name => ({ name }));
+    return { area, text: await context.build({ ...ask, area, attached }, visitorReports || body.reports === true) };
+});
+
+const keyOf = (body) => match(body.key, /^[A-Za-z0-9-]{16,64}$/, 'O pedido');
+
+const attach = route('POST', async ({ body }) => {
+    await attachments.keep(keyOf(body), body);
 });
 
 const start = route('POST', async ({ body, admin }) => {
-    const id = await runs.start({ ...await asked(body), key: match(body.key, /^[A-Za-z0-9-]{16,64}$/, 'O pedido') }, admin.uid);
+    const key = keyOf(body), ask = await asked(body);
+    const id = await runs.start({ ...ask, key, attached: await attachments.pick(key, attachments.names(body.files)) }, admin.uid);
     await audit.record(admin.uid, 'run-start', { target: id });
     return { id };
 });
@@ -155,5 +166,5 @@ const screen = route('GET', async ({ req, res }) => {
 
 module.exports = {
     runs: list, run: detail, 'run-steps': timeline, 'run-file': file, 'run-screen': screen, live,
-    'run-context': preview, 'run-start': start, 'run-stop': stop, 'run-resume': resume,
+    'run-context': preview, 'run-attach': attach, 'run-start': start, 'run-stop': stop, 'run-resume': resume,
 };

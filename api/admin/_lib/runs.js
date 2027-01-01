@@ -47,6 +47,7 @@ const settings = require('./settings.js');
 const context = require('./context.js');
 const items = require('./items.js');
 const changes = require('./changes.js');
+const attachments = require('./attachments.js');
 const feed = require('./feed.js');
 const schema = require('../_report-schema.js');
 const { AREAS, WHOLE, nameOf } = require('../_agents/areas.js');
@@ -86,7 +87,7 @@ async function get(id) {
 /** A page of runs, newest first, without what only the detail shows. */
 async function page(before) {
     const { rows, next } = await newest(ROOT, before);
-    return { rows: rows.map(({ coverage, refused, cut, files, notes, mission, ...row }) => row), next };
+    return { rows: rows.map(({ coverage, refused, cut, files, notes, mission, attached, ...row }) => row), next };
 }
 
 const areas = async () => (await rtdb.get('coach/_admin/areas')) || {};
@@ -174,7 +175,7 @@ async function reserve(id, { key, area, about }) {
 
 /**
  * Starts a run.
- * @param ask  {mode, area, notes, key, agent, mission, item, previous},
+ * @param ask  {mode, area, notes, key, agent, mission, item, previous, attached},
  *             already checked; `key` is the same for two clicks on the same
  *             button, `previous` is the proposal this one is to replace
  * @returns the id of the run
@@ -190,7 +191,9 @@ async function start({ key, ...ask }, uid) {
     const area = item ? item.area || WHOLE.id : ask.area === 'auto' ? await pickArea(ask.mode) : ask.area;
 
     const id = newId();
-    const run = { ...ask, item, area, at: Number(id.split('-')[0]), by: uid, status: 'starting' };
+    // Another try at a proposal is for the same request, with the same files.
+    const attached = ask.previous ? (await rtdb.get(`${path(ask.previous)}/attached`)) || [] : ask.attached || [];
+    const run = { ...ask, attached, item, area, at: Number(id.split('-')[0]), by: uid, status: 'starting' };
     // Before asking Claude: once the agent is there it has to find its run.
     await rtdb.set(path(id), run);
     let taken;
@@ -308,8 +311,9 @@ async function keepFile(id, { name, data }) {
     await rtdb.set(`coach/_admin/files/${id}/${fileId(clean)}`, data);
 }
 
-/** The bytes of a proof, or null. */
+/** The bytes of a proof or of one of the owner's files, or null. */
 async function readFile(run, name) {
+    if (name.startsWith(attachments.FOLDER)) return attachments.read(run, name);
     const id = fileId(schema.safePath(name) || '');
     if (!(run.files || {})[id]) return null;
     const data = await rtdb.get(`coach/_admin/files/${run.id}/${id}`);
@@ -341,15 +345,16 @@ async function examine(run, { report, change }) {
 }
 
 /** What the agent's program needs to begin; and to go on, when somebody was here before it. */
-async function welcome({ id, agent, item, previous, turn, files }) {
+async function welcome({ id, agent, item, previous, turn, files, attached }) {
     const half = await rtdb.get(`coach/_admin/halves/${id}`);
     return {
         agent: agent ? agent.name : null, item: item ? item.id : null, previous: previous ? await changes.filesOf(previous) : null,
+        attached: (attached || []).map(({ name }) => `${attachments.FOLDER}${name}`),
         before: half || turn ? { half: !!half, files: Object.values(files || {}).map(f => f.name), steps: (await steps(id)).map(s => s.text) } : null,
     };
 }
 
-/** One of the things welcome() said there are: a proof by its name, in base64, or the work as it stood. */
+/** One of the things welcome() said there are: a proof or a file of the owner by its name, in base64, or the work as it stood. */
 async function kept(run, name) {
     if (name === 'half') return rtdb.get(`coach/_admin/halves/${run.id}`);
     const bytes = await readFile(run, name);
