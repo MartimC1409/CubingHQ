@@ -12,6 +12,21 @@
 - **Privacidade:** a política de privacidade já o diz. As marcações vão em "Descarregar os meus dados" e são apagadas com a conta.
 - `scripts/test_sync_algs.js` confirma tudo isto com dois aparelhos.
 
+### Painel de gestão: o Caça-bugs pode analisar o site todo
+- **Ao lançar o Caça-bugs**, a lista das áreas tem agora "Todo o site", como já acontecia com o Explorador. Também dá para escolher "Todo o site" como área habitual de um agente teu que procure bugs.
+- **Como trabalha:** passa primeiro por todas as áreas e depois vai a fundo no que tiver mais sinais de estar avariado. Vê cada parte menos a fundo do que quando analisa só uma, e continua a trazer apenas os bugs que consegue provar.
+- **Cada bug fica na área a que pertence**, e não em "Todo o site". Se o agente não disser qual é, o painel descobre-a pelos ficheiros do bug.
+- **A escolha automática não muda:** continua a ir à área que está há mais tempo por ver.
+- **Um agente que procure bugs e ideias ao mesmo tempo** continua a ver uma área de cada vez.
+- `scripts/test_admin_bugs_whole.js` confirma tudo isto.
+
+### Painel de gestão: em que páginas estão e quais são as mais visitadas
+- **No ecrã "Site", por baixo do globo**, há dois quadros novos. "Onde estão agora" diz quantas pessoas estão em cada página neste momento e atualiza-se de 5 em 5 segundos. "Páginas mais visitadas" soma as visitas de hoje, dos últimos 7 dias ou dos últimos 30.
+- **A página inicial conta por partes:** notícias, recordes, treinos, cubo virtual e as outras aparecem cada uma com o seu nome.
+- **Como conta:** uma visita é uma página que esteve aberta e à vista pelo menos segundo e meio. Voltar de outro separador não conta outra vez; recarregar a página conta. Os números começam do zero no dia em que isto fica publicado. Os dias mudam à meia-noite UTC.
+- **Privacidade:** com cada página aberta fica agora também guardado que página é, e só enquanto está aberta. As visitas são só um total por página e por dia, sem nada sobre quem as fez, e são apagadas ao fim de cerca de 30 dias. A política de privacidade foi atualizada.
+- **Ficheiros:** `api/_lib/visits.js` tem a lista das páginas e os nomes. Uma página nova do site tem de entrar lá, e `scripts/test_visits.js` avisa se faltar.
+
 ### Guias: a mesma barra e o mesmo aspeto do resto do site
 - **A barra de cima passa a ser a do site** em todos os guias e páginas de algoritmos: logótipo, menus Treinar, Competir e Dados, conta, idioma e tema. Antes tinham uma barra só com quatro ligações.
 - **No telemóvel** aparece a barra de baixo, com os mesmos separadores e o botão "Mais".
