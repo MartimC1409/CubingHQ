@@ -265,7 +265,7 @@ async function one() {
         await page.getByLabel('Nome', { exact: true }).fill('Olho de lince');
         await page.getByLabel('O que faz', { exact: true }).selectOption('both');
         const usual = page.getByLabel('Área onde costuma trabalhar', { exact: true });
-        ok('one that looks for bugs has no whole site to choose', await usual.locator('option[value=site]').count() === 0);
+        ok('one that looks for bugs and ideas has no whole site to choose', await usual.locator('option[value=site]').count() === 0);
         await page.getByLabel('O que faz', { exact: true }).selectOption('features');
         await usual.selectOption('site');
         await page.getByLabel('O que faz', { exact: true }).selectOption('both');
@@ -296,7 +296,11 @@ async function one() {
         ok('and that is what is sent', (await page.locator('dialog pre').textContent()).includes('Área: site (Todo o site)'));
         await page.click('dialog >> text=Fechar');
         await page.getByLabel('Agente', { exact: true }).selectOption('bugs');
-        ok('bugs cannot: it goes back to automatic', await place.inputValue() === 'auto' && await place.locator('option[value=site]').count() === 0 && !(await page.locator('.hint', { hasText: 'dá uma volta por tudo' }).isVisible()));
+        ok('so can bugs: the choice stays, and so does what it means', await place.inputValue() === 'site' && await page.locator('.hint', { hasText: 'dá uma volta por tudo' }).isVisible() && /Todo o site \(ainda não analisado\)/.test(await place.textContent()));
+        await screen(page, 'new-run-whole-bugs', 'Lançar um agente', 'button, select');
+        await page.click('text=Ver o que vai ser enviado');
+        ok('and that is what the bug hunter is sent', /Modo: bugs\nÁrea: site \(Todo o site\)/.test(await page.locator('dialog pre').textContent()));
+        await page.click('dialog >> text=Fechar');
         await page.getByLabel('Agente', { exact: true }).selectOption({ label: 'Lince' });
         await page.fill('textarea', 'Vê as médias');
         await page.click('text=Ver o que vai ser enviado');

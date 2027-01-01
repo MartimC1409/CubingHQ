@@ -28,8 +28,8 @@ const AREAS = [
 const WHOLE = { id: 'site', name: 'Todo o site' };
 const nameOf = (id) => ([WHOLE, ...AREAS].find(area => area.id === id) || {}).name || id;
 
-/** Where an agent can be sent, by its work. Each bug has to be proved, so those are looked for one area at a time. */
-const placesFor = (work) => [...AREAS.map(area => area.id), ...{ bugs: ['auto'], both: ['auto'], features: ['auto', WHOLE.id], change: [WHOLE.id] }[work]];
+/** Where an agent can be sent, by its work. Bugs and ideas together are looked for one area at a time: over the whole site each is work enough. */
+const placesFor = (work) => [...AREAS.map(area => area.id), ...{ bugs: ['auto', WHOLE.id], both: ['auto'], features: ['auto', WHOLE.id], change: [WHOLE.id] }[work]];
 
 const matcher = (pattern) => new RegExp(`^${pattern.split('*').map(s => s.replace(/[.[\]]/g, '\\$&')).join('[^/]*')}${pattern.endsWith('/') ? '' : '$'}`);
 const MATCHERS = AREAS.map(area => [area.id, area.files.map(matcher)]);

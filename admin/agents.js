@@ -35,7 +35,7 @@
     const agentOf = (run) => run.agent || { id: null, name: 'Scout', tone: 0 };
     /** Where an agent can be sent, by its work: the same the server takes (_agents/areas.js). */
     const placesFor = (work, areas) => [
-        work !== 'change' && ['auto', 'Automática: a que está há mais tempo por ver'], (work === 'change' || work === 'features') && ['site', 'Todo o site'], ...areas.map(a => [a.id, a.name]),
+        work !== 'change' && ['auto', 'Automática: a que está há mais tempo por ver'], work !== 'both' && ['site', 'Todo o site'], ...areas.map(a => [a.id, a.name]),
     ].filter(Boolean);
     const subject = (run) => (run.item ? run.item.title : run.mode === 'change' ? 'Alteração ao site' : `${{ bugs: 'Bugs', features: 'Ideias', both: 'Bugs e ideias' }[run.mode]} em ${run.area === 'site' ? 'todo o site' : nameOf(run.area)}`);
 
@@ -307,7 +307,7 @@
                 // What was chosen stays, if this one can be sent there too.
                 area.value = before && (before.work === 'change') === change && all.some(([value]) => value === old) ? old : agent.area;
                 where.hidden = !!about;
-                where.lastChild.hidden = agent.work !== 'features';
+                where.lastChild.hidden = !['bugs', 'features'].includes(agent.work);
                 where.lastChild.textContent = 'Em “Todo o site” ele dá uma volta por tudo e vê cada parte menos a fundo.';
                 does.textContent = agent.about || agent.mission;
                 // An agent with a mission of its own knows what to do without being told.

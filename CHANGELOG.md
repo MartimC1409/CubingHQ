@@ -2,6 +2,14 @@
 
 ## 1 de janeiro de 2027
 
+### Painel de gestão: o Caça-bugs pode analisar o site todo
+- **Ao lançar o Caça-bugs**, a lista das áreas tem agora "Todo o site", como já acontecia com o Explorador. Também dá para escolher "Todo o site" como área habitual de um agente teu que procure bugs.
+- **Como trabalha:** passa primeiro por todas as áreas e depois vai a fundo no que tiver mais sinais de estar avariado. Vê cada parte menos a fundo do que quando analisa só uma, e continua a trazer apenas os bugs que consegue provar.
+- **Cada bug fica na área a que pertence**, e não em "Todo o site". Se o agente não disser qual é, o painel descobre-a pelos ficheiros do bug.
+- **A escolha automática não muda:** continua a ir à área que está há mais tempo por ver.
+- **Um agente que procure bugs e ideias ao mesmo tempo** continua a ver uma área de cada vez.
+- `scripts/test_admin_bugs_whole.js` confirma tudo isto.
+
 ### Guias: a mesma barra e o mesmo aspeto do resto do site
 - **A barra de cima passa a ser a do site** em todos os guias e páginas de algoritmos: logótipo, menus Treinar, Competir e Dados, conta, idioma e tema. Antes tinham uma barra só com quatro ligações.
 - **No telemóvel** aparece a barra de baixo, com os mesmos separadores e o botão "Mais".
