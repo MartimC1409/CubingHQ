@@ -2,6 +2,12 @@
 
 ## 1 de janeiro de 2027
 
+### Guias: cada recomendação abre logo o treino certo
+- **No guia de treino**, a ligação do metrónomo de look-ahead abre o metrónomo. Antes abria a lista de todos os treinos.
+- **No guia de finger tricks**, a ligação dos algoritmos em câmara lenta abre os sets de algoritmos.
+- **Bloco novo no fim do guia de treino**, "Train this now", com três ligações: dividir o solve no timer, o metrónomo e o treino de hoje.
+- `scripts/test_guide_trainer_links.js` confirma que cada ligação corresponde a um treino que existe.
+
 ### Painel de gestão: o Caça-bugs pode analisar o site todo
 - **Ao lançar o Caça-bugs**, a lista das áreas tem agora "Todo o site", como já acontecia com o Explorador. Também dá para escolher "Todo o site" como área habitual de um agente teu que procure bugs.
 - **Como trabalha:** passa primeiro por todas as áreas e depois vai a fundo no que tiver mais sinais de estar avariado. Vê cada parte menos a fundo do que quando analisa só uma, e continua a trazer apenas os bugs que consegue provar.
