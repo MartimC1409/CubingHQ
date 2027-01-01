@@ -2,6 +2,14 @@
 
 ## 1 de janeiro de 2027
 
+### Painel de gestão: o Caça-bugs pode analisar o site todo
+- **Ao lançar o Caça-bugs**, a lista das áreas tem agora "Todo o site", como já acontecia com o Explorador. Também dá para escolher "Todo o site" como área habitual de um agente teu que procure bugs.
+- **Como trabalha:** passa primeiro por todas as áreas e depois vai a fundo no que tiver mais sinais de estar avariado. Vê cada parte menos a fundo do que quando analisa só uma, e continua a trazer apenas os bugs que consegue provar.
+- **Cada bug fica na área a que pertence**, e não em "Todo o site". Se o agente não disser qual é, o painel descobre-a pelos ficheiros do bug.
+- **A escolha automática não muda:** continua a ir à área que está há mais tempo por ver.
+- **Um agente que procure bugs e ideias ao mesmo tempo** continua a ver uma área de cada vez.
+- `scripts/test_admin_bugs_whole.js` confirma tudo isto.
+
 ### Painel de gestão: em que páginas estão e quais são as mais visitadas
 - **No ecrã "Site", por baixo do globo**, há dois quadros novos. "Onde estão agora" diz quantas pessoas estão em cada página neste momento e atualiza-se de 5 em 5 segundos. "Páginas mais visitadas" soma as visitas de hoje, dos últimos 7 dias ou dos últimos 30.
 - **A página inicial conta por partes:** notícias, recordes, treinos, cubo virtual e as outras aparecem cada uma com o seu nome.

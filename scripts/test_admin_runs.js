@@ -82,7 +82,7 @@ async function running(more) {
 
     /* ---- what is refused ------------------------------------------------------ */
     for (const [what, more] of [
-        ['no agent', { agent: undefined }], ['an agent with a strange name', { agent: { id: 'bugs' } }], ['an area that does not exist', { area: 'x' }], ['the whole site, for bugs', { area: 'site' }], ['endless notes', { notes: 'a'.repeat(2001) }],
+        ['no agent', { agent: undefined }], ['an agent with a strange name', { agent: { id: 'bugs' } }], ['an area that does not exist', { area: 'x' }], ['endless notes', { notes: 'a'.repeat(2001) }],
         ['notes that are not text', { notes: { a: 1 } }], ['no key', { key: undefined }], ['a strange key', { key: '../../../../../../x' }],
     ]) check(`${what} is refused`, (await start(more)).status === 400);
     check('and none of it left anything behind', claude.asked === 1 && Object.keys(await rtdb.get('coach/_admin/runs')).length === 1);
