@@ -64,4 +64,4 @@ async function checkNamesIn(map) {
     return Object.fromEntries(list.map(p => [p.uid, p]));
 }
 
-module.exports = { NAME_MAX, cleanName, shownName, publicName, checkNames, checkNamesIn };
+module.exports = { NAME_MAX, NEUTRAL, cleanName, shownName, publicName, checkNames, checkNamesIn };

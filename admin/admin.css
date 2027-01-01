@@ -395,7 +395,7 @@ table { border-collapse: collapse; }
 
 .stats-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 16px; margin: 8px 0 12px; }
 .stats-head h2 { margin: 0; font-size: 22px; }
-section > .figures { margin-bottom: var(--gap); }
+section > .figures, #view > div > .figures { margin-bottom: var(--gap); }
 /* On a phone only one of the two is there, under the buttons with their names. */
 @media (min-width: 1000px) { section + section > .stats-head { margin-top: 32px; } }
 [aria-busy="true"] { opacity: .5; }

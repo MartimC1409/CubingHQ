@@ -38,7 +38,7 @@
         const down = o.site ? o.site.checks.filter(c => !c.ok).length : 0;
         const waiting = o.changes.pending + o.changes.answers + ((o.pulls || {}).ready || 0);
         return el('div', { class: 'figures' },
-            figure({ label: 'Contas', picture: 'users', value: a && a.total, note: before ? `${a.total >= before.total ? '+' : '−'}${Math.abs(a.total - before.total)} em 7 dias` : 'criadas no site', trend: a && a.history.length > 2 ? [...a.history.map(h => h.total), a.total] : null }),
+            figure({ label: 'Contas', picture: 'users', to: 'contas', value: a && a.total, note: before ? `${a.total >= before.total ? '+' : '−'}${Math.abs(a.total - before.total)} em 7 dias` : 'criadas no site', trend: a && a.history.length > 2 ? [...a.history.map(h => h.total), a.total] : null }),
             figure({ label: 'Desafio diário', picture: 'timer', value: players && last(players), note: players && `hoje, ${players[players.length - 2]} ontem`, trend: players }),
             figure({ label: 'Bugs por resolver', picture: 'bug', to: 'bugs', value: o.bugs.open, note: o.bugs.urgent ? plural(o.bugs.urgent, 'grave por confirmar', 'graves por confirmar') : 'nenhum grave por confirmar', trend: found, bad: o.bugs.urgent > 0 }),
             figure({ label: 'À espera de ti', picture: 'pull', to: 'alteracoes', value: waiting, note: o.pulls ? plural(o.pulls.open, 'pull request aberto', 'pull requests abertos') : 'alterações por decidir' }),

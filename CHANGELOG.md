@@ -2,6 +2,14 @@
 
 ## 1 de janeiro de 2027
 
+### Painel de gestão: as contas criadas no site
+- **Ecrã novo, Contas:** quantas há, quantas são novas nos últimos 30 dias, quantas têm a WCA ligada e quantas ainda não confirmaram o email, com um gráfico das contas novas por dia.
+- **A lista**, das mais recentes para as mais antigas: o nome escolhido, quando a conta foi criada, a última entrada, se tem a WCA ligada e se falta confirmar o email. Procura-se por nome e filtra-se.
+- **Sem dados sensíveis:** o email, a password, a fotografia, o WCA ID, os amigos, os tempos e o identificador da conta nunca saem do servidor. Os agentes não recebem a lista.
+- **Quem não escolheu um nome** aparece como "Sem nome escolhido", e nunca com o início do email.
+- No Início, o número de contas leva a este ecrã.
+- `scripts/test_admin_accounts.js` confirma tudo isto.
+
 ### Contas: já se pode mudar o nome a mostrar
 - **Onde:** na conta, por baixo do email, em "Mudar nome". É para contas feitas com email.
 - **Muda em todo o lado de uma vez:** perfil público, amigos, pedidos, grupos, clubes, ligas e desafio diário, também nos dias e semanas já passados. Se a gravação falhar, não muda em lado nenhum.
