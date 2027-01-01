@@ -54,7 +54,9 @@ function stored(value) {
     return kept.length ? Object.fromEntries(kept) : null;
 }
 function put(parts, value) {
-    value = stored(value);
+    // A sum the database does by itself.
+    const sum = value && value['.sv'] && value['.sv'].increment;
+    value = stored(sum ? (Number(at(parts)) || 0) + sum : value);
     const parent = parts.slice(0, -1).reduce((node, key) => (node[key] = node[key] || {}), data);
     if (value === null) delete parent[parts[parts.length - 1]];
     else parent[parts[parts.length - 1]] = value;
