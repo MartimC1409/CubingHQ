@@ -2,7 +2,7 @@
    Bugs and ideas
 
      GET  findings?status=&severity=&area=&category=&run=&q=&from=
-                                                                → { rows, total, next, tally }
+                                                                → { rows, total, next, tally, toFix, together }
      GET  finding?id=                                           → { item, files }
      POST finding-update  { id, status, severity, note, duplicateOf }
                           { create: { title, severity, category, area, actual, steps } } → { id }
@@ -11,7 +11,10 @@
      POST idea-update     { id, status, reason, note }
                           { create: { title, area, problem, proposal, score } } → { id }
 
-   `status` also takes "open": everything still to be dealt with. `run`
+   `status` also takes "open": everything still to be dealt with; and, of
+   bugs, "to_fix": those that nobody is on. `toFix` is how many of these
+   there are, whatever was asked for, and `together` how many of them go in
+   one run. `run`
    is a run that reported it, the first or a later one.
    ============================================================ */
 'use strict';
@@ -37,7 +40,7 @@ const FILTERS = {
     idea: { area: AREA_IDS.idea },
 };
 const ORDER = {
-    bug: (a, b) => SEVERITIES.indexOf(a.severity) - SEVERITIES.indexOf(b.severity) || b.lastSeen - a.lastSeen,
+    bug: items.worstFirst,
     idea: (a, b) => b.priority - a.priority || b.lastSeen - a.lastSeen,
 };
 /** What a list shows; the rest comes with the detail. */
@@ -50,23 +53,26 @@ const list = (kind) => route('GET', async ({ req }) => {
     const q = query(req);
     const { statuses, open } = items.KINDS[kind];
     const wanted = q.get('status') || '';
-    if (wanted) oneOf(wanted, [...statuses, 'open'], 'Estado');
+    const groups = { open, ...(kind === 'bug' && { to_fix: items.TO_FIX }) };
+    if (wanted) oneOf(wanted, [...statuses, ...Object.keys(groups)], 'Estado');
     const filters = Object.entries(FILTERS[kind]).filter(([name]) => q.get(name))
         .map(([name, allowed]) => [name, oneOf(q.get(name), allowed, 'Filtro')]);
     const run = q.get('run') && match(q.get('run'), ID, 'A execução');
     const search = plain(text(q.get('q'), 100, 'Pesquisa')).split(/\s+/).filter(Boolean);
     const from = whole(Number(q.get('from') || 0), 0, 100000, 'A página pedida não existe.');
 
-    const matching = Object.entries(await items.all(kind)).map(([id, item]) => ({ id, ...item }))
+    const every = Object.entries(await items.all(kind)).map(([id, item]) => ({ id, ...item }));
+    const matching = every
         .filter(item => filters.every(([name, value]) => item[name] === value) && (!run || Object.hasOwn(item.runs || {}, run))
             && search.every(word => plain([item.id, item.title, item.actual, item.problem, item.proposal].join(' ')).includes(word)));
     const tally = {};
     for (const { status } of matching) tally[status] = (tally[status] || 0) + 1;
-    const rows = matching.filter(item => !wanted || (wanted === 'open' ? open.includes(item.status) : item.status === wanted)).sort(ORDER[kind]);
+    const rows = matching.filter(item => !wanted || (groups[wanted] || [wanted]).includes(item.status)).sort(ORDER[kind]);
     return {
         rows: rows.slice(from, from + PAGE).map(item => Object.fromEntries(['id', ...BRIEF[kind]].filter(name => item[name] !== undefined).map(name => [name, item[name]]))),
         total: rows.length, next: from + PAGE < rows.length ? from + PAGE : null, tally,
         areas: PLACES[kind].map(({ id, name }) => ({ id, name })),
+        ...(kind === 'bug' && { toFix: every.filter(bug => items.TO_FIX.includes(bug.status)).length, together: items.TOGETHER }),
     };
 });
 

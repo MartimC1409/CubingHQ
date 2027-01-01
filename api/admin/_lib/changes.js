@@ -78,14 +78,22 @@ function packageWarnings(before, after) {
 
 /**
  * Reads the text the agent sent and puts it next to what is in main.
+ * @param item  what the change is for: several bugs may be fixed only in part
  * @returns the proposal as it will be kept: { words…, files, diffs, contents }
  * @throws 422 with what is wrong, for the agent to mend
  */
-async function prepare(text) {
+async function prepare(text, item) {
     const wrong = (message) => refuse(422, 'bad_change', message);
     let sent;
     try { sent = schema.check(text); } catch (err) { throw err instanceof schema.BadChange ? wrong(err.message) : err; }
     const { files, baseCommit, ...words } = sent;
+    const list = item && item.kind === 'bugs' ? item.list : [];
+    words.notFixed = words.notFixed.map(({ key, why }) => {
+        const bug = list.find(({ id }) => id === key);
+        if (!bug) throw wrong(`notFixed: ${key} não está entre os bugs deste pedido.`);
+        return { key, title: bug.title, why };
+    });
+    if (list.length && words.notFixed.length === list.length) throw wrong('notFixed: estão lá os bugs todos. Se nenhum ficou corrigido, usa outro "result" e explica em "question".');
     if (!files.length) return { ...words, baseCommit, files: [], diffs: {}, contents: [], warnings: [] };
 
     const compared = await github.get(`/compare/${baseCommit}...main?per_page=1&page=2`, { orNull: true });
@@ -132,10 +140,12 @@ async function keep(run, { diffs, contents, ...proposal }) {
         await rtdb.set(`coach/_admin/change-files/${run.id}`, JSON.stringify({ baseCommit: proposal.baseCommit, files: contents }));
         await rtdb.set(`coach/_admin/change-diffs/${run.id}`, JSON.stringify(diffs));
     }
+    const out = new Map((proposal.notFixed || []).map(({ key, why }) => [key, why]));
+    const item = out.size ? items.several(run.item.list.filter(({ id }) => !out.has(id))) : run.item || null;
     await rtdb.transact(path(run.id), row => (row ? undefined : {
-        ...proposal, at: Date.now(), status: words ? 'answer' : 'pending', notes: run.notes || null, agent: run.agent || null, item: run.item || null, from: run.previous || null,
+        ...proposal, at: Date.now(), status: words ? 'answer' : 'pending', notes: run.notes || null, agent: run.agent || null, item, from: run.previous || null,
     }));
-    if (run.item) await items.update(run.item.kind, run.item.id, words ? { status: run.item.was, change: run.id } : { change: run.id });
+    await items.updateEach(run.item, ({ id, was }) => (out.has(id) ? { status: was, reason: out.get(id) } : { ...(words && { status: was }), change: run.id }));
 }
 
 async function get(id) {
@@ -155,8 +165,8 @@ async function filesOf(id) {
 }
 
 const settle = (id, status, more) => rtdb.patch(path(id), { status, opening: null, claim: null, error: null, ...more });
-/** Gives the bug or the idea back to the list it was in. */
-const release = async ({ item }) => { if (item) await items.update(item.kind, item.id, { status: item.was }); };
+/** Gives what it was for back to the list it was in. */
+const release = ({ item }) => items.giveBack(item);
 
 /** Turned down for good. Only what is still waiting for an answer. */
 async function reject(id, reason) {
@@ -292,6 +302,14 @@ async function mend() {
     return { joined, left };
 }
 
+/** What a change is for, with the status each had before the one it replaces. */
+function beganAs(item, before) {
+    if (!item || !before) return item || null;
+    if (item.kind !== 'bugs') return { ...item, was: before.was };
+    const was = new Map(before.list.map(bug => [bug.id, bug.was]));
+    return { ...item, list: item.list.map(bug => ({ ...bug, was: was.get(bug.id) || bug.was })) };
+}
+
 /** @param confirmed  the owner said yes to the files marked in red */
 async function approve(id, confirmed) {
     const asked = await get(id);
@@ -326,9 +344,9 @@ async function approve(id, confirmed) {
     const old = change.from ? await get(change.from).catch(() => null) : null;
     if (old && old.status === 'open') await close(old.pr).catch(err => console.error('[admin] pull:', old.pr, err.message));
     // What the bug goes back to if this one is closed too: not to that pull request.
-    const item = change.item && old && old.item ? { ...change.item, was: old.item.was } : change.item || null;
+    const item = old ? beganAs(change.item, old.item) : change.item || null;
     await settle(id, 'open', { pr: pull.number, item, decidedAt: Date.now() });
-    if (change.item) await items.update(change.item.kind, change.item.id, { status: 'in_review' });
+    await items.updateEach(change.item, { status: 'in_review' });
     await feed.say('pull-opened', change.title, `alteracoes/pr-${pull.number}`);
     return { ...change, status: 'open', pr: pull.number };
 }
@@ -468,7 +486,7 @@ async function merged(number, pull, id, uid, sha) {
     if (!id) return;
     const { item } = await settle(id, 'merged', {}).then(() => get(id));
     // Too old to be followed: it has been out for long.
-    if (!commit && item) await items.update(item.kind, item.id, { status: item.kind === 'bug' ? 'resolved' : 'shipped' });
+    if (!commit) await items.settled(item);
 }
 
 /**
@@ -534,7 +552,7 @@ async function follow(number, row) {
     if (kept.checkedAt !== next.checkedAt) return kept;
     if (!problem && row.change) {
         const { item } = await get(row.change);
-        if (item) await items.update(item.kind, item.id, { status: item.kind === 'bug' ? 'resolved' : 'shipped' });
+        await items.settled(item);
     }
     if (row.state === 'publishing' || !problem) await feed.say(problem ? 'release-problem' : 'published', row.title, `alteracoes/pr-${number}`);
     return next;

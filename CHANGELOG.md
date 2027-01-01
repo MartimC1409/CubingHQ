@@ -2,6 +2,14 @@
 
 ## 1 de janeiro de 2027
 
+### Painel de gestão: corrigir todos os bugs de uma vez
+- **Botão "Corrigir todos" nos Bugs:** mostra os bugs por corrigir e entrega-os todos a um só agente. Os que já têm um agente ou um pull request não entram.
+- **Uma só proposta para todos:** aprovas uma vez, abre um pull request e fazes um merge. Quando a alteração fica publicada, os bugs passam todos a corrigidos.
+- **Os que o agente não conseguir corrigir** voltam à lista com o motivo, sem atrasarem os outros. A proposta diz quais são.
+- **Se parares o agente ou rejeitares a proposta**, cada bug volta ao estado em que estava.
+- **São 20 de cada vez**, os mais graves primeiro, para a proposta se conseguir ler. Com mais do que isso, podes lançar outro agente para os que faltam.
+- `scripts/test_admin_fix_all.js` confirma tudo isto.
+
 ### Batalhas: as salas passam a ser geridas pelo servidor
 - **Entrar, sair, enviar um tempo, mudar de evento, pedir outro scramble e escrever no chat** são agora ações com regras próprias no servidor, que confirma quem faz cada pedido e guarda só os dados de que precisa.
 - **Quem joga não nota diferença:** criar uma sala continua a pedir conta, e entrar, resolver e conversar continua aberto a convidados.
