@@ -2,6 +2,12 @@
 
 ## 1 de janeiro de 2027
 
+### Guias: cada recomendação abre logo o treino certo
+- **No guia de treino**, a ligação do metrónomo de look-ahead abre o metrónomo. Antes abria a lista de todos os treinos.
+- **No guia de finger tricks**, a ligação dos algoritmos em câmara lenta abre os sets de algoritmos.
+- **Bloco novo no fim do guia de treino**, "Train this now", com três ligações: dividir o solve no timer, o metrónomo e o treino de hoje.
+- `scripts/test_guide_trainer_links.js` confirma que cada ligação corresponde a um treino que existe.
+
 ### Guias: a mesma barra e o mesmo aspeto do resto do site
 - **A barra de cima passa a ser a do site** em todos os guias e páginas de algoritmos: logótipo, menus Treinar, Competir e Dados, conta, idioma e tema. Antes tinham uma barra só com quatro ligações.
 - **No telemóvel** aparece a barra de baixo, com os mesmos separadores e o botão "Mais".
