@@ -8,6 +8,27 @@
 - **As atualizações continuam a chegar logo:** a página vem sempre do servidor, e cada ficheiro que muda tem um endereço novo. Notícias, recordes e contas continuam a vir da rede.
 - **Segurança:** um ficheiro só fica guardado se o conteúdo corresponder ao seu endereço, para um deploy a meio não deixar ninguém com o ficheiro errado. `scripts/test_sw_stamped.js` confirma tudo isto.
 
+### Treinos em polaco: a primeira parte
+- **Quem usa o site em polaco** já vê nessa língua a lista de treinos, com os títulos e as descrições de todos, e os três treinos de "A tua evolução": diagnóstico semanal, treino de hoje e quando é que lá chego.
+- **Ainda em inglês:** o interior dos outros treinos. Vão sendo traduzidos um ficheiro de cada vez, e a lista do que falta está em `scripts/test_trainers_i18n.js`.
+- **Só quem escolhe polaco descarrega estes textos:** estão num ficheiro à parte, `tr-pl.js`.
+- **Teste novo:** `scripts/test_trainers_i18n.js` falha se um idioma do site não existir nos treinos ou se faltar um texto no que já foi traduzido. O `docs/translating.md` explica como continuar.
+
+### Simulação: comparar com os tempos do timer
+- **No fim da ronda** aparece uma frase com a diferença: "Fizeste 18.90. No timer, a tua média recente é 16.45: mais 2.45 s aqui." Diz o facto, sem nota nem avaliação.
+- **A média recente** é a dos últimos 50 tempos da mesma prova no timer, sem contar os DNF. São precisos pelo menos cinco; com menos, o site diz quantos faltam. Fica guardada com a ronda, para a comparação não mudar depois.
+- **Em "As tuas simulações"**, cada ronda mostra a diferença e abre para se verem os tempos, com +2 e DNF. As simulações antigas também abrem, e são comparadas com o que o timer tinha nessa altura.
+- **Com três rondas ou mais da mesma prova**, as diferenças aparecem seguidas, da mais antiga para a mais recente.
+- Uma ronda com média DNF não mostra diferença. FMC e Multi-BLD também não, porque não são tempos.
+- **Previsão de pódio:** a média habitual passa a vir dos tempos do timer mesmo que ele ainda não tenha sido aberto nessa visita.
+- Nada é enviado: tudo isto fica no aparelho. `scripts/test_sim_compare.js` confirma as contas.
+
+### Ensaiar a competição a que vais
+- **Em Dia de competição**, o botão "Simular esta competição" abre o Simulador com o WCA ID e a competição já preenchidos e procurados. Já não é preciso saber o ID da competição.
+- **No Simulador**, quem tem uma competição guardada no aparelho vê um atalho com o nome dela, que faz o mesmo.
+- **Nada começa sozinho:** escolhe-se a prova e a ronda e carrega-se em iniciar, como antes. Com uma simulação a meio, o site pergunta primeiro se a pode deixar.
+- `scripts/test_sim_from_compday.js` confirma tudo isto.
+
 ### Painel de gestão: procurar ideias no site todo
 - **Ao lançar um agente que procura ideias** já se pode escolher "Todo o site" em vez de uma só área. Também dá para criar um agente que trabalhe sempre assim.
 - **O que muda no trabalho dele:** dá uma volta por todas as áreas, vê a fundo as três ou quatro zonas onde uma melhoria faz mais diferença e procura o que liga umas às outras. Cada ideia vem com a sua área, ou com "Todo o site" se atravessar várias.
