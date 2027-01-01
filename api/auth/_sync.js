@@ -66,6 +66,8 @@ function cleanSolve(s) {
     if (typeof s.scramble === 'string' && s.scramble) out.scramble = s.scramble.slice(0, 600);
     if (typeof s.comment === 'string' && s.comment) out.comment = s.comment.slice(0, 200);
     if (typeof s.event === 'string' && /^[a-z0-9]{2,8}$/.test(s.event)) out.event = s.event;
+    // The times of the cross, F2L, OLL and PLL (the same check as sync.js).
+    if (Array.isArray(s.phases) && s.phases.length === 4 && s.phases.every(ms => Number.isFinite(ms) && ms > 0)) out.phases = s.phases.map(Math.round);
     return out;
 }
 
@@ -89,6 +91,7 @@ function cleanEntry(key, e) {
     for (const k of ['chunks', 'count', 'createdAt', 'updatedAt', 'clearedAt', 'deleted']) {
         if (isFinite(Number(e[k])) && Number(e[k]) >= 0) out[k] = Math.round(Number(e[k]));
     }
+    if (e.daily === true) out.daily = true;
     if (Array.isArray(e.deletedIds)) out.deletedIds = e.deletedIds.filter(x => typeof x === 'string' && x.length <= 60).slice(-2000);
     if (out.chunks !== undefined && out.chunks > 1000) throw bad(400, 'too_many_parts', 'That session is too large to sync.');
     return out;

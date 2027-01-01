@@ -2,7 +2,8 @@
    /api/auth/daily   — the daily challenge's ranking
 
      GET  ?date=YYYY-MM-DD   anyone: the day's top 50, how many took
-                             part, and (signed in) my own place
+                             part, and (signed in) my own place and
+                             the days I did, 60 back: nobody else's
      POST { date, time, penalty }   signed in: my attempt, once a day
 
    The scramble is not stored: daily.js makes it from the date, here
@@ -38,6 +39,14 @@ function allowedDate(date, now) {
     return isFinite(t) && Math.abs(t - d0) <= 24 * 3600 * 1000;
 }
 
+/** The days of an account that the calendar shows, oldest first; null when they cannot be read. */
+async function daysDone(uid, now) {
+    try {
+        const query = `orderBy=${encodeURIComponent('"$key"')}&startAt=${encodeURIComponent(JSON.stringify(daily.since(now)))}`;
+        return Object.keys(await rtdb.get(`coach/${uid}/daily`, query) || {}).sort();
+    } catch (e) { console.error('[daily] the days done could not be read:', e.message); return null; }
+}
+
 function ranked(day, meUid) {
     const list = Object.entries(day || {}).map(([uid, e]) => ({ uid, name: e.name || 'Cuber', nameOk: e.nameOk, time: e.time, penalty: e.penalty || '', at: e.at || 0 }));
     list.sort((a, b) => (daily.effective(a.time, a.penalty) - daily.effective(b.time, b.penalty)) || (a.at - b.at));
@@ -64,12 +73,14 @@ module.exports = async function handler(req, res) {
             if (!DATE.test(date)) throw bad(400, 'bad_date', 'That is not a date.');
             let meUid = null;
             if (req.headers.authorization || req.headers.Authorization) { try { meUid = (await resolveSignedInUser(req)).uid; } catch (e) { meUid = null; } }
-            const list = ranked(await rtdb.get(`coach/_daily/${date}`), meUid);
+            // Only with the day being raced: an older one is asked for its time.
+            const [board, days] = await Promise.all([rtdb.get(`coach/_daily/${date}`), meUid && allowedDate(date, now) ? daysDone(meUid, now) : null]);
+            const list = ranked(board, meUid);
             const shown = await checkNames(list.filter((e, i) => i < 50 || e.me));
             const mine = shown.find(e => e.me) || null;
             const strip = e => ({ rank: e.rank, name: e.name, time: e.time, penalty: e.penalty, me: !!e.me });
             res.setHeader('Cache-Control', meUid ? 'no-store' : 'public, max-age=30');
-            return sendJson(res, 200, { date, scramble: daily.scrambleFor(date), count: list.length, entries: shown.slice(0, 50).map(strip), mine: mine ? strip(mine) : null });
+            return sendJson(res, 200, { date, scramble: daily.scrambleFor(date), count: list.length, entries: shown.slice(0, 50).map(strip), mine: mine ? strip(mine) : null, ...(days && { days }) });
         }
         const me = await resolveSignedInUser(req, { required: 'Sign in to be in the ranking.' });
         if (!rate.take(`daily:${me.uid}`, WRITE)) throw bad(429, 'rate_limited', 'Too many attempts.');

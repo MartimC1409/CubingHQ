@@ -35,10 +35,11 @@
     /** Seconds -> "9.87" / "1:02.45"; Infinity is a DNF. */
     function formatTime(seconds) {
         if (seconds === Infinity) return 'DNF';
-        if (seconds < 60) return seconds.toFixed(2);
-        const mins = Math.floor(seconds / 60);
-        const secs = (seconds % 60).toFixed(2).padStart(5, '0');
-        return `${mins}:${secs}`;
+        let mins = seconds < 60 ? 0 : Math.floor(seconds / 60);
+        let secs = (mins ? seconds % 60 : seconds).toFixed(2);
+        // 59.996 rounds up to the minute: 1:00.00, not 60.00.
+        if (secs === '60.00') { mins++; secs = '0.00'; }
+        return mins ? `${mins}:${secs.padStart(5, '0')}` : secs;
     }
 
     /** The parts of a multi-blind value, or null for no result. */

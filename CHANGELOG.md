@@ -2,6 +2,30 @@
 
 ## 1 de janeiro de 2027
 
+### Desafio diário: dias seguidos e calendário
+- **No painel do desafio**, uma linha diz quantos dias seguidos já fizeste e um calendário mostra os dias feitos, até 60 dias para trás. Tocar num dia mostra o tempo.
+- **Os dias são UTC, como o desafio.** Um DNF conta como dia feito. Antes de fazeres o de hoje, a sequência de ontem continua à vista; se falhares um dia, recomeça em 1. A partir de 60 aparece "60+".
+- **O cartão "Hoje" da página inicial** mostra também os dias seguidos.
+- **Com sessão iniciada**, contam os dias feitos em qualquer aparelho. Só tu os vês. Sem conta, ficam guardados neste aparelho.
+- **O painel desliza por dentro** quando não cabe, e o timer fica sempre à vista no telemóvel.
+- **Privacidade:** as políticas de privacidade e de cookies já o dizem.
+- `scripts/test_daily_streak.js` confirma tudo isto.
+
+### Timer, Desafio diário e Simulador: sete correções
+- **Armazenamento do navegador cheio:** o timer passa a avisar, acima do relógio, que os tempos novos não estão a ser guardados, com um botão para exportar uma cópia e outro para libertar espaço. Libertar espaço pergunta primeiro e tira só os scrambles dos tempos mais antigos: os tempos ficam, e os scrambles dos últimos 200 de cada sessão também. O aviso desaparece quando os tempos voltam a ser guardados.
+- **Timer aberto em dois separadores:** os tempos feitos nos dois ficam guardados, e cada um mostra o que se faz no outro. O que se apaga num separador não volta pelo outro.
+- **Simulador:** o número da tentativa, os competidores, o estado do relógio, as mensagens do fim da ronda e o texto de "Copiar resultados" aparecem no idioma escolhido.
+- **Desafio diário:** se o scramble mudar antes do solve, o botão para fazer o desafio volta a aparecer.
+- **Sincronização:** os tempos por fase e a marca da sessão do Desafio diário passam para os outros aparelhos, e um +2 ou DNF dado noutro aparelho já não apaga as fases.
+- **Teclas 1, 2 e 3:** com o relógio a andar ou na inspeção, já não mudam a penalização do tempo anterior.
+- **Tempos mesmo abaixo do minuto:** 59,996 s aparece como 1:00.00, e não como 60.00.
+- `scripts/test_timer_keeps_solves.js`, `scripts/test_sync_phases.js`, `scripts/test_daily_rearm.js`, `scripts/test_sim_strings.js` e `scripts/test_time_rounding.js` confirmam tudo isto.
+
+### Simulador: os adversários resolvem em todas as rondas
+- **Da segunda ronda em diante**, os adversários voltam a fazer os seus solves. Antes ficavam parados, e qualquer tempo dava o 1.º lugar.
+- **Ao ir a outra página e voltar**, ou ao recarregar a meio de uma ronda, continuam de onde estavam. Enquanto estás fora, a ronda espera por ti.
+- `scripts/test_sim_rivals.js` confirma tudo isto.
+
 ### Painel de gestão: juntar todas as propostas num só pull request
 - **Botão "Juntar todas num só pull request" nas Alterações**, quando há duas ou mais propostas à tua espera. Aprovas todas de uma vez, os testes correm com tudo junto e fazes um só merge.
 - **Antes de juntar**, o painel mostra quais são e avisa se alguma mexe em partes sensíveis ou trata de um bug privado.
