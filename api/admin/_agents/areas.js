@@ -1,10 +1,10 @@
 /* ============================================================
-   The areas a run of the Scout covers, one at a time
+   The areas a run of the Scout covers: one at a time, or the whole site
    ------------------------------------------------------------
    `files` says where the agent starts, and which area a visitor's script
    error belongs to. `*` stands for anything but a slash; a trailing slash
    means the whole folder. An error goes to the first area that has its
-   file. scripts/test_admin_runs.js checks that every pattern still finds
+   file. scripts/test_admin_report.js checks that every pattern still finds
    something.
    ============================================================ */
 'use strict';
@@ -24,6 +24,13 @@ const AREAS = [
     { id: 'api', name: 'Servidor e base de dados', files: ['api/', 'vercel.json'] },
 ];
 
+// Not one of them: what a run, an idea or a change has when it is about more than one.
+const WHOLE = { id: 'site', name: 'Todo o site' };
+const nameOf = (id) => ([WHOLE, ...AREAS].find(area => area.id === id) || {}).name || id;
+
+/** Where an agent can be sent, by its work. Each bug has to be proved, so those are looked for one area at a time. */
+const placesFor = (work) => [...AREAS.map(area => area.id), ...{ bugs: ['auto'], both: ['auto'], features: ['auto', WHOLE.id], change: [WHOLE.id] }[work]];
+
 const matcher = (pattern) => new RegExp(`^${pattern.split('*').map(s => s.replace(/[.[\]]/g, '\\$&')).join('[^/]*')}${pattern.endsWith('/') ? '' : '$'}`);
 const MATCHERS = AREAS.map(area => [area.id, area.files.map(matcher)]);
 
@@ -33,4 +40,4 @@ function areaOf(file) {
     return found ? found[0] : null;
 }
 
-module.exports = { AREAS, areaOf, matcher };
+module.exports = { AREAS, WHOLE, nameOf, placesFor, areaOf, matcher };

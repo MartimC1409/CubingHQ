@@ -22,17 +22,19 @@ const { oneOf, text, match, whole, bad } = require('./_lib/input.js');
 const audit = require('./_lib/audit.js');
 const items = require('./_lib/items.js');
 const { ID } = require('./_lib/pages.js');
-const { AREAS } = require('./_agents/areas.js');
+const { AREAS, WHOLE, nameOf } = require('./_agents/areas.js');
 const { KEY, SEVERITIES, CATEGORIES, priorityOf } = require('./_report-schema.js');
 
 const PAGE = 30;
 const NOTE_MAX = 2000;
-const AREA_IDS = AREAS.map(a => a.id);
+// An idea can be about the whole site; a bug is always somewhere.
+const PLACES = { bug: AREAS, idea: [...AREAS, WHOLE] };
+const AREA_IDS = { bug: PLACES.bug.map(a => a.id), idea: PLACES.idea.map(a => a.id) };
 const plain = (value) => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 const FILTERS = {
-    bug: { severity: SEVERITIES, category: CATEGORIES, area: AREA_IDS },
-    idea: { area: AREA_IDS },
+    bug: { severity: SEVERITIES, category: CATEGORIES, area: AREA_IDS.bug },
+    idea: { area: AREA_IDS.idea },
 };
 const ORDER = {
     bug: (a, b) => SEVERITIES.indexOf(a.severity) - SEVERITIES.indexOf(b.severity) || b.lastSeen - a.lastSeen,
@@ -64,7 +66,7 @@ const list = (kind) => route('GET', async ({ req }) => {
     return {
         rows: rows.slice(from, from + PAGE).map(item => Object.fromEntries(['id', ...BRIEF[kind]].filter(name => item[name] !== undefined).map(name => [name, item[name]]))),
         total: rows.length, next: from + PAGE < rows.length ? from + PAGE : null, tally,
-        areas: AREAS.map(({ id, name }) => ({ id, name })),
+        areas: PLACES[kind].map(({ id, name }) => ({ id, name })),
     };
 });
 
@@ -74,7 +76,7 @@ const detail = (kind) => route('GET', async ({ req }) => {
     if (!item) throw refuse(404, 'no_item', kind === 'bug' ? 'Esse bug não existe.' : 'Essa ideia não existe.');
     // Which of its proofs can still be opened.
     const files = item.run && ID.test(item.run) ? await rtdb.get(`coach/_admin/runs/${item.run}/files`) : null;
-    return { item: { id, ...item }, files: Object.values(files || {}).map(f => f.name), areaName: (AREAS.find(a => a.id === item.area) || {}).name || item.area };
+    return { item: { id, ...item }, files: Object.values(files || {}).map(f => f.name), areaName: nameOf(item.area) };
 });
 
 function bugByHand(from) {
@@ -82,7 +84,7 @@ function bugByHand(from) {
         title: text(from.title, 200, 'Título', { required: true }),
         severity: oneOf(from.severity, SEVERITIES, 'Gravidade'),
         category: oneOf(from.category, CATEGORIES, 'Categoria'),
-        area: oneOf(from.area, AREA_IDS, 'Área'),
+        area: oneOf(from.area, AREA_IDS.bug, 'Área'),
         visibility: 'private',
         actual: text(from.actual, 4000, 'O que acontece', { required: true }),
         steps: (text(from.steps, 4000, 'Passos') || '').split('\n').map(s => s.trim()).filter(Boolean).slice(0, 30),
@@ -94,7 +96,7 @@ function ideaByHand(from) {
     const score = Object.fromEntries(['impact', 'reach', 'confidence', 'effort'].map(name => [name, whole(asked[name], 1, 5, 'Cada pontuação vai de 1 a 5.')]));
     return {
         title: text(from.title, 200, 'Título', { required: true }),
-        area: oneOf(from.area, AREA_IDS, 'Área'),
+        area: oneOf(from.area, AREA_IDS.idea, 'Área'),
         problem: text(from.problem, 4000, 'Problema', { required: true }),
         proposal: text(from.proposal, 4000, 'Proposta', { required: true }),
         score, priority: priorityOf(score),

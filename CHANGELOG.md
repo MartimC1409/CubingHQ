@@ -2,6 +2,13 @@
 
 ## 1 de janeiro de 2027
 
+### Painel de gestão: procurar ideias no site todo
+- **Ao lançar um agente que procura ideias** já se pode escolher "Todo o site" em vez de uma só área. Também dá para criar um agente que trabalhe sempre assim.
+- **O que muda no trabalho dele:** dá uma volta por todas as áreas, vê a fundo as três ou quatro zonas onde uma melhoria faz mais diferença e procura o que liga umas às outras. Cada ideia vem com a sua área, ou com "Todo o site" se atravessar várias.
+- **Nas Ideias**, "Todo o site" passa a ser uma das áreas, para filtrar e para registar uma ideia à mão.
+- Uma volta ao site todo não conta como ter analisado cada área, por isso a escolha automática continua como estava.
+- Quem procura bugs continua numa área de cada vez, porque cada bug tem de ser provado.
+
 ### Painel de gestão: as contas criadas no site
 - **Ecrã novo, Contas:** quantas há, quantas são novas nos últimos 30 dias, quantas têm a WCA ligada e quantas ainda não confirmaram o email, com um gráfico das contas novas por dia.
 - **A lista**, das mais recentes para as mais antigas: o nome escolhido, quando a conta foi criada, a última entrada, se tem a WCA ligada e se falta confirmar o email. Procura-se por nome e filtra-se.

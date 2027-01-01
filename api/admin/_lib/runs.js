@@ -7,7 +7,8 @@
      coach/_admin/files/<id>/<file>  its proofs, in base64
      coach/_admin/drafts/<id>        its report or its change so far, already checked, as text
      coach/_admin/suspicions/<id>    what it suspected and could not prove
-     coach/_admin/areas/<area>       { bugs, features }: when each was last looked at
+     coach/_admin/areas/<area>       { bugs, features }: when each was last looked at,
+                                     `site` being a look at all of it
      coach/_admin/screens/<id>       the last picture of its browser, in base64
      coach/_admin/terms/<id>         the end of what its last command wrote
 
@@ -40,7 +41,7 @@ const items = require('./items.js');
 const changes = require('./changes.js');
 const feed = require('./feed.js');
 const schema = require('../_report-schema.js');
-const { AREAS } = require('../_agents/areas.js');
+const { AREAS, WHOLE, nameOf } = require('../_agents/areas.js');
 
 const ROOT = 'coach/_admin/runs';
 const OPEN = 'coach/_admin/open';
@@ -87,7 +88,7 @@ async function open() {
 }
 
 /** What a run is about, in a line. */
-const titleOf = (run) => [run.agent ? run.agent.name : 'Agente', run.item ? run.item.title : (AREAS.find(a => a.id === run.area) || { name: 'Todo o site' }).name].join(' · ');
+const titleOf = (run) => [run.agent ? run.agent.name : 'Agente', run.item ? run.item.title : nameOf(run.area)].join(' · ');
 
 /** The area left alone the longest, for what is being asked, that nobody is on right now. */
 async function pickArea(mode) {
@@ -163,7 +164,7 @@ async function start({ key, ...ask }, uid) {
     if (same) return same[0];
     const item = await itemFor(ask);
     if (ask.mode === 'change' && !github.isReady()) throw refuse(409, 'no_github', 'Falta ligar o painel ao GitHub, para onde vão as alterações. Abre as Definições para veres como.');
-    const area = item ? item.area || 'site' : ask.area === 'auto' ? await pickArea(ask.mode) : ask.area;
+    const area = item ? item.area || WHOLE.id : ask.area === 'auto' ? await pickArea(ask.mode) : ask.area;
 
     const id = newId();
     const run = { ...ask, item, area, at: Number(id.split('-')[0]), by: uid, status: 'starting' };
@@ -331,7 +332,8 @@ async function finish(id, how) {
             Object.assign(result, { change: id, summary: change.summary, commit: change.baseCommit });
         } else await changes.release(run);
         result.status = run.ending === 'delivered' ? 'done' : draft ? 'partial' : 'stopped';
-        // Only a whole pass counts as having looked at the area.
+        // Only a whole pass counts as having looked at the area. One over all of the site
+        // sees each area too lightly to count for it: automatic goes on as if there was none.
         if (result.status === 'done' && run.mode !== 'change') await rtdb.patch(`coach/_admin/areas/${run.area}`, run.mode === 'both' ? { bugs: run.at, features: run.at } : { [run.mode]: run.at });
         // From here on it is over; before this, somebody can do it all again.
         await save(id, result);

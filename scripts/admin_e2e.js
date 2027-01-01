@@ -263,7 +263,13 @@ async function one() {
         await screen(page, 'new-agent', 'Criar um agente');
         await page.getByLabel('Nome', { exact: true }).fill('Olho de lince');
         await page.getByLabel('O que faz', { exact: true }).selectOption('both');
-        await page.getByLabel('Área onde costuma trabalhar', { exact: true }).selectOption('timer');
+        const usual = page.getByLabel('Área onde costuma trabalhar', { exact: true });
+        ok('one that looks for bugs has no whole site to choose', await usual.locator('option[value=site]').count() === 0);
+        await page.getByLabel('O que faz', { exact: true }).selectOption('features');
+        await usual.selectOption('site');
+        await page.getByLabel('O que faz', { exact: true }).selectOption('both');
+        ok('one that looks for ideas does', await usual.inputValue() === 'auto');
+        await usual.selectOption('timer');
         await page.getByLabel('Cor', { exact: true }).selectOption('4');
         await page.getByLabel('Missão', { exact: true }).fill(`Vê as médias ${nasty}`);
         ok('the form shows how it will look', await page.locator('form .face.tone-4').textContent() === 'O' && await page.locator('form strong', { hasText: 'Olho de lince' }).isVisible());
@@ -281,6 +287,15 @@ async function one() {
         ok('it opens with its own agent and area', await page.locator('.btn.main').textContent() === 'Procurar bugs e ideias' && await page.getByLabel('Área', { exact: true }).inputValue() === 'timer');
         await page.getByLabel('Agente', { exact: true }).selectOption('ideias');
         ok('the button follows who is chosen', await page.locator('.btn.main').textContent() === 'Procurar ideias');
+        const place = page.getByLabel('Área', { exact: true });
+        await place.selectOption('site');
+        ok('ideas can be looked for in the whole site, and it says what that means', await page.locator('.hint', { hasText: 'dá uma volta por tudo' }).isVisible() && /Todo o site \(ainda não analisado\)/.test(await place.textContent()));
+        await screen(page, 'new-run-whole', 'Lançar um agente', 'select, h1, input');
+        await page.click('text=Ver o que vai ser enviado');
+        ok('and that is what is sent', (await page.locator('dialog pre').textContent()).includes('Área: site (Todo o site)'));
+        await page.click('dialog >> text=Fechar');
+        await page.getByLabel('Agente', { exact: true }).selectOption('bugs');
+        ok('bugs cannot: it goes back to automatic', await place.inputValue() === 'auto' && await place.locator('option[value=site]').count() === 0 && !(await page.locator('.hint', { hasText: 'dá uma volta por tudo' }).isVisible()));
         await page.getByLabel('Agente', { exact: true }).selectOption({ label: 'Lince' });
         await page.fill('textarea', 'Vê as médias');
         await page.click('text=Ver o que vai ser enviado');
@@ -595,7 +610,7 @@ async function one() {
 
         /* ---- four at work --------------------------------------------------------- */
         const ids = [];
-        for (const [agent, area] of [['bugs', 'timer'], ['ideias', 'trainers'], ['bugs', 'i18n'], [team.at(-1).id, 'daily']]) {
+        for (const [agent, area] of [['bugs', 'timer'], ['ideias', 'site'], ['bugs', 'i18n'], [team.at(-1).id, 'daily']]) {
             ids.push((await fakes.call('run-start', { cookie, body: { agent, area, key: crypto.randomUUID() } })).body.id);
             const code = fakes.codeIn(fakes.claude.sessions.at(-1).text);
             for (let i = 0; i < 12; i++) await fakes.tell(code, { step: `Passo ${i}: estou a ver se as médias, os recordes e as penalizações batem certo.` });

@@ -10,7 +10,7 @@
    ============================================================ */
 'use strict';
 
-const { AREAS } = require('./_agents/areas.js');
+const { AREAS, WHOLE } = require('./_agents/areas.js');
 
 const MAX = { bytes: 2 * 1024 * 1024, text: 4000, summary: 1200, bugs: 25, ideas: 10, suspicions: 25, list: 30 };
 const SEVERITIES = ['critical', 'high', 'medium', 'low'];
@@ -124,7 +124,9 @@ function check(text, run) {
         if (!SCORES.every(name => Number.isInteger(score[name]) && score[name] >= 1 && score[name] <= 5)) return refuse('As pontuações têm de ser quatro números inteiros de 1 a 5.');
         const { impact, reach, confidence, effort } = score;
         return {
-            key, title, duplicateOf, area: run.area, problem, proposal, audience: str(d.audience, title), existing: str(d.existing, title),
+            // Only a look at the whole site leaves it to the agent to say where each one belongs.
+            area: run.area === WHOLE.id && areaIds.includes(d.area) ? d.area : run.area,
+            key, title, duplicateOf, problem, proposal, audience: str(d.audience, title), existing: str(d.existing, title),
             evidence: list(d.evidence, title, (e) => (isObject(e) && SOURCES.includes(e.source) ? { source: e.source, ref: str(e.ref, title, 500), note: str(e.note, title) } : null)),
             mvp: lines(d.mvp, title), later: lines(d.later, title), acceptance: lines(d.acceptance, title), risks: lines(d.risks, title),
             files: list(d.files, title, safePath), privacy: str(d.privacy, title),

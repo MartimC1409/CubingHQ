@@ -91,6 +91,13 @@ for (const score of [undefined, {}, { impact: 6, reach: 1, confidence: 1, effort
     check(`a score of ${JSON.stringify(score)} is refused`, withIdeas(idea({ score })).refused.length === 1);
 }
 check('an idea without a problem is refused', withIdeas(idea({ problem: '' })).refused.length === 1);
+{
+    const from = (run, area) => read(JSON.stringify({ ...example(), ideas: [idea({ area })] }), run).report.ideas[0].area;
+    const all = { mode: 'features', area: 'site' };
+    check('looking at the whole site, each idea says its area', from(all, 'trainers') === 'trainers');
+    for (const area of ['site', 'nowhere', undefined, { id: 'timer' }]) check(`and with ${JSON.stringify(area)} it is about all of it`, from(all, area) === 'site');
+    check('looking at one area, they are all of that one', from(RUN, 'trainers') === 'timer');
+}
 check('at most 10 ideas', withIdeas(...Array.from({ length: 14 }, (_, i) => idea({ key: `k-${i}` }))).report.ideas.length === 10);
 check('at most 25 suspicions', readObject({ suspicions: Array.from({ length: 60 }, () => ({ title: 'x' })) }).report.suspicions.length === 25);
 
