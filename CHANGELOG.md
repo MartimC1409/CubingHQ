@@ -2,6 +2,11 @@
 
 ## 1 de janeiro de 2027
 
+### Batalhas: os nomes aparecem tal como foram escritos
+- **Na lista de salas e dentro da sala**, o nome da sala, do anfitrião, da modalidade e dos jogadores é sempre mostrado como texto, com todos os símbolos que tiver.
+- **O nome de uma sala** escolhe-se ao criá-la, e mudá-lo no servidor passa a pedir sessão iniciada, como criar uma sala. Entrar, resolver, conversar e sair continuam abertos a quem não tem conta.
+- `scripts/test_battle_names.js` confirma tudo isto.
+
 ### Perfil WCA: ver e procurar qualquer competidor
 - **O endereço diz de quem é o perfil:** `#stats/2023CARV02`. Trocar o ID mostra outro competidor, e a ligação pode ser partilhada com quem não tem conta. `#stats` sozinho continua a abrir o teu perfil e completa o endereço com o teu ID.
 - **Pesquisa no topo da página**, por nome ou WCA ID, em toda a base de dados da WCA. Com vários resultados aparece uma lista para escolher; com um só, abre logo.

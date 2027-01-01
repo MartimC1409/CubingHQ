@@ -68,9 +68,9 @@ const CREATE_LIMIT = { max: 6, windowMs: 60 * 1000 };
    HMAC, locally and instantly; anything else is tried as a WCA access
    token, which costs a round trip to the WCA and is cached there.
    Checked in that order so the common case never leaves the process. */
-function requireSignedIn(req) {
+function requireSignedIn(req, required = 'Sign in to create a battle room.') {
     return resolveSignedInUser(req, {
-        required: 'Sign in to create a battle room.',
+        required,
         unavailable: "Couldn't check your sign-in just now. Try again shortly.",
     });
 }
@@ -111,6 +111,22 @@ function segmentsOf(path) {
 /** True when `segs` sits at or below one of the permitted roots. */
 function withinRoots(segs) {
     return ROOTS.some(root => root.every((r, i) => segs[i] === r));
+}
+
+/**
+ * True when a write can change the name of a room that already exists.
+ *
+ * A room is named when it is created and app.js never renames one, so
+ * this asks for an account like creating does. What a guest's browser
+ * does send (joining, solving, handing the room over, leaving) never
+ * matches: the room itself is only ever patched, without its name.
+ */
+function touchesRoomName(method, segs, data) {
+    if (method === 'GET' || segs[0] !== 'battle') return false;
+    if (segs.length === 2) return method !== 'POST';   // the whole list at once
+    if (segs.length > 3) return segs[3] === 'name';
+    return method === 'PUT'
+        || (method === 'PATCH' && !!data && typeof data === 'object' && Object.hasOwn(data, 'name'));
 }
 
 /**
@@ -275,6 +291,10 @@ async function handler(req, res) {
                 throw bad(413, 'too_large', 'That room is too large to save.');
             }
             checkPayload(data);
+        }
+
+        if (touchesRoomName(method, segs, data)) {
+            await requireSignedIn(req, 'Sign in to change a battle room.');
         }
 
         const result = await relay(method, segs, data);

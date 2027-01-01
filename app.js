@@ -7432,7 +7432,7 @@
             const now = Date.now();
             Object.entries(data).forEach(([id, room]) => {
                 if (!room || (now - (room.updatedAt || room.createdAt || 0) > 30 * 60 * 1000)) return;
-                rooms.push({ id, ...room });
+                rooms.push({ ...room, id });
             });
         }
 
@@ -7473,14 +7473,14 @@
             const evtInfo = BATTLE_EVENTS[room.event] || { label: room.event || '?', color: '#888' };
             const memberCount = room.members ? Object.keys(room.members).length : 0;
 
-            return `<div class="battle-room-card" data-room-id="${room.id}" style="--evt-color:${evtInfo.color}">
+            return `<div class="battle-room-card" data-room-id="${esc(room.id)}" style="--evt-color:${evtInfo.color}">
                 <div class="battle-privacy-badge ${room.isPrivate ? 'is-private' : 'is-public'}">
                     ${room.isPrivate ? LOCK_CLOSED : LOCK_OPEN}
                     <span>${esc(room.isPrivate ? i18nT('battle.privateRoom', 'Private Room') : i18nT('battle.publicRoom', 'Public Room'))}</span>
                 </div>
-                <div class="battle-room-card-event" style="background:${evtInfo.color}22;color:${evtInfo.color};border-color:${evtInfo.color}44">${evtInfo.label}</div>
-                <div class="battle-room-card-name">${room.name || esc(i18nT('battle.unnamedRoom', 'Unnamed Room'))}</div>
-                <div class="battle-room-card-host">${esc(i18nT('battle.host', 'Host'))}: ${room.hostName || esc(i18nT('battle.unknown', 'Unknown'))}</div>
+                <div class="battle-room-card-event" style="background:${evtInfo.color}22;color:${evtInfo.color};border-color:${evtInfo.color}44">${esc(evtInfo.label)}</div>
+                <div class="battle-room-card-name">${esc(room.name || i18nT('battle.unnamedRoom', 'Unnamed Room'))}</div>
+                <div class="battle-room-card-host">${esc(i18nT('battle.host', 'Host'))}: ${esc(room.hostName || i18nT('battle.unknown', 'Unknown'))}</div>
                 <div class="battle-room-card-footer">
                     <div class="battle-room-card-players">
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
@@ -7488,7 +7488,7 @@
                     </div>
                     <div class="battle-room-card-status battle-status--waiting">${esc(i18nT('battle.active', 'Active'))}</div>
                 </div>
-                <button class="battle-join-btn" data-room-id="${room.id}">
+                <button class="battle-join-btn" data-room-id="${esc(room.id)}">
                     ${room.isPrivate ? '🔒 ' + esc(i18nT('battle.join', 'Join')) : esc(i18nT('battle.join', 'Join')) + ' →'}
                 </button>
             </div>`;
@@ -7943,7 +7943,7 @@
             const color = `hsl(${(i * 67 + 180) % 360},55%,45%)`;
             html += `<th class="bct-th-player ${isMe ? 'bct-me' : ''}" style="--pcol:${color}">
                 <span class="bct-player-dot" style="background:${color}"></span>
-                ${m.name || pid}${isHost ? ' 👑' : ''}${isMe ? '<br><span class="bct-you-tag">(You)</span>' : ''}
+                ${esc(m.name || pid)}${isHost ? ' 👑' : ''}${isMe ? '<br><span class="bct-you-tag">(You)</span>' : ''}
             </th>`;
         });
         html += '</tr></thead><tbody>';
