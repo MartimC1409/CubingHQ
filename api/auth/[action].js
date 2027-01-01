@@ -20,6 +20,7 @@
      POST /api/auth/report          (someone or something, to us)
      GET  /api/auth/alerts          (and POST: competition alerts)
      POST /api/auth/errors          (script errors from errlog.js)
+     POST /api/auth/presence        (a page that is open, from presence.js)
      GET  /api/auth/alerts-cron     (the daily run: Vercel cron only)
      GET  /api/auth/daily           (and POST: the daily challenge)
      GET  /api/auth/league          (and POST: the weekly leagues)
@@ -49,6 +50,7 @@ module.exports = makeDispatcher('action', {
     'resend-verification': require('./_verify-email.js').resend,
     report: require('./_report.js'),
     errors: require('./_errors.js'),
+    presence: require('./_presence.js'),
     alerts: require('./_alerts.js').settings,
     'alerts-cron': require('./_alerts.js').cron,
     daily: require('./_daily.js'),

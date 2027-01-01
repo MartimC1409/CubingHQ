@@ -1,10 +1,11 @@
 /* ============================================================
-   Admin panel — the site itself: is it up, and what visitors ran into
+   Admin panel — the site itself: who is on it, is it up, and what visitors
+   ran into
    ============================================================ */
 (function () {
     'use strict';
 
-    const { el, icon, api, announce, page, lead, screens, button, link, outside, card, chip, wide, facts, when, ago, plural, number, nameOf, learn } = window.Panel;
+    const { el, icon, api, announce, page, lead, screens, button, link, outside, card, chip, wide, facts, when, ago, plural, number, nameOf, learn, onlineCard } = window.Panel;
 
     const HOME = 'https://www.thecubinghq.com';
     const DAY = 24 * 60 * 60 * 1000;
@@ -48,6 +49,7 @@
             const down = site ? site.checks.filter(c => !c.ok).length : 0;
             lead(link('lancar/bugs', { class: 'btn main' }, icon('play'), 'Procurar bugs'));
             return [
+                people,
                 wide(card('O site agora', ...(!site ? [el('p', {}, 'Não consegui verificar. Tenta daqui a um minuto.')] : [el('p', {}, down ? `${plural(down, 'parte do site não responde como devia', 'partes do site não respondem como deviam')}.` : 'Tudo a responder.', ` Verificado ${ago(site.at)}.`), checkRows(site)]),
                     site && site.cron && el('p', { class: 'soft' }, 'Última tarefa diária do servidor: ', when(site.cron), '.')),
                 errors(v.errors)),
@@ -57,5 +59,7 @@
                 el('p', { class: 'soft' }, 'O que está aqui é só para ti. As mensagens de contacto nunca seguem para os agentes.'),
             ];
         });
+        // Made once: the screen is drawn again around it, and it goes on counting.
+        const people = onlineCard();
     };
 })();

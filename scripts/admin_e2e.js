@@ -19,6 +19,7 @@ try { playwright = require('playwright'); } catch (e) {
 }
 const fakes = require('./admin_fakes.js');
 const rtdb = require('../api/_lib/rtdb.js');
+const online = require('../api/_lib/online.js');
 const adminApi = require('../api/admin/[action].js');
 
 const ROOT = path.join(__dirname, '..');
@@ -833,14 +834,48 @@ async function one() {
         await rtdb.set('coach/_errors', { e1: { msg: `TypeError ${nasty}`, src: 'timer.js@12', line: 3, count: 4, first: today - hour, last: today - 1000, pages: ['/timer.html'], stack: 'at x (timer.js:3)' } });
         await rtdb.set('coach/_bugs', { p1: { at: today - hour, reason: 'Não grava', details: nasty, email: 'rita@example.test', context: { page: '/timer.html', browser: 'Safari' }, status: 'open' } });
         await rtdb.set('contact_messages', { m1: { sentAt: today - hour, name: 'Rita', email: 'rita@example.test', subject: 'Olá', message: 'Bom dia' } });
+        const visitor = (n) => String(n).padStart(32, '0');
+        for (const [n, country] of ['PT', 'PT', 'AU', ''].entries()) await online.arrive(visitor(n), country);
+        await page.goto(`${origin}/admin/#inicio`);
+        ok('the first screen says how many are on the site', await page.locator('.figure', { hasText: 'No site agora' }).locator('.figure-value', { hasText: /^4$/ }).waitFor().then(() => true, () => false));
+        let asked = 0;
+        page.on('request', r => { if (r.url().endsWith('/api/admin/online')) asked++; });
         await menu(page, 'Site');
         await page.locator('.letter').nth(1).waitFor();
+        const where = async () => (await page.locator('.online-list li').evaluateAll(all => all.map(li => [...li.firstChild.children].map(n => n.textContent).join(' ')))).join();
+        await page.locator('.online-list li').nth(2).waitFor();
+        ok('so does this one, and where they are', await page.locator('.online-total').textContent() === '4' && await where() === 'Portugal 2,Austrália 1,País desconhecido 1', await where());
+        /** How much of the middle of the globe has the colour of a country with somebody in it. */
+        const lit = () => page.locator('.globe canvas').evaluate((c) => {
+            const probe = document.createElement('canvas').getContext('2d');
+            probe.fillStyle = getComputedStyle(document.querySelector('.ink-lit')).color; probe.fillRect(0, 0, 1, 1);
+            const [, green] = probe.getImageData(0, 0, 1, 1).data, side = Math.round(c.width / 4), { data } = c.getContext('2d').getImageData(Math.round(c.width / 2 - side / 2), Math.round(c.height / 2 - side / 2), side, side);
+            let n = 0;
+            for (let i = 0; i < data.length; i += 4) if (data[i + 1] - data[i] > green / 4) n++;
+            return n / (side * side);
+        });
+        const before = await lit();
+        await page.locator('.online-list button', { hasText: 'Austrália' }).click();
+        await page.waitForTimeout(1500);
+        ok('touching a country turns the globe to it', before < 0.2 && await lit() > 0.5 && await page.locator('.online-list [aria-pressed="true"]').textContent() === 'Austrália1', [before, await lit()]);
+        ok('and the globe says it in words', await page.locator('.globe canvas').getAttribute('aria-label') === 'Globo com Portugal: 2, Austrália: 1');
+        await online.leave(visitor(2));
+        await online.arrive(visitor(9), 'BR');
+        ok('who comes and goes is seen without doing anything', await page.locator('.online-list', { hasText: 'Brasil' }).waitFor().then(() => true, () => false) && await where() === 'Portugal 2,Brasil 1,País desconhecido 1' && await page.locator('.online-list [aria-pressed="true"]').count() === 0, await where());
         ok('it says how the site is', await page.locator('.card', { hasText: 'O site agora' }).locator('.chip', { hasText: 'Funciona' }).count() === 5);
         ok('and what visitors ran into, as text', await page.locator('.errors li').count() === 1 && await page.locator('main .letter img, main .errors img').count() === 0);
         await page.click('.errors summary');
         await screen(page, 'site', 'Site', 'summary');
         await page.locator('.letter', { hasText: 'Não grava' }).locator('button').click();
         ok('a message can be marked as dealt with', await page.locator('details', { hasText: '1 já tratado' }).waitFor().then(() => true, () => false) && (await rtdb.get('coach/_bugs/p1')).status === 'done');
+        ok('and the globe is still there, once', await page.locator('.online canvas').count() === 1);
+        asked = 0;
+        await page.waitForTimeout(5500);
+        ok('asked every five seconds, by one alone', asked === 1 || asked === 2, asked);
+        await menu(page, 'Definições');
+        asked = 0;
+        await page.waitForTimeout(5500);
+        ok('and not at all from another screen', asked === 0, asked);
 
         /* ---- going quiet, stopping and the switch ------------------------------------------ */
         await page.goto(`${origin}/admin/#lancar/bugs`);

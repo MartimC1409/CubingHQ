@@ -17,7 +17,11 @@ tuntn turtr tuvtv twntw tzatz ugaug ukrua umium uryuy usaus uzbuz vatva vctvc ve
 `.trim().split(/\s+/).map(pair => [pair.slice(0, 3), pair.slice(3).toUpperCase()]));
 const names = new Intl.DisplayNames(['pt-PT'], { type: 'region' });
 
+const KNOWN = new Set(CODES.values());
+/** “Portugal” for 'PT', or null for two letters that are no country. */
+const nameOf = (two) => (KNOWN.has(two) ? names.of(two) : null);
+
 /** “Portugal” for 'prt'. Google says 'zzz' when it does not know. */
 const countryName = (code) => { const two = CODES.get(String(code).toLowerCase()); return two ? names.of(two) : 'Desconhecido'; };
 
-module.exports = { countryName };
+module.exports = { countryName, nameOf };
