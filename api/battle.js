@@ -6,7 +6,7 @@
    longer can: anonymous writes are refused once /battle is locked in
    the rules, and the credential that would unlock them must never be
    shipped to a browser. app.js therefore sends every battle read and
-   write here as { method, path, data } and this relays it.
+   every room action here as { method, path, data }.
 
    This file is the missing half of that change. Without it every call
    landed on a route that does not exist, so creating a room failed with
@@ -14,17 +14,25 @@
    symptom, "rooms cannot be created", with nothing in the database to
    explain it.
 
-   What it is not: an open proxy. The path is checked against the two
-   battle subtrees and every segment against Firebase's key rules, so a
-   caller cannot walk into /coach or anywhere else; the method must be
-   one of the five REST verbs; and the payload is size- and shape-
-   checked before it is relayed.
+   What it is not: an open proxy. Reads (GET) are relayed, with the path
+   checked against the two battle subtrees and every segment against
+   Firebase's key rules, so a caller cannot walk into /coach or anywhere
+   else. Everything that changes a room is a POST to one of these, and
+   what is stored is built here from the checked fields:
+
+     /battle/rooms                create a room (needs an account)
+     /battle/rooms/<id>/join      { password }
+     /battle/rooms/<id>/leave
+     /battle/rooms/<id>/solve     { event, index, time }   members
+     /battle/rooms/<id>/event     { event, scramble }      the host
+     /battle/rooms/<id>/scramble  { index, scramble }      the host
+     /battle_chats/<id>           { text, userName }       members
    ============================================================ */
 'use strict';
 
 const { sendJson, sendError, readBody } = require('./_lib/http.js');
 const { authorize, hasCredential, CREDENTIAL_VAR } = require('./_lib/firebase-auth.js');
-const { resolveSignedInUser } = require('./_lib/identity.js');
+const { resolveSignedInUser, resolveGuest } = require('./_lib/identity.js');
 const rate = require('./_lib/ratelimit.js');
 
 // The public instance the site has always used. A deployment can point
@@ -34,7 +42,7 @@ const rate = require('./_lib/ratelimit.js');
 const DEFAULT_DB_URL = 'https://simulatecubing-default-rtdb.firebaseio.com';
 const DB_URL = (process.env.FIREBASE_DB_URL || DEFAULT_DB_URL).replace(/\/$/, '');
 
-const METHODS = ['GET', 'PUT', 'PATCH', 'POST', 'DELETE'];
+const METHODS = ['GET', 'POST'];
 
 // Only these two subtrees, and only below them. Room ids, user ids,
 // event ids and scramble indexes are all path segments underneath.
@@ -45,6 +53,17 @@ const ROOTS = [['battle', 'rooms'], ['battle_chats']];
 // below anything worth storing in a lobby.
 const MAX_PAYLOAD_BYTES = 256 * 1024;
 const MAX_DEPTH = 12;
+
+// The same ids as BATTLE_EVENTS in app.js.
+const EVENTS = ['3x3', '2x2', '4x4', '5x5', '6x6', '7x7', 'oh', 'clock', 'mega', 'pyra', 'skewb', 'sq1'];
+
+// The same limits the create dialog and the chat box apply.
+const ROOM_NAME_MIN = 3;
+const ROOM_NAME_MAX = 40;
+const MAX_PASSWORD = 200;
+const MAX_CHAT = 300;
+const MAX_SCRAMBLE = 2000;
+const MAX_SOLVE_MS = 24 * 60 * 60 * 1000;
 
 /* ----- Write limits ---------------------------------------------
    The credential this gateway holds bypasses the database rules, so
@@ -68,11 +87,34 @@ const CREATE_LIMIT = { max: 6, windowMs: 60 * 1000 };
    HMAC, locally and instantly; anything else is tried as a WCA access
    token, which costs a round trip to the WCA and is cached there.
    Checked in that order so the common case never leaves the process. */
-function requireSignedIn(req) {
-    return resolveSignedInUser(req, {
-        required: 'Sign in to create a battle room.',
-        unavailable: "Couldn't check your sign-in just now. Try again shortly.",
-    });
+const SIGN_IN = {
+    required: 'Sign in to create a battle room.',
+    unavailable: "Couldn't check your sign-in just now. Try again shortly.",
+};
+
+/**
+ * Who is asking: an account, or outside room creation a guest.
+ *
+ * A linked WCA account is the same player whichever sign-in they used,
+ * so `id` prefers the WCA ID. `chatId` is what the chat knows people by,
+ * and what somebody muted there is remembered under.
+ */
+async function playerOf(req, { guests }) {
+    let user;
+    try {
+        user = await resolveSignedInUser(req, SIGN_IN);
+    } catch (err) {
+        if (!guests || err.code !== 'sign_in_required') throw err;
+        user = resolveGuest(req);
+        if (!user) throw bad(401, 'sign_in_required', 'Reload the page to keep playing.');
+        return { id: user.uid, chatId: user.uid, name: 'Guest', guest: true };
+    }
+    return {
+        id: user.wcaId ? `wca_${String(user.wcaId).toUpperCase()}` : user.uid,
+        chatId: user.wcaId || user.uid,
+        name: user.name || 'Guest',
+        guest: false,
+    };
 }
 
 function bad(status, code, message) {
@@ -201,6 +243,159 @@ async function relay(method, segs, data) {
     }
 }
 
+/* ----- The room actions ------------------------------------------ */
+
+const line = (v) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ') : '');
+
+function eventOf(data) {
+    if (!EVENTS.includes(data.event)) throw bad(400, 'bad_event', 'That event is not available in battles.');
+    return data.event;
+}
+
+function scrambleOf(data) {
+    const scramble = typeof data.scramble === 'string' ? data.scramble.trim() : '';
+    if (!scramble || scramble.length > MAX_SCRAMBLE) {
+        throw bad(400, 'bad_scramble', 'That request did not carry a scramble.');
+    }
+    return scramble;
+}
+
+const isMember = (room, me) => !!room.members && Object.hasOwn(room.members, me.id);
+
+function requireMember(room, me) {
+    if (!isMember(room, me)) throw bad(403, 'not_in_room', 'You are not in this room.');
+}
+
+function requireHost(room, me) {
+    requireMember(room, me);
+    if (room.host !== me.id) throw bad(403, 'not_host', 'Only the host can do that.');
+}
+
+async function createRoom(me, data) {
+    const name = line(data.name);
+    if (name.length < ROOM_NAME_MIN || name.length > ROOM_NAME_MAX) {
+        throw bad(400, 'bad_name', `Room names have ${ROOM_NAME_MIN} to ${ROOM_NAME_MAX} characters.`);
+    }
+    const isPrivate = data.isPrivate === true;
+    const password = isPrivate ? data.password : null;
+    if (isPrivate && (typeof password !== 'string' || !password || password.length > MAX_PASSWORD)) {
+        throw bad(400, 'bad_password', 'A private room needs a password.');
+    }
+    const event = eventOf(data);
+    const scramble = scrambleOf(data);
+    const now = Date.now();
+    const room = {
+        name, isPrivate, password,
+        host: me.id, hostName: me.name,
+        event,
+        currentScrambleIndex: 0,
+        scrambles: { 0: { scramble, event, createdAt: now } },
+        createdAt: now, updatedAt: now,
+        members: { [me.id]: { name: me.name, joinedAt: now } },
+    };
+    const made = await relay('POST', ['battle', 'rooms'], room);
+    return { name: made && made.name, uid: me.id, room };
+}
+
+// Each gets the room as it is now and the person asking. A PATCH key with
+// a slash in it writes that one place, so each action is a single write.
+const ROOM_ACTIONS = {
+    async join(at, room, me, data) {
+        if (room.isPrivate && data.password !== room.password) {
+            throw bad(403, 'wrong_password', 'That is not the password of this room.');
+        }
+        const now = Date.now();
+        const member = { name: me.name, joinedAt: now };
+        await relay('PATCH', at, { [`members/${me.id}`]: member, updatedAt: now });
+        const members = Object.assign({}, room.members, { [me.id]: member });
+        return { uid: me.id, room: Object.assign({}, room, { members, updatedAt: now }) };
+    },
+
+    async leave(at, room, me) {
+        requireMember(room, me);
+        await relay('DELETE', at.concat('members', me.id));
+        // Read again rather than worked out: two people can leave at once,
+        // and the last one out closes the room.
+        const remaining = await relay('GET', at.concat('members')) || {};
+        const next = Object.keys(remaining)[0];
+        if (!next) {
+            await relay('DELETE', at);
+        } else if (room.host === me.id) {
+            await relay('PATCH', at, { host: next, hostName: remaining[next].name || 'Unknown', updatedAt: Date.now() });
+        }
+        return { ok: true };
+    },
+
+    async solve(at, room, me, data) {
+        requireMember(room, me);
+        const event = eventOf(data);
+        const { index, time } = data;
+        if (!Number.isInteger(index) || !(room.scrambles || {})[index]) {
+            throw bad(400, 'bad_scramble', 'That scramble is not in this room.');
+        }
+        if (!Number.isFinite(time) || time <= 0 || time > MAX_SOLVE_MS) {
+            throw bad(400, 'bad_time', 'That time is not valid.');
+        }
+        const now = Date.now();
+        // One time per person and scramble: sending again replaces it.
+        await relay('PATCH', at, { [`solves/${event}/${index}/${me.id}`]: { time, submittedAt: now }, updatedAt: now });
+        return { ok: true };
+    },
+
+    async event(at, room, me, data) {
+        requireHost(room, me);
+        await relay('PATCH', at, { event: eventOf(data), scramble: scrambleOf(data), updatedAt: Date.now() });
+        return { ok: true };
+    },
+
+    async scramble(at, room, me, data) {
+        requireHost(room, me);
+        const index = (room.currentScrambleIndex || 0) + 1;
+        if (data.index !== index) throw bad(409, 'out_of_turn', 'The room already moved on.');
+        const now = Date.now();
+        await relay('PATCH', at, {
+            [`scrambles/${index}`]: { scramble: scrambleOf(data), event: room.event || '3x3', createdAt: now },
+            currentScrambleIndex: index,
+            updatedAt: now,
+        });
+        return { ok: true };
+    },
+};
+
+async function roomAction(action, id, me, data) {
+    const at = ['battle', 'rooms', id];
+    const room = await relay('GET', at);
+    // Not a 404: to app.js that means this endpoint is missing.
+    if (!room) throw bad(410, 'room_gone', 'That room is no longer open.');
+    return ROOM_ACTIONS[action](at, room, me, data);
+}
+
+async function sendChat(id, me, data) {
+    const text = typeof data.text === 'string' ? data.text.trim().slice(0, MAX_CHAT) : '';
+    if (!text) throw bad(400, 'bad_text', 'That message was empty.');
+    if (!await relay('GET', ['battle', 'rooms', id, 'members', me.id])) {
+        throw bad(403, 'not_in_room', 'You are not in this room.');
+    }
+    return relay('POST', ['battle_chats', id], {
+        userId: me.chatId,
+        // A guest has no account to take a name from.
+        userName: (me.guest && line(data.userName).slice(0, ROOM_NAME_MAX)) || me.name,
+        text,
+        timestamp: Date.now(),
+    });
+}
+
+/** The action a POST to `segs` stands for, as (me, data) => answer, or null. */
+function actionAt(segs) {
+    if (segs[0] === 'battle_chats') {
+        return segs.length === 2 ? (me, data) => sendChat(segs[1], me, data) : null;
+    }
+    if (segs.length === 2) return createRoom;
+    const [, , id, action] = segs;
+    return segs.length === 4 && Object.hasOwn(ROOM_ACTIONS, action)
+        ? (me, data) => roomAction(action, id, me, data) : null;
+}
+
 /**
  * GET is a health check, not a read.
  *
@@ -248,37 +443,32 @@ async function handler(req, res) {
             throw bad(403, 'forbidden_path', 'That database path is not allowed.');
         }
 
-        const isCreate = method === 'POST' && segs.join('/') === 'battle/rooms';
+        if (method === 'GET') return sendJson(res, 200, await relay('GET', segs));
 
-        if (method !== 'GET') {
-            const ip = rate.clientIp(req);
-            const ok = rate.take(`battle-w:${ip}`, WRITE_LIMIT)
-                && (!isCreate || rate.take(`battle-c:${ip}`, CREATE_LIMIT));
-            if (!ok) {
-                throw bad(429, 'rate_limited',
-                    'That is a lot of requests at once — give it a minute.');
-            }
+        const act = actionAt(segs);
+        if (!act) throw bad(403, 'forbidden_path', 'That is not something a battle room can do.');
+        const isCreate = act === createRoom;
+
+        const ip = rate.clientIp(req);
+        const ok = rate.take(`battle-w:${ip}`, WRITE_LIMIT)
+            && (!isCreate || rate.take(`battle-c:${ip}`, CREATE_LIMIT));
+        if (!ok) {
+            throw bad(429, 'rate_limited',
+                'That is a lot of requests at once — give it a minute.');
         }
+
+        const data = body.data;
+        if (!data || typeof data !== 'object' || Array.isArray(data)) {
+            throw bad(400, 'bad_body', 'That request carried nothing to write.');
+        }
+        if (Buffer.byteLength(JSON.stringify(data), 'utf8') > MAX_PAYLOAD_BYTES) {
+            throw bad(413, 'too_large', 'That room is too large to save.');
+        }
+        checkPayload(data);
 
         // After the cheap checks, before the database is touched.
-        if (isCreate) await requireSignedIn(req);
-
-        let data = body.data;
-        if (method === 'GET' || method === 'DELETE') {
-            data = undefined;   // a body here would be ignored; drop it rather than relay it
-        } else {
-            if (data === undefined) {
-                throw bad(400, 'bad_body', 'That request carried nothing to write.');
-            }
-            const encoded = Buffer.byteLength(JSON.stringify(data) || '', 'utf8');
-            if (encoded > MAX_PAYLOAD_BYTES) {
-                throw bad(413, 'too_large', 'That room is too large to save.');
-            }
-            checkPayload(data);
-        }
-
-        const result = await relay(method, segs, data);
-        sendJson(res, 200, result === undefined ? null : result);
+        const me = await playerOf(req, { guests: !isCreate });
+        sendJson(res, 200, await act(me, data));
     } catch (err) {
         sendError(res, err);
     }

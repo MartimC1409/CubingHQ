@@ -6068,16 +6068,6 @@
         return s[(v - 20) % 10] || s[v] || s[0];
     }
 
-    // Get or create a stable guest ID for users without a WCA profile
-    function getGuestId() {
-        let id = localStorage.getItem('sc_guest_id');
-        if (!id) {
-            id = 'guest-' + Math.random().toString(36).slice(2, 10) + '-' + Date.now().toString(36);
-            localStorage.setItem('sc_guest_id', id);
-        }
-        return id;
-    }
-
     function getBattleChatUserName() {
         if (state.userProfile && state.userProfile.name) return state.userProfile.name;
         if (state.playerName) return state.playerName;
@@ -6086,8 +6076,7 @@
 
     function getBattleChatUserId() {
         if (state.userProfile && state.userProfile.wca_id) return state.userProfile.wca_id;
-        if (state.playerWcaId) return state.playerWcaId;
-        return getGuestId();
+        return battleState.userId;
     }
 
     // Muted people shown again (safety.js): the room's chat from the start.
@@ -6284,11 +6273,11 @@
         input.disabled = true;
         btn.disabled = true;
         try {
+            // Who sent it and when are filled in by the server; the name
+            // only counts for a guest.
             const payload = {
-                userId: getBattleChatUserId(),
                 userName: filterName(getBattleChatUserName(), 'Guest'),
-                text: text,
-                timestamp: Date.now()
+                text: text
             };
             const result = await fbPush(`/battle_chats/${battleChatRoomId}`, payload);
             if (result && result.name) {
@@ -6551,9 +6540,9 @@
      * answer here could only ever mis-draw a button, never grant an
      * action the server would refuse.
      *
-     * Deliberately NOT getBattleUserId(): that helper checks wca_id
-     * before uid, which is right for battles (a guest with no account
-     * needs an id from somewhere) and wrong here. An email account's
+     * Deliberately NOT the battle id (battleState.userId): that one
+     * prefers the WCA ID, which is right for battles (the same player
+     * whichever sign-in they use) and wrong here. An email account's
      * `uid` is the server's real, stable session id even after linking
      * a WCA account — checking wca_id first would return a DIFFERENT
      * id than the one the server actually authorizes against.
@@ -7204,6 +7193,8 @@
                 const headers = { 'Content-Type': 'application/json' };
                 const token = (typeof authToken === 'function') && authToken();
                 if (token) headers.Authorization = `Bearer ${token}`;
+                const guest = (typeof battleGuestKey === 'function') && battleGuestKey();
+                if (guest) headers['X-CHQ-Guest'] = guest;
                 r = await fetch('/api/battle', {
                     method: 'POST',
                     headers,
@@ -7265,22 +7256,20 @@
     function fbDelete(path)       { return fbRequest('DELETE', path); }
 
     // ----- User identity -----
-    function getBattleUserId() {
-        // Must match what the server derives for the same person, or the
-        // creator of a room would not be recognised as its host. WCA ids
-        // are uppercase in the API and the server uppercases too; an
-        // account uid comes straight back from sign-in; a WCA account
-        // with no competition record yet still has an account id.
-        const p = state.userProfile;
-        if (p && p.wca_id) return 'wca_' + String(p.wca_id).toUpperCase();
-        if (p && p.uid) return p.uid;
-        if (p && p.id) return 'wcauser_' + p.id;
-        let id = localStorage.getItem('battle_uid');
-        if (!id) { id = 'g_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); localStorage.setItem('battle_uid', id); }
-        return id;
-    }
-    function getBattleUserName() {
-        return (state.userProfile && (state.userProfile.name || state.userProfile.wca_id)) || 'Guest';
+    // What a guest is recognised by: a random secret, sent only to our own
+    // server, which answers with the public id it stands for (the one in
+    // battleState.userId). Ids saved here by older versions are too short
+    // to be one, so they are replaced.
+    let battleGuestMem = null;      // when the browser keeps no storage
+    function battleGuestKey() {
+        let key = battleGuestMem;
+        try { key = localStorage.getItem('battle_uid') || key; } catch (e) { /* private mode */ }
+        if (!/^[A-Za-z0-9_-]{24,64}$/.test(key || '')) {
+            key = Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2, '0')).join('');
+            try { localStorage.setItem('battle_uid', key); } catch (e) { /* private mode */ }
+        }
+        battleGuestMem = key;
+        return key;
     }
 
     // ----- State -----
@@ -7288,6 +7277,7 @@
         initialized: false,
         filterEvent: 'all',
         currentRoomId: null,
+        userId: null,          // who we are in the room, as the server says
         isHost: false,
         lobbyPollId: null,
         roomPollId: null,
@@ -7387,8 +7377,7 @@
                     if (allSubmitted) {
                         const newIdx = currentIdx + 1;
                         const scramble = await generateBattleScramble(event);
-                        await fbSet(`${BATTLE_PATH}/${roomId}/scrambles/${newIdx}`, { scramble, event, createdAt: Date.now() });
-                        await fbUpdate(`${BATTLE_PATH}/${roomId}`, { currentScrambleIndex: newIdx, updatedAt: Date.now() });
+                        await fbPush(`${BATTLE_PATH}/${roomId}/scramble`, { index: newIdx, scramble });
                         battleState.autoAdvancedIndex = currentIdx;
                     }
                 }
@@ -7620,9 +7609,6 @@
             }
             clearCreateRoomError();
 
-            const userId = getBattleUserId();
-            const userName = getBattleUserName();
-            const now = Date.now();
             const initialEvent = '3x3';
 
             // The loading state goes up BEFORE the scramble, not after.
@@ -7636,23 +7622,14 @@
             confirmLabel.textContent = i18nT('battle.creating', 'Creating...');
 
             let result = null;
-            let roomData = null;
             try {
                 const scramble = await generateBattleScramble(initialEvent);
-
-                roomData = {
+                result = await fbPush(BATTLE_PATH, {
                     name, isPrivate,
                     password: isPrivate ? password : null,
-                    host: userId, hostName: userName,
                     event: initialEvent,
-                    currentScrambleIndex: 0,
-                    scrambles: { 0: { scramble, event: initialEvent, createdAt: now } },
-                    createdAt: now, updatedAt: now,
-                    members: { [userId]: { name: userName, joinedAt: now } },
-                    solves: {}
-                };
-
-                result = await fbPush(BATTLE_PATH, roomData);
+                    scramble
+                });
             } finally {
                 // In a finally so the button never stays stuck on
                 // "Creating..." if anything above throws.
@@ -7677,7 +7654,7 @@
             }
             try { localStorage.setItem(BATTLE_ROOM_LAST_KEY, String(Date.now())); } catch (e) { /* private mode */ }
             $('#battle-create-modal').style.display = 'none';
-            await enterBattleRoom(result.name, roomData);
+            await enterBattleRoom(result.name, result);
         });
 
         // Password modal
@@ -7695,7 +7672,7 @@
             }
             $('#battle-password-modal').style.display = 'none';
             $('#battle-pw-error').style.display = 'none';
-            joinBattleRoom(roomId, room);
+            joinBattleRoom(roomId, entered);
         });
         $('#battle-pw-input').addEventListener('keydown', e => { if (e.key === 'Enter') $('#battle-pw-confirm').click(); });
 
@@ -7733,7 +7710,7 @@
                 const roomId = battleState.currentRoomId;
                 if (!roomId) return;
                 const scramble = await generateBattleScramble(newEvent);
-                await fbUpdate(`${BATTLE_PATH}/${roomId}`, { event: newEvent, scramble, updatedAt: Date.now() });
+                await fbPush(`${BATTLE_PATH}/${roomId}/event`, { event: newEvent, scramble });
                 // Update local UI immediately
                 $$('.battle-event-chip').forEach(c => c.classList.remove('active'));
                 chip.classList.add('active');
@@ -7749,27 +7726,21 @@
             const event = roomData.event || '3x3';
             const newIdx = (roomData.currentScrambleIndex || 0) + 1;
             const scramble = await generateBattleScramble(event);
-            // Store new scramble in Firebase then bump index
-            await fbSet(`${BATTLE_PATH}/${roomId}/scrambles/${newIdx}`, { scramble, event, createdAt: Date.now() });
-            await fbUpdate(`${BATTLE_PATH}/${roomId}`, { currentScrambleIndex: newIdx, updatedAt: Date.now() });
+            await fbPush(`${BATTLE_PATH}/${roomId}/scramble`, { index: newIdx, scramble });
         });
     }
 
     // ----- Join room -----
-    async function joinBattleRoom(roomId, roomDataArg) {
-        const userId = getBattleUserId();
-        const userName = getBattleUserName();
-        const now = Date.now();
-        await fbUpdate(`${BATTLE_PATH}/${roomId}/members/${userId}`, { name: userName, joinedAt: now });
-        await fbUpdate(`${BATTLE_PATH}/${roomId}`, { updatedAt: now });
-        const roomData = roomDataArg || await fbGet(`${BATTLE_PATH}/${roomId}`);
-        if (!roomData) { showToast(i18nT('toast.roomJoinFailed', 'Could not join room'), 'error'); return; }
-        await enterBattleRoom(roomId, roomData);
+    async function joinBattleRoom(roomId, password) {
+        const joined = await fbPush(`${BATTLE_PATH}/${roomId}/join`, { password: password || null });
+        if (!joined) { showToast(i18nT('toast.roomJoinFailed', 'Could not join room'), 'error'); return; }
+        await enterBattleRoom(roomId, joined);
     }
 
     // ----- Enter room view -----
-    async function enterBattleRoom(roomId, roomData) {
-        const userId = getBattleUserId();
+    // `uid` is who we are in the room; both come from the server.
+    async function enterBattleRoom(roomId, { uid: userId, room: roomData }) {
+        battleState.userId = userId;
         battleState.currentRoomId = roomId;
         battleState.isHost = (roomData.host === userId);
         battleState.currentRoomData = roomData;
@@ -7818,7 +7789,7 @@
     // ----- Render room view from data -----
     function renderBattleRoomView(roomData) {
         if (!roomData) return;
-        const userId = getBattleUserId();
+        const userId = battleState.userId;
         const event = roomData.event || '3x3';
         const evtInfo = BATTLE_EVENTS[event] || { label: event, puzzle: '3x3x3', color: '#888' };
         const currentIdx = roomData.currentScrambleIndex || 0;
@@ -8021,27 +7992,19 @@
     // ----- Leave room -----
     async function leaveBattleRoom() {
         const roomId = battleState.currentRoomId;
-        const userId = getBattleUserId();
 
         clearInterval(battleState.timerInterval);
         battleState.timerRunning = false;
         stopRoomPolling();
 
         if (roomId) {
-            await fbDelete(`${BATTLE_PATH}/${roomId}/members/${userId}`);
-            // If host and no members left, delete room
-            const remaining = await fbGet(`${BATTLE_PATH}/${roomId}/members`);
-            if (!remaining || Object.keys(remaining).length === 0) {
-                await fbDelete(`${BATTLE_PATH}/${roomId}`);
-            } else if (battleState.isHost) {
-                // Transfer host to first remaining member
-                const newHostId = Object.keys(remaining)[0];
-                const newHostName = (remaining[newHostId] || {}).name || 'Unknown';
-                await fbUpdate(`${BATTLE_PATH}/${roomId}`, { host: newHostId, hostName: newHostName, updatedAt: Date.now() });
-            }
+            // The server hands the room to somebody else when the host
+            // leaves, and closes it after the last one.
+            await fbPush(`${BATTLE_PATH}/${roomId}/leave`, {});
         }
 
         battleState.currentRoomId = null;
+        battleState.userId = null;
         battleState.isHost = false;
         battleState.currentRoomData = null;
         battleState.currentRoomDataHash = null;
@@ -8274,17 +8237,12 @@
     // ---- Shared submit ----
     async function submitBattleSolve(elapsedMs) {
         const roomId = battleState.currentRoomId;
-        const userId = getBattleUserId();
         const roomData = battleState.currentRoomData;
         if (!roomId || !roomData) return;
         const event = roomData.event || '3x3';
         const idx = roomData.currentScrambleIndex || 0;
-        // Use fbSet so each user has exactly one solve per scramble (overwrite if re-submitted)
-        await fbSet(`${BATTLE_PATH}/${roomId}/solves/${event}/${idx}/${userId}`, {
-            time: elapsedMs,
-            submittedAt: Date.now()
-        });
-        await fbUpdate(`${BATTLE_PATH}/${roomId}`, { updatedAt: Date.now() });
+        // One solve per person and scramble: sending again replaces it.
+        await fbPush(`${BATTLE_PATH}/${roomId}/solve`, { event, index: idx, time: elapsedMs });
         showToast(`${i18nT('toast.solveRecorded', 'Solve recorded')}: ${battleFormatTime(elapsedMs)}`, 'success');
     }
 
