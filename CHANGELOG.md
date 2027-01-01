@@ -10,6 +10,14 @@
 - **Conta:** o botão da conta (`nav-session.js`) passa a funcionar também em páginas dentro de pastas.
 - `scripts/test_guides_layout.js` confirma que a barra destas páginas é igual à da página inicial.
 
+### Painel de gestão: imagens e ficheiros no pedido a um agente
+- **Ao lançar um agente**, há um botão novo por baixo da caixa do pedido, "Anexar imagens ou ficheiros". Também dá para colar uma imagem na caixa ou arrastar ficheiros para o formulário.
+- **Limites:** até 6 ficheiros, com 3 MB cada e 12 MB no total. Se um não couber, o painel diz qual e porquê. Cada um pode ser tirado antes de enviar.
+- **O agente recebe-os** na pasta de trabalho, antes de começar. Continua a tê-los se a execução retomar noutra sessão ou se a proposta for pedida outra vez.
+- **Na página da execução**, os anexos aparecem nos detalhes e podem ser abertos.
+- **Privacidade:** ficam guardados no painel, só para o dono e para o agente dessa execução. Não vão para o GitHub, a não ser que o pedido seja pô-los no site.
+- `scripts/test_admin_attachments.js` confirma tudo isto.
+
 ### Painel de gestão: quem está no site agora, com um globo
 - **No ecrã "Site"**, um cartão novo diz quantas pessoas estão no site neste momento e em que países. Ao lado, um globo mostra onde estão. Atualiza-se sozinho de 5 em 5 segundos.
 - **O globo roda devagar.** Pode ser arrastado, e carregar num país da lista vira-o para lá e deixa-o parado. Quem pediu menos movimento no computador vê-o sempre parado.

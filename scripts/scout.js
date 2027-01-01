@@ -90,7 +90,7 @@ async function start(code) {
     if (!CODE.test(code || '')) throw new Stop('O código não tem o formato certo. Copia-o inteiro da mensagem do painel.');
     // The panel knows the session by the name in its address on claude.ai.
     const session = (process.env.CLAUDE_CODE_REMOTE_SESSION_ID || '').replace(/^cse_/, 'session_');
-    const { mode, area, previous, before } = await send(code, { hello: true, step: HELLO, ...(/^session_[A-Za-z0-9]+$/.test(session) && { session }) });
+    const { mode, area, previous, before, attached = [] } = await send(code, { hello: true, step: HELLO, ...(/^session_[A-Za-z0-9]+$/.test(session) && { session }) });
     fs.mkdirSync(at('evidence'), { recursive: true });
     const empty = !fs.existsSync(at('site'));
     if (empty) {
@@ -101,11 +101,21 @@ async function start(code) {
     remember({ code, mode, area, base, sent: {}, checks: {} });
     if (previous) unpack(previous);
     const earlier = before && empty ? await restore(before) : [];
+    for (const name of attached) await fetchAttachment(code, name);
     console.log([
         `Tudo pronto. Modo: ${mode}. Área: ${area}.`, `Trabalha em ${at('site')}, uma cópia sem ligação ao GitHub.`,
         mode === 'change' ? `Proposta: ${at('proposal.json')}. As alterações são o que mudares na cópia.` : `Relatório: ${at('report.json')}`,
-        `Provas: ${at('evidence')}/`, previous && `Proposta anterior: ${at('previous')}/, feita sobre o commit ${previous.baseCommit}.`, ...earlier,
+        `Provas: ${at('evidence')}/`, attached.length && `Anexos do dono, para veres antes de começares: ${attached.map(at).join(', ')}`, previous && `Proposta anterior: ${at('previous')}/, feita sobre o commit ${previous.baseCommit}.`, ...earlier,
     ].filter(Boolean).join('\n'));
+}
+
+/** A file the owner sent with the request, next to the copy and not in it. */
+async function fetchAttachment(code, name) {
+    if (!safePath(name) || !name.startsWith('attachments/')) return;
+    const { kept: data } = await send(code, { want: name });
+    if (!data) throw new Stop(`O anexo ${name} já não está no painel. Corre o start outra vez; se continuar a faltar, di-lo ao dono.`);
+    fs.mkdirSync(at('attachments'), { recursive: true });
+    fs.writeFileSync(at(name), Buffer.from(data, 'base64'));
 }
 
 const git = (...args) => execFileSync('git', ['-C', at('site'), ...args], { maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] }).toString();
