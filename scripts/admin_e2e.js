@@ -842,7 +842,7 @@ async function one() {
         ok('and nothing can be started', await page.locator('form .btn.main').isDisabled());
 
         /* ---- when a screen cannot load ------------------------------------------------------ */
-        for (const [hash, name] of [['inicio', 'Olá, Ana'], ['agentes', 'Agentes'], ['alteracoes', 'Alterações'], ['site', 'Site'], ['estatisticas', 'Estatísticas'], ['execucoes', 'Execuções'], ['bugs', 'Bugs'], ['ideias', 'Ideias'], ['definicoes', 'Definições']]) {
+        for (const [hash, name] of [['inicio', 'Olá, Ana'], ['agentes', 'Agentes'], ['alteracoes', 'Alterações'], ['site', 'Site'], ['contas', 'Contas'], ['estatisticas', 'Estatísticas'], ['execucoes', 'Execuções'], ['bugs', 'Bugs'], ['ideias', 'Ideias'], ['definicoes', 'Definições']]) {
             await page.goto(`${origin}/admin/#robots`);
             fakes.db.before = (method, at) => { if (!/sessions/.test(at)) throw new Error('down'); };
             await page.goto(`${origin}/admin/#${hash}`);
@@ -911,6 +911,12 @@ async function one() {
     /* ==== the numbers from Google, and signing in with it ==== */
     async function counting() {
         fakes.fresh();
+        const long = 'Maria Antonieta de Vasconcelos e Albuquer', hour = 36e5, ago = (days) => Date.now() - days * 24 * hour;
+        await rtdb.patch('accounts', Object.fromEntries(Array.from({ length: 42 }, (_, i) => [`acct_${String(i).padStart(3, '0')}`, {
+            name: ['José', nasty.slice(0, 40), long.slice(0, 40), 'quim.zarolho'][i] || `Cuber ${i}`, email: i === 3 ? 'quim.zarolho@example.test' : `segredo${i}@example.test`, password: 'scrypt$x', avatar: 'data:image/png;base64,x',
+            createdAt: ago(i * 1.7) - hour, lastLoginAt: ago(i), emailVerified: i % 9 !== 4, wcaId: i % 4 ? null : `2016TEST${String(i).padStart(2, '0')}`,
+        }])));
+        await rtdb.set('accounts/wca_2019OLDE01', { name: 'Rita Antiga', wcaId: '2019OLDE01', provisional: true, createdAt: ago(200), lastLoginAt: ago(200) });
         const { google } = fakes;
         google.shape = (date) => 1 + Math.sin(Date.parse(date) / 864e5) / 2 + (Date.parse(date) / 864e5 % 7) / 4;
         const secret = process.env.GOOGLE_ADMIN_CLIENT_SECRET;
@@ -920,6 +926,32 @@ async function one() {
         await title(page, 'Entrar no painel');
         await enter(page, fakes.PASSWORD);
         await title(page, 'Olá, Ana');
+
+        /* ---- who has an account ------------------------------------------------------ */
+        let sent = '';
+        page.on('response', async (r) => { if (/api\/admin\/accounts/.test(r.url())) sent = await r.text(); });
+        await page.locator('a.figure', { hasText: 'Contas' }).click();
+        await page.locator('.rows .row').nth(29).waitFor();
+        const names = () => page.locator('.row .row-title').allTextContents();
+        ok('the number of accounts leads to them, newest first', (await names()).length === 30 && (await names())[0] === 'José', (await names()).slice(0, 3));
+        ok('nobody is known by their address', (await names())[3] === 'Sem nome escolhido' && !/@|segredo|zarolho|scrypt|base64|2016TEST|acct_/.test(sent + await page.locator('#view').innerText()) && sent.length > 1000);
+        ok('a name is only text', (await names())[1].startsWith('<img') && await page.locator('main img, .row b').count() === 0);
+        await screen(page, 'accounts', 'Contas');
+        await page.click('text=Mostrar mais');
+        ok('the rest is a touch away', (await names()).length === 45 && !(await page.locator('text=Mostrar mais').isVisible()));
+        await page.getByLabel('Procurar por nome').fill('jose');
+        ok('a name is found without its accents, as it is typed', (await names()).join() === 'José' && await page.locator('p[aria-live]').textContent() === '1 conta', await names());
+        await page.getByLabel('Procurar por nome').fill('ninguém');
+        ok('and nobody is said to be nobody', await page.locator('text=Nenhuma conta com estes filtros').isVisible());
+        await page.getByLabel('Procurar por nome').fill('');
+        await page.getByLabel('Mostrar').selectOption('unconfirmed');
+        const waiting = (await names()).length;
+        ok('those still to confirm are as many as the number says', waiting === 5 && await page.locator('.row .chip').count() === waiting && await page.locator('.figure', { hasText: 'Por confirmar' }).locator('.figure-value').textContent() === String(waiting), waiting);
+        await menu(page, 'Site');
+        await menu(page, 'Contas');
+        await page.locator('.row .chip').first().waitFor();
+        ok('coming back finds what was being looked at', (await names()).length === waiting && await page.getByLabel('Mostrar').inputValue() === 'unconfirmed');
+
         await menu(page, 'Estatísticas');
         await page.locator('.card', { hasText: 'Ainda não está ligado à Google' }).waitFor();
         await screen(page, 'stats-off', 'Estatísticas');

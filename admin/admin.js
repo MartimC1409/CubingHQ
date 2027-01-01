@@ -8,7 +8,8 @@
    they are built with, on window.Panel, and the one question asked over
    and over while the panel is open: what is going on. The screens
    themselves are in home.js, agents.js, changes.js, items.js, site.js,
-   stats.js and settings.js, and what they draw charts with in charts.js.
+   accounts.js, stats.js and settings.js, and what they draw charts with in
+   charts.js.
 
    Everything on screen is built with el(), which puts text in as text.
    What people and agents write ends up here, so there is no HTML from

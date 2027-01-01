@@ -2,6 +2,14 @@
 
 ## 1 de janeiro de 2027
 
+### Painel de gestão: as contas criadas no site
+- **Ecrã novo, Contas:** quantas há, quantas são novas nos últimos 30 dias, quantas têm a WCA ligada e quantas ainda não confirmaram o email, com um gráfico das contas novas por dia.
+- **A lista**, das mais recentes para as mais antigas: o nome escolhido, quando a conta foi criada, a última entrada, se tem a WCA ligada e se falta confirmar o email. Procura-se por nome e filtra-se.
+- **Sem dados sensíveis:** o email, a password, a fotografia, o WCA ID, os amigos, os tempos e o identificador da conta nunca saem do servidor. Os agentes não recebem a lista.
+- **Quem não escolheu um nome** ficou com o início do email como nome. No painel aparece como "Sem nome escolhido".
+- No Início, o número de contas leva a este ecrã.
+- `scripts/test_admin_accounts.js` confirma tudo isto.
+
 ### Painel de gestão: estatísticas do AdSense e do Search Console
 - **Ecrã novo, Estatísticas:** dos últimos 7, 28 ou 90 dias, sempre ao lado do mesmo número de dias antes. No telemóvel vê-se um serviço de cada vez.
 - **AdSense:** ganhos de hoje, do mês e do período, RPM, o que está por pagar, o estado do site, os avisos da conta, e o que ganham as páginas, os países e os aparelhos.
