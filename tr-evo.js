@@ -135,6 +135,14 @@
         ].filter(b => b.min > 0);
     }
 
+    const dayOf = now => { const d = new Date(now); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+    const minutesDone = p => p.blocks.reduce((s, b, i) => s + ((p.done || []).includes(i) ? b.min : 0), 0);
+    /** How far the saved plan is, in minutes: { done, of }; null when it is not today's. */
+    function planToday(p, now) {
+        if (!p || p.day !== dayOf(now) || !Array.isArray(p.blocks)) return null;
+        return { done: minutesDone(p), of: p.min };
+    }
+
     /** One point per day solved: { d (day start), n (solves up to then), avg }. */
     function byDay(all) {
         const m = new Map();
@@ -179,7 +187,7 @@
         }
         return Object.assign(fit, { kind: 'date', more: Math.ceil(more), date, early: now + at(b - se) / rate * DAY, late: now + at(b + se) / rate * DAY });
     }
-    TR.evo = { solvesOf, summary, phases, week, plan, forecast, byDay, usualShare };
+    TR.evo = { solvesOf, summary, phases, week, plan, planToday, forecast, byDay, usualShare };
     if (typeof module !== 'undefined' && module.exports) module.exports = TR.evo;
 
     // ---- the pages --------------------------------------------------------------------------
@@ -240,14 +248,14 @@
 
     function mountPlan(el) {
         const p = Object.assign({ min: 30 }, TR.load('plan', {}));
-        const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+        const today = () => dayOf(Date.now());
         function render() {
             const all = data(), w = week(all, Date.now()), weak = w.phases.n >= 5 ? w.phases.weak : -1;
             const avg = w.cur.avg || summary(all.slice(-100)).avg;
             // Today's plan stays put once it is made, whatever the solves of today say.
             if (p.day !== today() || !p.blocks || p.for !== p.min) { p.day = today(); p.for = p.min; p.blocks = plan(p.min, weak, avg); p.weak = weak; p.done = []; TR.save('plan', p); }
             const goal = TR.load('goal', null);
-            const doneMin = p.blocks.reduce((s, b, i) => s + (p.done.includes(i) ? b.min : 0), 0);
+            const doneMin = minutesDone(p);
             el.innerHTML = `<div class="tr-seg">${[15, 30, 60].map(m => `<button type="button" class="tr-chip" data-min="${m}" aria-pressed="${m === p.min}">${esc(t('evo.min', { n: m }))}</button>`).join('')}</div>
                 <p>${esc(p.weak >= 0 ? t('evo.why', { p: t('evo.' + PH[p.weak]) }) : t('evo.why0'))}${goal ? ' ' + esc(t('evo.focusgoal', { g: goal })) : ''}</p>
                 <div class="tr-progress"><i style="width:${100 * doneMin / p.min}%"></i></div><p class="tr-muted">${esc(doneMin >= p.min ? t('evo.all') : t('evo.done', { a: doneMin, b: p.min }))}</p>

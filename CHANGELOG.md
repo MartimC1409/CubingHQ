@@ -8,6 +8,14 @@
 - **As atualizações continuam a chegar logo:** a página vem sempre do servidor, e cada ficheiro que muda tem um endereço novo. Notícias, recordes e contas continuam a vir da rede.
 - **Segurança:** um ficheiro só fica guardado se o conteúdo corresponder ao seu endereço, para um deploy a meio não deixar ninguém com o ficheiro errado. `scripts/test_sw_stamped.js` confirma tudo isto.
 
+### Página inicial: cartão "Hoje" para quem já tem tempos
+- **No topo da página inicial**, só para quem tem tempos guardados neste aparelho, com ou sem conta. Quem chega pela primeira vez vê a página como estava.
+- **Última sessão:** a prova e a média, igual à do timer, e o botão Continuar, que abre o timer nessa sessão. A sessão do desafio diário só conta se não houver outra.
+- **Desafio diário:** por fazer ou, depois de feito neste aparelho, o tempo e a ligação para a classificação.
+- **Treino de hoje:** por fazer ou os minutos já feitos, e a ligação para o plano.
+- **Nada salta:** o espaço do cartão é reservado antes de a página aparecer, e os tempos só são lidos depois. Nada é enviado.
+- `scripts/test_home_today.js` confirma tudo isto.
+
 ### Treinos em polaco: a primeira parte
 - **Quem usa o site em polaco** já vê nessa língua a lista de treinos, com os títulos e as descrições de todos, e os três treinos de "A tua evolução": diagnóstico semanal, treino de hoje e quando é que lá chego.
 - **Ainda em inglês:** o interior dos outros treinos. Vão sendo traduzidos um ficheiro de cada vez, e a lista do que falta está em `scripts/test_trainers_i18n.js`.

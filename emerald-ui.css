@@ -1400,6 +1400,104 @@ a.nav-btn { text-decoration: none; line-height: normal; }   /* Guides is a page,
    ink on it), worn as a sticker behind its icon.
    ============================================================ */
 
+/* ---------- "Today", for somebody with times here (home-today.js) ----------
+   Every line has its height from the start, and its words never wrap: the
+   numbers arrive after the page is drawn and must not move it. */
+.hd-today {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px clamp(16px, 4vw, 32px) 0;
+    box-sizing: border-box;
+}
+.hd-today[hidden] { display: none; }
+.hd-card {
+    padding: 16px 22px 18px;
+    border-radius: 20px;
+    color: var(--vg-ink);
+    background-color: var(--vg-bg-2);
+    background-image: linear-gradient(180deg, var(--vg-card-1), var(--vg-card-2));
+    border: 1px solid var(--vg-line);
+    border-top-color: var(--vg-line-top);
+}
+.hd-title {
+    height: 22px;
+    margin: 0 0 10px;
+    font-size: 16px;
+    font-weight: 750;
+    letter-spacing: -.02em;
+    line-height: 22px;
+}
+.hd-rows {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.hd-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "what go" "now go";
+    align-content: center;
+    align-items: center;
+    column-gap: 12px;
+    height: 52px;
+    padding-inline: 22px;
+    border-left: 1px solid var(--vg-line);
+}
+.hd-row:first-child { padding-left: 0; border-left: 0; }
+.hd-row:last-child { padding-right: 0; }
+.hd-what,
+.hd-now { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hd-what {
+    grid-area: what;
+    font-size: 13px;
+    line-height: 20px;
+    color: var(--vg-ink2);
+}
+.hd-now { grid-area: now; height: 28px; line-height: 28px; }
+.hd-now b {
+    font-size: 18px;
+    font-weight: 750;
+    letter-spacing: -.02em;
+    font-variant-numeric: tabular-nums;
+}
+.hd-now small { margin-left: 8px; font-size: 13px; color: var(--vg-ink2); }
+.hd-go {
+    grid-area: go;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    height: 44px;
+    padding: 0 16px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+    text-decoration: none;
+    color: var(--vg-ink);
+    border: 1px solid color-mix(in srgb, var(--vg-ink) 24%, transparent);
+    transition: border-color .2s;
+}
+.hd-go:hover { color: var(--vg-ink); text-decoration: none; border-color: var(--vg-a); }
+.hd-go:focus-visible { outline: 2px solid var(--vg-a); outline-offset: 2px; }
+.hd-today:not([data-ready]) .hd-now,
+.hd-today:not([data-ready]) .hd-go { visibility: hidden; }
+@media (max-width: 999px) {
+    .hd-rows { grid-template-columns: minmax(0, 1fr); }
+    .hd-row { height: 60px; padding-inline: 0; border-left: 0; }
+    .hd-row + .hd-row { border-top: 1px solid var(--vg-line); }
+    .hd-card { padding: 14px 16px 6px; }
+    .hd-title { margin-bottom: 2px; }
+}
+/* On a phone the bar is fixed over the page: start below it. */
+@media (max-width: 768px) { .hd-today { padding-top: 64px; } }
+@media (max-width: 360px) { .hd-card { padding-inline: 12px; } .hd-now b { font-size: 16px; } .hd-row { column-gap: 6px; } .hd-what, .hd-now small { font-size: 12px; } .hd-now small { margin-left: 5px; } .hd-go { padding: 0 9px; font-size: 13px; } }
+
 /* ---------- 8a. Hero ---------- */
 .lu-hero.vg-hero {
     overflow: visible;
