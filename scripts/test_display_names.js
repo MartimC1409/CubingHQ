@@ -12,6 +12,11 @@
    starts; what is new costs no extra read; and when an account cannot
    be read its old copies show the neutral name.
 
+   And changing the name (api/auth/_name.js): the account and every copy
+   of it change together or not at all, for somebody from before too;
+   what cannot be a name is refused, but not surnames; and a session
+   from before a password reset cannot be traded for a new one.
+
    Run: node scripts/test_display_names.js */
 'use strict';
 const path = require('path'), crypto = require('crypto');
@@ -22,7 +27,7 @@ function check(label, cond, extra) { if (cond) pass++; else { fail++; console.er
 
 /* ---- the database ------------------------------------------------------- */
 const tree = {};
-let pushes = 0, addressReads = 0, down = null;
+let pushes = 0, addressReads = 0, down = null, refuseWrites = false;
 const getAt = p => p.split('/').filter(Boolean).reduce((n, k) => (n && typeof n === 'object' ? n[k] : undefined), tree);
 const setAt = (p, v) => { const ks = p.split('/').filter(Boolean); let n = tree; ks.slice(0, -1).forEach(k => { n = n[k] = (n[k] && typeof n[k] === 'object') ? n[k] : {}; }); if (v === null) delete n[ks[ks.length - 1]]; else n[ks[ks.length - 1]] = v; };
 global.fetch = async (url, opts = {}) => {
@@ -32,6 +37,7 @@ global.fetch = async (url, opts = {}) => {
         if (/^accounts\/[^/]+\/email$/.test(p)) { addressReads++; if (down) return { ok: false, status: 500, text: async () => '' }; }
         return say(getAt(p));
     }
+    if (refuseWrites) return { ok: false, status: 500, text: async () => '' };
     const body = opts.body ? JSON.parse(opts.body) : null;
     if (m === 'PATCH') for (const [k, v] of Object.entries(body)) setAt(`${p}/${k}`, v);
     if (m === 'PUT') setAt(p, body);
@@ -47,8 +53,8 @@ const rate = from('api/_lib/ratelimit.js'), L = from('league.js'), D = from('dai
 const api = { auth: from('api/auth/[action].js'), social: from('api/social/[action].js'), fight: from('api/fight/[action].js') };
 // What a fight is opened with is all this is about.
 api.fight._setService({ create: async who => ({ opened: who }) });
-async function call(url, who, body) {
-    rate._reset();
+async function call(url, who, body, keepCount) {
+    if (!keepCount) rate._reset();
     let status = 0, out = null;
     const res = { statusCode: 0, setHeader() { }, end(b) { out = b ? JSON.parse(b) : null; status = this.statusCode; } };
     await api[url.split('/')[2]]({ url, method: body ? 'POST' : 'GET', headers: who ? { authorization: `Bearer ${who.token}` } : {}, socket: {}, query: Object.fromEntries(new URL(url, 'http://x').searchParams), body, [Symbol.asyncIterator]: async function* () { } }, res);
@@ -172,6 +178,63 @@ function asBefore(node, was) {
     setAt(`coach/_daily/${today}/wca_2015SILV01`, { name: 'Zé', time: 9001, penalty: '', at: 1 });
     all = await readAll();
     check('an account that is gone: not shown; a WCA name is', marked(all).length === 0 && ranked(all).startsWith('Cuber,Zé,'), ranked(all));
+
+    /* ---- changing it --------------------------------------------------------- */
+    const rename = (who, name, keepCount) => call('/api/auth/name', who, { name }, keepCount);
+    const claimsOf = token => JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString());
+    // `old` also asked somebody, was asked, and gets competition alerts.
+    setAt(`coach/_alerts/${old.uid}`, { on: true, email: `${MARK}old@example.com`, name: `${MARK}old` });
+    setAt(`friends/${old.uid}/acct_left`, { uid: 'acct_left', name: 'Left', nameOk: true });
+    const phone = { uid: old.uid, token: old.token };
+    const copiesOf = (node, uid, at = '') => Object.entries(node).flatMap(([k, v]) => (!v || typeof v !== 'object' ? [] : [
+        ...((k === uid || v.uid === uid) && 'name' in v ? [[`${at}/${k}`, v.name]] : []), ...copiesOf(v, uid, `${at}/${k}`)]));
+    const places1 = copiesOf(tree, old.uid).map(([at]) => at).sort();
+
+    const log = console.error;
+    refuseWrites = true; console.error = () => { };
+    let r = await rename(old, 'Inês');
+    refuseWrites = false; console.error = log;
+    check('storage failing: said so, and nothing changed', r.status === 503 && r.body.error.code === 'storage' && !JSON.stringify(tree).includes('Inês'), r);
+
+    r = await rename(old, '  Inês   Yamashita ');
+    check('somebody from before can change it', r.status === 200 && r.body.name === 'Inês Yamashita', r);
+    old.token = r.body.token;
+    check('...with a session that says so', session.verify(old.token).name === 'Inês Yamashita' && claimsOf(old.token).email === `${MARK}old@example.com`);
+    const places2 = copiesOf(tree, old.uid), left = places2.filter(([, name]) => name !== 'Inês Yamashita').map(([at]) => at);
+    check('every copy changed, but for whoever blocked them', places2.length >= 10 && left.join() === `/accounts/${eve.uid}/blocked/${old.uid}`, places2);
+    check('...and no copy was made where there was none', places2.map(([at]) => at).sort().join() === places1.join() && getAt(`friends/acct_left/${old.uid}`) === undefined);
+    all = await readAll();
+    const named = Object.entries(all).filter(([, v]) => JSON.stringify(v).includes('Inês Yamashita')).map(([k]) => k);
+    check('others read it everywhere', ['daily', 'league', 'clubs', 'friends', 'groups', 'group', 'requestsIn', 'requestsOut', 'profile1', `fight ${old.uid}`].every(k => named.includes(k)), named);
+    check('...and nobody else\'s name moved', ranked(all).includes('bob the cuber,') && all.profile3.name !== 'Inês Yamashita' && all.meFresh === 'Cuber');
+
+    r = await call('/api/auth/me', phone);
+    check('another device gets a session with the new name', r.body.user.name === 'Inês Yamashita' && session.verify(r.body.token).name === 'Inês Yamashita' && session.verify(phone.token).name === 'Cuber', r);
+    const back = await post('/api/auth/login', null, { email: 'dan@example.com', password: PASSWORD });
+    check('...only when it needs one', !('token' in (await call('/api/auth/me', old)).body) && !('token' in (await call('/api/auth/me', back)).body));
+    r = await rename(fresh, `${MARK}.new+cubes`);
+    check('the start of their address, when they ask for it, is theirs to use', r.status === 200 && session.verify(r.body.token).name === `${MARK}.new+cubes` && (await accounts.findByUid(fresh.uid)).name === `${MARK}.new+cubes`, r);
+
+    const refused = async (names, code) => { const out = []; for (const n of names) { const x = await rename(bob, n); if (x.status !== 400 || x.body.error.code !== code) out.push([n, x]); } return out; };
+    let wrong = await refused([undefined, null, '', '   ', '\u200b\u200b', { a: 1 }, 7], 'no_name');
+    check('no name is not a name', wrong.length === 0, wrong);
+    wrong = await refused(['a@b.co', 'me＠x', 'x'.repeat(41), 'call 912 345 678', 'www.example.com', 'https://x.co', 'f.u.c.k', 'f u c k', 'sh1t', 'FuckYou99', 'big dick', 'kys', 'f\u0430g'], 'bad_name');
+    check('nor an address, a phone number, a link, an insult or something too long', wrong.length === 0, wrong);
+    const filter = from('content-filter.js');
+    wrong = ['Ana Fagundes', 'Dickson', 'Hancock', 'Yamashita', 'Draper', 'Marco Onofre', 'Spicy Cuber', 'Cooney', 'Atwater', 'Scunthorpe', 'Cube Therapist', 'Zé', '陈霖', '🧊', 'O\'Brien', 'Cuber 2010', '12.34'].filter(n => !filter.allowsName(n));
+    check('surnames with a bad word inside are names', wrong.length === 0, wrong);
+
+    check('only for who is signed in', (await rename(null, 'Ana')).status === 401 && (await rename({ token: `${bob.token}x` }, 'Ana')).status === 401 && (await call('/api/auth/name', bob)).status === 405);
+    setAt(`accounts/${bob.uid}/passwordChangedAt`, Date.now());
+    r = await rename(bob, 'Robert');
+    check('a session from before a password reset gets nothing', r.status === 401 && !r.body.token && getAt(`accounts/${bob.uid}/name`) === 'bob the cuber', r);
+    setAt(`accounts/${typed.uid}`, null);
+    r = await rename(typed, 'Ghost');
+    check('nor does a deleted account come back', r.status === 401 && getAt(`accounts/${typed.uid}`) === undefined, r);
+    const statuses = [];
+    rate._reset();
+    for (let i = 0; i < 12; i++) statuses.push((await rename(cat, `Cat ${i}`, true)).status);
+    check('ten an hour', statuses.join() === [...Array(10).fill(200), 429, 429].join(), statuses);
 
     console.log(`\n${pass} passed, ${fail} failed`);
     process.exit(fail ? 1 : 0);

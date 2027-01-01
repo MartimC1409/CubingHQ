@@ -2,6 +2,14 @@
 
 ## 1 de janeiro de 2027
 
+### Contas: já se pode mudar o nome a mostrar
+- **Onde:** na conta, por baixo do email, em "Mudar nome". É para contas feitas com email.
+- **Muda em todo o lado de uma vez:** perfil público, amigos, pedidos, grupos, clubes, ligas e desafio diário, também nos dias e semanas já passados. Se a gravação falhar, não muda em lado nenhum.
+- **Nos outros aparelhos** com a sessão aberta, o nome novo chega quando se abre a página inicial.
+- **Nomes recusados:** insultos, endereços de email, números de telefone, links e mais de 40 caracteres. Apelidos como Fagundes, Dickson ou Yamashita são aceites, mesmo tendo lá dentro uma palavra da lista. São dez mudanças por hora, no máximo.
+- **O que fica com o nome antigo:** o histórico de Cube Fights e a lista de bloqueados de quem bloqueou a pessoa.
+- Uma sessão de antes de uma mudança de palavra-passe não serve para mudar o nome. `scripts/test_display_names.js` confirma tudo isto.
+
 ### Contas: o nome a mostrar já não vem do email
 - **Conta nova sem nome:** passa a chamar-se "Cuber". Antes ficava com o início do endereço de email, sem aviso, e esse nome aparecia nos rankings, no perfil e aos amigos.
 - **Contas que já tinham um nome desses:** aparecem como "Cuber" no desafio diário, nas ligas, no perfil público, nos amigos, nos grupos, nos clubes, nos duelos e nas salas de Battle. Vale também para os dias e as semanas já passados e para quem tem a sessão aberta desde antes.

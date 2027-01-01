@@ -534,6 +534,8 @@
             }
             const body = await res.json();
             if (!body || !body.user) return false;
+            // The name was changed on another device: a token that says so.
+            if (body.token) { try { localStorage.setItem(AUTH_TOKEN_KEY, body.token); } catch (e) { /* private mode */ } }
             setAccountProfile(body.user);
             updateUIAfterLogin();
             reloadFriendsList();
@@ -825,6 +827,7 @@
         const modal = $('#account-modal');
         if (!modal) return;
         renderAccountModal();
+        showNameForm(false);
         _accountOpener = document.activeElement;
         modal.style.display = 'flex';
         document.body.style.overflow = 'hidden';
@@ -913,6 +916,68 @@
             return;
         }
         await saveAvatar(dataUrl);
+    }
+
+    // ----- Changing the display name -----
+    function showNameForm(open) {
+        const form = $('#account-name-form'), edit = $('#account-name-edit');
+        if (!form || !edit) return;
+        form.hidden = !open;
+        edit.hidden = open;
+        sayAboutName('');
+        if (open) {
+            const input = $('#account-name-input');
+            input.value = (state.userProfile && state.userProfile.name) || '';
+            input.focus();
+            input.select();
+        }
+    }
+
+    function sayAboutName(text, bad) {
+        const msg = $('#account-name-msg');
+        if (!msg) return;
+        msg.textContent = text;
+        msg.classList.toggle('is-bad', !!bad);
+    }
+
+    async function saveName() {
+        const token = storedAuthToken(), input = $('#account-name-input'), save = $('#account-name-save');
+        if (!token || save.disabled) return;
+        sayAboutName('');
+        save.disabled = true;
+        let status = 0, body = null;
+        try {
+            const res = await fetch('/api/auth/name', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                body: JSON.stringify({ name: input.value }),
+            });
+            status = res.status;
+            body = await res.json().catch(() => null);
+        } catch (e) {
+            console.error('[auth] changing the name failed', e);
+        }
+        save.disabled = false;
+        // Signed out while it was on its way: nothing of it stays here.
+        if (!state.userProfile || storedAuthToken() !== token) return;
+
+        if (!body || !body.token) {
+            const code = body && body.error && body.error.code;
+            sayAboutName(code === 'no_name' ? i18nT('account.nameNeeded', 'Write a name.')
+                : code === 'bad_name' ? i18nT('account.nameBad', 'Choose another name, with up to 40 characters: no insults, email addresses, phone numbers or links.')
+                : status === 429 ? i18nT('account.nameWait', 'You changed it a few times already. Try again in an hour.')
+                : status === 401 ? i18nT('account.nameSignIn', 'Sign in again to change your name.')
+                : i18nT('account.nameFailed', "The name couldn't be saved. Try again shortly."), true);
+            input.focus();
+            return;
+        }
+        try { localStorage.setItem(AUTH_TOKEN_KEY, body.token); } catch (e) { /* private mode */ }
+        state.userProfile.name = body.name;
+        updateUIAfterLogin();
+        renderAccountModal();
+        showNameForm(false);
+        sayAboutName(i18nT('account.nameSaved', 'Name changed.'));
+        $('#account-name-edit').focus();
     }
 
     function signOut() {
@@ -1696,6 +1761,16 @@
         }
         if ($('#account-avatar-clear')) {
             $('#account-avatar-clear').addEventListener('click', () => saveAvatar(null));
+        }
+        if ($('#account-name-form')) {
+            const leave = () => { showNameForm(false); $('#account-name-edit').focus(); };
+            $('#account-name-edit').addEventListener('click', () => showNameForm(true));
+            $('#account-name-cancel').addEventListener('click', leave);
+            $('#account-name-form').addEventListener('submit', (e) => { e.preventDefault(); saveName(); });
+            // Escape leaves the name as it was, and the panel open.
+            $('#account-name-form').addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); leave(); }
+            });
         }
         window.addEventListener('click', (e) => {
             if (e.target === $('#account-modal')) closeAccountModal();
