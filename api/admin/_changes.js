@@ -4,6 +4,7 @@
      GET  changes?before=<id>            → { rows, next }
      GET  change?id=                     → { change, diffs }
      POST change-approve { id, confirmed } → { pr }
+     POST changes-join   { ids, confirmed } → { pr, left }, one pull request for all
      POST change-reject  { id, reason }
      POST change-redo    { id, reason, key } → { run }
      GET  pulls                          → { rows, releases, expires }
@@ -40,6 +41,16 @@ const act = (name, does, options) => route('POST', async ({ body, admin }) => {
     await audit.record(admin.uid, name, { target: String(target) });
     return answer;
 }, options);
+
+/** More do not fit in the list the owner says yes to. */
+const TOGETHER = 30;
+const joinAll = route('POST', async ({ body, admin }) => {
+    if (!Array.isArray(body.ids) || body.ids.length > TOGETHER || new Set(body.ids).size !== body.ids.length || body.ids.length < 2) throw bad(`Escolhe entre 2 e ${TOGETHER} propostas.`);
+    if (body.confirmed != null && typeof body.confirmed !== 'boolean') throw bad('Não percebi a confirmação.');
+    const answer = await changes.approveAll(body.ids.map(changeId), body.confirmed === true);
+    await audit.record(admin.uid, 'changes-join', { target: String(answer.pr) });
+    return answer;
+});
 
 const list = route('GET', async ({ req }) => {
     const before = query(req).get('before');
@@ -115,6 +126,7 @@ module.exports = {
         if (body.confirmed != null && typeof body.confirmed !== 'boolean') throw bad('Não percebi a confirmação.');
         return { pr: (await changes.approve(id, body.confirmed === true)).pr };
     }),
+    'changes-join': joinAll,
     'change-reject': act('change-reject', async (id, body) => { await changes.reject(id, text(body.reason, 2000, 'Motivo')); }),
     'change-redo': act('change-redo', redo),
     pulls: pullList, pull,

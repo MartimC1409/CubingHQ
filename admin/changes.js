@@ -9,6 +9,9 @@
    pull request, and to merge it, which publishes it. That another agent's
    change went in first is not one of them: the server puts the two
    together, and these screens ask it to whenever they see it is needed.
+
+   The proposals that wait can also be approved all at once, into one pull
+   request (joinAll).
    ============================================================ */
 (function () {
     'use strict';
@@ -123,7 +126,7 @@
 
     const rows = (changes) => el('ul', { class: 'rows' }, ...changes.map(c => el('li', {}, link(c.pr ? `alteracoes/pr-${c.pr}` : `alteracoes/${c.id}`, { class: 'row with-face' }, face(c.agent || { name: 'A', tone: 0 }),
         el('span', { class: 'row-title' }, c.title), chip(...STATUS[c.status]),
-        el('span', { class: 'row-facts' }, [c.agent && c.agent.name, ago(c.at), c.files > 0 && plural(c.files, 'ficheiro', 'ficheiros'), c.pr && `pull request ${c.pr}`].filter(Boolean).join(' · '))))));
+        el('span', { class: 'row-facts' }, [c.agent && c.agent.name, ago(c.at), c.files > 0 && plural(c.files, 'ficheiro', 'ficheiros'), c.pr && `pull request ${c.pr}`, c.status === 'pending' && c.error].filter(Boolean).join(' · '))))));
 
     const stateOf = (p) => (p.ready ? ['Pronto para o merge', 'good'] : p.clash && p.clash.run ? ['A ser refeito'] : p.mends ? ['A juntar'] : p.tests === 'failure' || p.conflict ? ['Precisa de ti', 'bad'] : p.tests === 'pending' || p.tests === 'missing' ? ['A testar'] : ['Ainda não']);
     const pullRows = (pulls) => el('ul', { class: 'rows' }, ...pulls.map(p => el('li', {}, link(`alteracoes/pr-${p.number}`, { class: 'row' },
@@ -133,14 +136,39 @@
     const releaseRows = (releases) => el('ul', { class: 'rows' }, ...releases.map(r => el('li', {}, link(`alteracoes/pr-${r.number}`, { class: 'row' },
         el('span', { class: 'row-title' }, r.title), chip(...RELEASE[r.state]), el('span', { class: 'row-facts' }, [`Pull request ${r.number}`, ago(r.at), r.problem].filter(Boolean).join(' · '))))));
 
+    /**
+     * Approves every proposal on the screen into one pull request.
+     * @param ready  the ones that wait, as they were when the owner looked
+     */
+    async function joinAll(ready, redraw) {
+        const sensitive = [...new Set(ready.flatMap(c => c.sensitive || []))], hidden = ready.some(c => c.item && c.item.private);
+        let done = null;
+        await ask(`Juntar ${ready.length} propostas num só pull request?`, [
+            el('p', {}, 'Aprovas todas de uma vez e só tens de fazer um merge. Os testes correm com tudo junto.'),
+            bullets(ready.map(c => c.title)),
+            sensitive.length > 0 && el('p', { class: 'notice' }, `Mexem em partes sensíveis do site: ${sensitive.join(', ')}.`),
+            hidden && el('p', { class: 'notice' }, 'Há propostas sobre bugs privados. O título, o texto e o código delas ficam públicos no GitHub antes de a correção estar no site.'),
+            el('p', { class: 'soft' }, 'Se alguma não se conseguir juntar às outras, fica à tua espera com o motivo.'),
+        ], sensitive.length ? 'Vi e junto todas' : 'Juntar todas', { bad: sensitive.length > 0, submit: async () => { done = await api('changes-join', { method: 'POST', body: { ids: ready.map(c => c.id), confirmed: sensitive.length > 0 } }); } });
+        if (!done) return redraw({ quietly: true });   // it may have failed because the list is no longer this one
+        announce('Pull request aberto');
+        pulse();
+        if (done.left.length) {
+            await ask(`Pull request aberto, sem ${plural(done.left.length, 'proposta', 'propostas')}`, [el('p', {}, done.left.length === 1 ? 'Esta ficou à tua espera. Aprova-a depois do merge das outras: se for preciso, o painel pede a um agente que a refaça.' : 'Estas ficaram à tua espera. Aprova-as depois do merge das outras: se for preciso, o painel pede a um agente que as refaça.'),
+                bullets(done.left.map(c => `${c.title}: ${c.why}`))], null, { no: 'Ver o pull request' });
+        }
+        go(`alteracoes/pr-${done.pr}`);
+    }
+
     function list() {
         followed('Alterações', async () => {
             // GitHub not answering is no reason not to show what is kept here.
             const [changes, pulls] = await Promise.all([api('changes'), api('pulls').catch((err) => { if (err.status === 401) throw err; return { rows: [], releases: [], failed: err }; })]);
             return { changes, pulls };
-        }, ({ pulls }) => pulls.rows, ({ changes, pulls }) => {
+        }, ({ pulls }) => pulls.rows, ({ changes, pulls }, rename, redraw) => {
             lead(link('lancar/construtor', { class: 'btn main' }, icon('plus'), 'Pedir', longer(' uma alteração')));
             const waiting = changes.rows.filter(c => ['pending', 'answer', 'opening'].includes(c.status)), shownAbove = pulls.rows.map(p => p.number), past = changes.rows.filter(c => !waiting.includes(c) && !shownAbove.includes(c.pr));
+            const ready = changes.rows.filter(c => c.status === 'pending');
             const kept = el('div', {}, rows(past));
             let next = changes.next;
             const more = button('Mostrar mais', async () => {
@@ -152,7 +180,7 @@
             return [
                 pulls.failed && problem(pulls.failed),
                 pulls.connection && pulls.connection !== 'ok' && el('p', { class: 'notice' }, 'O painel ainda não está ligado ao GitHub, por isso não consegue abrir pull requests nem fazer merge. ', link('definicoes', {}, 'Abrir as Definições')),
-                card('À tua espera', waiting.length ? rows(waiting) : el('p', { class: 'soft' }, 'Nenhuma proposta por decidir.')),
+                card('À tua espera', pulls.connection === 'ok' && ready.length > 1 && el('div', { class: 'actions' }, button([icon('pull'), `Juntar todas num só pull request (${ready.length})`], () => joinAll(ready, redraw))), waiting.length ? rows(waiting) : el('p', { class: 'soft' }, 'Nenhuma proposta por decidir.')),
                 pulls.connection === 'ok' && card('Pull requests abertos', pulls.rows.length ? pullRows(pulls.rows) : el('p', { class: 'soft' }, 'Nenhum pull request aberto.')),
                 pulls.releases.length > 0 && card('Últimas publicações', releaseRows(pulls.releases)),
                 past.length > 0 ? card('Já decididas', kept, more) : !changes.rows.length && card(null, el('p', {}, 'Ainda não há propostas. Pede uma alteração a um agente: ele prepara-a e testa-a, e tu decides se vai para o site.')),
@@ -278,7 +306,7 @@
                 await after();
             };
             const close = async () => {
-                const sure = await ask('Fechar sem fazer o merge?', [el('p', {}, 'O site fica como está. O ramo continua no GitHub.')], 'Fechar o pull request', { bad: true });
+                const sure = await ask('Fechar sem fazer o merge?', [el('p', {}, p.changes ? 'O site fica como está. As propostas voltam a ficar à tua espera, e podes juntá-las outra vez ou aprová-las uma a uma.' : 'O site fica como está. O ramo continua no GitHub.')], 'Fechar o pull request', { bad: true });
                 if (!sure) return;
                 await send('pull-close');
                 announce('Pull request fechado');
@@ -305,6 +333,7 @@
                     p.merged && release && button('Desfazer esta alteração', revert),
                     p.open && !p.fork && button('Fechar sem merge', close, { kind: 'bad' })),
                 facts([['Número', outside(p.url, `Pull request ${p.number}`)], ['Ramo', p.branch], ['Aberto', when(p.at)], ['Autor', p.author], ['Testes', p.testsUrl && outside(p.testsUrl, 'Ver no GitHub')], ['Proposta', p.change && link(`alteracoes/${p.change}`, {}, 'Ver')], ['Tamanho', `${plural(p.files, 'ficheiro', 'ficheiros')}, +${p.added} −${p.removed}`]]),
+                p.changes && card('As propostas que junta', bullets(p.changes.map(c => link(`alteracoes/${c.id}`, {}, c.title)))),
                 p.body && card('O que diz', ...written(p.body)),
                 filesCard(files, f => f.hunks, opened),
                 files.length < p.files && el('p', { class: 'soft' }, 'Há mais ficheiros do que os que cabem aqui. ', outside(`${REPO}/pull/${p.number}/files`, 'Ver todos no GitHub')),
