@@ -1,5 +1,16 @@
 # Changelog do CubingHQ
 
+## 1 de janeiro de 2027
+
+### Painel de gestão: estatísticas do AdSense e do Search Console
+- **Ecrã novo, Estatísticas:** dos últimos 7, 28 ou 90 dias, sempre ao lado do mesmo número de dias antes. No telemóvel vê-se um serviço de cada vez.
+- **AdSense:** ganhos de hoje, do mês e do período, RPM, o que está por pagar, o estado do site, os avisos da conta, e o que ganham as páginas, os países e os aparelhos.
+- **Search Console:** cliques, impressões, CTR e posição média, o que as pessoas pesquisaram, as páginas que apareceram, os países, os aparelhos e o sitemap. Vai até ao último dia que a Google já fechou, dois ou três dias atrás.
+- **Para ligar:** nas Definições, em "Ligação à Google", estão os quatro passos. Precisa de duas variáveis novas na Vercel, GOOGLE_ADMIN_CLIENT_ID e GOOGLE_ADMIN_CLIENT_SECRET, e depois é carregar em "Ligar à Google" uma vez.
+- **Só de leitura:** o painel não pode mudar nada nas contas da Google, e os agentes nunca recebem estes dados. Desliga-se no mesmo sítio.
+- **Se um dos dois falhar**, o ecrã diz porquê e mostra o outro na mesma.
+- `scripts/test_admin_google.js` confirma tudo isto com uma Google falsa.
+
 ## 31 de dezembro de 2026
 
 ### Timer: ficha de cada tempo

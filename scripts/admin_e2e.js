@@ -5,7 +5,7 @@
 
    Needs Playwright (not a dependency of the site) and openssl:
      npm run test:admin-e2e
-   One part alone: node scripts/admin_e2e.js looking|changing|watching|fitting
+   One part alone: node scripts/admin_e2e.js looking|changing|watching|fitting|counting
    ADMIN_SHOTS=<dir> saves a screenshot of each screen. */
 'use strict';
 const fs = require('fs');
@@ -77,9 +77,9 @@ const inspect = (page) => page.evaluate(() => {
     return found;
 });
 
-/** The four parts do not depend on each other, so each has its own process and they run together. */
+/** The five parts do not depend on each other, so each has its own process and they run together. */
 async function all() {
-    const parts = await Promise.all(['looking', 'changing', 'watching', 'fitting'].map(part => new Promise(done => {
+    const parts = await Promise.all(['looking', 'changing', 'watching', 'fitting', 'counting'].map(part => new Promise(done => {
         execFile(process.execPath, [__filename, part], { maxBuffer: 1e8 }, (err, out, errors) => {
             console.log(`\n${part}\n${out.trimEnd()}${errors && `\n${errors.trimEnd()}`}`);
             const [, passed = 0, failed = 1] = /(\d+) passed, (\d+) failed/.exec(out) || [];
@@ -98,7 +98,7 @@ async function one() {
     const origin = `https://localhost:${server.address().port}`;
     const browser = await playwright.chromium.launch({ args: ['--ignore-certificate-errors'] });
     const problems = [];
-    let current;
+    let current, elsewhere = origin;
 
     async function open({ width = 1200, colorScheme = 'dark', token } = {}) {
         const ctx = await browser.newContext({ ignoreHTTPSErrors: true, locale: 'pt-PT', colorScheme, viewport: { width, height: 800 }, permissions: ['clipboard-read', 'clipboard-write'] });
@@ -108,7 +108,7 @@ async function one() {
         page.on('pageerror', e => problems.push(e.message));
         // The browser itself reports every 4xx; those are the point here.
         page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) problems.push(m.text()); });
-        page.on('request', r => { if (!r.url().startsWith(origin)) problems.push(`asked for ${r.url()}`); });
+        page.on('request', r => { if (!r.url().startsWith(origin) && !r.url().startsWith(elsewhere)) problems.push(`asked for ${r.url()}`); });
         if (token) { await page.goto(`${origin}/robots.txt`); await page.evaluate(t => localStorage.setItem('chq_auth_token', t), token); }
         return page;
     }
@@ -842,7 +842,7 @@ async function one() {
         ok('and nothing can be started', await page.locator('form .btn.main').isDisabled());
 
         /* ---- when a screen cannot load ------------------------------------------------------ */
-        for (const [hash, name] of [['inicio', 'Olá, Ana'], ['agentes', 'Agentes'], ['alteracoes', 'Alterações'], ['site', 'Site'], ['execucoes', 'Execuções'], ['bugs', 'Bugs'], ['ideias', 'Ideias'], ['definicoes', 'Definições']]) {
+        for (const [hash, name] of [['inicio', 'Olá, Ana'], ['agentes', 'Agentes'], ['alteracoes', 'Alterações'], ['site', 'Site'], ['estatisticas', 'Estatísticas'], ['execucoes', 'Execuções'], ['bugs', 'Bugs'], ['ideias', 'Ideias'], ['definicoes', 'Definições']]) {
             await page.goto(`${origin}/admin/#robots`);
             fakes.db.before = (method, at) => { if (!/sessions/.test(at)) throw new Error('down'); };
             await page.goto(`${origin}/admin/#${hash}`);
@@ -908,8 +908,108 @@ async function one() {
 
     }
 
+    /* ==== the numbers from Google, and signing in with it ==== */
+    async function counting() {
+        fakes.fresh();
+        const { google } = fakes;
+        google.shape = (date) => 1 + Math.sin(Date.parse(date) / 864e5) / 2 + (Date.parse(date) / 864e5 % 7) / 4;
+        const secret = process.env.GOOGLE_ADMIN_CLIENT_SECRET;
+        process.env.GOOGLE_ADMIN_CLIENT_SECRET = '';
+        const page = await open({ token: owner() });
+        await page.goto(`${origin}/admin/`);
+        await title(page, 'Entrar no painel');
+        await enter(page, fakes.PASSWORD);
+        await title(page, 'Olá, Ana');
+        await menu(page, 'Estatísticas');
+        await page.locator('.card', { hasText: 'Ainda não está ligado à Google' }).waitFor();
+        await screen(page, 'stats-off', 'Estatísticas');
+        await page.click('text=Ligar nas Definições');
+        const card = page.locator('.card', { hasText: 'Ligação à Google' });
+        await card.locator('.steps > li').nth(3).waitFor();
+        ok('the way to connect it is open, with the address to give Google', await card.locator('code.value').textContent() === `${origin}/admin/` && await card.locator('.steps').isVisible() && await card.locator('button', { hasText: 'Ligar à Google' }).count() === 0);
+        await screen(page, 'settings-google', 'Definições');
+        process.env.GOOGLE_ADMIN_CLIENT_SECRET = secret;
+        await page.reload();
+        const connect = card.locator('button', { hasText: 'Ligar à Google' });
+        await connect.waitFor();
+
+        /* ---- there and back: the browser really leaves for another site ---------- */
+        elsewhere = 'https://accounts.google.com/';
+        let scopes = [];
+        await page.route(`${elsewhere}**`, (route) => {
+            const { code, state } = google.agree(route.request().url(), scopes), to = `${origin}/admin/?`;
+            const way = (more) => `${to}${new URLSearchParams({ state, ...more })}`.replace(/&/g, '&amp;');
+            route.fulfill({ contentType: 'text/html', body: `<title>Google</title><a id="yes" href="${way({ code, scope: 'x' })}">Sim</a> <a id="no" href="${way({ error: 'access_denied' })}">Não</a>` });
+        });
+        await connect.click();
+        await page.click('#no');
+        ok('saying no to Google connects nothing, and says so', await page.locator('.problem', { hasText: 'nada foi ligado' }).waitFor().then(() => true, () => false) && !(await rtdb.get('coach/_admin/google')));
+        await page.click('text=Tentar outra vez');
+        await page.click('text=Ligar nas Definições');
+        fakes.clock.advance(11 * 60 * 1000);
+        scopes = Object.values(google.SCOPES);
+        await connect.click();
+        await page.locator('dialog h2', { hasText: 'Escreve a password outra vez' }).waitFor();
+        await page.fill('dialog input', fakes.PASSWORD);
+        await page.keyboard.press('Enter');
+        await page.click('#yes');
+        ok('saying yes comes back to the numbers', await page.locator('.figure').nth(4).waitFor().then(() => true, () => false) && await title(page, 'Estatísticas') === 'Estatísticas');
+        ok('with nothing of it left in the address', page.url() === `${origin}/admin/#estatisticas`, page.url());
+        await page.reload();
+        await page.locator('.figure').nth(4).waitFor();
+        ok('and opening it again just shows them', await page.locator('.problem').count() === 0 && google.asked.filter(x => x.endsWith('/token')).length === 2);
+
+        /* ---- the numbers ------------------------------------------------------------- */
+        const said = async (label) => (await page.locator('.figure', { hasText: label }).first().locator('.figure-value').textContent()).replace(/\s/g, ' ');
+        ok('money is written as money', /^\d+,\d\d €$/.test(await said('Hoje')) && /^\d+,\d\d €$/.test(await said('Últimos 28 dias')) && await said('Por pagar') === '12,34 €', [await said('Hoje'), await said('Últimos 28 dias'), await said('Por pagar')]);
+        ok('and so is the side of its chart, with cents', (await page.locator('.chart', { hasText: 'Por dia, até ontem' }).locator('svg text').allTextContents()).some(x => /^0,\d+$/.test(x)));
+        ok('a page of ours is its path, and leads to it', await page.locator('.listing a', { hasText: '/guides/learn-oll-pll.html?x=1' }).getAttribute('href') === 'https://www.thecubinghq.com/guides/learn-oll-pll.html?x=1');
+        ok('what came from outside is only text', await page.locator('main img, main .listing b').count() === 0 && await page.locator('.listing', { hasText: '<img src=x' }).count() === 1 && await page.locator('.listing', { hasText: '<b>oll</b> pll' }).count() === 1);
+        ok('both are there on a computer', await page.locator('h2', { hasText: /^AdSense$/ }).isVisible() && await page.locator('h2', { hasText: /^Search Console$/ }).isVisible());
+        await screen(page, 'stats', 'Estatísticas');
+        for (const scheme of ['light', 'dark']) {
+            await page.setViewportSize({ width: 360, height: 800 });
+            await page.emulateMedia({ colorScheme: scheme });
+            await page.locator('.parts button', { hasText: 'Search Console' }).click();
+            ok(`on a phone it is one or the other, ${scheme}`, !(await page.locator('h2', { hasText: /^AdSense$/ }).isVisible()) && await page.locator('h2', { hasText: /^Search Console$/ }).isVisible() && !(await inspect(page)).length, await inspect(page));
+            if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `stats-search-360-${scheme}.png`), fullPage: true });
+        }
+        const period = (n) => page.locator('.parts button', { hasText: `${n} dias` });
+        await period(90).click();
+        await page.locator('.chart tbody tr').nth(89).waitFor({ state: 'attached' });
+        ok('another period changes the numbers and not what was being looked at', await period(90).getAttribute('aria-pressed') === 'true' && await period(28).getAttribute('aria-pressed') === 'false' && await page.locator('h2', { hasText: /^Search Console$/ }).isVisible() && !(await page.locator('h2', { hasText: /^AdSense$/ }).isVisible()));
+        ok('and it still fits', !(await inspect(page)).length, await inspect(page));
+        await page.setViewportSize({ width: 1200, height: 800 });
+
+        /* ---- when Google says no ------------------------------------------------------- */
+        google.next = (url) => url.hostname.startsWith('adsense') && google.problem(403, 'It is disabled.', 'SERVICE_DISABLED');
+        await period(7).click();
+        await page.locator('.problem', { hasText: 'Falta ativar a AdSense Management API' }).waitFor();
+        ok('what fails says why, and the other stays', await page.locator('.figure', { hasText: 'Posição média' }).isVisible() && await page.locator('.figure', { hasText: 'Por pagar' }).count() === 0);
+        await screen(page, 'stats-problem', 'Estatísticas', 'h1, .parts button');
+        google.next = null;
+        for (let i = -1; i < 400; i++) google.quiet.add(new Date(Date.now() - i * 864e5).toISOString().slice(0, 10));
+        Object.assign(google, { sites: [{ domain: 'thecubinghq.com', state: 'GETTING_READY' }], payments: [] });
+        fakes.clock.advance(11 * 60 * 1000);
+        await period(28).click();
+        await page.locator('.chip', { hasText: 'Em análise' }).waitFor();
+        ok('a site still waiting for AdSense is zeros and not a failure', /^0,00 €$/.test((await said('Últimos 28 dias'))) && await said('Posição média') === '—');
+        await screen(page, 'stats-empty', 'Estatísticas', 'h1, .parts button');
+
+        /* ---- and taking it away ----------------------------------------------------------- */
+        await menu(page, 'Definições');
+        await card.locator('.chip', { hasText: 'Ligado' }).nth(1).waitFor();
+        ok('once connected the way is folded', !(await card.locator('.steps').isVisible()));
+        await screen(page, 'settings-google-on', 'Definições');
+        await card.locator('button', { hasText: 'Desligar' }).click();
+        await page.click('dialog button.main');
+        await connect.waitFor();
+        ok('disconnecting forgets it here and there', !(await rtdb.get('coach/_admin/google')) && !google.refresh.size);
+        ok('and the log has both', await page.locator('.log li', { hasText: 'Ligação à Google feita' }).waitFor().then(() => true, () => false) && await page.locator('.log li', { hasText: 'Ligação à Google desfeita' }).count() === 1);
+    }
+
     try {
-        await { looking, changing, watching, fitting }[process.argv[2]]();
+        await { looking, changing, watching, fitting, counting }[process.argv[2]]();
         ok('no script errors, no policy violations, nothing asked of another site', !problems.length, problems);
     } catch (err) {
         ok('every step could be taken', false, err.message.split('\n').slice(0, 4).join(' ') + (err.stack.match(/admin_e2e\.js:\d+/) || [''])[0]);

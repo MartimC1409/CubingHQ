@@ -4,20 +4,20 @@
 (function () {
     'use strict';
 
-    const { el, api, announce, page, screens, ask, button, card, chip, wide, copyable, outside, when, plural, withPassword, leave, pulse, sessionOver, here } = window.Panel;
+    const { el, api, announce, page, screens, ask, button, card, chip, wide, copyable, outside, when, plural, link, withPassword, leave, pulse, sessionOver, here } = window.Panel;
 
     const save = (change) => withPassword(() => api('settings-save', { method: 'POST', body: { change } }));
 
     screens.definicoes = () => {
         const redraw = page('Definições', () => api('settings'), (data) => [
-            wide(connection(data), toGithub(data)), wide(theSwitch(data, redraw), sessions()), reports(data, redraw), activity(),
+            wide(connection(data), toGithub(data)), toGoogle(data, redraw), wide(theSwitch(data, redraw), sessions()), reports(data, redraw), activity(),
         ]);
     };
 
     /* ---- the connection to Claude ------------------------------------------ */
 
     const STATES = { ok: ['Configurado', 'good'], missing: ['Em falta', 'bad'], invalid: ['Valor errado', 'bad'] };
-    const HOLDS = { SCOUT_URL: 'o endereço da tarefa', SCOUT_TOKEN: 'o token da tarefa', GITHUB_ADMIN_TOKEN: 'o token do GitHub' };
+    const HOLDS = { SCOUT_URL: 'o endereço da tarefa', SCOUT_TOKEN: 'o token da tarefa', GITHUB_ADMIN_TOKEN: 'o token do GitHub', GOOGLE_ADMIN_CLIENT_ID: 'o identificador do acesso', GOOGLE_ADMIN_CLIENT_SECRET: 'o segredo do acesso' };
     const site = (address, label) => outside(address, label || address.replace('https://', ''));
     const step = (title, words, value) => el('li', {}, el('h3', {}, title), el('p', {}, ...words), value && copyable(value));
     const states = (connections, names) => el('ul', { class: 'plain' }, ...names.map(name => el('li', {}, `${name}, ${HOLDS[name]} `, chip(...STATES[connections[name]]))));
@@ -57,6 +57,39 @@
             problem && el('p', { class: 'problem' }, problem),
             expires && el('p', {}, 'O token acaba a ', when(expires), '. Antes disso cria outro da mesma maneira.'),
             el('details', { open: !ready }, el('summary', {}, 'Como ligar o GitHub'), steps));
+    }
+
+    /* ---- the connection to Google ------------------------------------------ */
+
+    const library = (api) => `https://console.cloud.google.com/apis/library/${api}.googleapis.com`;
+
+    function toGoogle({ google: { variables, connection: linked } }, redraw) {
+        const names = ['GOOGLE_ADMIN_CLIENT_ID', 'GOOGLE_ADMIN_CLIENT_SECRET'];
+        const ready = names.every(name => variables[name] === 'ok');
+        const connect = button(linked ? 'Ligar outra vez' : 'Ligar à Google', async () => {
+            const { url } = await withPassword(() => api('google-start', { method: 'POST' }));
+            location.assign(url);
+        }, { kind: linked ? '' : 'main' });
+        const cut = button('Desligar', async () => {
+            const sure = await ask('Desligar da Google?', [el('p', {}, 'O painel deixa de poder ler o AdSense e o Search Console e apaga o acesso que guardou. Nada muda nas tuas contas da Google.')], 'Desligar', { bad: true });
+            if (!sure) return;
+            const { told } = await api('google-disconnect', { method: 'POST' });
+            await redraw({ quietly: true });
+            if (!told) await ask('Falta um passo', [el('p', {}, 'O painel já apagou o acesso, mas não consegui avisar a Google. Remove-o também em ', site('https://myaccount.google.com/connections'), '.')], null, { no: 'Fechar' });
+            announce('Desligado da Google');
+        }, { kind: 'bad' });
+        const steps = el('ol', { class: 'steps' },
+            step('Cria o acesso', ['Abre ', site('https://console.cloud.google.com/auth/overview/personal', 'esta página da Google'), ' com a conta que usas no AdSense e no Search Console, porque só a conta que cria o acesso o pode usar. Se forem contas diferentes, junta primeiro uma delas como utilizador do outro serviço. Aceita o projeto novo que a página propõe, em “Application type” escolhe “Web application” e em “Authorized redirect URIs” põe este endereço. No fim copia o “Client ID” e o “Client secret”: o segredo só aparece uma vez.'], `${location.origin}/admin/`),
+            step('Ativa as duas APIs', ['No mesmo projeto, abre a ', site(library('adsense'), 'AdSense Management API'), ' e a ', site(library('searchconsole'), 'Google Search Console API'), ' e carrega em “Enable” em cada uma. Confirma no topo da página que o projeto escolhido é o que acabaste de criar.']),
+            step('Guarda os dois valores na Vercel', ['No projeto, em Settings, Environment Variables, cria GOOGLE_ADMIN_CLIENT_ID e GOOGLE_ADMIN_CLIENT_SECRET, só no ambiente Production. Depois publica de novo. Não os coles em mais lado nenhum, nem numa conversa.']),
+            step('Liga', ['Volta aqui, carrega em “Ligar à Google” e marca as duas autorizações que ela pede. São só de leitura.']));
+        return card('Ligação à Google',
+            el('p', {}, 'Serve para veres no painel as ', link('estatisticas', {}, 'estatísticas'), ' do AdSense e do Search Console. O painel só pode ler, e os agentes nunca recebem estes dados.'),
+            states(variables, names),
+            linked && el('ul', { class: 'plain' }, ...[['AdSense', linked.adsense], ['Search Console', linked.search]].map(([name, can]) => el('li', {}, `${name} `, chip(can ? 'Ligado' : 'Sem autorização', can ? 'good' : 'bad')))),
+            linked && el('p', { class: 'soft' }, 'Ligado a ', when(linked.at), '.'),
+            (ready || linked) && el('div', { class: 'actions' }, ready && connect, linked && cut),
+            el('details', { open: !ready }, el('summary', {}, 'Como ligar a Google'), steps));
     }
 
     /* ---- what can be changed --------------------------------------------------- */
@@ -110,7 +143,7 @@
         'run-start': 'Agente lançado', 'run-stop': 'Agente parado', 'agent-save': 'Agente guardado', 'agent-remove': 'Agente apagado',
         'change-approve': 'Proposta aprovada', 'change-reject': 'Proposta rejeitada', 'change-redo': 'Proposta pedida outra vez',
         'pull-merge': 'Merge feito', 'pull-update': 'Pull request atualizado', 'pulls-mend': 'Pull requests postos em dia', 'pull-close': 'Pull request fechado', 'pull-recheck': 'Publicação verificada', 'pull-revert': 'Pedido para desfazer',
-        'visitors-done': 'Mensagem de visitante tratada',
+        'visitors-done': 'Mensagem de visitante tratada', 'google-connect': 'Ligação à Google feita', 'google-disconnect': 'Ligação à Google desfeita',
         'finding-update': 'Bug alterado', 'finding-create': 'Bug registado', 'idea-update': 'Ideia alterada', 'idea-create': 'Ideia registada',
         'settings-save': 'Definições alteradas',
     };

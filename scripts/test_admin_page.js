@@ -62,21 +62,22 @@ const pictures = [...js.matchAll(/\bsrc: ([^,]+)/g)].map(m => m[1]);
 check('pictures come from our own server', pictures.length > 3 && pictures.every(p => /^(file|screen)Url\(/.test(p)) && !/\.src\s*=/.test(js), pictures.join(' | '));
 for (const name of ['fileUrl', 'screenUrl']) check(`and ${name} is an address of the panel`, new RegExp(`const ${name} = \\([a-z, ]+\\) => \`/api/admin/run-[a-z]+\\?\\$\\{new URLSearchParams\\(`).test(js));
 // The policy would refuse it, and the browser would only say so in its console.
-check('no style is written into an element', !/\bstyle: |setAttribute\('style'|cssText/.test(js));
+// How a number is written is also called a style, and is not one of these.
+check('no style is written into an element', !/\bstyle: (?!'(?:currency|percent)')|setAttribute\('style'|cssText/.test(js));
 
 /* ---- every screen ---------------------------------------------------- */
 
 const linksIn = (id) => [...new RegExp(`<nav id="${id}"[\\s\\S]*?</nav>`).exec(html)[0].matchAll(/<a href="#([a-z-]+)"/g)].map(m => m[1]);
 const menu = linksIn('nav'), tabs = linksIn('tabs');
 const screens = [...js.matchAll(/\bscreens(?:\.([a-z]+)|\['([a-z-]+)'\]) = /g)].map(m => m[1] || m[2]);
-check('the menu has eight entries, each with a screen', menu.length === 8 && menu.every(name => screens.includes(name)), `${menu} / ${screens}`);
+check('the menu has nine entries, each with a screen', menu.length === 9 && menu.every(name => screens.includes(name)), `${menu} / ${screens}`);
 check('the bar of a phone has four of them, and the way to the rest', tabs.length === 4 && tabs.every(name => menu.includes(name)) && /id="more"[^>]*aria-controls="side"/.test(html), tabs.join());
 // link('x') that nobody draws would be the first screen without a word.
 const targets = [...js.matchAll(/\blink\((?:'([a-z-]+)|`([a-z-]+))/g)].map(m => m[1] || m[2]);
 check('every link leads to a screen', targets.length > 30 && targets.every(name => screens.includes(name)), targets.filter(name => !screens.includes(name)).join());
 // page() is what shows loading and failures, so a screen has to be made with it.
 check('no screen draws itself without it', (js.match(/\bshow\('inside'/g) || []).length === 1);
-for (const empty of ['Ainda não houve nenhuma execução', 'Ainda não há bugs', 'Ainda não há ideias', 'Nenhum bug com estes filtros', 'Ainda não há atividade registada', 'Ninguém está a trabalhar', 'Nada à tua espera', 'Ainda não há propostas', 'Nenhum pull request aberto', 'Nenhum erro registado', 'Nenhuma mensagem por tratar', 'Ainda não aconteceu nada']) check(`it says when empty: ${empty}`, js.includes(empty));
+for (const empty of ['Ainda não houve nenhuma execução', 'Ainda não há bugs', 'Ainda não há ideias', 'Nenhum bug com estes filtros', 'Ainda não há atividade registada', 'Ninguém está a trabalhar', 'Nada à tua espera', 'Ainda não há propostas', 'Nenhum pull request aberto', 'Nenhum erro registado', 'Nenhuma mensagem por tratar', 'Ainda não aconteceu nada', 'Ainda não está ligado à Google', 'Sem dados neste período']) check(`it says when empty: ${empty}`, js.includes(empty));
 
 /* ---- out of the way of the site --------------------------------------- */
 
