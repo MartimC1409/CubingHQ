@@ -231,6 +231,7 @@
 
     // ---- the trainer ------------------------------------------------------------------
     const Prog = () => root.AlgProgress || null;
+    const siteText = key => root.AppI18N.t(key);              // the site's own dictionary (i18n.js), in all its languages
     const STRENGTH = { 1: 1, 2: 2, 3: 3, 4: 5 };
 
     function picture(set, c, q) {
@@ -621,7 +622,9 @@
             else if (d.sort) { S.sort = d.sort; render(); }
             else if (d.resettimes) {
                 const keys = chosen().map(key);
-                if (Prog() && keys.length && (!root.confirm || root.confirm(t('alg.resetAsk', { n: keys.length })))) { Prog().reset(keys); render(); }
+                const everywhere = root.ChqSync && root.ChqSync.signedIn()
+                    ? '\n\n' + siteText('algs.prog.resetAccount') : '';
+                if (Prog() && keys.length && (!root.confirm || root.confirm(t('alg.resetAsk', { n: keys.length }) + everywhere))) { Prog().reset(keys); render(); }
             }
         });
         el.addEventListener('toggle', e => {

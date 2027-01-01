@@ -6,8 +6,10 @@
    algorithm browser shows it ("OLL: 34/57 known") and the trainer
    uses it to deal the weak cases more often.
 
-   Everything stays in this browser's localStorage, like the timer's
-   sessions. Nothing is sent anywhere.
+   It is kept in this browser's localStorage, like the timer's
+   sessions. Signed in, sync.js also keeps the status of each case on
+   the account, with the moment it changed (marks, applyMarks): that
+   moment is what decides between two devices. The times stay here.
 
    A case is identified by event, set and name — "3x3|OLL|OLL 21".
    Names are unique inside a set (scripts/test_alg_progress.js checks
@@ -49,7 +51,9 @@
 
         let data = null;
 
-        function blank() { return { v: 1, cases: {}, prefs: {} }; }
+        // `changed`: when the status of a case last changed, also back to "new".
+        // Apart from `cases`, where a case with nothing to say is not kept.
+        function blank() { return { v: 1, cases: {}, changed: {}, prefs: {} }; }
 
         function load() {
             if (data) return data;
@@ -63,6 +67,7 @@
                         if (clean) data.cases[k] = clean;
                     }
                 }
+                for (const [k, at] of Object.entries(parsed.changed || {})) if (Number.isFinite(at) && at > 0) data.changed[k] = at;
                 if (parsed.prefs && typeof parsed.prefs === 'object') data.prefs = Object.assign({}, parsed.prefs);
             }
             return data;
@@ -81,10 +86,11 @@
             return Object.keys(out).length ? out : null;
         }
 
-        function save() {
+        /** `detail`: { marks } when a status changed, { synced } when it came from the account. */
+        function save(detail) {
             try { store.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) { /* full or blocked: keep it for this visit */ }
             if (root && typeof root.dispatchEvent === 'function' && typeof root.CustomEvent === 'function') {
-                try { root.dispatchEvent(new root.CustomEvent('alg-progress-changed')); } catch (e) { /* no DOM */ }
+                try { root.dispatchEvent(new root.CustomEvent('alg-progress-changed', { detail: detail || {} })); } catch (e) { /* no DOM */ }
             }
         }
 
@@ -104,13 +110,23 @@
             return (e && e.s) || 'new';
         }
 
-        function setStatus(k, s) {
-            if (STATUSES.indexOf(s) < 0) return status(k);
-            load();
+        function put(k, s) {
             const e = data.cases[k] || (data.cases[k] = {});
             if (s === 'new') delete e.s; else e.s = s;
             tidy(k);
-            save();
+        }
+
+        // Always after the change before it, even if that one came from a
+        // device whose clock is ahead of this one's.
+        function stamp(k) { data.changed[k] = Math.max(Date.now(), (data.changed[k] || 0) + 1); }
+
+        function setStatus(k, s) {
+            if (STATUSES.indexOf(s) < 0) return status(k);
+            load();
+            const marks = status(k) !== s;
+            if (marks) stamp(k);
+            put(k, s);
+            save({ marks });
             return s;
         }
 
@@ -154,13 +170,37 @@
             return out;
         }
 
-        /** Forget status and times for these cases (one set's "reset"). */
+        /**
+         * Forget status and times for these cases (one set's "reset"). All of
+         * them are dated, not only the ones marked here: another device may
+         * have marked one of the others, and the reset is later.
+         */
         function reset(keys) {
             load();
             let n = 0;
-            for (const k of keys) if (data.cases[k]) { delete data.cases[k]; n++; }
-            if (n) save();
+            for (const k of keys) {
+                if (data.cases[k]) { delete data.cases[k]; n++; }
+                stamp(k);
+            }
+            if (keys.length) save({ marks: true });
             return n;
+        }
+
+        /** The status of every case that has or had one, for sync.js: [{ k, s, c }], c being 0 for a mark from before they were dated. */
+        function marks() {
+            load();
+            const marked = Object.keys(data.cases).filter(k => data.cases[k].s);
+            return [...new Set([...marked, ...Object.keys(data.changed)])].map(k => ({ k, s: status(k), c: data.changed[k] || 0 }));
+        }
+
+        /** Marks from the account, already merged with the ones here. */
+        function applyMarks(list) {
+            load();
+            for (const { k, s, c } of list) {
+                put(k, s);
+                if (c) data.changed[k] = c;
+            }
+            save({ synced: true });
         }
 
         function pref(name, fallback) {
@@ -218,7 +258,7 @@
         /** Drop the cached copy (another tab wrote to storage). */
         function reload() { data = null; }
 
-        return { STATUSES, STORAGE_KEY, key, status, setStatus, cycle, record, stats, summary, reset, pref, setPref, weights, pick, reload };
+        return { STATUSES, STORAGE_KEY, key, status, setStatus, cycle, record, stats, summary, reset, marks, applyMarks, pref, setPref, weights, pick, reload };
     }
 
     const api = create();

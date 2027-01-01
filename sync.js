@@ -23,6 +23,11 @@
    done. A session deleted on one device is deleted on the others
    unless it changed there since, in which case it comes back.
 
+   The marks on algorithm cases (alg-progress.js: known, learning, not
+   learnt) go too, all together in one list: for each case the later
+   mark wins, and a reset is a mark like any other. Nothing is ever
+   taken as deleted because it is missing here.
+
    It runs a few seconds after a change, when the page is put away,
    on load, and on "Sync now". Moves of virtual-cube solves (for the
    analysis) stay on the device that made them.
@@ -95,6 +100,27 @@
         return out;
     }
 
+    // The marks on algorithm cases: { k: case, s: status, c: when it changed }.
+    // The same checks as the server's, or the two would never agree.
+    const MARKS = ['new', 'learning', 'known'];
+    const CASE = /^[^|]{1,20}\|[^|]{1,40}\|[^|]{1,60}$/;
+    const markOk = m => !!m && CASE.test(m.k) && MARKS.includes(m.s);
+
+    /**
+     * Two lists of marks → one: the later one of each case. At the same
+     * moment (marks from before they were dated have none), the one further
+     * on, so both devices choose the same.
+     */
+    function mergeMarks(a, b) {
+        const byCase = new Map();
+        for (const m of [...a, ...b].filter(markOk)) {
+            const have = byCase.get(m.k);
+            if (!have || m.c > have.c || (m.c === have.c && MARKS.indexOf(m.s) > MARKS.indexOf(have.s))) byCase.set(m.k, { k: m.k, s: m.s, c: m.c });
+        }
+        return [...byCase.values()].sort((x, y) => (x.k < y.k ? -1 : 1));
+    }
+    const marksFp = list => hash(JSON.stringify(list.map(m => [m.k, m.s, m.c])));
+
     const timerFp = s => fingerprint(s, s.solves || [], 'timestamp');
     const stripTimer = s => {
         const o = { id: s.id, time: s.time };
@@ -114,10 +140,11 @@
      *   api:    { index(), part(name), post({parts, index}) }
      *   timer:  { read() → {sessions, sessionOrder} | null, write(data) } | null
      *   vcube:  { read() → {solves, deleted, clearedAt} | null, write(data) } | null
+     *   algs:   { read() → marks, write(marks) } | null
      *   seen:   what this device last synced { timer: {sid: v}, vcube: v }
      * Returns { pulled, pushed }.
      */
-    async function run({ api, timer, vcube, seen }) {
+    async function run({ api, timer, vcube, algs, seen }) {
         seen.timer = seen.timer || {};
         const index = (await api.index()) || {};
         const remoteT = index.timer || {};
@@ -146,6 +173,15 @@
             const solves = [];
             for (let i = 0; i < (rv.chunks || 0); i++) solves.push(...((await api.part(`v_${i}`)) || []));
             vcubeRemote = { solves, deletedIds: rv.deletedIds || [], clearedAt: rv.clearedAt || 0, v: rv.v };
+        }
+
+        // The marks: compared with what is here, not with what was last seen,
+        // so a browser that lost them gets them back.
+        const ra = index.algs;
+        let algsRemote = null;
+        if (algs && ra && ra.v !== marksFp(mergeMarks(algs.read(), []))) {
+            algsRemote = [];
+            for (let i = 0; i < (ra.chunks || 0); i++) algsRemote.push(...((await api.part(`a_${i}`)) || []));
         }
 
         // 2. merge into what is here NOW (a solve made while the parts
@@ -239,6 +275,21 @@
             }
         }
 
+        let pushedA = false;
+        if (algs) {
+            const here = mergeMarks(algs.read(), []);
+            const merged = algsRemote ? mergeMarks(here, algsRemote) : here;
+            const v = marksFp(merged);
+            if (v !== marksFp(here)) algs.write(merged);
+            if (ra ? ra.v !== v : merged.length) {
+                const cs = chunks(merged, CHUNK);
+                cs.forEach((c, i) => { parts[`a_${i}`] = c; });
+                for (let i = cs.length; i < ((ra && ra.chunks) || 0); i++) parts[`a_${i}`] = null;
+                idx.algs = { v, chunks: cs.length, count: merged.length };
+                pushedA = true;
+            }
+        }
+
         // 3. write: parts in batches, the index with the last one.
         const names = Object.keys(parts);
         if (names.length || Object.keys(idx).length) {
@@ -253,7 +304,7 @@
             Object.assign(seen.timer, pendingSeen);
             if (pendingV) seen.vcube = pendingV;
         }
-        return { pulled: Object.keys(pulled).length + (pulledV ? 1 : 0), pushed: Object.keys(pushedT).length + (pendingV ? 1 : 0) };
+        return { pulled: Object.keys(pulled).length + (pulledV ? 1 : 0) + (algsRemote ? 1 : 0), pushed: Object.keys(pushedT).length + (pendingV ? 1 : 0) + (pushedA ? 1 : 0) };
     }
 
     const api = { run, mergeSolves, mergeSession, fingerprint, timerFp, CHUNK };
@@ -351,6 +402,12 @@
         return null;
     }
 
+    // Only the pages with the algorithms have them (not timer.html).
+    function algsIO() {
+        const P = root.AlgProgress;
+        return P ? { read: () => P.marks(), write: list => P.applyMarks(list) } : null;
+    }
+
     async function sync() {
         const who = token();
         if (!who) { setStatus('signedOut'); return; }
@@ -361,7 +418,7 @@
         setStatus('syncing');
         const seen = loadSeen(who.uid);
         try {
-            await run({ api: http(who.token), timer: timerIO(), vcube: vcubeIO(), seen });
+            await run({ api: http(who.token), timer: timerIO(), vcube: vcubeIO(), algs: algsIO(), seen });
             saveSeen(seen);
             st.at = Date.now();
             setStatus('synced');
@@ -413,6 +470,7 @@
     // A change here: sync a few seconds later (one sync for a burst).
     document.addEventListener('cs-timer-saved', () => { if (signedIn()) schedule(5000); });
     root.addEventListener('vcube-times-changed', () => { if (signedIn()) schedule(5000); });
+    root.addEventListener('alg-progress-changed', (e) => { if (e.detail && e.detail.marks && signedIn()) schedule(5000); });
     // Put away: sync now, it may be a while.
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && signedIn() && st.timerId) sync(); });
     // Signed in or out in another tab, or here (app.js writes the token).

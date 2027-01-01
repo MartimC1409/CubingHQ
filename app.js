@@ -2237,9 +2237,9 @@
 
         // ---- Progress on cases (alg-progress.js) ------------------------
         // Each case is "not learnt", "learning" or "known", set by the
-        // visitor; the trainer adds their recent times. All of it stays in
-        // this browser. The panel above the grid sums up the cases on show
-        // and filters them by status.
+        // visitor; the trainer adds their recent times. Signed in, what was
+        // marked is kept on the account too (sync.js). The panel above the
+        // grid sums up the cases on show and filters them by status.
         const AlgProg = window.AlgProgress || null;
         const PROG_FALLBACK = { new: 'Not learnt', learning: 'Learning', known: 'Known' };
         let algStatusFilter = 'all';
@@ -2297,12 +2297,36 @@
             btn.title = i18nT('algs.prog.statusTitle', 'Click to change: Not learnt → Learning → Known');
         }
 
+        // Where the marks are kept: here, or on the account too.
+        function renderAlgProgressNote() {
+            const note = $('#alg-progress-note'), S = window.ChqSync;
+            if (!note) return;
+            const [key, text] = !S || !S.signedIn() ? ['algs.prog.local', 'Saved on this device only.']
+                : S.status() === 'error' ? ['algs.prog.waiting', 'Saved on this device. Your account does not have the latest changes yet.']
+                    : ['algs.prog.account', 'Saved on this device and on your account.'];
+            note.dataset.i18n = key;
+            note.textContent = i18nT(key, text);
+        }
+        window.addEventListener('chq-sync-status', renderAlgProgressNote);
+        document.addEventListener('chq-auth-changed', renderAlgProgressNote);
+        // Marks came from another device: the cards on show change where they are.
+        window.addEventListener('alg-progress-changed', (e) => {
+            if (!e.detail || !e.detail.synced) return;
+            document.querySelectorAll('#algorithms-grid .alg-card[data-case]').forEach((card) => {
+                const status = AlgProg.status(card.dataset.case);
+                card.dataset.status = status;
+                paintStatusButton(card.querySelector('.alg-status'), status, card.querySelector('.alg-card-name').textContent);
+            });
+            renderAlgProgress();
+        });
+
         function renderAlgProgress() {
             const panel = $('#alg-progress');
             if (!panel) return;
             const ctx = _algProgCtx;
             if (!AlgProg || !ctx || !ctx.algs.length) { panel.hidden = true; return; }
             panel.hidden = false;
+            renderAlgProgressNote();
             const { event, subset, subgroup, algs } = ctx;
             const keys = algs.map(item => caseKey(event, subset, item));
             const sum = AlgProg.summary(keys);
@@ -2361,7 +2385,9 @@
             $('#alg-progress-reset').onclick = () => {
                 const msg = i18nT('algs.prog.resetConfirm', 'Forget what you marked and your practice times for the {n} cases of {set}?')
                     .replace('{n}', keys.length).replace('{set}', title);
-                if (!window.confirm(msg)) return;
+                const everywhere = window.ChqSync && window.ChqSync.signedIn()
+                    ? '\n\n' + i18nT('algs.prog.resetAccount', 'What you marked is also reset on your account and on your other devices.') : '';
+                if (!window.confirm(msg + everywhere)) return;
                 AlgProg.reset(keys);
                 showToast(i18nT('algs.prog.resetDone', 'Progress reset'), 'success');
                 if (_algCurrent.event) renderAlgorithms(_algCurrent.event, _algCurrent.subset, _algCurrent.subgroup);
@@ -2485,6 +2511,7 @@
                     const key = caseKey(event, subset, item);
                     const status = AlgProg.status(key);
                     card.dataset.status = status;
+                    card.dataset.case = key;
 
                     const statLine = progStatLine(key);
                     if (statLine) {

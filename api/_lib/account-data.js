@@ -11,6 +11,7 @@
                                       requests sent and group list)
      wca_links/<wcaId>                the WCA ID → account map
      coach/<uid>                      the times kept on the account,
+                                      the marks on algorithm cases,
                                       the public profile, and what the
                                       retired AI Coach kept
      coach/_handles/<handle>          the profile's address
@@ -105,6 +106,12 @@ async function collect(uid) {
             virtualCube: idx.vcube ? list('v_', idx.vcube.chunks) : [],
         };
     }
+    // The marks on algorithm cases, the same way.
+    const sync = (coach && coach.sync) || {}, algs = (sync.index && sync.index.algs) || {};
+    const algorithmProgress = [];
+    for (let i = 0; i < (algs.chunks || 0); i++) {
+        for (const { k, s, c } of (sync.parts && sync.parts[`a_${i}`]) || []) if (s !== 'new') algorithmProgress.push({ case: k, status: s, changedAt: c ? new Date(c).toISOString() : null });
+    }
     const otherCoach = coach ? Object.assign({}, coach) : null;
     if (otherCoach) { delete otherCoach.sync; delete otherCoach.profile; delete otherCoach.daily; delete otherCoach.league; delete otherCoach.clubs; }
     return {
@@ -113,6 +120,7 @@ async function collect(uid) {
         uid,
         account: record,
         times,
+        algorithmProgress,
         publicProfile: (coach && coach.profile) || null,
         friends: await checkNamesIn(friends),
         friendRequestsReceived: await requests(requestsIn, 'from'),

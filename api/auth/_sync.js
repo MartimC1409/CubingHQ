@@ -13,6 +13,10 @@
    this checks who is asking, the shape and the size of what is
    written, and nothing about cubing.
 
+   A part named a_<n> is not solves but marks on algorithm cases, which
+   ones the person knows or is learning, and when that changed: up to
+   1000 of { k: case, s: status, c: when }.
+
    Where it lives. Under /coach/<uid>/sync: /coach is closed to the
    world in the database rules (it held the AI Coach's synced data),
    so the times are private without a change to the rules, and the
@@ -32,8 +36,8 @@ const ratelimit = require('../_lib/ratelimit.js');
 const accounts = require('../_lib/accounts.js');
 const accountData = require('../_lib/account-data.js');
 
-const PART_NAME = /^(t_[A-Za-z0-9_-]{1,40}_\d{1,4}|v_\d{1,4})$/;
-const INDEX_KEY = /^(timer\/[A-Za-z0-9_-]{1,40}|order|vcube)$/;
+const PART_NAME = /^(t_[A-Za-z0-9_-]{1,40}_\d{1,4}|[va]_\d{1,4})$/;
+const INDEX_KEY = /^(timer\/[A-Za-z0-9_-]{1,40}|order|vcube|algs)$/;
 const MAX_PART_SOLVES = 1000;
 const MAX_PARTS_PER_CALL = 60;
 const MAX_INDEX_KEYS = 400;
@@ -63,6 +67,13 @@ function cleanSolve(s) {
     if (typeof s.comment === 'string' && s.comment) out.comment = s.comment.slice(0, 200);
     if (typeof s.event === 'string' && /^[a-z0-9]{2,8}$/.test(s.event)) out.event = s.event;
     return out;
+}
+
+/** A mark on an algorithm case (the same checks as sync.js). */
+function cleanMark(m) {
+    if (!m || typeof m !== 'object' || typeof m.k !== 'string' || !/^[^|]{1,20}\|[^|]{1,40}\|[^|]{1,60}$/.test(m.k)) return null;
+    if (!['new', 'learning', 'known'].includes(m.s)) return null;
+    return { k: m.k, s: m.s, c: Number(m.c) > 0 ? Math.round(Math.min(Number(m.c), 8e15)) : 0 };
 }
 
 /** An index entry: a handful of short fields. */
@@ -119,7 +130,7 @@ module.exports = async function handler(req, res) {
             const v = parts[name];
             if (v === null) { writes[`parts/${name}`] = null; continue; }
             if (!Array.isArray(v) || v.length > MAX_PART_SOLVES) throw bad(400, 'bad_part', `A part is up to ${MAX_PART_SOLVES} solves.`);
-            writes[`parts/${name}`] = v.map(cleanSolve).filter(Boolean);
+            writes[`parts/${name}`] = v.map(name.startsWith('a_') ? cleanMark : cleanSolve).filter(Boolean);
         }
         const index = body.index && typeof body.index === 'object' ? body.index : {};
         const keys = Object.keys(index);
