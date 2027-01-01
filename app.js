@@ -1466,6 +1466,7 @@
         $(`#${viewName}-view`).classList.add('active');
         // Past simulations are listed at the foot of the setup view.
         if (viewName === 'setup') { try { renderHistory(); } catch (e) { /* history not loaded yet */ } }
+        if (viewName === 'setup') renderSavedComp();
         // The virtual cube is built the first time it is shown, at its size.
         if (viewName === 'vcube' && window.VCube) window.VCube.open();
         // Gerar 3D: built the first time it is shown; its preview stops when it is left.
@@ -3105,6 +3106,12 @@
         $('#search-comp-btn').addEventListener('click', lookupCompetition);
         $('#search-wca-btn').addEventListener('click', lookupWCAProfile);
 
+        // The competition kept by Competition day
+        $('#saved-comp-btn').addEventListener('click', () => {
+            const day = savedCompDay();
+            if (day) prepareSimulation(day.id, day.wcaId);
+        });
+
         // Past competitions lookup
         $('#search-past-comps-btn').addEventListener('click', fetchPastCompetitions);
 
@@ -4645,6 +4652,53 @@
             hint.textContent = isMo3 ? i18nT('timer.meanOf3', 'Mean of 3') : i18nT('setup.ao5', 'Average of 5');
         }
     }
+
+    // ========== FROM COMPETITION DAY (tr-comp.js) ==========
+    /** The competition kept on this device by Competition day, or null. */
+    function savedCompDay() {
+        const day = window.TR ? window.TR.load('compday', null) : null;
+        return day && day.id ? day : null;
+    }
+
+    /** The shortcut to it in the setup form. */
+    function renderSavedComp() {
+        const day = savedCompDay();
+        $('#saved-comp').hidden = !day;
+        $('#saved-comp-name').textContent = day ? day.name : '';
+    }
+
+    /**
+     * Opens the Simulator with a competition and a WCA ID filled in and looked
+     * up. Starting is left to the visitor, and a simulation under way is only
+     * dropped if they say so.
+     */
+    function prepareSimulation(compId, wcaId) {
+        if (isSimulationActive()) {
+            if (!window.confirm(i18nT('sim.confirmReplace', 'You are in the middle of a simulation. Drop it and prepare this competition? Its times will be lost.'))) return;
+            state.scrambles = [];
+            state.solves = [];
+            state.currentSolve = 0;
+            clearSimState();
+        }
+        $('#round-end-overlay').style.display = 'none';
+        // Start must not find the previous competition or person while these load.
+        state.compId = '';
+        state.compName = '';
+        state.wcifData = null;
+        updateEventCompInfo();
+        $('#comp-id').value = compId;
+        if (state.currentView !== 'setup') {
+            switchView('setup');
+            window.scrollTo({ top: 0 });
+        }
+        lookupCompetition();
+        if (wcaId) {
+            state.playerData = null;
+            $('#wca-id').value = wcaId;
+            lookupWCAProfile();
+        }
+    }
+    window.Simulator = { prepare: prepareSimulation };
 
     // ========== SETUP ==========
     async function handleSetupSubmit(e) {

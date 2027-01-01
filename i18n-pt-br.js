@@ -476,6 +476,8 @@
         'home.cta.desc': "Grátis e no navegador, sem instalar nada. Seus solves ficam no seu dispositivo.",
         'history.empty': "Ainda não há histórico de simulações.<br>Complete uma rodada para ver os resultados aqui.",
         'sim.yourSims': "Suas simulações",
+        'sim.savedComp': "Simular sua competição:",
+        'sim.confirmReplace': "Você tem uma simulação em andamento. Quer abandoná-la e preparar esta competição? Os tempos dela serão perdidos.",
         'history.round': "Rodada",
         'sim.vs.now': "Você fez {a}. No timer, sua média recente é {u}: {d} aqui.",
         'sim.vs.then': "Você fez {a}. No timer, sua média recente era {u}: {d} aqui.",
