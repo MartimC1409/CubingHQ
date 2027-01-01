@@ -24,7 +24,7 @@ const SENSITIVE = [/^(api|admin)\//, /^(vercel\.json|package(-lock)?\.json|sw\.j
 
 const SECRETS = [
     /-----BEGIN [A-Z ]*PRIVATE KEY-----/, /"private_key"\s*:/, /\bsk-ant-[\w-]{20,}/, /\bgh[pousr]_\w{30,}/, /\bgithub_pat_\w{20,}/, /\bAKIA[0-9A-Z]{16}\b/,
-    /\bAIza[\w-]{35}/, /\bxox[abprs]-[\w-]{10,}/, /\bsk_live_\w{16,}/, /\bre_[A-Za-z0-9]{6,}_[A-Za-z0-9]{16,}/, /\beyJ[\w-]{15,}\.eyJ[\w-]{15,}\.[\w-]{20,}/, /\b\d{13}-[0-9a-f]{8}\.[\w-]{43}/,
+    /\bAIza[\w-]{35}/, /\bGOCSPX-[\w-]{20,}/, /\bxox[abprs]-[\w-]{10,}/, /\bsk_live_\w{16,}/, /\bre_[A-Za-z0-9]{6,}_[A-Za-z0-9]{16,}/, /\beyJ[\w-]{15,}\.eyJ[\w-]{15,}\.[\w-]{20,}/, /\b\d{13}-[0-9a-f]{8}\.[\w-]{43}/,
 ];
 const EMAIL = /[^\s@<>()"',;:]+@[^\s@<>()"',;:]+\.[a-z]{2,}/i;
 const hasSecret = (text) => SECRETS.some(re => re.test(text));

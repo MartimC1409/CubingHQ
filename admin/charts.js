@@ -18,12 +18,13 @@
     const dayOf = new Intl.DateTimeFormat('pt-PT', { day: 'numeric', month: 'short', timeZone: 'UTC' });
     const dayName = (date) => dayOf.format(new Date(`${date}T12:00:00Z`)).replace('.', '');
 
-    /** Whole numbers from 0 up to at least max, in three or four steps. */
-    function ticks(max) {
-        const rough = Math.max(1, max) / 3, power = 10 ** Math.floor(Math.log10(rough));
-        const step = Math.max(1, [1, 2, 5, 10].map(n => n * power).find(n => n >= rough));
+    /** From 0 up to at least max, in three or four steps; of one or more, unless what is counted comes in parts. */
+    function ticks(max, whole) {
+        const rough = (whole ? Math.max(1, max) : max || 1) / 3, power = 10 ** Math.floor(Math.log10(rough));
+        const round = [1, 2, 5, 10].map(n => n * power).find(n => n >= rough), step = whole ? Math.max(1, round) : round;
         const out = [0];
-        while (out[out.length - 1] < max || out.length < 2) out.push(out[out.length - 1] + step);
+        // Multiplied and rounded, not added up: three times 0.1 has to be 0.3.
+        while (out[out.length - 1] < max || out.length < 2) out.push(Number((out.length * step).toPrecision(12)));
         return out;
     }
 
@@ -45,14 +46,17 @@
      * One value a day for one or two things.
      * @param kind  'lines' or 'columns' (columns take one series)
      * @param series  [{ name, values }]
+     * @param format  how a value is written; given one, values can have cents
+     * @param axis    the same for the side of the chart, where there is less room
+     * @param last    when the last of the dates is, in words
      */
-    function daily({ title, note, dates, series, kind = 'lines' }) {
-        const top = ticks(Math.max(...series.flatMap(s => s.values)));
+    function daily({ title, note, dates, series, kind = 'lines', format = number, axis = short, last = 'hoje' }) {
+        const top = ticks(Math.max(...series.flatMap(s => s.values)), format === number);
         const max = top[top.length - 1];
         const tip = el('div', { class: 'tip', hidden: true });
 
         const plot = sized((node, width, height) => {
-            const left = 12 + short.format(max).length * 8;
+            const left = 12 + Math.max(...top.map(v => axis.format(v).length)) * 8;
             const x = (i) => (kind === 'columns' ? left + (i + 0.5) * (width - left - RIGHT) / dates.length : left + 4 + i * (width - left - RIGHT - 8) / (dates.length - 1));
             const y = (v) => TOP + (height - TOP - BOTTOM) * (1 - v / max);
             const every = Math.ceil(dates.length / Math.max(2, Math.floor((width - left) / 72)));
@@ -75,7 +79,7 @@
             const drawing = svg('svg', { width, height, viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': `${title}. ${summary()}` },
                 ...top.flatMap(v => [
                     svg('line', { class: v ? 'grid' : 'axis', x1: left, x2: width - RIGHT, y1: y(v), y2: y(v) }),
-                    svg('text', { x: left - 8, y: y(v) + 4, 'text-anchor': 'end' }, short.format(v)),
+                    svg('text', { x: left - 8, y: y(v) + 4, 'text-anchor': 'end' }, axis.format(v)),
                 ]),
                 ...labelled.map(i => svg('text', { x: x(i), y: height - 6, 'text-anchor': i === dates.length - 1 && kind === 'lines' ? 'end' : 'middle' }, dayName(dates[i]))),
                 cursor, ...marks, ...dots);
@@ -89,7 +93,7 @@
                     cursor.setAttribute('x1', x(i)); cursor.setAttribute('x2', x(i));
                     dots.forEach((dot, n) => { dot.setAttribute('visibility', 'visible'); dot.setAttribute('cx', x(i)); dot.setAttribute('cy', y(series[n].values[i])); });
                 }
-                tip.replaceChildren(el('strong', {}, dayName(dates[i])), ...series.map((s, n) => el('span', {}, el('i', { class: `key-${n + 1}` }), `${s.name}: ${number.format(s.values[i])}`)));
+                tip.replaceChildren(el('strong', {}, dayName(dates[i])), ...series.map((s, n) => el('span', {}, el('i', { class: `key-${n + 1}` }), `${s.name}: ${format.format(s.values[i])}`)));
                 tip.hidden = false;
                 tip.style.left = `${Math.max(0, Math.min(width - tip.offsetWidth, x(i) - tip.offsetWidth / 2))}px`;
             }
@@ -99,13 +103,13 @@
             drawing.addEventListener('pointerleave', away);
             node.replaceChildren(drawing, tip);
         });
-        const summary = () => series.map(s => `${s.name}: ${number.format(s.values.reduce((a, b) => a + b, 0))} em ${dates.length} dias, ${number.format(s.values[s.values.length - 1])} hoje`).join('. ');
+        const summary = () => series.map(s => `${s.name}: ${format.format(s.values.reduce((a, b) => a + b, 0))} em ${dates.length} dias, ${format.format(s.values[s.values.length - 1])} ${last}`).join('. ');
 
         return el('figure', { class: 'card chart' },
             el('figcaption', {}, el('h2', {}, title), note && el('p', { class: 'soft' }, note),
                 series.length > 1 && el('p', { class: 'legend' }, ...series.map((s, n) => el('span', {}, el('i', { class: `key-${n + 1}` }), s.name)))),
             plot,
-            table(['Dia', ...series.map(s => s.name)], dates.map((date, i) => [dayName(date), ...series.map(s => number.format(s.values[i]))]).reverse()));
+            table(['Dia', ...series.map(s => s.name)], dates.map((date, i) => [dayName(date), ...series.map(s => format.format(s.values[i]))]).reverse()));
     }
     /** A column with its top corners round and its foot square. */
     function column(x, y, width, height) {

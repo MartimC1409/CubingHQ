@@ -93,6 +93,7 @@ const bug = (more) => ({ title: 'Um bug', status: 'new', severity: 'low', catego
     r = await get('settings');
     check('settings start closed and running', JSON.stringify(r.body.settings) === '{"paused":false,"visitorReports":false}', r.body.settings);
     check('the connection is there or missing, never shown', JSON.stringify(r.body.connections) === '{"SCOUT_URL":"ok","SCOUT_TOKEN":"ok","GITHUB_ADMIN_TOKEN":"ok"}' && ![claude.TASK, claude.TOKEN, github.TOKEN].some(x => r.text.includes(x)));
+    check('Google is ready to be connected, and is not', JSON.stringify(r.body.google) === '{"variables":{"GOOGLE_ADMIN_CLIENT_ID":"ok","GOOGLE_ADMIN_CLIENT_SECRET":"ok"},"connection":null}', r.body.google);
     check('the text for the task comes along', /docs\/agente-scout\.md/.test(r.body.prompt) && r.body.open === 0);
     process.env.SCOUT_URL = 'https://api.anthropic.com/v1/messages';
     delete process.env.SCOUT_TOKEN;

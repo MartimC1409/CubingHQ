@@ -1,8 +1,8 @@
 /* What the admin panel's tests run against instead of the outside world:
    the Firebase REST dialect the panel uses (versions, conditional writes,
    key ranges), the WCA's "who am I", the one request that starts the
-   agent's task on Claude, as much of GitHub as the panel uses, the site
-   itself, and a clock that can be moved.
+   agent's task on Claude, as much of GitHub and of Google as the panel
+   uses, the site itself, and a clock that can be moved.
 
    Used by scripts/test_admin_*.js and scripts/admin_e2e.js. Nothing here
    reaches the network: an address it does not know throws. */
@@ -23,6 +23,8 @@ function configure() {
     process.env.SCOUT_URL = `https://api.anthropic.com/v1/claude_code/routines/${claude.TASK}/fire`;
     process.env.SCOUT_TOKEN = claude.TOKEN;
     process.env.GITHUB_ADMIN_TOKEN = github.TOKEN;
+    process.env.GOOGLE_ADMIN_CLIENT_ID = google.ID;
+    process.env.GOOGLE_ADMIN_CLIENT_SECRET = google.SECRET;
 }
 
 /* ---- the clock ---------------------------------------------------- */
@@ -275,6 +277,97 @@ const github = {
     },
 };
 
+/* ---- Google ------------------------------------------------------------ */
+
+const dayAfter = (date, n) => new Date(Date.parse(date) + n * 86400000).toISOString().slice(0, 10);
+
+/**
+ * Signing in, AdSense and Search Console, each as picky as the real one.
+ * Every day has the same numbers, times what `shape` says of it; those in
+ * `quiet` come with no row at all, as Google does with days with nothing in them.
+ */
+const google = {
+    ID: '123456789012-abcdef0123456789.apps.googleusercontent.com', SECRET: 'GOCSPX-test_client_secret_0123456',
+    SCOPES: { adsense: 'https://www.googleapis.com/auth/adsense.readonly', search: 'https://www.googleapis.com/auth/webmasters.readonly' },
+    PUBLISHER: 'accounts/pub-1447384831345579', PROPERTY: 'sc-domain:thecubinghq.com',
+    reset() {
+        Object.assign(google, {
+            asked: [], codes: new Map(), refresh: new Map(), access: new Map(), seq: 0, next: null, quiet: new Set(), shape: () => 1, settled: 3,
+            accounts: [{ name: google.PUBLISHER, state: 'READY', timeZone: { id: 'Europe/Lisbon' } }], properties: [{ siteUrl: 'https://old.example/', permissionLevel: 'siteOwner' }, { siteUrl: google.PROPERTY, permissionLevel: 'siteOwner' }],
+            alerts: [], sites: [{ name: `${google.PUBLISHER}/sites/1`, domain: 'thecubinghq.com', state: 'READY' }],
+            payments: [{ name: `${google.PUBLISHER}/payments/unpaid`, amount: '€12.34' }, { name: `${google.PUBLISHER}/payments/2026-10-21`, amount: '€71.02', date: { year: 2026, month: 10, day: 21 } }, { name: `${google.PUBLISHER}/payments/2026-11-21`, amount: '€80.00', date: { year: 2026, month: 11, day: 21 } }],
+        });
+    },
+    /** What the owner does on Google's page: says yes to these, and is sent back with a code. */
+    agree(address, scopes = Object.values(google.SCOPES)) {
+        const asked = new URL(address).searchParams, code = `4/code-${++google.seq}`;
+        google.codes.set(code, { redirect: asked.get('redirect_uri'), scope: scopes.join(' '), offline: asked.get('access_type') === 'offline' && asked.get('prompt') === 'consent' });
+        return { code, state: asked.get('state') };
+    },
+    /** As when the owner takes the access away in their Google account. */
+    revokeAll() { google.refresh.clear(); google.access.clear(); },
+    problem: (status, message, reason) => Response.json({ error: { code: status, message, details: reason ? [{ '@type': 'type.googleapis.com/google.rpc.ErrorInfo', reason }] : [] } }, { status }),
+    async fetch(url, { method = 'GET', headers = {}, body, redirect }) {
+        google.asked.push(`${method} ${url.hostname}${url.pathname}`);
+        if (google.next) { const answer = await google.next(url); if (answer) return answer; }
+        if (redirect !== 'error') return google.problem(400, 'redirect');
+        if (url.hostname === 'oauth2.googleapis.com') return google.sign(url.pathname, new URLSearchParams(body));
+        const scope = google.access.get(String(headers.Authorization).replace('Bearer ', ''));
+        if (!scope) return google.problem(401, 'Request had invalid authentication credentials.');
+        const mine = url.hostname === 'adsense.googleapis.com' ? 'adsense' : 'search';
+        if (!scope.includes(google.SCOPES[mine])) return google.problem(403, 'Request had insufficient authentication scopes.', 'ACCESS_TOKEN_SCOPE_INSUFFICIENT');
+        const answer = google[mine](method, url, body && JSON.parse(body));
+        return answer instanceof Response ? answer : answer ? Response.json(answer) : google.problem(404, `the fake does not know ${method} ${url.pathname}`);
+    },
+    sign(path, form) {
+        const no = (error, status = 400) => Response.json({ error, error_description: 'No.' }, { status });
+        if (path === '/revoke') { const had = google.refresh.delete(form.get('token')); google.access.clear(); return had ? Response.json({}) : no('invalid_token'); }
+        if (path !== '/token') return no('not_found', 404);
+        if (form.get('client_id') !== google.ID || form.get('client_secret') !== google.SECRET) return no('invalid_client', 401);
+        const access = (scope) => { const token = `ya29.${++google.seq}`; google.access.set(token, scope); return { access_token: token, expires_in: 3599, scope, token_type: 'Bearer' }; };
+        if (form.get('grant_type') === 'refresh_token') return google.refresh.has(form.get('refresh_token')) ? Response.json(access(google.refresh.get(form.get('refresh_token')))) : no('invalid_grant');
+        const given = google.codes.get(form.get('code'));
+        google.codes.delete(form.get('code'));
+        if (form.get('grant_type') !== 'authorization_code' || !given) return no('invalid_grant');
+        if (given.redirect !== form.get('redirect_uri')) return no('redirect_uri_mismatch');
+        const refresh = `1//refresh-${++google.seq}`;
+        if (given.offline) google.refresh.set(refresh, given.scope);
+        return Response.json({ ...access(given.scope), ...(given.offline && { refresh_token: refresh }) });
+    },
+    days(from, to) { const out = []; for (let date = from; date <= to; date = dayAfter(date, 1)) if (!google.quiet.has(date)) out.push(date); return out; },
+    adsense(method, url) {
+        const q = url.searchParams, path = url.pathname.replace('/v2/', '');
+        if (method !== 'GET') return null;
+        if (path === 'accounts') return google.accounts.length ? { accounts: google.accounts } : {};
+        for (const what of ['payments', 'alerts', 'sites']) if (path === `${google.PUBLISHER}/${what}`) return { [what]: google[what] };
+        if (path !== `${google.PUBLISHER}/reports:generate` || q.get('dateRange') !== 'CUSTOM') return null;
+        const date = (name) => [['year', 4], ['month', 2], ['day', 2]].map(([part, size]) => q.get(`${name}.${part}`).padStart(size, '0')).join('-');
+        const METRICS = { ESTIMATED_EARNINGS: [0.05, 'METRIC_CURRENCY'], PAGE_VIEWS: [200, 'METRIC_TALLY'], IMPRESSIONS: [300, 'METRIC_TALLY'], CLICKS: [2, 'METRIC_TALLY'] };
+        const metrics = q.getAll('metrics'), dimension = q.get('dimensions'), dates = google.days(date('startDate'), date('endDate'));
+        const names = { DATE: dates, PAGE_URL: ['https://www.thecubinghq.com/', 'https://www.thecubinghq.com/guides/learn-oll-pll.html?x=1', '<img src=x onerror="document.title=1"><b>x</b>'], COUNTRY_NAME: ['Portugal', 'Estados Unidos'], PLATFORM_TYPE_NAME: ['Dispositivos móveis avançados', 'Computador'] }[dimension];
+        if (!names || !metrics.length || !metrics.every(m => METRICS[m])) return google.problem(400, 'Invalid dimension or metric.');
+        const times = dimension === 'DATE' ? 1 : dates.length;
+        return {
+            totalMatchedRows: String(names.length), headers: [{ name: dimension, type: 'DIMENSION' }, ...metrics.map(m => ({ name: m, type: METRICS[m][1], ...(m === 'ESTIMATED_EARNINGS' && { currencyCode: 'EUR' }) }))],
+            ...(names.length && times && { rows: names.slice(0, Number(q.get('limit')) || names.length).map((name, i) => ({ cells: [{ value: name }, ...metrics.map(m => ({ value: String(Number((METRICS[m][0] * (dimension === 'DATE' ? google.shape(name) : times / (i + 2))).toFixed(m === 'ESTIMATED_EARNINGS' ? 2 : 0))) }))] })) }),
+        };
+    },
+    search(method, url, body) {
+        const site = `/webmasters/v3/sites/${encodeURIComponent(google.PROPERTY)}`;
+        if (method === 'GET' && url.pathname === '/webmasters/v3/sites') return google.properties.length ? { siteEntry: google.properties } : {};
+        if (method === 'GET' && url.pathname === `${site}/sitemaps`) return { sitemap: [{ path: 'https://www.thecubinghq.com/sitemap.xml', lastDownloaded: '2026-12-30T08:00:00.000Z', isPending: false, errors: '0', warnings: '1' }] };
+        if (method !== 'POST' || url.pathname !== `${site}/searchAnalytics/query`) return null;
+        const last = dayAfter(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(Date.now()), -google.settled);
+        const dates = google.days(body.startDate, body.endDate < last ? body.endDate : last);
+        const names = { date: dates, query: ['speedcubing timer', '<b>oll</b> pll'], page: ['https://www.thecubinghq.com/', 'https://www.thecubinghq.com/timer.html'], country: ['usa', 'prt', 'zzz'], device: ['MOBILE', 'DESKTOP'] }[body.dimensions.join()];
+        if (!names) return google.problem(400, 'Invalid dimension.');
+        const times = body.dimensions[0] === 'date' ? 1 : dates.length;
+        if (!names.length || !times) return { responseAggregationType: 'byProperty' };
+        const much = (name) => (body.dimensions[0] === 'date' ? google.shape(name) : times);
+        return { rows: names.slice(0, body.rowLimit).map((name, i) => ({ keys: [name], clicks: Math.round(5 * much(name)), impressions: Math.round(100 * much(name)), ctr: 0.05, position: 8 + (times === 1 ? 0 : i) })), responseAggregationType: 'byProperty' };
+    },
+};
+
 /* ---- the site itself ------------------------------------------------------- */
 
 const pages = {
@@ -294,6 +387,7 @@ global.fetch = async (address, options = {}) => {
     if (url.hostname === 'db.example.com') return db.fetch(url, options);
     if (url.hostname === 'api.anthropic.com') return claude.fetch(url, options);
     if (url.hostname === 'api.github.com') return github.fetch(url, options);
+    if (/^(oauth2|adsense|searchconsole)\.googleapis\.com$/.test(url.hostname)) return google.fetch(url, options);
     if (url.hostname === HOST) return pages.fetch(url);
     if (url.hostname === 'www.worldcubeassociation.org' && url.pathname === '/api/v0/me') {
         return options.headers.Authorization === 'Bearer wca-token'
@@ -317,6 +411,7 @@ function fresh() {
     db.before = null;
     claude.reset();
     github.reset();
+    google.reset();
     Object.assign(pages, { broken: {}, asked: 0 });
     rate._reset();
     configure();
@@ -356,4 +451,4 @@ async function signIn() {
 const codeIn = (text) => (text.match(/^Código: (\S+)$/m) || [])[1];
 const tell = (code, body, headers) => call('agent', { body, headers: { origin: null, 'x-chq-admin': null, authorization: `Bearer ${code}`, ...headers } });
 
-module.exports = { claude, github, pages, codeIn, tell, HOST, OWNER, PASSWORD, configure, clock, db, fresh, tokenFor, call, signIn };
+module.exports = { claude, github, google, pages, codeIn, tell, HOST, OWNER, PASSWORD, configure, clock, db, fresh, tokenFor, call, signIn };

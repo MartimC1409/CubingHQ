@@ -7,8 +7,8 @@
    This file is the way in, the address of each screen (#bugs/<id>), what
    they are built with, on window.Panel, and the one question asked over
    and over while the panel is open: what is going on. The screens
-   themselves are in home.js, agents.js, changes.js, items.js, site.js and
-   settings.js, and what they draw charts with in charts.js.
+   themselves are in home.js, agents.js, changes.js, items.js, site.js,
+   stats.js and settings.js, and what they draw charts with in charts.js.
 
    Everything on screen is built with el(), which puts text in as text.
    What people and agents write ends up here, so there is no HTML from
@@ -64,7 +64,7 @@
         settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM9 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', more: 'M5 12h.01M12 12h.01M19 12h.01', bell: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',
         play: 'M8 5v14l11-7z', stop: 'M7 7h10v10H7z', check: 'M5 13l4 4L19 7', warning: 'M12 4 2.500 20h19zM12 10v4M12 17h.01', merge: 'M7 8v8M7 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM7 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM7 8c0 3 4 4 8 4',
         users: 'M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 20a6.500 6.500 0 0 1 13 0M16 4.500a3.500 3.500 0 0 1 0 6.500M18 14.500a6 6 0 0 1 3.500 5.500', timer: 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2 2M10 2h4', screen: 'M4 5h16v11H4zM9 20h6M12 16v4', plus: 'M12 5v14M5 12h14', close: 'M6 6l12 12M18 6 6 18',
-        back: 'M15 5l-7 7 7 7', edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', expand: 'M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7', filter: 'M4 6h16M7 12h10M10 18h4',
+        back: 'M15 5l-7 7 7 7', edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', expand: 'M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7', chart: 'M4 20h16M7 16v-4M12 16V6M17 16V9', money: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.500 9a4 4 0 1 0 0 6M7 11h6M7 13.500h5', filter: 'M4 6h16M7 12h10M10 18h4',
     };
     const icon = (name) => svg('svg', { class: 'icon', viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' }, svg('path', { d: ICONS[name] }));
 

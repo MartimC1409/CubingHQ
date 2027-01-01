@@ -6,7 +6,7 @@
    Run: node scripts/test_admin_guard.js */
 'use strict';
 
-const { fresh, signIn, call, claude, github } = require('./admin_fakes.js');
+const { fresh, signIn, call, claude, github, google } = require('./admin_fakes.js');
 const rtdb = require('../api/_lib/rtdb.js');
 const { route } = require('../api/admin/_lib/guard.js');
 const { ROUTES } = require('../api/admin/[action].js')._internal;
@@ -68,7 +68,7 @@ const everything = async () => JSON.stringify(await rtdb.get('coach'));
                 && (await call(name, { cookie, body: '{' })).status === 400);
         }
         check(`none of that changed anything through ${name}`, await everything() === before);
-        check(`nor asked Claude or GitHub for anything through ${name}`, claude.asked === 0 && (method === 'GET' || !github.asked.length), github.asked);
+        check(`nor asked Claude, GitHub or Google for anything through ${name}`, claude.asked === 0 && (method === 'GET' || !github.asked.length) && !google.asked.length, [github.asked, google.asked]);
     }
 
     for (const name of ['', 'constructor', '__proto__', 'toString', '_login', '_lib', 'login.js']) {
