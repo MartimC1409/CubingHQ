@@ -115,7 +115,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=5057d77d">
+    <link rel="stylesheet" href="style.css?v=906be084">
     <link rel="stylesheet" href="launch-ui.css?v=91d9aff7">
     <link rel="stylesheet" href="fight.css?v=e77b8e7b">
     <link rel="stylesheet" href="emerald-ui.css?v=8ec56adc">
@@ -188,9 +188,9 @@
     <script defer src="/_vercel/insights/script.js"></script>
     <script defer src="/_vercel/speed-insights/script.js"></script>
     <!-- Spanish, Brazilian Portuguese and Polish, fetched by i18n.js only when chosen. -->
-    <link rel="x-chq-dict" hreflang="es" href="i18n-es.js?v=88c3ce8b">
-    <link rel="x-chq-dict" hreflang="pt-BR" href="i18n-pt-br.js?v=c20122bb">
-    <link rel="x-chq-dict" hreflang="pl" href="i18n-pl.js?v=21749ec9">
+    <link rel="x-chq-dict" hreflang="es" href="i18n-es.js?v=8653488c">
+    <link rel="x-chq-dict" hreflang="pt-BR" href="i18n-pt-br.js?v=169c9e48">
+    <link rel="x-chq-dict" hreflang="pl" href="i18n-pl.js?v=0b4c83f7">
 </head>
 <body>
     <a href="#app-main" class="skip-link" data-i18n="common.skipToContent">Skip to main content</a>
@@ -1623,6 +1623,7 @@
                         <h2 class="card-title"><span class="icon" aria-hidden="true">📜</span> <span data-i18n="sim.yourSims">Your simulations</span></h2>
                         <button type="button" class="btn btn-ghost btn-sm" id="clear-history-btn" data-i18n="common.clearAll">Clear All</button>
                     </div>
+                    <div class="sim-trend" id="sim-trend" hidden></div>
                     <div class="history-list" id="history-list">
                         <div class="history-empty" id="history-empty">
                             <p data-i18n-html="history.empty">No simulation history yet.<br>Complete a round to see results here.</p>
@@ -1836,6 +1837,7 @@
                             </div>
                         </div>
                         <div class="round-end-message" id="round-end-message"></div>
+                        <p class="round-end-compare" id="round-end-compare"></p>
                         <div class="round-end-actions">
                             <button class="btn btn-primary" id="next-round-btn" style="display:none;" data-i18n="dash.nextRound">Next Round →</button>
                             <button class="btn btn-accent" id="new-sim-btn" data-i18n="dash.newSim">New Simulation</button>
@@ -3201,7 +3203,7 @@
     <div class="toast-container" id="toast-container">    </div>
     
     
-    <script src="i18n.js?v=17aece03"></script>
+    <script src="i18n.js?v=9b5d0c6f"></script>
     <!-- Before app.js: it checks for window.AppTheme to avoid double-binding
          the theme button. -->
     <script src="theme.js?v=03678ae7"></script>
@@ -3298,14 +3300,14 @@
     <script src="tr-metro.js?v=cd5d9c9c"></script>
     <script src="tr-evo.js?v=5204811e"></script>
     <script src="comp-day.js?v=c2c43780"></script>
-    <script src="tr-comp.js?v=3f61c4a9"></script>
+    <script src="tr-comp.js?v=8fc44bb1"></script>
     <script src="tr-league.js?v=707179e7"></script>
     <!-- Gerar 3D: a solve as a video (its timeline, its drawing, the page). -->
     <script src="gen3d-puzzles.js?v=f9256f0d"></script>
     <script src="gen3d-core.js?v=56d53b55"></script>
     <script src="gen3d-render.js?v=3d69a88f"></script>
     <script src="gen3d.js?v=8c046e69"></script>
-    <script src="app.js?v=c7b4b060"></script>
+    <script src="app.js?v=cbf74e3b"></script>
     <!-- Opens and closes the Train / Compete / Data menus on desktop. -->
     <script src="nav-menus.js?v=3878df8e"></script>
     <script src="mobile-nav.js?v=75b54be0"></script>

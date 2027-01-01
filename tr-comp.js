@@ -147,7 +147,7 @@
             persons: (w.persons || []).filter(p => p.registration && p.registration.status === 'accepted').map(p => ({ name: p.name, wcaId: p.wcaId, countryIso2: p.countryIso2, registration: { status: 'accepted', eventIds: p.registration.eventIds || [] },
                 personalBests: (p.personalBests || []).filter(b => !SKIP.has(b.eventId) && (b.type === 'single' || b.type === 'average')).map(b => ({ eventId: b.eventId, type: b.type, best: b.best })) })) };
     }
-    TR.comp = { compIdOf, codeOf, flat, dayOf, nextUp, ics, field, bestOfThree, places, forecast, needFor, slim, RECORD, SINGLE, SKIP };
+    TR.comp = { compIdOf, codeOf, flat, dayOf, nextUp, ics, field, bestOfThree, places, forecast, needFor, slim, timerRecent, RECORD, SINGLE, SKIP };
     if (typeof module !== 'undefined' && module.exports) module.exports = TR.comp;
 
     // ---- the pages ------------------------------------------------------------------------------
@@ -304,14 +304,21 @@
         return { leave() { clearInterval(tick); } };
     }
 
+    /** The last 50 solves of an event on the timer, up to a moment (ms) if there is one; a DNF is null, and left out unless asked for. */
+    function timerSolves(event, dnfs, until) {
+        const TM = root.TimerModule;
+        let ss = TM && TM.state && TM.state.loaded && TM.state.sessions;
+        if (!ss) { try { ss = (JSON.parse(localStorage.getItem('cstimer_data_v2') || 'null') || {}).sessions; } catch (e) { ss = null; } }
+        return Object.values(ss || {}).flatMap(x => (x.solves || []).filter(s => (s.event || x.event) === event && (dnfs || s.penalty !== 'DNF') && !(s.timestamp > until))).sort((a, b) => a.timestamp - b.timestamp).slice(-50).map(s => (s.penalty === 'DNF' ? null : s.time + (s.penalty === '+2' ? 2000 : 0)));
+    }
     /** What the visitor does lately on the timer in an event (ms), as the event is ranked, or null. */
     function timerUsual(event) {
-        const TM = root.TimerModule;
-        let ss = TM && TM.state && TM.state.sessions;
-        if (!ss) { try { ss = (JSON.parse(localStorage.getItem('cstimer_data_v2') || 'null') || {}).sessions; } catch (e) { ss = null; } }
-        const solo = SINGLE.has(event);
-        const v = Object.values(ss || {}).flatMap(x => (x.solves || []).filter(s => (s.event || x.event) === event && (solo || s.penalty !== 'DNF'))).sort((a, b) => a.timestamp - b.timestamp).slice(-50).map(s => (s.penalty === 'DNF' ? null : s.time + (s.penalty === '+2' ? 2000 : 0)));
-        return solo ? bestOfThree(v) : v.length >= 5 ? TR.mean(v) : null;
+        return SINGLE.has(event) ? bestOfThree(timerSolves(event, true)) : timerRecent(event).mean;
+    }
+    /** The recent average on the timer (ms), for the Simulator, which averages every event: mean is null while solves are missing. */
+    function timerRecent(event, until) {
+        const v = timerSolves(event, false, until);
+        return { n: v.length, missing: Math.max(0, 5 - v.length), mean: v.length >= 5 ? TR.mean(v) : null };
     }
     // The averages written by hand: { WCA ID: { event: ms } }.
     const written = {

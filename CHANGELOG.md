@@ -2,6 +2,15 @@
 
 ## 1 de janeiro de 2027
 
+### Simulação: comparar com os tempos do timer
+- **No fim da ronda** aparece uma frase com a diferença: "Fizeste 18.90. No timer, a tua média recente é 16.45: mais 2.45 s aqui." Diz o facto, sem nota nem avaliação.
+- **A média recente** é a dos últimos 50 tempos da mesma prova no timer, sem contar os DNF. São precisos pelo menos cinco; com menos, o site diz quantos faltam. Fica guardada com a ronda, para a comparação não mudar depois.
+- **Em "As tuas simulações"**, cada ronda mostra a diferença e abre para se verem os tempos, com +2 e DNF. As simulações antigas também abrem, e são comparadas com o que o timer tinha nessa altura.
+- **Com três rondas ou mais da mesma prova**, as diferenças aparecem seguidas, da mais antiga para a mais recente.
+- Uma ronda com média DNF não mostra diferença. FMC e Multi-BLD também não, porque não são tempos.
+- **Previsão de pódio:** a média habitual passa a vir dos tempos do timer mesmo que ele ainda não tenha sido aberto nessa visita.
+- Nada é enviado: tudo isto fica no aparelho. `scripts/test_sim_compare.js` confirma as contas.
+
 ### Painel de gestão: procurar ideias no site todo
 - **Ao lançar um agente que procura ideias** já se pode escolher "Todo o site" em vez de uma só área. Também dá para criar um agente que trabalhe sempre assim.
 - **O que muda no trabalho dele:** dá uma volta por todas as áreas, vê a fundo as três ou quatro zonas onde uma melhoria faz mais diferença e procura o que liga umas às outras. Cada ideia vem com a sua área, ou com "Todo o site" se atravessar várias.
