@@ -2,6 +2,14 @@
 
 ## 1 de janeiro de 2027
 
+### Guias: a mesma barra e o mesmo aspeto do resto do site
+- **A barra de cima passa a ser a do site** em todos os guias e páginas de algoritmos: logótipo, menus Treinar, Competir e Dados, conta, idioma e tema. Antes tinham uma barra só com quatro ligações.
+- **No telemóvel** aparece a barra de baixo, com os mesmos separadores e o botão "Mais".
+- **A página dos guias** tem o título ao centro, como as notícias e as competições.
+- **Idioma:** a barra e o rodapé aparecem no idioma escolhido. O texto dos guias continua em inglês.
+- **Conta:** o botão da conta (`nav-session.js`) passa a funcionar também em páginas dentro de pastas.
+- `scripts/test_guides_layout.js` confirma que a barra destas páginas é igual à da página inicial.
+
 ### Painel de gestão: quem está no site agora, com um globo
 - **No ecrã "Site"**, um cartão novo diz quantas pessoas estão no site neste momento e em que países. Ao lado, um globo mostra onde estão. Atualiza-se sozinho de 5 em 5 segundos.
 - **O globo roda devagar.** Pode ser arrastado, e carregar num país da lista vira-o para lá e deixa-o parado. Quem pediu menos movimento no computador vê-o sempre parado.

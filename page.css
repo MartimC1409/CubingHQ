@@ -193,6 +193,40 @@
     color: var(--clr-text-secondary);
 }
 
+/* ---------- The site's bar, on these pages ----------
+   The logo is a link here; on index.html it is not. */
+a.nav-brand,
+a.nav-brand:hover {
+    color: var(--clr-text);
+    text-decoration: none;
+}
+
+/* ---------- Title of the guides page ----------
+   The same one the news and the competitions have (.setup-hero). These
+   rules only put back what .page-wrap h1 and .page-wrap p change. */
+.page-wrap .page-hero {
+    margin-bottom: var(--space-2xl);
+}
+
+.page-wrap .page-hero .hero-title {
+    margin-bottom: var(--space-md);
+    font-size: clamp(2.5rem, 5vw, 3.5rem);
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    line-height: 1.08;
+    background: none;
+    color: var(--clr-text);
+    -webkit-text-fill-color: currentColor;
+    filter: none;
+}
+
+.page-wrap .page-hero .hero-subtitle {
+    max-width: 600px;
+    margin: 0 auto;
+    font-size: 1.1rem;
+    line-height: 1.7;
+}
+
 /* ---------- Guide index cards ---------- */
 .guide-grid {
     display: grid;

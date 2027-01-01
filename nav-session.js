@@ -114,9 +114,9 @@
             // panel for an email account, the statistics view for WCA.
             if (me.source === 'email') {
                 try { sessionStorage.setItem(OPEN_ACCOUNT_KEY, '1'); } catch (err) { /* private mode */ }
-                window.location.href = 'index.html#home';
+                window.location.href = '/index.html#home';
             } else {
-                window.location.href = 'index.html#stats';
+                window.location.href = '/index.html#stats';
             }
         });
         login.parentNode.replaceChild(btn, login);
