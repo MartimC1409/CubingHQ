@@ -2,6 +2,12 @@
 
 ## 1 de janeiro de 2027
 
+### Treinos em polaco: a primeira parte
+- **Quem usa o site em polaco** já vê nessa língua a lista de treinos, com os títulos e as descrições de todos, e os três treinos de "A tua evolução": diagnóstico semanal, treino de hoje e quando é que lá chego.
+- **Ainda em inglês:** o interior dos outros treinos. Vão sendo traduzidos um ficheiro de cada vez, e a lista do que falta está em `scripts/test_trainers_i18n.js`.
+- **Só quem escolhe polaco descarrega estes textos:** estão num ficheiro à parte, `tr-pl.js`.
+- **Teste novo:** `scripts/test_trainers_i18n.js` falha se um idioma do site não existir nos treinos ou se faltar um texto no que já foi traduzido. O `docs/translating.md` explica como continuar.
+
 ### Simulação: comparar com os tempos do timer
 - **No fim da ronda** aparece uma frase com a diferença: "Fizeste 18.90. No timer, a tua média recente é 16.45: mais 2.45 s aqui." Diz o facto, sem nota nem avaliação.
 - **A média recente** é a dos últimos 50 tempos da mesma prova no timer, sem contar os DNF. São precisos pelo menos cinco; com menos, o site diz quantos faltam. Fica guardada com a ronda, para a comparação não mudar depois.

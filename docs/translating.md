@@ -80,6 +80,19 @@ node scripts/version_assets.js
 
 Run this again every time you change your file.
 
+### Translate the trainers
+
+The Trainers page (`tr-*.js`) keeps its texts apart from `i18n.js`. English, Portuguese and Spanish are inside each `tr-*.js` file, in its `TR.text({ en: ..., pt: ..., es: ... })` block. Every other language has one file of its own, which only the people who choose that language download. Polish is the example: `tr-pl.js`.
+
+- **To continue the Polish translation**, pick a file from the `WAITING` list in `scripts/test_trainers_i18n.js`, add a block with its texts to `tr-pl.js`, and take the file out of the list. From then on the test fails if a key is missing.
+- **To add a language**, copy `tr-pl.js` to `tr-fr.js`, translate it, change every `pl:` to `fr:`, and name it in `index.html` after the Polish one:
+
+  ```html
+  <link rel="x-chq-trainers" hreflang="fr" href="tr-fr.js?v=0">
+  ```
+
+  Then run `node scripts/version_assets.js`. Files you haven't translated yet go in `WAITING`, under your language's code, and show in English meanwhile.
+
 ### 4. Update the tests
 
 In `scripts/test_i18n_langs.js`, find the check named `four languages on offer` and add your code to the end of the list, in the same order as `LANGS`:
