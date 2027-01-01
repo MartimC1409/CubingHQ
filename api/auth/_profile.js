@@ -5,8 +5,9 @@
                                          handle, or 404
      GET  /api/auth/profile              signed in: my own settings
      POST /api/auth/profile              signed in: { enabled, handle,
-                                         bio, show: {wca, timer, vcube},
-                                         stats } — or { statsOnly, stats }
+                                         bio, show: {wca, timer, vcube,
+                                         achievements}, stats, achievements,
+                                         lost } — or { statsOnly, stats, lost }
 
    Off until switched on: no account has a public page it did not ask
    for. The handle (3–20 letters, digits, _ or -) is the address,
@@ -19,6 +20,10 @@
    their times (the timer's and the virtual cube's). Those are what
    the person's own browser reports, and the page says so: they are
    not official, the WCA results are.
+
+   Achievements are off until asked for, even on a profile that is on:
+   up to three ids the person picked, by the same browser. `lost` are
+   the picked ones their times no longer give: kept, but not shown.
 
    No function of its own: one more action of /api/auth.
    ============================================================ */
@@ -35,6 +40,9 @@ const HANDLE = /^[a-z0-9_-]{3,20}$/;
 const RESERVED = new Set(['admin', 'api', 'cubinghq', 'wca', 'me', 'settings', 'help', 'support', 'root', 'null', 'undefined',
     'login', 'logout', 'signup', 'account', 'profile', 'official', 'staff', 'moderator', 'mod', 'system']);
 const EVENTS = ['333', '222', '444', '555', '666', '777', '333oh', 'pyram', 'skewb', 'sq1', 'minx', 'clock'];
+// The ids of achievements.js.
+const ACHIEVEMENTS = ['solves100', 'solves1000', 'solves5000', 'sub60', 'sub45', 'sub30', 'sub20', 'sub15', 'sub10', 'oll', 'pll', 'events5'];
+const MAX_ACHIEVEMENTS = 3;
 const BIO_MAX = 160;
 const MAX_MS = 24 * 3600 * 1000;
 const READ_LIMIT = { max: 120, windowMs: 60 * 1000 };
@@ -66,6 +74,8 @@ function cleanStats(s) {
     return out;
 }
 
+const cleanAchievements = list => (Array.isArray(list) ? ACHIEVEMENTS.filter(id => list.includes(id)).slice(0, MAX_ACHIEVEMENTS) : []);
+
 function cleanHandle(h) {
     const handle = String(h == null ? '' : h).trim().toLowerCase();
     if (!HANDLE.test(handle)) throw bad(400, 'bad_handle', 'A handle is 3 to 20 letters, digits, _ or -.');
@@ -88,6 +98,7 @@ function publicView(profile, account) {
         bio: profile.bio || '',
         since: (account && account.createdAt) || null,
         updatedAt: profile.updatedAt || null,
+        achievements: show.achievements === true ? cleanAchievements(profile.achievements).filter(id => !cleanAchievements(profile.lost).includes(id)) : [],
         stats: {
             timer: show.timer !== false ? ((profile.stats && profile.stats.timer) || {}) : {},
             vcube: show.vcube !== false ? ((profile.stats && profile.stats.vcube) || null) : null,
@@ -128,7 +139,7 @@ module.exports = async function handler(req, res) {
         // The records only, as the browser updates them after a sync.
         if (body.statsOnly) {
             if (!mine || !mine.enabled) return sendJson(res, 200, { profile: mine });
-            const next = Object.assign({}, mine, { stats: cleanStats(body.stats), updatedAt: Date.now() });
+            const next = Object.assign({}, mine, { stats: cleanStats(body.stats), updatedAt: Date.now() }, body.lost ? { lost: cleanAchievements(body.lost) } : {});
             await rtdb.set(`coach/${me.uid}/profile`, next);
             return sendJson(res, 200, { profile: next });
         }
@@ -156,7 +167,9 @@ module.exports = async function handler(req, res) {
             enabled: true,
             handle,
             bio: cleanBio(body.bio),
-            show: { wca: show.wca !== false, timer: show.timer !== false, vcube: show.vcube !== false },
+            show: { wca: show.wca !== false, timer: show.timer !== false, vcube: show.vcube !== false, achievements: show.achievements === true },
+            achievements: show.achievements === true ? cleanAchievements(body.achievements || (mine && mine.achievements)) : [],
+            lost: cleanAchievements(body.lost || (mine && mine.lost)),
             stats: body.stats ? cleanStats(body.stats) : ((mine && mine.stats) || cleanStats(null)),
             createdAt: (mine && mine.createdAt) || Date.now(),
             updatedAt: Date.now(),
@@ -170,4 +183,4 @@ module.exports = async function handler(req, res) {
     }
 };
 
-module.exports._internal = { cleanStats, cleanHandle, cleanBio, publicView, RESERVED };
+module.exports._internal = { ACHIEVEMENTS, cleanStats, cleanHandle, cleanBio, publicView, RESERVED };

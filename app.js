@@ -1483,6 +1483,7 @@
         // "Today", for somebody with times on this device.
         if (viewName === 'home' && window.HomeToday) window.HomeToday.refresh();
         state.currentView = viewName;
+        if (viewName === 'dashboard') startCompetitorClock();
         
         if (viewName === 'dashboard' && state.soundEnabled) {
             // No seek any more: the bed is generated, so it has no intro to skip.
@@ -3867,6 +3868,7 @@
         redraw(updateRoundOptions);
         redraw(updateEventFormatHint);
         redraw(updateScorecard);
+        if (isSimulationActive()) redraw(updateDashboardHeader);
         redraw(updateGoalTracker);
         redraw(renderLeaderboard);
         redraw(renderHistory);
@@ -4954,10 +4956,15 @@
         switchView('dashboard');
         showToast(`🏁 ${i18nT('toast.simStarted', 'Simulation started!')} ${EVENT_NAMES[state.event]} - ${getRoundName(state.round)}`, 'info');
         
-        if (state.rtInterval) clearInterval(state.rtInterval);
-        state.rtInterval = setInterval(updateRealTimeSimulation, 500);
-
         saveSimState();
+    }
+
+    /** The competitors only solve while this runs: on the dashboard, with a round under way. */
+    function startCompetitorClock() {
+        if (state.rtInterval) clearInterval(state.rtInterval);
+        state.rtInterval = null;
+        if (state.currentView !== 'dashboard' || !isSimulationActive()) return;
+        state.rtInterval = setInterval(updateRealTimeSimulation, 500);
     }
 
     // ========== SCRAMBLE GENERATION ==========
@@ -5274,7 +5281,7 @@
         const t = $('#sim-space-timer');
         if (t) { t.textContent = '0.00'; t.className = 'sim-space-timer is-ready'; }
         const s = $('#timer-status');
-        if (s) { s.textContent = 'RELEASE'; s.className = 'timer-status ready'; }
+        if (s) { s.textContent = i18nT('sim.release', 'RELEASE'); s.className = 'timer-status ready'; }
     }
 
     function simTimerStart() {
@@ -5283,7 +5290,7 @@
         const t = $('#sim-space-timer');
         if (t) t.className = 'sim-space-timer is-running';
         const s = $('#timer-status');
-        if (s) { s.textContent = 'SOLVING'; s.className = 'timer-status running'; }
+        if (s) { s.textContent = i18nT('sim.solving', 'SOLVING'); s.className = 'timer-status running'; }
         const tick = () => {
             if (state.timerState !== 'running') return;
             const elapsed = (performance.now() - state.timerStart) / 1000;
@@ -5411,7 +5418,7 @@
     function updateDashboardBadges() {
         const current = Math.min(state.currentSolve + 1, state.numSolves);
         const solBadge = $('#dash-solve-badge');
-        if (solBadge) solBadge.textContent = `Solve ${current}/${state.numSolves}`;
+        if (solBadge) solBadge.textContent = i18nT('sim.solveOf', 'Solve {i}/{n}').replace('{i}', current).replace('{n}', state.numSolves);
         const scName = $('#scorecard-name');
         if (scName) scName.textContent = state.playerName;
         const scEvent = $('#scorecard-event');
@@ -5530,7 +5537,7 @@
         if (!puzzleType) {
             const placeholder = document.createElement('div');
             placeholder.style.cssText = 'color: var(--clr-text-muted); font-size: 0.85rem; text-align: center;';
-            placeholder.textContent = `Visual preview not available for ${EVENT_NAMES[event] || event}`;
+            placeholder.textContent = i18nT('sim.noPreview', 'Visual preview not available for {event}').replace('{event}', EVENT_NAMES[event] || event);
             container.appendChild(placeholder);
             return;
         }
@@ -5740,7 +5747,7 @@
             tbody.appendChild(tr);
         });
 
-        $('#lb-count').textContent = `${all.length} competitors`;
+        $('#lb-count').textContent = i18nT('sim.competitors', '{n} competitors').replace('{n}', all.length);
     }
 
     // ========== ROUND COMPLETION ==========
@@ -5811,9 +5818,9 @@
 
         if (state.goalTime && avg !== Infinity) {
             if (avg <= state.goalTime) {
-                message += `\n\n🎯 Goal achieved! (${formatTime(avg)} ≤ ${formatTime(state.goalTime)})`;
+                message += '\n\n🎯 ' + i18nT('sim.goalHit', 'Goal achieved! ({a} ≤ {g})').replace('{a}', formatTime(avg)).replace('{g}', formatTime(state.goalTime));
             } else {
-                message += `\n\n❌ Missed goal by ${(avg - state.goalTime).toFixed(2)}s`;
+                message += '\n\n❌ ' + i18nT('sim.goalMissed', 'Missed goal by {s}s').replace('{s}', (avg - state.goalTime).toFixed(2));
             }
         }
 
@@ -5821,10 +5828,10 @@
         if (state.playerData && avg !== Infinity) {
             const eventPR = state.playerData.personal_records[state.event];
             if (eventPR && eventPR.average && avg < eventPR.average.best / 100) {
-                message += `\n\n🔥 NEW PR AVERAGE! (beat ${formatTime(eventPR.average.best / 100)})`;
+                message += '\n\n🔥 ' + i18nT('sim.newPrAverage', 'NEW PR AVERAGE! (beat {t})').replace('{t}', formatTime(eventPR.average.best / 100));
             }
             if (eventPR && eventPR.single && best < eventPR.single.best / 100) {
-                message += `\n\n⚡ NEW PR SINGLE! (beat ${formatTime(eventPR.single.best / 100)})`;
+                message += '\n\n⚡ ' + i18nT('sim.newPrSingle', 'NEW PR SINGLE! (beat {t})').replace('{t}', formatTime(eventPR.single.best / 100));
             }
         }
 
@@ -5876,6 +5883,8 @@
             comp.solves = [];
             comp.best = Infinity;
             comp.average = Infinity;
+            comp.status = 'waiting';
+            comp.statusUntil = Date.now() + Math.random() * ATTEMPT_GAP_MAX;
         });
 
         state.currentSolve = 0;
@@ -5891,6 +5900,7 @@
         resetTimer();
 
         showToast(`🏁 ${i18nT('toast.roundStarted', '{round} started! {n} competitors remaining.').replace('{round}', getRoundName(state.round)).replace('{n}', state.numCompetitors)}`, 'info');
+        startCompetitorClock();
         saveSimState();
     }
 
@@ -6062,7 +6072,10 @@
         return scramble.substring(0, 27) + '...';
     }
 
+    /** What follows a place in the sentence it goes into: only the English and the Portuguese one have something. */
     function getOrdinal(n) {
+        const lang = window.AppI18N ? window.AppI18N.base() : 'en';
+        if (lang !== 'en') return lang === 'pt' ? '.º' : '';
         const s = ['th', 'st', 'nd', 'rd'];
         const v = n % 100;
         return s[(v - 20) % 10] || s[v] || s[0];
@@ -6382,18 +6395,18 @@
         const validSolves = state.solves.filter(s => s.penalty !== 'dnf');
         const best = validSolves.length > 0 ? Math.min(...validSolves.map(s => s.result)) : Infinity;
 
-        let text = `CubingHQ Results\n━━━━━━━━━━━━━━━━━━━━━\n`;
-        text += `Competition: ${state.compName}\nEvent: ${EVENT_NAMES[state.event]} | ${getRoundName(state.round)}\n`;
-        text += `Player: ${state.playerName} (${state.playerWcaId})\n━━━━━━━━━━━━━━━━━━━━━\n`;
+        let text = `${i18nT('sim.copyTitle', 'CubingHQ Results')}\n━━━━━━━━━━━━━━━━━━━━━\n`;
+        text += `${i18nT('sim.copyComp', 'Competition')}: ${state.compName}\n${i18nT('sim.copyEvent', 'Event')}: ${EVENT_NAMES[state.event]} | ${getRoundName(state.round)}\n`;
+        text += `${i18nT('sim.copyPlayer', 'Player')}: ${state.playerName} (${state.playerWcaId})\n━━━━━━━━━━━━━━━━━━━━━\n`;
 
         state.solves.forEach((solve, i) => {
             const result = solve.penalty === 'dnf' ? 'DNF' :
                 (solve.penalty === '+2' ? formatTime(solve.result) + ' (+2)' : formatTime(solve.result));
-            text += `Solve ${i + 1}: ${result}\n`;
+            text += `${i18nT('sim.solveN', 'Solve {n}').replace('{n}', i + 1)}: ${result}\n`;
         });
 
-        text += `━━━━━━━━━━━━━━━━━━━━━\nAverage: ${avg === Infinity ? 'DNF' : formatTime(avg)}\n`;
-        text += `Best: ${best === Infinity ? 'DNF' : formatTime(best)}\n`;
+        text += `━━━━━━━━━━━━━━━━━━━━━\n${i18nT('common.average', 'Average')}: ${avg === Infinity ? 'DNF' : formatTime(avg)}\n`;
+        text += `${i18nT('common.best', 'Best')}: ${best === Infinity ? 'DNF' : formatTime(best)}\n`;
 
         navigator.clipboard.writeText(text).then(() => {
             showToast('📋 ' + i18nT('toast.resultsCopied', 'Results copied to clipboard!'), 'success');
@@ -6481,7 +6494,8 @@
                 currentSolve: restored.currentSolve || 0,
                 scrambles: restored.scrambles,
                 solves: restored.solves || [],
-                competitors: restored.competitors || [],
+                // JSON has no Infinity: no time yet, and DNF, come back from storage as null.
+                competitors: (restored.competitors || []).map(c => ({ ...c, best: c.best ?? Infinity, average: c.average ?? Infinity })),
                 selectedPenalty: restored.selectedPenalty || 'none',
                 playerData: restored.playerData || null,
                 spacebarTimer: restored.spacebarTimer || false,

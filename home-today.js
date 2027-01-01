@@ -41,6 +41,7 @@
         const todo = T('today.todo', 'Not done yet');
         const done = root.ChqDaily.done();
         $('hd-daily').textContent = done ? root.ChqDaily.fmt(done.time, done.penalty) : todo;
+        $('hd-daily-note').textContent = root.ChqDaily.streakText();
         $('hd-daily-go').textContent = done ? T('today.ranking', 'See the ranking') : T('today.do', 'Do it');
 
         const plan = root.TR.evo.planToday(root.TR.load('plan', null), Date.now());
