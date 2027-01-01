@@ -265,7 +265,7 @@ async function one() {
         await page.getByLabel('Nome', { exact: true }).fill('Olho de lince');
         await page.getByLabel('O que faz', { exact: true }).selectOption('both');
         const usual = page.getByLabel('Área onde costuma trabalhar', { exact: true });
-        ok('one that looks for bugs has no whole site to choose', await usual.locator('option[value=site]').count() === 0);
+        ok('one that looks for bugs and ideas has no whole site to choose', await usual.locator('option[value=site]').count() === 0);
         await page.getByLabel('O que faz', { exact: true }).selectOption('features');
         await usual.selectOption('site');
         await page.getByLabel('O que faz', { exact: true }).selectOption('both');
@@ -296,7 +296,11 @@ async function one() {
         ok('and that is what is sent', (await page.locator('dialog pre').textContent()).includes('Área: site (Todo o site)'));
         await page.click('dialog >> text=Fechar');
         await page.getByLabel('Agente', { exact: true }).selectOption('bugs');
-        ok('bugs cannot: it goes back to automatic', await place.inputValue() === 'auto' && await place.locator('option[value=site]').count() === 0 && !(await page.locator('.hint', { hasText: 'dá uma volta por tudo' }).isVisible()));
+        ok('so can bugs: the choice stays, and so does what it means', await place.inputValue() === 'site' && await page.locator('.hint', { hasText: 'dá uma volta por tudo' }).isVisible() && /Todo o site \(ainda não analisado\)/.test(await place.textContent()));
+        await screen(page, 'new-run-whole-bugs', 'Lançar um agente', 'button, select');
+        await page.click('text=Ver o que vai ser enviado');
+        ok('and that is what the bug hunter is sent', /Modo: bugs\nÁrea: site \(Todo o site\)/.test(await page.locator('dialog pre').textContent()));
+        await page.click('dialog >> text=Fechar');
         await page.getByLabel('Agente', { exact: true }).selectOption({ label: 'Lince' });
         await page.fill('textarea', 'Vê as médias');
         await page.click('text=Ver o que vai ser enviado');
@@ -835,7 +839,9 @@ async function one() {
         await rtdb.set('coach/_bugs', { p1: { at: today - hour, reason: 'Não grava', details: nasty, email: 'rita@example.test', context: { page: '/timer.html', browser: 'Safari' }, status: 'open' } });
         await rtdb.set('contact_messages', { m1: { sentAt: today - hour, name: 'Rita', email: 'rita@example.test', subject: 'Olá', message: 'Bom dia' } });
         const visitor = (n) => String(n).padStart(32, '0');
-        for (const [n, country] of ['PT', 'PT', 'AU', ''].entries()) await online.arrive(visitor(n), country);
+        for (const [n, [country, on]] of [['PT', 'timer'], ['PT', 'timer'], ['AU', 'news'], ['']].entries()) await online.arrive(visitor(n), country, on);
+        const daysAgo = (n) => new Date(today - n * 24 * hour).toISOString().slice(0, 10);
+        await rtdb.set('coach/_visits', { [daysAgo(0)]: { home: 31, timer: 48, news: 9 }, [daysAgo(3)]: { home: 60, timer: 52, records: 17 }, [daysAgo(20)]: { 'guide-regulations': 400 } });
         await page.goto(`${origin}/admin/#inicio`);
         ok('the first screen says how many are on the site', await page.locator('.figure', { hasText: 'No site agora' }).locator('.figure-value', { hasText: /^4$/ }).waitFor().then(() => true, () => false));
         let asked = 0;
@@ -859,6 +865,15 @@ async function one() {
         await page.waitForTimeout(1500);
         ok('touching a country turns the globe to it', before < 0.2 && await lit() > 0.5 && await page.locator('.online-list [aria-pressed="true"]').textContent() === 'Austrália1', [before, await lit()]);
         ok('and the globe says it in words', await page.locator('.globe canvas').getAttribute('aria-label') === 'Globo com Portugal: 2, Austrália: 1');
+        const barsOf = async (title) => (await page.locator('.card', { hasText: title }).locator('.ranked li').evaluateAll(all => all.map(li => `${li.children[0].textContent} ${li.children[2].textContent}`))).join();
+        ok('under it, the pages they are on', await barsOf('Onde estão agora') === 'Timer 2,Notícias 1,Página desconhecida 1', await barsOf('Onde estão agora'));
+        ok('and those opened the most, in 7 days', await barsOf('Páginas mais visitadas') === 'Timer 100,Página inicial 91,Recordes 17,Notícias 9', await barsOf('Páginas mais visitadas'));
+        const period = page.locator('.card', { hasText: 'Páginas mais visitadas' }).locator('.parts button');
+        await period.first().focus();
+        await page.keyboard.press('Enter');
+        ok('or today, with the keyboard too', await barsOf('Páginas mais visitadas') === 'Timer 48,Página inicial 31,Notícias 9' && await period.first().getAttribute('aria-pressed') === 'true', await barsOf('Páginas mais visitadas'));
+        await period.last().click();
+        ok('or in 30, which says since when there are numbers', /^Guia: regulamento da WCA 400,/.test(await barsOf('Páginas mais visitadas')) && await page.locator('.card', { hasText: 'Páginas mais visitadas' }).locator('p', { hasText: '617 visitas ao todo. Só há números desde' }).count() === 1);
         await online.leave(visitor(2));
         await online.arrive(visitor(9), 'BR');
         ok('who comes and goes is seen without doing anything', await page.locator('.online-list', { hasText: 'Brasil' }).waitFor().then(() => true, () => false) && await where() === 'Portugal 2,Brasil 1,País desconhecido 1' && await page.locator('.online-list [aria-pressed="true"]').count() === 0, await where());

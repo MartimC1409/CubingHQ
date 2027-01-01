@@ -10,7 +10,7 @@
    ============================================================ */
 'use strict';
 
-const { AREAS, WHOLE } = require('./_agents/areas.js');
+const { AREAS, WHOLE, areaOf } = require('./_agents/areas.js');
 
 const MAX = { bytes: 2 * 1024 * 1024, text: 4000, summary: 1200, bugs: 25, ideas: 10, suspicions: 25, list: 30 };
 const SEVERITIES = ['critical', 'high', 'medium', 'low'];
@@ -93,6 +93,10 @@ function check(text, run) {
             const file = isObject(e) && PROOFS.includes(e.type) && safePath(e.file);
             return file ? { type: e.type, file, note: str(e.note, title) } : null;
         });
+        const locations = list(b.locations, title, (l) => {
+            const path = isObject(l) && safePath(l.path);
+            return path ? { path, line: Number.isInteger(l.line) && l.line > 0 ? l.line : null } : null;
+        });
         const actual = str(b.actual, title), rootCause = str(b.rootCause, title);
         if (!steps.length || !evidence.length) {
             const missing = [!steps.length && 'os passos para o repetir', !evidence.length && 'uma prova'].filter(Boolean).join(' e ');
@@ -101,14 +105,11 @@ function check(text, run) {
         }
         return {
             key, title, duplicateOf, severity: b.severity, category: b.category,
-            area: areaIds.includes(b.area) ? b.area : run.area,
+            // From a look at the whole site, one that does not say is of the area its files are in.
+            area: areaIds.includes(b.area) ? b.area : (run.area === WHOLE.id && locations.map(l => areaOf(l.path)).find(Boolean)) || run.area,
             // Anything but a clear "public" stays between us.
             visibility: b.visibility === 'public' && !PRIVATE.includes(b.category) ? 'public' : 'private',
-            locations: list(b.locations, title, (l) => {
-                const path = isObject(l) && safePath(l.path);
-                return path ? { path, line: Number.isInteger(l.line) && l.line > 0 ? l.line : null } : null;
-            }),
-            environment: str(b.environment, title), steps, expected: str(b.expected, title), actual, rootCause,
+            locations, environment: str(b.environment, title), steps, expected: str(b.expected, title), actual, rootCause,
             userImpact: str(b.userImpact, title), suggestedFix: str(b.suggestedFix, title), regressionTest: str(b.regressionTest, title),
             effort: ['S', 'M', 'L'].includes(b.effort) ? b.effort : null, evidence,
         };
