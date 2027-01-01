@@ -65,6 +65,21 @@
     }
 
     /**
+     * Where the record average of an event is: { session, end, size, value },
+     * of the `size` solves of that session before `end`. Null without one.
+     */
+    function find(sessions, event, kind, mo3) {
+        const size = sizeOf(kind, KINDS.find(k => k[0] === kind)[1], mo3);
+        let best = null;
+        for (const s of sessions || []) {
+            if (!s || s.event !== event || !Array.isArray(s.solves)) continue;
+            const at = Stats.getBestAverageAt(s.solves, size, mo3);
+            if (at && better(at.value, best && best.value)) best = { session: s, size, ...at };
+        }
+        return best;
+    }
+
+    /**
      * After a solve was added at the end of `solves` (a session of the
      * event), what it improved: [{ kind, value, before }], only where
      * there was a record to beat (the first ao5 ever is not a PB yet).
@@ -102,12 +117,14 @@
                 const pbs = this.get(session.event);
                 return afterSolve(pbs, session.solves, isMo3(session.event));
             },
+            /** Where one of the averages is. Looked for when asked: it is rarely needed. */
+            find(event, kind) { return find(getSessions(), event, kind, isMo3(event)); },
             /** A solve deleted or edited, a penalty changed, an import: start again. */
             invalidate() { byEvent = {}; },
         };
     }
 
-    const api = { KINDS: KINDS.map(k => k[0]), compute, afterSolve, createCache, bestAverageIn };
+    const api = { KINDS: KINDS.map(k => k[0]), compute, find, afterSolve, createCache, bestAverageIn };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     else root.TimerPBs = api;
 })(typeof self !== 'undefined' ? self : this);

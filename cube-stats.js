@@ -103,14 +103,37 @@
         return sum / mid.length;
     }
 
-    function getBestAverage(solves, n, mo3 = false) {
+    /**
+     * The average of the last `n` solves and what it is made of:
+     *   { value, solves, excluded }   excluded[i]: solves[i] does not count
+     * A DNF average still leaves out as many as the others, the DNFs last.
+     * Null when there aren't n solves yet.
+     */
+    function getAverageParts(solves, n, mo3 = false) {
+        const value = getAverage(solves, n, mo3);
+        if (value === null) return null;
+        const last = solves.slice(-n);
+        const trim = mo3 ? 0 : Math.ceil(n * 0.05);
+        const order = last.map((s, i) => i).sort((a, b) => effectiveMs(last[a]) - effectiveMs(last[b]) || a - b);
+        const excluded = last.map(() => false);
+        for (let i = 0; i < trim; i++) excluded[order[i]] = excluded[order[n - 1 - i]] = true;
+        return { value, solves: last, excluded };
+    }
+
+    /** The best average of n and where it is: { value, end }, of the n solves before `end`. */
+    function getBestAverageAt(solves, n, mo3 = false) {
         let best = null;
-        for (let i = n; i <= solves.length; i++) {
-            const avg = getAverage(solves.slice(0, i), n, mo3);
-            if (avg === null || avg === Infinity) continue;
-            if (best === null || avg < best) best = avg;
+        for (let end = n; end <= solves.length; end++) {
+            const value = getAverage(solves.slice(end - n, end), n, mo3);
+            if (value === null || value === Infinity) continue;
+            if (best === null || value < best.value) best = { value, end };
         }
         return best;
+    }
+
+    function getBestAverage(solves, n, mo3 = false) {
+        const best = getBestAverageAt(solves, n, mo3);
+        return best && best.value;
     }
 
     function getStdDev(solves) {
@@ -137,6 +160,8 @@
         getWorstSingle,
         getMean,
         getAverage,
+        getAverageParts,
+        getBestAverageAt,
         getBestAverage,
         getStdDev,
         getSuccessRate,

@@ -413,6 +413,7 @@
         'solve.penalty': "Penalidade",
         'solve.rawTime': "Tempo sem a penalidade",
         'solve.badTime': "Isso não é um tempo. Tente 12.34 ou 1:02.34.",
+        'avg.copyFail': "Não foi possível copiar. Selecione os tempos e copie-os.",
         'bt.connecting': "Conectando…",
         'bt.disconnect': "Desconectar",
         'bt.connected': "Conectado",
