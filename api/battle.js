@@ -17,7 +17,7 @@
    What it is not: an open proxy. Reads (GET) are relayed, with the path
    checked against the two battle subtrees and every segment against
    Firebase's key rules, so a caller cannot walk into /coach or anywhere
-   else. Everything that changes a room is a POST to one of these, and
+   else, and without what a room keeps for the server alone. Everything that changes a room is a POST to one of these, and
    what is stored is built here from the checked fields:
 
      /battle/rooms                create a room (needs an account)
@@ -34,6 +34,7 @@ const { sendJson, sendError, readBody } = require('./_lib/http.js');
 const { authorize, hasCredential, CREDENTIAL_VAR } = require('./_lib/firebase-auth.js');
 const { resolveSignedInUser, resolveGuest } = require('./_lib/identity.js');
 const rate = require('./_lib/ratelimit.js');
+const { hashPassword, verifyPassword } = require('./_lib/accounts.js');
 
 // The public instance the site has always used. A deployment can point
 // somewhere else with FIREBASE_DB_URL; it does not have to, because a
@@ -243,6 +244,28 @@ async function relay(method, segs, data) {
     }
 }
 
+/* ----- What a room shows ----------------------------------------- */
+
+// Kept for the server alone. Rooms opened before passwordHash existed
+// still have `password`.
+const SERVER_ONLY = ['password', 'passwordHash'];
+
+function shownRoom(room) {
+    if (!room || typeof room !== 'object') return room;
+    return Object.fromEntries(Object.entries(room).filter(([key]) => !SERVER_ONLY.includes(key)));
+}
+
+/** Reads from the database what a browser may see of it. */
+async function read(segs) {
+    const [root, , id, field] = segs;
+    if (root !== 'battle') return relay('GET', segs);
+    if (SERVER_ONLY.includes(field)) throw bad(403, 'forbidden_path', 'That database path is not allowed.');
+    const found = await relay('GET', segs);
+    if (field) return found;
+    if (id) return shownRoom(found);
+    return found && Object.fromEntries(Object.entries(found).map(([key, room]) => [key, shownRoom(room)]));
+}
+
 /* ----- The room actions ------------------------------------------ */
 
 const line = (v) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ') : '');
@@ -261,6 +284,11 @@ function scrambleOf(data) {
 }
 
 const isMember = (room, me) => !!room.members && Object.hasOwn(room.members, me.id);
+
+async function opensWith(room, password) {
+    if (typeof password !== 'string' || !password || password.length > MAX_PASSWORD) return false;
+    return room.passwordHash ? verifyPassword(room.passwordHash, password) : password === room.password;
+}
 
 function requireMember(room, me) {
     if (!isMember(room, me)) throw bad(403, 'not_in_room', 'You are not in this room.');
@@ -285,7 +313,8 @@ async function createRoom(me, data) {
     const scramble = scrambleOf(data);
     const now = Date.now();
     const room = {
-        name, isPrivate, password,
+        name, isPrivate,
+        passwordHash: isPrivate ? await hashPassword(password) : null,
         host: me.id, hostName: me.name,
         event,
         currentScrambleIndex: 0,
@@ -294,21 +323,21 @@ async function createRoom(me, data) {
         members: { [me.id]: { name: me.name, joinedAt: now } },
     };
     const made = await relay('POST', ['battle', 'rooms'], room);
-    return { name: made && made.name, uid: me.id, room };
+    return { name: made && made.name, uid: me.id, room: shownRoom(room) };
 }
 
 // Each gets the room as it is now and the person asking. A PATCH key with
 // a slash in it writes that one place, so each action is a single write.
 const ROOM_ACTIONS = {
     async join(at, room, me, data) {
-        if (room.isPrivate && data.password !== room.password) {
+        if (room.isPrivate && !await opensWith(room, data.password)) {
             throw bad(403, 'wrong_password', 'That is not the password of this room.');
         }
         const now = Date.now();
         const member = { name: me.name, joinedAt: now };
         await relay('PATCH', at, { [`members/${me.id}`]: member, updatedAt: now });
         const members = Object.assign({}, room.members, { [me.id]: member });
-        return { uid: me.id, room: Object.assign({}, room, { members, updatedAt: now }) };
+        return { uid: me.id, room: Object.assign(shownRoom(room), { members, updatedAt: now }) };
     },
 
     async leave(at, room, me) {
@@ -344,7 +373,20 @@ const ROOM_ACTIONS = {
 
     async event(at, room, me, data) {
         requireHost(room, me);
-        await relay('PATCH', at, { event: eventOf(data), scramble: scrambleOf(data), updatedAt: Date.now() });
+        const event = eventOf(data);
+        const scramble = scrambleOf(data);
+        // The event the room is already on: nobody loses their scramble.
+        if (event === (room.event || '3x3')) return { ok: true };
+        // The scramble so far is of the old event, so the room moves on to
+        // the next one. It keeps its place: its times count for that event.
+        const index = (room.currentScrambleIndex || 0) + 1;
+        const now = Date.now();
+        await relay('PATCH', at, {
+            event,
+            [`scrambles/${index}`]: { scramble, event, createdAt: now },
+            currentScrambleIndex: index,
+            updatedAt: now,
+        });
         return { ok: true };
     },
 
@@ -443,7 +485,7 @@ async function handler(req, res) {
             throw bad(403, 'forbidden_path', 'That database path is not allowed.');
         }
 
-        if (method === 'GET') return sendJson(res, 200, await relay('GET', segs));
+        if (method === 'GET') return sendJson(res, 200, await read(segs));
 
         const act = actionAt(segs);
         if (!act) throw bad(403, 'forbidden_path', 'That is not something a battle room can do.');

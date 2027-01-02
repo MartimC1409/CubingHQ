@@ -24,6 +24,7 @@ const { sendJson, sendError, readBody, methodGuard } = require('../_lib/http.js'
 const accounts = require('../_lib/accounts.js');
 const session = require('../_lib/session.js');
 const rate = require('../_lib/ratelimit.js');
+const data = require('../_lib/account-data.js');
 
 // Comfortably above a 256px JPEG and far below anything worth storing
 // in a database row.
@@ -105,6 +106,10 @@ module.exports = async function handler(req, res) {
         const avatar = (raw === null || raw === '') ? null : checkAvatar(raw);
 
         const user = await accounts.setAvatar(me.uid, avatar);
+        // Friends and groups read copies. If one fails, saving again writes them all.
+        try { await data.changePicture(me.uid, avatar); } catch (err) {
+            throw Object.assign(new Error('That picture could not be saved. Try again shortly.'), { status: 503, code: 'storage' });
+        }
         sendJson(res, 200, { user });
     } catch (err) {
         sendError(res, err);

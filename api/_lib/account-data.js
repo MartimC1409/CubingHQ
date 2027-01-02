@@ -232,6 +232,31 @@ async function rename(uid, name) {
 }
 
 /**
+ * A new picture (or none) on the copies friends, requests and groups
+ * keep, which are the ones with a picture. As in rename, only copies that
+ * are there are written. A few per write: each one carries the picture.
+ */
+async function changePicture(uid, avatar) {
+    const under = async path => Object.keys((await rtdb.get(path)) || {});
+    const [friends, asked, askedMe, groups] = await Promise.all([
+        `friends/${uid}`, `accounts/${uid}/outgoing_requests`, `friend_requests/${uid}`, `accounts/${uid}/group_ids`,
+    ].map(under));
+    const copies = [
+        ...friends.map(f => `friends/${f}/${uid}`),
+        ...asked.map(to => `friend_requests/${to}/${uid}/from`),
+        ...askedMe.map(from => `accounts/${from}/outgoing_requests/${uid}/to`),
+        ...groups.map(id => `groups/${id}/members/${uid}`),
+    ];
+    for (let i = 0; i < copies.length; i += 40) {
+        const write = {};
+        await Promise.all(copies.slice(i, i + 40).map(async (path) => {
+            if ((await rtdb.get(`${path}/name`)) !== null) write[`${path}/avatar`] = avatar;
+        }));
+        if (Object.keys(write).length) await rtdb.patch('', write);
+    }
+}
+
+/**
  * Before writing for a signed-in person: an email account whose record
  * is gone was deleted (its token is signed, not stored, so it still
  * verifies), and nothing may be written for it again. A WCA sign-in
@@ -250,4 +275,4 @@ async function requireAccount(identity, accounts) {
     await accounts.ensureAccount(identity);
 }
 
-module.exports = { collect, erase, rename, requireAccount };
+module.exports = { collect, erase, rename, changePicture, requireAccount };

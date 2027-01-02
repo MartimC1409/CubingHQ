@@ -64,7 +64,9 @@
     /**
      * Two lists of solves → one: by id, the later edit winning (a tie keeps
      * the first, which is this device's and may carry the moves), without
-     * what was deleted, oldest first.
+     * what was deleted, oldest first. "Clear session" takes what was there
+     * at that moment: a solve imported after it (addedAt) stays, however
+     * long ago it was done.
      */
     function mergeSolves(a, b, deletedIds, clearedAt, tsKey) {
         const gone = new Set(deletedIds || []);
@@ -72,7 +74,7 @@
         for (const list of [a || [], b || []]) {
             for (const s of list) {
                 if (!s || !s.id || gone.has(s.id)) continue;
-                if (clearedAt && tsOf(s, tsKey) && tsOf(s, tsKey) <= clearedAt) continue;
+                if (clearedAt && tsOf(s, tsKey) && Math.max(tsOf(s, tsKey), tsOf(s, 'addedAt')) <= clearedAt) continue;
                 const have = byId.get(s.id);
                 if (!have || (Number(s.editedAt) || 0) > (Number(have.editedAt) || 0)) byId.set(s.id, s);
             }
@@ -124,7 +126,7 @@
     const timerFp = s => fingerprint(s, s.solves || [], 'timestamp');
     const stripTimer = s => {
         const o = { id: s.id, time: s.time };
-        for (const k of ['penalty', 'scramble', 'event', 'timestamp', 'editedAt', 'comment']) if (s[k] !== undefined && s[k] !== '') o[k] = s[k];
+        for (const k of ['penalty', 'scramble', 'event', 'timestamp', 'editedAt', 'addedAt', 'comment']) if (s[k] !== undefined && s[k] !== '') o[k] = s[k];
         return o;
     };
     const stripVcube = s => {

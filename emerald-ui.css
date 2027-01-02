@@ -5223,3 +5223,25 @@ a.install-go { text-decoration: none; }
 }
 @media (max-width: 370px) { .st-page .records-table-enhanced td { padding: 9px 1px; font-size: .72rem; } .st-page .records-table-enhanced th { padding: 9px 1px !important; font-size: .54rem; } }
 .st-page .records-table-wrap { overflow-x: auto; }
+
+/* ---- "Create avatar" (avatar-maker.js) ---- */
+.account-avatar-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.avm-dialog { padding-top: 22px; }
+.avm-top { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.avm-preview { width: 124px; height: 124px; border-radius: 50%; overflow: hidden; border: 1px solid var(--vg-line); }
+.avm-preview svg, .avm-choice svg { display: block; width: 100%; height: 100%; }
+.avm-groups { align-self: stretch; display: grid; gap: 10px; margin-top: 6px; }
+.avm-group { min-width: 0; margin: 0; padding: 0; border: 0; text-align: left; }
+.avm-group legend { padding: 0 0 5px; font-size: .82rem; font-weight: 650; color: var(--vg-ink2); }
+.avm-choices { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.avm-choice { position: relative; display: block; aspect-ratio: 1; cursor: pointer; }
+.avm-choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.avm-choice span { display: block; height: 100%; box-sizing: border-box; overflow: hidden; border-radius: 12px; border: 2px solid var(--vg-line); background: rgba(127, 140, 160, .16); }
+.avm-choice:hover span { border-color: var(--vg-ink3); }
+.avm-choice input:checked + span { border-color: var(--vg-a); box-shadow: 0 0 0 2px var(--vg-a); }
+.avm-choice input:focus-visible + span { outline: 3px solid var(--vg-ink); outline-offset: 3px; }
+[data-theme="light"] .avm-choice input:checked + span { border-color: var(--vg-btn-3); box-shadow: 0 0 0 2px var(--vg-btn-3); }
+.avm-msg { min-height: 1.3em; text-align: center; }
+.avm-actions { align-self: stretch; margin-top: 6px; } .avm-actions .lu-btn { flex: 1; }
+/* Beside it, where there is room: a laptop then shows Save without scrolling. */
+@media (min-width: 600px) { .avm-top { flex-direction: row; gap: 20px; } }
