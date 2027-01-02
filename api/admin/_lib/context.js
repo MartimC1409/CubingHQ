@@ -84,19 +84,25 @@ const meanwhile = (clash) => ({
 const goingOn = ({ turn, steps }) => turn && steps > 0 && '\n## Continuação\nEsta execução já vinha a meio e a sessão anterior parou. O start repõe na tua pasta de trabalho o que ela deixou e diz-te o que já estava feito: continua daí, não recomeces.';
 
 /** What other agents have ready and is not in main yet, with the files each one changes. */
-async function underWay(except) {
+async function underWay(except, pull) {
     const { rows } = await newest('coach/_admin/changes');
-    return rows.filter(c => ['pending', 'opening', 'open'].includes(c.status) && c.id !== except && (c.files || []).length).slice(0, 10)
+    return rows.filter(c => ['pending', 'opening', 'open'].includes(c.status) && c.id !== except && !(pull && c.pr === pull) && (c.files || []).length).slice(0, 10)
         .map(c => `- ${oneLine(plain(c.title), 90)}: ${c.files.filter(f => !f.versionsOnly && f.path !== 'CHANGELOG.md').map(f => plain(f.path)).slice(0, 12).join(', ')}`);
+}
+
+/** What a run that is to make the tests of a joint pull request pass has to know of it. */
+async function jointOf({ pull }) {
+    const { changes = [] } = await rtdb.get(`coach/_admin/pulls/${pull}`) || {};
+    return `\n## Pull request conjunto\nO pull request ${pull} junta estas alterações, que o dono já aprovou, e os testes falharam com todas juntas:\n${changes.map(c => `- ${oneLine(plain(c.title), 90)}`).join('\n')}\nO start põe-nas na tua cópia. Encontra o que falha e corrige só isso: segue "Corrigir um pull request conjunto" em docs/agente-construtor.md.`;
 }
 
 /** The message for a run that is to change the site. */
 async function buildChange(run, code) {
-    const { previous, area } = run;
+    const { previous, area, fixes } = run;
     // Only looked at, before it starts: then it is not known yet which they are.
     const item = run.item && run.item.kind === 'bugs' && !run.item.list ? await items.toFix() : run.item;
     const several = item && item.kind === 'bugs' && item.list;
-    const [about, before, others] = await Promise.all([several ? describeAll(item) : item ? items.get(item.kind, item.id) : null, previous ? rtdb.get(`coach/_admin/changes/${previous}`) : null, underWay(previous)]);
+    const [about, before, others, joint] = await Promise.all([several ? describeAll(item) : item ? items.get(item.kind, item.id) : null, previous ? rtdb.get(`coach/_admin/changes/${previous}`) : null, underWay(previous, fixes && fixes.pull), fixes ? jointOf(fixes) : null]);
     const { name, files } = AREAS.find(a => a.id === area) || {};
     return [
         `Código: ${code}`,
@@ -106,6 +112,7 @@ async function buildChange(run, code) {
         goingOn(run),
         `\n## Notas do dono\n${notesOf(run)}`,
         filesOf(run),
+        joint,
         before && before.result !== 'ready' && `\n## Conversa anterior\nNuma execução anterior paraste e disseste: ${plain(before.question)}\nResposta do dono: ${before.reason}`,
         before && before.result === 'ready' && `\n## Proposta anterior\nEsta execução substitui uma proposta tua que não seguiu. Os ficheiros dela estão na pasta previous/ da tua pasta de trabalho.\nTítulo: ${plain(before.title)}\n${before.reason ? `O que o dono pediu para mudar: ${before.reason}` : meanwhile(before.clash)}`,
         others.length > 0 && `\n## Outras alterações em curso\nAinda não estão em main e são de outros agentes. Não as faças nem as desfaças. Nos ficheiros que também são teus, muda só o indispensável:\n${others.join('\n')}`,
@@ -115,7 +122,7 @@ async function buildChange(run, code) {
 }
 
 /**
- * @param run  {mode, area, notes, agent, mission, item, previous, turn, steps, attached}
+ * @param run  {mode, area, notes, agent, mission, item, previous, turn, steps, attached, fixes}
  * @param withReports  the owner allowed visitors' reports to be sent
  * @param code  opens the panel to this run; without it this is only to be looked at
  */

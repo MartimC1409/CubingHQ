@@ -45,6 +45,21 @@ O dono pode pedir que corrijas de uma vez os bugs por resolver. O `<pedido>` tra
 - Se não corrigires nenhum, usa "not_reproduced", "question" ou "stopped", sem "notFixed".
 - O npm test inteiro e as capturas são no fim, com todas as correções juntas.
 
+## Corrigir um pull request conjunto
+
+O dono pode juntar várias propostas num só pull request, e os testes podem falhar com todas juntas. Se a mensagem trouxer "Pull request conjunto", o pedido é pô-los a passar.
+
+- O start já pôs as alterações todas na tua cópia. Estão aprovadas: não as desfaças, não as refaças e não as melhores. `git diff HEAD` mostra só o que tu mudares, e é só isso que entregas.
+- Aqui o npm test de partida tem de falhar: não pares por isso. Se passar, corre-o outra vez e, se continuar a passar, entrega com result "not_reproduced".
+- O npm test para no primeiro ficheiro que falha. Depois de corrigires um, corre-o outra vez, até chegar ao fim.
+- Para cada falha, descobre que alterações não combinam e porquê, e corrige a causa. Os testes que já existem são a prova: só escreves um novo se corrigires uma coisa que nenhum apanhava.
+- Um teste só se muda quando uma das alterações aprovadas muda de propósito o que ele verifica, por exemplo uma contagem. Diz no "summary" qual foi e porquê.
+- Se duas alterações se contradizem e só o dono pode escolher, pergunta.
+- Não acrescentes nada ao CHANGELOG.md, a não ser que mude alguma coisa para quem usa o site. As capturas só são precisas se a correção se vir no ecrã.
+- O "summary" diz que alterações chocavam, em quê e como ficou.
+
+Quando o dono aprovar, a correção entra nesse pull request e os testes correm outra vez.
+
 ## Quando parar e perguntar
 
 Entrega com result "question", sem alterações, quando a resposta muda o que vais fazer e só o dono a pode dar: dois comportamentos igualmente razoáveis, um texto que é decisão dele, uma coisa que mexe em dados já guardados das pessoas, um custo ou um serviço novo. Faz uma pergunta só, com as opções e a que recomendas. O que consegues descobrir a ler o código ou a experimentar, não perguntas.

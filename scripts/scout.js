@@ -17,7 +17,9 @@
    was written down and the proofs. start puts it all back.
 
    The work is report.json, or in the mode "change" proposal.json and
-   whatever is different in the copy.
+   whatever is different in the copy. When the run is to fix a pull request of
+   several proposals, the copy starts with all of them in it, and only what
+   is different from that is the work.
 
    It works in a copy of the repository that knows no other, so nothing
    there can be pushed by mistake: the repository is public and a bug may
@@ -90,23 +92,44 @@ async function start(code) {
     if (!CODE.test(code || '')) throw new Stop('O código não tem o formato certo. Copia-o inteiro da mensagem do painel.');
     // The panel knows the session by the name in its address on claude.ai.
     const session = (process.env.CLAUDE_CODE_REMOTE_SESSION_ID || '').replace(/^cse_/, 'session_');
-    const { mode, area, previous, before, attached = [] } = await send(code, { hello: true, step: HELLO, ...(/^session_[A-Za-z0-9]+$/.test(session) && { session }) });
+    const { mode, area, previous, before, attached = [], joint } = await send(code, { hello: true, step: HELLO, ...(/^session_[A-Za-z0-9]+$/.test(session) && { session }) });
     fs.mkdirSync(at('evidence'), { recursive: true });
     const empty = !fs.existsSync(at('site'));
     if (empty) {
         execFileSync('git', ['clone', '--quiet', ROOT, at('site')], { stdio: ['ignore', 'ignore', 'inherit'] });
         execFileSync('git', ['-C', at('site'), 'remote', 'remove', 'origin']);
     }
-    const base = fs.existsSync(at('run.json')) ? state().base : git('rev-parse', 'HEAD').trim();
-    remember({ code, mode, area, base, sent: {}, checks: {} });
+    const old = fs.existsSync(at('run.json')) ? state() : { base: git('rev-parse', 'HEAD').trim() };
+    remember({ code, mode, area, base: old.base, ...(old.commit && { commit: old.commit }), sent: {}, checks: {} });
     if (previous) unpack(previous);
-    const earlier = before && empty ? await restore(before) : [];
+    const laid = joint && !old.commit;
+    if (laid) await layJoint(code, joint);
+    const earlier = before && (empty || laid) ? await restore(before) : [];
     for (const name of attached) await fetchAttachment(code, name);
     console.log([
         `Tudo pronto. Modo: ${mode}. Área: ${area}.`, `Trabalha em ${at('site')}, uma cópia sem ligação ao GitHub.`,
+        joint && 'A cópia já tem o pull request conjunto, com todas as alterações dele. git diff HEAD mostra só o que tu mudares, e é só isso que se entrega.',
         mode === 'change' ? `Proposta: ${at('proposal.json')}. As alterações são o que mudares na cópia.` : `Relatório: ${at('report.json')}`,
         `Provas: ${at('evidence')}/`, attached.length && `Anexos do dono, para veres antes de começares: ${attached.map(at).join(', ')}`, previous && `Proposta anterior: ${at('previous')}/, feita sobre o commit ${previous.baseCommit}.`, ...earlier,
     ].filter(Boolean).join('\n'));
+}
+
+/**
+ * Makes the copy what the pull request to be fixed is. It is committed there, so that the
+ * work is what comes after; the panel knows that commit by the name it has on GitHub.
+ */
+async function layJoint(code, { commit, baseCommit, parts }) {
+    try { git('checkout', '--quiet', '--force', '--detach', `${baseCommit}^{commit}`); } catch (err) {
+        throw new Stop('O pull request conjunto parte de um commit de main que não está nesta cópia. Entrega com result "stopped" e diz ao dono que carregue em "Trazer o que há de novo em main" e peça outra vez.');
+    }
+    for (let n = 0; n < parts; n++) {
+        const { kept } = await send(code, { want: `joint/${n}` });
+        if (!kept) throw new Stop('O painel não tem o pull request conjunto completo. Corre o start outra vez.');
+        for (const file of JSON.parse(kept)) layDown(file);
+    }
+    const base = git('-c', 'user.name=Painel', '-c', 'user.email=painel@localhost', 'commit-tree', print(), '-p', 'HEAD', '-m', 'Pull request conjunto').trim();
+    git('reset', '--quiet', '--soft', base);
+    remember({ ...state(), base, commit });
 }
 
 /** A file the owner sent with the request, next to the copy and not in it. */
@@ -140,17 +163,17 @@ const sha1 = (bytes) => crypto.createHash('sha1').update(bytes).digest('hex');
 const weight = (value) => Buffer.byteLength(JSON.stringify(JSON.stringify(value)));
 
 /** The work as it stands, good or not, as text; null when the panel has it already. */
-function unsaved({ base, checks, half }) {
+function unsaved({ base, commit = base, checks, half }) {
     const words = {}, files = [], left = [];
     for (const name of WORDS) if (fs.existsSync(at(name))) words[name] = fs.readFileSync(at(name), 'utf8');
-    let room = HALF_MAX - weight({ base, checks, words });
+    let room = HALF_MAX - weight({ base: commit, checks, words });
     for (const file of changedFiles(base)) {
         const size = weight(file);
         if (size > room) { left.push(file.path); continue; }
         room -= size;
         files.push(file);
     }
-    const text = JSON.stringify({ base, checks, words, files, left });
+    const text = JSON.stringify({ base: commit, checks, words, files, left });
     return room < 0 || sha1(text) === half ? null : text;
 }
 
@@ -166,16 +189,16 @@ async function keep(more, tries) {
 
 /** Puts back what an earlier session left. @returns what to tell the agent about it */
 async function restore({ half, files, steps }) {
-    const { code } = state(), said = ['', 'Esta execução já vinha a meio. Não recomeces: continua de onde ficou.'];
+    const { code, base, commit } = state(), said = ['', 'Esta execução já vinha a meio. Não recomeces: continua de onde ficou.'];
     if (half) {
         const { kept: text } = await send(code, { want: 'half' });
         const old = JSON.parse(text);
         for (const name of WORDS) if (old.words[name]) fs.writeFileSync(at(name), old.words[name]);
-        let same = true;
-        try { git('checkout', '--quiet', '--detach', `${old.base}^{commit}`); } catch (err) { same = false; }
+        let same = !commit || old.base === commit;
+        if (!commit) try { git('checkout', '--quiet', '--detach', `${old.base}^{commit}`); } catch (err) { same = false; }
         if (same) {
             for (const file of old.files) layDown(file);
-            remember({ ...state(), base: old.base, checks: old.checks || {}, half: sha1(text) });
+            remember({ ...state(), base: commit ? base : old.base, checks: old.checks || {}, half: sha1(text) });
             said.push(old.files.length ? `A cópia está como estava: ${old.files.length} ${old.files.length === 1 ? 'ficheiro mudado' : 'ficheiros mudados'}. Falta só instalar outra vez com npm ci.` : 'Na cópia não havia nada mudado.');
         } else {
             unpack(old);
@@ -370,13 +393,13 @@ function changedFiles(base) {
 }
 
 /** The change and its proofs, and everything that is wrong with them. */
-function readChange({ base, checks }) {
+function readChange({ base, commit = base, checks }) {
     let words;
     try { words = JSON.parse(fs.readFileSync(at('proposal.json'), 'utf8')); } catch (err) {
         throw new Stop(err.code === 'ENOENT' ? `Não encontrei ${at('proposal.json')}.` : `${at('proposal.json')} não é um JSON válido.`);
     }
     const ready = !!words && words.result === 'ready';
-    const text = JSON.stringify({ ...words, baseCommit: base, files: ready ? changedFiles(base) : [], checks: Object.entries(checks).slice(-20).map(([command, { exitCode }]) => ({ command: command.slice(0, 300), exitCode })) });
+    const text = JSON.stringify({ ...words, baseCommit: commit, files: ready ? changedFiles(base) : [], checks: Object.entries(checks).slice(-20).map(([command, { exitCode }]) => ({ command: command.slice(0, 300), exitCode })) });
     const change = changes.check(text);
     const wrong = [], files = new Map();
     for (const { file } of change.evidence) wrong.push(...proof(file, files));

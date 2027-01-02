@@ -37,7 +37,7 @@
     const placesFor = (work, areas) => [
         work !== 'change' && ['auto', 'Automática: a que está há mais tempo por ver'], work !== 'both' && ['site', 'Todo o site'], ...areas.map(a => [a.id, a.name]),
     ].filter(Boolean);
-    const subject = (run) => (run.item ? run.item.title : run.mode === 'change' ? 'Alteração ao site' : `${{ bugs: 'Bugs', features: 'Ideias', both: 'Bugs e ideias' }[run.mode]} em ${run.area === 'site' ? 'todo o site' : nameOf(run.area)}`);
+    const subject = (run) => (run.fixes ? `Corrigir o pull request ${run.fixes.pull}` : run.item ? run.item.title : run.mode === 'change' ? 'Alteração ao site' : `${{ bugs: 'Bugs', features: 'Ideias', both: 'Bugs e ideias' }[run.mode]} em ${run.area === 'site' ? 'todo o site' : nameOf(run.area)}`);
 
     /** The way to what a run or a change is for. */
     function aboutLinks(item) {

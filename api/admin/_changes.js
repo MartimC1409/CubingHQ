@@ -10,6 +10,8 @@
      GET  pulls                          → { rows, releases, expires }
      GET  pull?number=                   → { pull, files, change, release }
      POST pull-update    { number, sha }
+     POST pull-fix       { number, sha, key } → { run }, an agent to make the tests
+                                           pass in one of several proposals
      POST pulls-mend                     → { joined, redone }, how many of each
      POST pull-merge     { number, sha }     the password again
      POST pull-close     { number }
@@ -68,11 +70,14 @@ const detail = route('GET', async ({ req }) => {
 
 /** Another try at a proposal. @param clash  see changes.askAgain() */
 async function again(id, { reason = null, clash, key }, admin) {
+    const { fixes: old } = await changes.get(id);
+    const fixes = old ? await changes.toFix(old.pull) : null;
     const before = await changes.askAgain(id, reason, clash);
     const agent = await agents.get(before.agent ? before.agent.id : 'construtor').catch(() => agents.get('construtor'));
     const run = await runs.start({
-        mode: 'change', area: 'site', notes: before.notes || null, mission: agent.mission || null, agent: { id: agent.id, name: agent.name, tone: agent.tone }, item: null, previous: id, key,
+        mode: 'change', area: 'site', notes: before.notes || null, mission: agent.mission || null, agent: { id: agent.id, name: agent.name, tone: agent.tone }, item: null, previous: id, key, fixes,
     }, admin.uid);
+    if (fixes) await changes.noteFix(fixes.pull, run);
     await changes.askedAgain(id, run);
     return run;
 }
@@ -81,6 +86,17 @@ const redo = async (id, body, admin) => {
     // Over an open pull request it can be only because main moved on.
     const reason = text(body.reason, 2000, 'O que mudar', { required: (await changes.get(id)).status !== 'open' });
     return { run: await again(id, { reason, key }, admin) };
+};
+
+/** Several proposals that together do not pass the tests, for one agent to put right. */
+const fix = async (number, body, admin) => {
+    const key = match(body.key, /^[A-Za-z0-9-]{16,64}$/, 'O pedido');
+    const fixes = await changes.toFix(number, commit(body.sha)), agent = await agents.get('construtor');
+    const run = await runs.start({
+        mode: 'change', area: 'site', notes: null, mission: agent.mission || null, agent: { id: agent.id, name: agent.name, tone: agent.tone }, item: null, key, fixes,
+    }, admin.uid);
+    await changes.noteFix(number, run);
+    return { run };
 };
 
 /**
@@ -131,6 +147,7 @@ module.exports = {
     'change-redo': act('change-redo', redo),
     pulls: pullList, pull,
     'pull-update': act('pull-update', async (number, body) => { await changes.update(number, commit(body.sha)); }),
+    'pull-fix': act('pull-fix', fix),
     'pulls-mend': mend,
     'pull-merge': act('pull-merge', async (number, body, admin) => { await changes.merge(number, commit(body.sha), admin.uid); }, { fresh: true }),
     'pull-close': act('pull-close', async (number) => { await changes.close(number); }),
