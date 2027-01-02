@@ -46,7 +46,8 @@ function page(store, state) {
         showToast: text => log.push(['toast', text]),
     };
     vm.createContext(box);
-    vm.runInContext(`${slice('    let _lastSimRender = 0;', '    // ========== MANUAL TIMER STATE')}
+    vm.runInContext(`${slice('    const storage = {', '    // ========== CONSTANTS')}
+        ${slice('    let _lastSimRender = 0;', '    // ========== MANUAL TIMER STATE')}
         ${slice('    function updateGoalTracker() {', '    // ========== ROUND COMPLETION')}
         ${slice('    function formatTime(seconds) {', '    function truncateScramble(')}
         ${slice('    const SIM_STATE_KEY', '    function initActivityTracker() {')}
