@@ -14,6 +14,10 @@
    asked whether it was fine, a +2 or a DNF: what was sent cannot be
    changed. Signed out, it can still be done, just not ranked.
 
+   The panel also shows the days in a row and a calendar of the days
+   done, 60 back: signed in, the server says which (and the time of one,
+   when it is tapped); what was done here is kept on this device.
+
    The pure part is exposed as window.ChqDaily (and module.exports).
    ============================================================ */
 (function (root) {
@@ -55,7 +59,21 @@
     /** What a result counts for: ms, Infinity for a DNF. */
     const effective = (time, penalty) => (penalty === 'DNF' ? Infinity : Number(time) + (penalty === '+2' ? 2000 : 0));
 
-    const api = { scrambleFor, today, effective };
+    // ---- the days done ------------------------------------------------
+    const DATE = /^\d{4}-\d{2}-\d{2}$/;
+    const DAYS_MAX = 60;
+    const daysBefore = (date, n) => today(Date.parse(date) - n * 86400000);
+    /** The oldest day remembered: today and the 60 before it. */
+    const since = (now) => daysBefore(today(now), DAYS_MAX);
+    /** Days in a row up to `date`, or up to the day before while that one is still to be done. */
+    function streak(days, date) {
+        const done = new Set(days);
+        let n = 0, day = done.has(date) ? date : daysBefore(date, 1);
+        while (done.has(day)) { n++; day = daysBefore(day, 1); }
+        return n;
+    }
+
+    const api = { scrambleFor, today, effective, since, streak };
     if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
     root.ChqDaily = api;
 
@@ -76,6 +94,8 @@
         return [d, ui.done].find(x => x && x.date === ui.date) || null;
     }
     function keep(done) {
+        // The last day goes with the others before this one takes its place.
+        store(DAYS_KEY, localDays());
         ui.done = done;
         try { localStorage.setItem(DONE_KEY, JSON.stringify(done)); } catch (e) { /* private mode */ }
     }
@@ -86,10 +106,37 @@
         return (s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}.${c}` : `${s}.${c}`) + (pen === '+2' ? '+' : '');
     }
 
+    // ---- the days done: here, and on the account ----
+    const DAYS_KEY = 'chq_daily_days';          // { date: { time, penalty } }: done on this device
+    const ACCOUNT_KEY = 'chq_daily_account';    // { by, days: [date] }: what the server said, for that sign-in
+    const cal = { month: null, day: null, times: {} };
+    function stored(key) { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch (e) { return {}; } }
+    function store(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* private mode, or full */ } }
+    const signIn = () => seedOf(token() || '').toString(36);
+    function localDays() {
+        const out = {}, from = since(), last = stored(DONE_KEY), now = ui.done || {};
+        for (const [date, d] of Object.entries(stored(DAYS_KEY)).concat([[now.date, now], [last.date, last]])) {
+            if (d && DATE.test(date) && date >= from) out[date] = { time: d.time, penalty: d.penalty || '' };
+        }
+        return out;
+    }
+    /** Every day done, by date; null where the time is not on this device. */
+    function allDays() {
+        const out = {}, account = stored(ACCOUNT_KEY), from = since();
+        if (token() && account.by === signIn() && Array.isArray(account.days)) account.days.forEach((d) => { if (d >= from) out[d] = null; });
+        return Object.assign(out, localDays());
+    }
+    function streakText() {
+        const n = streak(Object.keys(allDays()), today());
+        if (!n) return '';
+        return n === 1 ? T('daily.streak1', '1 day in a row') : T('daily.streak', '{n} days in a row').replace('{n}', n < DAYS_MAX ? n : `${DAYS_MAX}+`);
+    }
+
     // For the card on the home page (home-today.js): today's attempt on this
     // device, and its time written as it is here.
     api.done = () => { ui.date = today(); return doneLocally(); };
     api.fmt = fmt;
+    api.streakText = streakText;
 
     async function loadBoard() {
         ui.loading = true; render();
@@ -100,8 +147,21 @@
             if (!res.ok) throw new Error('x');
             ui.board = j;
             ui.mine = j.mine || null;
+            if (tok && Array.isArray(j.days)) store(ACCOUNT_KEY, { by: signIn(), days: j.days });
         } catch (e) { ui.board = { error: true }; }
         ui.loading = false; render();
+    }
+
+    /** The time of a day done on another device. */
+    async function loadDay(date) {
+        const by = signIn();
+        cal.times[date] = { loading: true };
+        try {
+            const res = await fetch(`/api/auth/daily?date=${date}`, { headers: { Authorization: `Bearer ${token()}` } });
+            const { mine } = await res.json();
+            cal.times[date] = res.ok && mine && by === signIn() ? { time: mine.time, penalty: mine.penalty } : null;
+        } catch (e) { cal.times[date] = null; }
+        render();
     }
 
     async function submit(solve) {
@@ -144,6 +204,44 @@
         render();
     }
 
+    // ---- the calendar ----
+    const locale = () => (root.AppI18N && root.AppI18N.locale ? root.AppI18N.locale() : 'en-GB');
+    const say = (date, options) => new Date(`${date}T00:00:00Z`).toLocaleDateString(locale(), Object.assign({ timeZone: 'UTC' }, options));
+    const monthFrom = (month, n) => { const d = new Date(`${month}-01T00:00:00Z`); d.setUTCMonth(d.getUTCMonth() + n); return today(d).slice(0, 7); };
+    const shownMonth = () => cal.month || today().slice(0, 7);
+
+    function calendar() {
+        const days = allDays(), now = today(), month = shownMonth();
+        const dates = Object.keys(days).sort();
+        if (!dates.length) return '';
+        const first = `${month}-01`, count = new Date(Date.parse(monthFrom(month, 1)) - 1).getUTCDate();
+        // The week starts on Monday, but on Sunday in Brazil.
+        const start = locale() === 'pt-BR' ? 0 : 1;
+        const offset = (new Date(first).getUTCDay() - start + 7) % 7;
+        const nav = (n, key, text, off) => `<button type="button" class="cs-daily-nav" data-daily-month="${n}" aria-label="${esc(T(key, text))}"${off ? ' disabled' : ''}>${n < 0 ? '‹' : '›'}</button>`;
+        let h = `<div class="cs-daily-cal"><div class="cs-daily-cal-head">${nav(-1, 'daily.calPrev', 'Previous month', month <= dates[0].slice(0, 7))}
+            <h4 class="cs-daily-month" aria-live="polite">${esc(say(first, { month: 'long', year: 'numeric' }))}</h4>${nav(1, 'daily.calNext', 'Next month', month >= now.slice(0, 7))}</div>
+            <div class="cs-daily-week" aria-hidden="true">${[0, 1, 2, 3, 4, 5, 6].map(i => `<span>${esc(say(`2023-01-0${1 + start + i}`, { weekday: 'narrow' }))}</span>`).join('')}</div><ol class="cs-daily-days">`;
+        for (let i = 1; i <= count; i++) {
+            const date = `${month}-${String(i).padStart(2, '0')}`;
+            h += `<li${i === 1 ? ` style="grid-column-start: ${offset + 1}"` : ''}${date === now ? ' class="is-today" aria-current="date"' : ''}>${date in days
+                ? `<button type="button" data-daily-day="${date}" aria-pressed="${cal.day === date}" aria-label="${esc(T('daily.calDone', '{date}: done').replace('{date}', say(date, { day: 'numeric', month: 'long' })))}">${i}</button>`
+                : `<span>${i}</span>`}</li>`;
+        }
+        let said = T('daily.calHint', 'Choose a day to see your time.');
+        if (cal.day in days) {
+            const d = days[cal.day] || cal.times[cal.day];
+            said = !d ? T('daily.calFailed', 'The time of that day could not be loaded just now.')
+                : d.loading ? T('daily.calLoading', 'Loading…') : `${say(cal.day, { day: 'numeric', month: 'long' })}: ${fmt(d.time, d.penalty)}`;
+        }
+        return `${h}</ol><p class="cs-cross-note" role="status">${esc(said)}</p></div>`;
+    }
+    function pickDay(date) {
+        cal.day = date;
+        if (!allDays()[date] && !cal.times[date]) loadDay(date);
+        render();
+    }
+
     function render() {
         const box = $('cs-daily');
         const btn = $('cs-btn-daily');
@@ -159,6 +257,8 @@
         else if (!ui.armed) h += `<button type="button" class="cs-btn-primary cs-daily-go" data-daily="arm">${esc(T('daily.go', 'Do today\'s challenge'))}</button>`;
         if (done && done.ask) h += `<p class="cs-daily-msg" role="status">${esc(T('daily.ask', 'Was the solve fine? Choose, and your time counts.'))}</p>
             <div class="cs-daily-ask">${['', '+2', 'DNF'].filter(p => !p || p !== done.penalty).map(p => `<button type="button" class="${p ? 'cs-btn-secondary' : 'cs-btn-primary'}" data-daily-pen="${p}">${p || esc(T('daily.fine', 'Fine'))}</button>`).join('')}</div>`;
+        const row = streakText();
+        if (row) h += `<p class="cs-daily-streak">${esc(row)}</p>`;
         if (!token()) h += `<p class="cs-cross-note">${esc(T('daily.signin', 'Sign in to be in the ranking.'))}</p>`;
         if (ui.msg) h += `<p class="cs-daily-msg" role="status">${esc(ui.msg)}</p>`;
         if (ui.loading) h += `<p class="cs-cross-note">${esc(T('daily.loading', 'Loading the ranking…'))}</p>`;
@@ -169,19 +269,33 @@
                    <p class="cs-cross-note">${esc(T('daily.count', '{n} people today').replace('{n}', ui.board.count))}</p>`
                 : `<p class="cs-cross-note">${esc(T('daily.first', 'Nobody yet today: be the first.'))}</p>`;
         }
+        h += calendar();
+        // Drawn again, the calendar keeps the keyboard where it was.
+        const at = box.contains(document.activeElement) ? document.activeElement.dataset : {};
         box.innerHTML = h;
+        const back = at.dailyDay ? box.querySelector(`[data-daily-day="${at.dailyDay}"]`)
+            : at.dailyMonth ? box.querySelector(`[data-daily-month="${at.dailyMonth}"]:not([disabled])`) || box.querySelector('[data-daily-month]:not([disabled])') : null;
+        if (back) back.focus({ preventScroll: true });
+        // On a short screen the panel scrolls: the question has to be in sight.
+        const ask = box.querySelector('.cs-daily-ask');
+        if (ask) box.scrollTop += Math.max(0, ask.getBoundingClientRect().bottom + 8 - box.getBoundingClientRect().bottom);
     }
 
     document.addEventListener('DOMContentLoaded', () => {
         const btn = $('cs-btn-daily');
         const box = $('cs-daily');
         if (!btn || !box) return;
-        btn.addEventListener('click', () => { ui.open = !ui.open; if (ui.open) { ui.date = today(); loadBoard(); } render(); });
+        btn.addEventListener('click', () => { ui.open = !ui.open; if (ui.open) { ui.date = today(); Object.assign(cal, { month: null, day: null, times: {} }); loadBoard(); } render(); });
         ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup'].forEach(t => box.addEventListener(t, e => e.stopPropagation()));
         box.addEventListener('click', (e) => {
             if (e.target.closest('[data-daily="arm"]')) arm();
             const pen = e.target.closest('[data-daily-pen]');
             if (pen) answer(pen.dataset.dailyPen);
+        });
+        box.addEventListener('click', (e) => {
+            const day = e.target.closest('[data-daily-day]'), month = e.target.closest('[data-daily-month]');
+            if (day) pickDay(day.dataset.dailyDay);
+            if (month) { cal.month = monthFrom(shownMonth(), Number(month.dataset.dailyMonth)); cal.day = null; render(); }
         });
         // timer.html#daily opens it.
         if (/^#daily$/.test(location.hash)) { ui.open = true; loadBoard(); render(); }
