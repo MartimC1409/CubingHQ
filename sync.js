@@ -52,13 +52,18 @@
 
     const tsOf = (s, key) => Number(s[key]) || 0;
 
+    /** The CFOP phase times of a solve (timer-phases.js), or null. The server takes the same. */
+    const phasesOf = s => (Array.isArray(s.phases) && s.phases.length === 4 && s.phases.every(ms => Number.isFinite(ms) && ms > 0) ? s.phases.map(Math.round) : null);
+
     /** What identifies a set of solves' content (not its moves). */
     function fingerprint(meta, solves, tsKey) {
-        let edits = 0, times = 0;
-        for (const s of solves) { edits += Number(s.editedAt) || 0; times += (Number(s.time) || 0) + (s.penalty === 'DNF' ? 7 : s.penalty === '+2' ? 3 : 0); }
+        let edits = 0, times = 0, phases = 0;
+        for (const s of solves) { phases += (phasesOf(s) || []).reduce((a, ms) => a + ms, 0); edits += Number(s.editedAt) || 0; times += (Number(s.time) || 0) + (s.penalty === 'DNF' ? 7 : s.penalty === '+2' ? 3 : 0); }
         const last = solves.length ? solves[solves.length - 1].id : '';
         return hash([solves.length, last, edits, times, tsKey, meta.name || '', meta.event || '',
-            (meta.deletedIds || []).length, meta.clearedAt || 0, meta.updatedAt || 0].join('|'));
+            (meta.deletedIds || []).length, meta.clearedAt || 0, meta.updatedAt || 0,
+            // Only when there are any: the other sessions on the account keep their version.
+            ...(phases ? [`phases${phases}`] : []), ...(meta.daily ? ['daily'] : [])].join('|'));
     }
 
     /**
@@ -66,7 +71,8 @@
      * the first, which is this device's and may carry the moves), without
      * what was deleted, oldest first. "Clear session" takes what was there
      * at that moment: a solve imported after it (addedAt) stays, however
-     * long ago it was done.
+     * long ago it was done. An edit made on a device that does not have
+     * the solve's phase times does not take them away.
      */
     function mergeSolves(a, b, deletedIds, clearedAt, tsKey) {
         const gone = new Set(deletedIds || []);
@@ -76,7 +82,9 @@
                 if (!s || !s.id || gone.has(s.id)) continue;
                 if (clearedAt && tsOf(s, tsKey) && Math.max(tsOf(s, tsKey), tsOf(s, 'addedAt')) <= clearedAt) continue;
                 const have = byId.get(s.id);
-                if (!have || (Number(s.editedAt) || 0) > (Number(have.editedAt) || 0)) byId.set(s.id, s);
+                const wins = !have || (Number(s.editedAt) || 0) > (Number(have.editedAt) || 0);
+                const kept = wins ? s : have, phases = have && !phasesOf(kept) && phasesOf(wins ? have : s);
+                byId.set(s.id, phases ? Object.assign({}, kept, { phases }) : kept);
             }
         }
         return [...byId.values()].sort((x, y) => (tsOf(x, tsKey) - tsOf(y, tsKey)) || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
@@ -99,6 +107,7 @@
         if (!out.clearedAt) delete out.clearedAt;
         if (!out.deletedIds.length) delete out.deletedIds;
         if (remote.importKey && !out.importKey) out.importKey = remote.importKey;
+        if (remote.daily) out.daily = true;
         return out;
     }
 
@@ -127,6 +136,7 @@
     const stripTimer = s => {
         const o = { id: s.id, time: s.time };
         for (const k of ['penalty', 'scramble', 'event', 'timestamp', 'editedAt', 'addedAt', 'comment']) if (s[k] !== undefined && s[k] !== '') o[k] = s[k];
+        if (phasesOf(s)) o.phases = phasesOf(s);
         return o;
     };
     const stripVcube = s => {
@@ -166,7 +176,7 @@
                 if (local && r.v === timerFp(local)) { seen.timer[sid] = r.v; continue; }
                 const solves = [];
                 for (let i = 0; i < (r.chunks || 0); i++) solves.push(...((await api.part(`t_${sid}_${i}`)) || []));
-                pulled[sid] = { id: sid, name: r.name, event: r.event, createdAt: r.createdAt, updatedAt: r.updatedAt, importKey: r.importKey, deletedIds: r.deletedIds, clearedAt: r.clearedAt, solves, v: r.v };
+                pulled[sid] = { id: sid, name: r.name, event: r.event, createdAt: r.createdAt, updatedAt: r.updatedAt, importKey: r.importKey, daily: r.daily, deletedIds: r.deletedIds, clearedAt: r.clearedAt, solves, v: r.v };
             }
         }
         const rv = index.vcube;
@@ -242,7 +252,7 @@
                     for (let i = cs.length; i < ((r && r.chunks) || 0); i++) parts[`t_${sid}_${i}`] = null;
                     idx[`timer/${sid}`] = {
                         v, name: s.name || '', event: s.event || '333', createdAt: s.createdAt || 0, updatedAt: s.updatedAt || 0,
-                        importKey: s.importKey || undefined, chunks: cs.length, count: (s.solves || []).length,
+                        importKey: s.importKey || undefined, daily: s.daily ? true : undefined, chunks: cs.length, count: (s.solves || []).length,
                         deletedIds: s.deletedIds || [], clearedAt: s.clearedAt || 0,
                     };
                     pendingSeen[sid] = v;

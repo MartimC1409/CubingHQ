@@ -140,6 +140,7 @@
             if (!raw) return false;
             const data = JSON.parse(raw);
             if (data && data.sessions) {
+                _lastRaw = raw;
                 TSTATE.sessions = data.sessions;
                 TSTATE.sessionOrder = data.sessionOrder || Object.keys(data.sessions);
                 if (data.settings) Object.assign(TSTATE.settings, data.settings);
@@ -152,6 +153,51 @@
             }
         } catch (e) { console.warn('Failed to load timer data', e); }
         return false;
+    }
+
+    // What this tab last read from the storage or wrote to it. When something
+    // else is there, another tab has saved since.
+    let _lastRaw = null;
+
+    /**
+     * Brings in what another tab saved since this one last looked: a session
+     * changed only there is taken as it is there, one changed in both is
+     * merged solve by solve, as the account sync does. Without this, each tab
+     * would write its own list over the other's.
+     */
+    function takeStored() {
+        let stored, base;
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw || raw === _lastRaw) return;
+            stored = JSON.parse(raw);
+            if (!stored || !stored.sessions) return;
+            base = (_lastRaw && JSON.parse(_lastRaw)) || { sessions: {} };
+            _lastRaw = raw;
+        } catch (e) { return; }
+        const active = getSession(), event = active && active.event;
+        const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+        const merge = window.ChqSync && window.ChqSync.mergeSession;
+        const sessions = {};
+        for (const id of new Set([...Object.keys(TSTATE.sessions), ...Object.keys(stored.sessions)])) {
+            const here = TSTATE.sessions[id], there = stored.sessions[id], was = base.sessions[id];
+            if (same(there, was)) { if (here) sessions[id] = here; }          // not touched there
+            else if (same(here, was)) { if (there) sessions[id] = there; }    // not touched here
+            else if (here && there && merge) sessions[id] = merge(here, there);
+            else sessions[id] = here || there;                                // deleted on one side, changed on the other
+        }
+        // Each tab deleted what the other had left: one session has to stay.
+        if (!Object.keys(sessions).length) return;
+        const order = same(TSTATE.sessionOrder, base.sessionOrder) ? stored.sessionOrder || [] : TSTATE.sessionOrder;
+        TSTATE.sessionOrder = [...new Set([...order, ...Object.keys(sessions)])].filter(id => sessions[id]);
+        TSTATE.sessions = sessions;
+        if (_pbNotice) _pbNotice.sess = sessions[_pbNotice.sess.id] || _pbNotice.sess;
+        if (!sessions[TSTATE.activeSession]) TSTATE.activeSession = TSTATE.sessionOrder[0];
+        if (pbCache) pbCache.invalidate();
+        // A scramble of another event is no use to the session now open.
+        const now = getSession();
+        if (now && now.event !== event && !isBusy()) rollScramble(now.event);
+        renderAll();
     }
 
     let saveTimer = null;
@@ -172,18 +218,62 @@
     function saveState(debouncedMs = 0) {
         if (saveTimer) clearTimeout(saveTimer);
         saveTimer = setTimeout(() => {
-            try {
-                const data = {
-                    sessions: TSTATE.sessions,
-                    sessionOrder: TSTATE.sessionOrder,
-                    settings: TSTATE.settings,
-                    activeSession: TSTATE.activeSession,
-                };
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-            } catch (e) { console.warn('Failed to save timer data', e); }
+            if (!writeNow()) warnUnsaved();
             // The account sync (sync.js) takes it from here.
             document.dispatchEvent(new CustomEvent('cs-timer-saved'));
         }, debouncedMs);
+    }
+
+    // Up for as long as the times made here are not being saved.
+    let _unsaved = null;
+
+    function hideUnsaved() {
+        if (_unsaved) _unsaved.remove();
+        _unsaved = null;
+    }
+
+    function warnUnsaved() {
+        const surface = timerTapSurface();
+        if (_unsaved || !surface) return;
+        _unsaved = document.createElement('div');
+        _unsaved.className = 'cs-unsaved';
+        _unsaved.setAttribute('role', 'alert');
+        surface.parentNode.insertBefore(_unsaved, surface);
+        renderUnsaved();
+    }
+
+    function renderUnsaved() {
+        if (!_unsaved) return;
+        const text = document.createElement('p');
+        text.textContent = T('timer.unsaved', "Your new times are not being saved: this browser's storage is full or blocked. Export a copy before you close this page.");
+        const button = (label, onClick) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'cs-undo-btn';
+            btn.textContent = label;
+            btn.addEventListener('click', onClick);
+            return btn;
+        };
+        _unsaved.textContent = '';
+        _unsaved.append(text,
+            button(T('timer.unsavedExport', 'Export a copy'), exportJSON),
+            button(T('timer.unsavedFree', 'Free up space'), freeSpace));
+    }
+
+    // Scrambles take most of the room. The older solves give theirs up, and
+    // only when asked: the times stay.
+    function freeSpace() {
+        if (!confirm(T('timer.unsavedFreeConfirm', 'Remove the scrambles of your older times? The times stay, and so do the scrambles of the latest 200 in each session. If you are signed in, they are removed from your account too.'))) return;
+        const taken = [];
+        for (const sess of Object.values(TSTATE.sessions)) {
+            for (const s of sess.solves.slice(0, -200)) { taken.push([s, s.scramble]); delete s.scramble; }
+        }
+        if (!writeNow()) {
+            // For nothing: they go back.
+            for (const [s, scramble] of taken) s.scramble = scramble;
+            alert(T('timer.unsavedStill', 'There is still not enough room. Export a copy, and delete a session you no longer need.'));
+        }
+        renderSolveList();
     }
 
     // ========== SESSION HELPERS ==========
@@ -274,7 +364,7 @@
     function pbsChanged() { if (pbCache) pbCache.invalidate(); hidePBToast(); }
 
     let _pbToastTimer = null;
-    let _pbNotice = null;        // { sess, id, gained, btn, sharing, tabbed }, while the notice is up
+    let _pbNotice = null;        // { sess, id, gained, btn, sharing, tabbed, had }, while the notice is up
     function hidePBToast() {
         clearTimeout(_pbToastTimer);
         _pbNotice = null;
@@ -320,6 +410,7 @@
         const pbs = { single: 0, ao5: 0, ao12: 0, ao100: 0 };
         for (const g of gained) pbs[g.kind] = g.before;
         showNewPB(window.TimerPBs.afterSolve(pbs, sess.solves, isMo3Event(sess.event)), gained);
+        showMilestones(notice.had, sess.event, gained);
     }
 
     /** What goes in the picture (timer-share.js): the first record whole, the others in a line each. */
@@ -361,6 +452,33 @@
             if (done === 'shared' || done === 'saved') hidePBToast(); else expirePBToast();
         });
         return btn;
+    }
+
+    // A milestone (timer-achievements.js) goes in the same notice as a PB: a solve
+    // never gives two. What there was before it, and then what it gave.
+    function milestonesBefore(event) {
+        hidePBToast();
+        return window.Achievements ? window.Achievements.earned(event) : null;
+    }
+    /** @param all as in showNewPB, for a notice without a PB */
+    function showMilestones(had, event, all = []) {
+        const el = document.getElementById('cs-pb-toast');
+        if (!el || !had || TSTATE.settings.pbNotice === false) return;
+        const text = window.Achievements.notice(had, event);
+        if (text) {
+            if (!_pbNotice) {
+                const sess = getSession();
+                el.innerHTML = '';
+                _pbNotice = { sess, id: sess.solves[sess.solves.length - 1].id, gained: all, btn: null, sharing: false, tabbed: false };
+            }
+            const item = `<span class="cs-pb-item">${window.Achievements.ICON}<b>${esc(T('ach.new', 'Achievement: {name}').replace('{name}', text))}</b></span>`;
+            if (_pbNotice.btn) _pbNotice.btn.insertAdjacentHTML('beforebegin', item);
+            else el.insertAdjacentHTML('beforeend', item);
+            el.hidden = false;
+            expirePBToast();
+        }
+        // For recheckPB.
+        if (_pbNotice) _pbNotice.had = had;
     }
 
     // ========== PHASE / TIMER LOGIC ==========
@@ -588,9 +706,11 @@
                 penalty: penalty || '',
                 timestamp: Date.now(),
             };
+            const had = milestonesBefore(sess.event);
             if (pbCache) pbCache.get(sess.event);        // the records before this solve
             sess.solves.push(solve);
             if (pbCache) showNewPB(pbCache.solveAdded(sess));
+            showMilestones(had, sess.event);
             // Let listeners (the AI Coach's drill runner) react to a finished
             // solve without polling the session array.
             document.dispatchEvent(new CustomEvent('cs-solve-recorded', {
@@ -717,6 +837,7 @@
         if (isTypingTarget(e.target)) return;
         // Keys pressed on the Undo button are the button's.
         if (_undo && _undo.bar.contains(e.target)) return;
+        if (_unsaved && _unsaved.contains(e.target)) return;
         // It is up for seconds only: the first Tab goes straight to it.
         if (e.key === 'Tab' && !e.shiftKey && _undo && !_undo.tabbed) {
             e.preventDefault();
@@ -774,6 +895,7 @@
         if (_average || isTypingTarget(e.target)) return;
         if (_undo && _undo.bar.contains(e.target)) return;
         if (_pbNotice && e.target === _pbNotice.btn) return;
+        if (_unsaved && _unsaved.contains(e.target)) return;
         if (isCardKey(e)) return;
         if (TSTATE.settings.useManualEntry) return;
         if (e.code === 'Space') {
@@ -880,6 +1002,8 @@
     }
 
     function markLastSolvePenalty(penalty) {
+        // A hand on the keyboard to stop the clock must not touch the solve before.
+        if (isBusy()) return;
         const sess = getSession();
         if (!sess || sess.solves.length === 0) return;
         const last = sess.solves[sess.solves.length - 1];
@@ -1010,6 +1134,7 @@
         }
         const sess = getSession();
         if (!sess) return;
+        const had = milestonesBefore(sess.event);
         if (pbCache) pbCache.get(sess.event);
         sess.solves.push({
             id: uid(),
@@ -1020,6 +1145,7 @@
             timestamp: Date.now(),
         });
         if (pbCache) showNewPB(pbCache.solveAdded(sess));
+        showMilestones(had, sess.event);
         input.value = '';
         rollScramble(sess.event);
         saveState(50);
@@ -1554,6 +1680,7 @@
                 <dl class="cs-pbs-grid">
                     ${cell(T('pb.single', 'Single'), pb.single, fmt)}${cell(avgLabel, pb.ao5, fmtMean, 'ao5')}${cell('Ao12', pb.ao12, fmtMean, 'ao12')}${cell('Ao100', pb.ao100, fmtMean, 'ao100')}
                 </dl>
+                ${window.Achievements ? window.Achievements.button() : ''}
             </div>`;
     }
 
@@ -1843,15 +1970,26 @@
     // only gets the solves it did not have, so importing again later just
     // brings the new times over.
     function writeNow(from = TSTATE) {
+        const seen = _lastRaw;
+        takeStored();
         try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            const raw = JSON.stringify({
                 sessions: from.sessions,
                 sessionOrder: from.sessionOrder,
                 settings: from.settings,
                 activeSession: from.activeSession,
-            }));
+            });
+            localStorage.setItem(STORAGE_KEY, raw);
+            _lastRaw = raw;
+            hideUnsaved();
             return true;
-        } catch (e) { return false; }
+        } catch (e) {
+            // Nothing was written: what another tab saved is still to be brought in,
+            // should this tab go back to what it had (importCsTimer).
+            _lastRaw = seen;
+            console.warn('Failed to save timer data', e);
+            return false;
+        }
     }
 
     function importCsTimer(data) {
@@ -2077,6 +2215,13 @@
         closeSolveCard();
         renderAll();
         renderPhaseBadge();
+        renderUnsaved();
+    });
+
+    // Another tab saved: show its times here too. In the middle of a solve it
+    // waits; they are brought in when that solve is saved.
+    if (window.addEventListener) window.addEventListener('storage', (e) => {
+        if (e.key === STORAGE_KEY && TSTATE.loaded && !isBusy()) takeStored();
     });
 
     // ---------- Smart cube hooks (used by smartcube.js) ----------
@@ -2143,6 +2288,7 @@
     // ---- the account sync (sync.js) ---------------------------------
     // The sessions as they are now, read and written back synchronously.
     function getSyncData() {
+        takeStored();
         return { sessions: TSTATE.sessions, sessionOrder: TSTATE.sessionOrder };
     }
     async function applySyncData(data) {
@@ -2153,7 +2299,7 @@
         }
         if (!TSTATE.sessions[TSTATE.activeSession]) TSTATE.activeSession = TSTATE.sessionOrder[0];
         pbsChanged();
-        writeNow();
+        if (!writeNow()) warnUnsaved();
         renderAll();
     }
     function isBusy() {
@@ -2182,6 +2328,7 @@
         exportJSON,
         exportCSV,
         getHeadlineStats: () => _headlineStats,
+        getRecords: (event) => (pbCache ? pbCache.get(event) : null),
         closeSolve: closeSolveCard,
         // Smart cube integration
         smartStart,

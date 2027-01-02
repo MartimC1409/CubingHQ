@@ -1210,6 +1210,31 @@ a.cs-btn-block { display: block; box-sizing: border-box; text-align: center; tex
 @media (max-width: 850px) { body > .cs-undo { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); } }
 @media (prefers-reduced-motion: reduce) { .cs-undo { animation: none; } }
 
+/* The times are not being saved: stays up until they are. */
+.cs-unsaved {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: min(620px, 100%);
+    box-sizing: border-box;
+    margin: 10px auto;
+    padding: 12px 16px;
+    border: 2px solid var(--clr-danger, #ef4444);
+    border-radius: 16px;
+    color: var(--clr-text);
+    background: var(--clr-bg-elevated, var(--clr-bg));
+    font-size: 0.9rem;
+    line-height: 1.45;
+}
+.cs-unsaved p { flex: 1 1 100%; margin: 0; }
+/* The phone has no height to spare: the clock is right under it. */
+@media (max-width: 850px) {
+    .cs-unsaved { flex-shrink: 0; gap: 6px; margin: 4px auto 8px; padding: 8px 10px; font-size: 0.8rem; line-height: 1.35; }
+    .cs-unsaved .cs-undo-btn { padding: 0 12px; }
+}
+
 /* ---- The times behind an average ----
    Every average in the stats is a button that opens them. */
 .cs-avg-btn {
@@ -1474,3 +1499,63 @@ button.cs-solve-time:focus-visible { outline: 2px solid var(--clr-primary); outl
 .cs-card-error { font-size: 0.8rem; color: var(--clr-danger); }
 .cs-card-error[hidden] { display: none; }
 .cs-card .cs-card-delete { color: var(--clr-danger); }
+
+/* ---- Achievements (timer-achievements.js) ----
+   A button under the personal bests, and the list it opens: a window of
+   its own, like the times behind an average. */
+.ach-icon { flex: none; }
+.ach-open {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    min-height: 40px;
+    margin-top: 8px;
+    border: 1px solid var(--clr-border);
+    border-radius: 8px;
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--clr-text);
+    background: none;
+    cursor: pointer;
+}
+.ach-open .ach-icon { width: 16px; height: 16px; color: #e9b949; }
+.ach-open:hover { border-color: #e9b949; }
+.ach-open:focus-visible, .ach-close:focus-visible, .ach-list:focus-visible { outline: 2px solid var(--clr-primary); outline-offset: -2px; }
+.ach-dialog {
+    width: min(520px, calc(100vw - 24px));
+    max-height: min(720px, calc(100dvh - 24px));
+    margin: auto;
+    padding: 20px;
+    border: 1px solid var(--clr-border);
+    border-radius: 16px;
+    color: var(--clr-text);
+    background: var(--clr-bg-elevated, var(--clr-bg));
+    box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .7);
+}
+.ach-dialog[open] { display: flex; flex-direction: column; }
+.ach-dialog::backdrop { background: rgba(0, 0, 0, .55); }
+.ach-dialog h2 { margin: 0; padding-right: 44px; font-size: 1.15rem; font-weight: 750; }
+.ach-count { margin: 4px 0 0; font-weight: 700; color: #e9b949; }
+.ach-note { margin: 4px 0 12px; font-size: 0.8rem; color: var(--clr-text-secondary); }
+.ach-close { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; border: 0; border-radius: 999px; font-size: 1.5rem; line-height: 1; color: var(--clr-text-secondary); background: none; cursor: pointer; }
+.ach-close:hover { color: var(--clr-text); }
+.ach-list { flex: 0 1 auto; min-height: 0; margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; border-block: 1px solid var(--clr-border); }
+.ach-list li { display: flex; align-items: center; gap: 12px; padding: 10px 4px; }
+.ach-list li + li { border-top: 1px solid var(--clr-border); }
+.ach-list div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ach-list span { font-size: 0.8rem; color: var(--clr-text-secondary); }
+.ach-list .ach-left { font-variant-numeric: tabular-nums; color: var(--clr-text); }
+.ach-list .ach-icon { color: var(--clr-text-muted); }
+.ach-list .is-done .ach-icon, .ach-done { color: #e9b949; }
+.ach-done { font-size: 0.8rem; }
+[data-theme="light"] .ach-open .ach-icon, [data-theme="light"] .ach-count,
+[data-theme="light"] .ach-list .is-done .ach-icon, [data-theme="light"] .ach-done { color: #8a6100; }
+.cs-pb-item .ach-icon { width: 16px; height: 16px; margin-right: 5px; vertical-align: -3px; }
+.cs-pb-item .ach-icon + b { font-family: inherit; }
+/* A short phone: the line of an achievement comes from what the PBs beat. */
+@media (max-width: 768px) and (max-height: 760px) {
+    .cs-pb-toast:has(.ach-icon) small { display: none; }
+}
