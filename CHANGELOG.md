@@ -2,6 +2,16 @@
 
 ## 2 de janeiro de 2027
 
+### Telemóvel: o site todo mais fácil de usar com o dedo
+- **Nada começa tapado pela barra de cima:** no telemóvel, o topo de Início, Simulação, Recordes, Notícias, Algoritmos, Aprender a resolver e de outras páginas ficava por baixo dela.
+- **O iPhone já não aproxima a página ao tocar num campo:** todos os campos e listas têm letra de 16 px nos ecrãs táteis.
+- **Botões com altura para o dedo:** filtros, separadores, opções dos treinos, controlos dos cubos animados e links do rodapé passam a 44 px, ou a 40 px nas jogadas soltas. Com rato fica tudo como estava.
+- **Timer com o telemóvel deitado:** o cubo, o relógio e as médias ficam lado a lado. Antes o relógio aparecia por cima dos botões e das médias. Nos telemóveis maiores, o relógio vem antes do desenho do scramble e vê-se sem descer.
+- **Cubo virtual com o telemóvel deitado, no modo Livre:** o título e a dica dão lugar ao cubo, que já não fica por cima do texto.
+- **Ecrãs estreitos:** o menu de Sobre, Contacto, Privacidade, Termos, Cookies e Reembolsos já não sai do ecrã, e na prática de algoritmos volta a ver-se o tempo de espera escolhido.
+- **Letras mais pequenas do site** (barra de baixo, nomes das médias, etiquetas) um pouco maiores no telemóvel.
+- `scripts/test_mobile_fit.js` confirma as regras de que isto depende.
+
 ### Moedas e coleção
 - **Ganham-se moedas por participar:** 10 por cada desafio diário e 50 por cada semana da liga, com sessão iniciada. O tempo não conta, e um DNF vale o mesmo. O que já tinhas feito também conta.
 - **Página nova "Coleção"** (`#collection`), a que se chega pela conta. Mostra o saldo, como se ganham moedas e 11 itens: seis temas para o cubo virtual e cinco molduras para o perfil público. Cada um vê-se antes de o teres, e o site pergunta antes de gastar.
