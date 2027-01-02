@@ -18,7 +18,11 @@ function check(label, cond, extra) {
 }
 
 const on = {}, stored = {};
-const element = () => ({ hidden: true, innerHTML: '', on: {}, setAttribute() { }, addEventListener(type, fn) { this.on[type] = fn; } });
+const element = () => ({
+    hidden: true, innerHTML: '', on: {}, setAttribute() { }, contains: () => false, querySelector: () => null,
+    // The panel listens to clicks twice: for the attempt and for the calendar.
+    addEventListener(type, fn) { const first = this.on[type]; this.on[type] = first ? (e) => { first(e); fn(e); } : fn; },
+});
 const nodes = { 'cs-daily': element(), 'cs-btn-daily': element() };
 const window = {
     document: {

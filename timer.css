@@ -1406,6 +1406,7 @@ a.cs-btn-block { display: block; box-sizing: border-box; text-align: center; tex
 .cs-daily-go { margin-top: 10px; }
 .cs-daily-mine { margin: 10px 0 0; font-size: .9rem; color: var(--clr-text-secondary); }
 .cs-daily-mine b { font-family: var(--font-mono); color: var(--clr-primary); }
+.cs-daily-streak { margin: 6px 0 0; font-size: .9rem; font-weight: 650; color: var(--clr-text); }
 .cs-daily-msg { margin: 8px 0 0; font-size: .85rem; font-weight: 600; color: var(--clr-primary); }
 .cs-daily-ask { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .cs-daily-ask button { min-width: 64px; min-height: 44px; justify-content: center; }
@@ -1415,6 +1416,22 @@ a.cs-btn-block { display: block; box-sizing: border-box; text-align: center; tex
 .cs-daily-board li.is-me { background: color-mix(in srgb, var(--clr-primary) 12%, transparent); }
 .cs-daily-n { font-family: var(--font-mono); color: var(--clr-text-muted); text-align: right; }
 .cs-daily-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--clr-text); }
+/* The timer never scrolls: the panel does, and leaves it room for the solve. */
+.cs-daily { flex-shrink: 0; max-height: 36vh; max-height: 36dvh; overflow-y: auto; overscroll-behavior: contain; }
+@media (max-width: 850px) { .cs-daily { max-height: max(150px, calc(100vh - 550px)); max-height: max(150px, calc(100dvh - 550px)); } }
+.cs-daily-cal { max-width: 330px; margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--clr-border); }
+.cs-daily-cal-head { display: flex; align-items: center; justify-content: space-between; }
+.cs-daily-month { margin: 0; font-size: .88rem; font-weight: 650; color: var(--clr-text); }
+.cs-daily-month::first-letter { text-transform: uppercase; }
+.cs-daily-nav { width: 44px; height: 40px; border: 0; border-radius: 10px; background: none; color: var(--clr-text); font-size: 1.3rem; line-height: 1; cursor: pointer; }
+.cs-daily-nav:disabled { opacity: .3; cursor: default; }
+.cs-daily-week, .cs-daily-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; margin: 0; padding: 0; list-style: none; text-align: center; }
+.cs-daily-week { font-size: .72rem; color: var(--clr-text-muted); }
+.cs-daily-days span, .cs-daily-days button { display: grid; place-items: center; box-sizing: border-box; width: 100%; height: 40px; padding: 0; border: 1px solid transparent; border-radius: 10px; font: 500 .84rem var(--font-mono); color: var(--clr-text-muted); }
+.cs-daily-days button { background: color-mix(in srgb, var(--clr-primary) 18%, transparent); color: var(--clr-text); font-weight: 750; cursor: pointer; }
+.cs-daily-days .is-today > * { border-color: var(--clr-text-muted); }
+.cs-daily-days button:hover, .cs-daily-days button[aria-pressed="true"] { border-color: var(--clr-primary); }
+.cs-daily-nav:focus-visible, .cs-daily-days button:focus-visible { outline: 2px solid var(--clr-primary); outline-offset: 2px; }
 .cs-daily-board b { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 
 /* ---- CFOP phase times by hand (timer-phases.js) ---- */
