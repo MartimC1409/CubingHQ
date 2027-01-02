@@ -5336,3 +5336,92 @@ a.install-go { text-decoration: none; }
 .avm-actions { align-self: stretch; margin-top: 6px; } .avm-actions .lu-btn { flex: 1; }
 /* Beside it, where there is room: a laptop then shows Save without scrolling. */
 @media (min-width: 600px) { .avm-top { flex-direction: row; gap: 20px; } }
+
+/* ---- Phones: reach, read and type on every page ----
+   By the kind of pointer where it is about fingers, so a mouse keeps the
+   compact controls, and by the size of the screen where it is about room.
+   Some sizes here are also set by an id or in a style attribute, and
+   trainers.css and timer.css load after this file: hence the !important. */
+@media (pointer: coarse) {
+    /* iOS zooms the page into a field whose text is under 16px, and leaves it
+       zoomed. The fields that are larger on purpose are left alone. */
+    input:not([type="checkbox"], [type="radio"], [type="range"], .battle-typing-input, .cs-manual-input, .vd-code-input, #manual-time-input, #fight-join-code),
+    select, textarea { font-size: 16px !important; }
+
+    .records-filter-chip, .battle-filter-chip, .alg-group-chip, .alg-status, .alg-status-seg button, .alg-progress-reset,
+    .g3d-chip, .tr-chip, .tut-tab, .zb-tab, .vcube-mode, .trainer-back-btn, .trainer-action-btn,
+    .cs-mtop-chip, .site-footer-linkbtn { min-height: 44px; }
+    .trainer-icon-btn, .gc-btn, #timer-view .cs-mtop-icon, .cs-sheet-close, .vcube-keys-close { width: 44px; height: 44px; flex-shrink: 0; }
+    .tr-chip { min-width: 44px; }
+    .gc-chip { min-width: 40px; min-height: 40px; }
+    .tut-toc-link { min-height: 44px; }
+
+    .site-footer-nav { gap: 0 var(--space-lg); }
+    .site-footer-nav a, .page-topbar-links a, .page-topbar-brand { display: inline-flex; align-items: center; min-height: 44px; }
+    .page-topbar { padding-block: 4px; }
+    .alg-mine summary, #trainers-view summary { padding-block: 12px; }
+    .tr-check { min-height: 44px; }
+}
+
+@media (max-width: 850px) {
+    /* The smallest labels: capitals of 9 and 10px were hard to read. */
+    .nav-links .nav-btn { font-size: .7rem; letter-spacing: 0; white-space: normal; text-align: center; }
+    .records-stat-label, .records-filter-label, .alg-trainer-scramble-label, .sor-ev-name, .vg-club-tag, .news-badge,
+    #timer-view .cs-mstat span { font-size: .7rem; }
+    #timer-view .cs-mtop-chip { min-width: 0; }
+    .cs-sheet .cs-setting-row select.cs-input { width: auto; max-width: 190px; }
+}
+
+/* The bar is fixed over the page: these start below it too. */
+@media (max-width: 768px) {
+    #home-view, #setup-view, #dashboard-view, #profile-view, #records-view, #sor-view, #fights-view, #news-view,
+    #algorithms-view, #practice-view, #tutorial-view { padding-top: calc(58px + env(safe-area-inset-top, 0px)); }
+}
+
+@media (max-width: 480px) {
+    /* Algorithm practice: the settings go to a line of their own, and the
+       choice of the hold keeps its width. */
+    .alg-trainer-topbar { flex-wrap: wrap; gap: 8px; padding: 8px 12px; }
+    .trainer-topbar-center { flex: 1 0 130px; text-align: center; }
+    .trainer-topbar-center + div { margin-left: auto; }
+    #hold-time-select { width: auto; min-width: 72px; }
+    .trainer-back-btn { padding-inline: 8px; }
+}
+
+/* The information pages: on a narrow phone the links go under the name. */
+@media (max-width: 400px) {
+    .page-topbar { flex-wrap: wrap; row-gap: 0; padding-inline: 16px; }
+    .page-topbar-links { flex: 1 0 100%; justify-content: space-between; gap: 8px; }
+    .page-wrap a { overflow-wrap: anywhere; }
+}
+
+/* A phone on its side: the cube, the clock and the averages in one row. */
+@media (min-width: 500px) and (max-width: 850px) and (max-height: 500px) {
+    #timer-view .cstimer-center { display: grid; grid-template: auto auto minmax(0, 1fr) / 132px minmax(0, 1fr) 156px; column-gap: 10px; }
+    #timer-view :is(.cs-mtop, .cs-scramble-bar) { grid-column: 1 / -1; }
+    #timer-view .cs-mtop { padding: 2px 0; }
+    #timer-view .cs-scramble-bar { flex-direction: row; gap: 12px; }
+    #timer-view .cs-scramble-text { flex: 1; font-size: 1rem; }
+    #timer-view .cs-scramble-actions { width: auto; flex-wrap: nowrap; }
+    #timer-view .cs-mcards { display: contents; }
+    #timer-view .cs-mcard { grid-row: 3; align-self: center; padding: 6px; }
+    #timer-view .cs-mcard-cube { grid-column: 1; min-height: 0; }
+    #timer-view .cs-mcard-stats { grid-column: 3; }
+    #timer-view :is(.cs-timer-display-area, .cs-manual-entry) { grid-area: 3 / 2; }
+    #timer-view .cs-timer-display { font-size: clamp(2.8rem, 20vh, 5rem); }
+}
+
+/* A larger phone on its side has the page of a computer, and not its height:
+   the clock comes before the preview of the scramble. */
+@media (min-width: 851px) and (max-height: 500px) and (pointer: coarse) {
+    #timer-view :is(#cs-twisty, #cs-sq1-diagram) { order: 1; }
+}
+
+/* The virtual cube on its side: the title and the hint give their room to it. */
+@media (max-height: 500px) and (orientation: landscape) {
+    .vcube-title, .vcube-hint { display: none; }
+    .vcube-modes { margin-top: 0; }
+    .vcube-mode { min-height: 36px; }
+    .vcube-container .vcube-status, .vcube-container .vcube-actions, .vcube-stage { margin-top: 4px; }
+    html.vcube-lock #vcube-view:not([data-mode="learn"], [data-mode="cases"], [data-mode="duel"]) .vcube-status { position: absolute; left: 16px; bottom: 22px; max-width: calc(50% - 130px); margin: 0; }
+}

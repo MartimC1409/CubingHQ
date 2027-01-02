@@ -17,6 +17,8 @@
     'use strict';
 
     const BREAKPOINT = 850;
+    // The same words as the rule in emerald-ui.css that puts all in one row.
+    const SIDEWAYS = '(min-width: 500px) and (max-width: 850px) and (max-height: 500px)';
 
     let applied = false;
     let sheets = null;              // { times, settings, backdrop }
@@ -261,7 +263,9 @@
             ? bar.getBoundingClientRect().height
             : 0;
         const h = window.innerHeight - top - barH;
-        layout.style.height = Math.max(320, Math.floor(h)) + 'px';
+        // On its side a phone has less than that, and its layout needs less.
+        const least = window.matchMedia(SIDEWAYS).matches ? 190 : 320;
+        layout.style.height = Math.max(least, Math.floor(h)) + 'px';
     }
 
     // ---------- apply / unapply ----------
