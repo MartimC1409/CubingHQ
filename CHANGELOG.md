@@ -2,6 +2,11 @@
 
 ## 2 de janeiro de 2027
 
+### Estudo do cube.academy e maquetes para a página Aprender
+- **Relatório em `docs/cube-academy-relatorio.md`**, com três mudanças a fazer primeiro e doze ideias por prioridade.
+- **Quatro maquetes em `docs/cube-academy-layouts/`:** duas versões da página Aprender, uma aula e a página inicial de quem chega pela primeira vez.
+- **O site não muda:** a pasta `docs/` não é publicada.
+
 ### Moedas e coleção
 - **Ganham-se moedas por participar:** 10 por cada desafio diário e 50 por cada semana da liga, com sessão iniciada. O tempo não conta, e um DNF vale o mesmo. O que já tinhas feito também conta.
 - **Página nova "Coleção"** (`#collection`), a que se chega pela conta. Mostra o saldo, como se ganham moedas e 11 itens: seis temas para o cubo virtual e cinco molduras para o perfil público. Cada um vê-se antes de o teres, e o site pergunta antes de gastar.

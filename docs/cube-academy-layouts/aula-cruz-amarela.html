@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="pt-PT" data-theme="dark" data-accent="green">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Aula: a cruz amarela | Maquete CubingHQ</title>
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../style.css">
+<link rel="stylesheet" href="../../launch-ui.css">
+<link rel="stylesheet" href="../../emerald-ui.css">
+<link rel="stylesheet" href="maquetas.css">
+<style>
+.crumb { padding: 22px 0 14px; font-size: .9rem; color: var(--clr-text-muted); }
+.class { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 20px 40px; align-items: start; }
+.class > * { min-width: 0; }
+.head { grid-column: 1 / -1; }
+.bar8 { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; margin: 20px 0 6px; }
+.bar8 a { height: 36px; display: grid; place-items: center; border-radius: 8px; background: var(--clr-surface); color: var(--clr-text-secondary); font: 700 .85rem var(--vg-mono); text-decoration: none; }
+.bar8 a[aria-current] { background: var(--clr-primary-solid); color: #fff; }
+.cube { grid-column: 2; grid-row: 2 / span 3; position: sticky; top: 84px; padding: 16px; }
+.cube .gc-stage { width: min(100%, 290px); }
+.tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.tabs button { min-height: 44px; border: 1px solid var(--clr-border); border-radius: 10px; background: none; color: var(--clr-text-secondary); font-weight: 650; cursor: pointer; }
+.tabs button[aria-pressed="true"] { border-color: transparent; background: var(--clr-primary-solid); color: #fff; }
+#hold { margin-top: 12px; min-height: 4.5em; line-height: 1.5; color: var(--clr-text-secondary); }
+.part { grid-column: 1; }
+.part + .part { padding-top: 24px; border-top: 1px solid var(--clr-border); }
+.part p { margin-top: 10px; line-height: 1.65; color: var(--clr-text-secondary); }
+.part strong { color: var(--clr-text); }
+.cases { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
+.cases figure { margin: 0; text-align: center; }
+.cases figcaption { margin-top: 6px; font-size: .9rem; color: var(--clr-text-secondary); }
+.top9 { width: 100%; max-width: 104px; }
+.m-alg { margin-top: 16px; }
+.acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.quiz { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 20px; align-items: center; margin-top: 16px; padding: 18px; }
+.quiz .top9 { max-width: 132px; }
+.quiz .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.quiz p { min-height: 3.2em; }
+.reps { display: flex; gap: 8px; margin-top: 14px; }
+.reps button { width: 48px; height: 48px; border: 1px solid var(--clr-border-active); border-radius: 12px; background: none; color: var(--clr-text); font-weight: 700; cursor: pointer; }
+.reps button[aria-pressed="true"] { background: var(--clr-primary-solid); color: #fff; }
+.nextprev { display: flex; gap: 12px; justify-content: space-between; margin-top: 40px; }
+@media (max-width: 860px) { .class { display: flex; flex-direction: column; align-items: stretch; } .cube { order: 1; position: static; } .head { order: 0; } .part { order: 2; } .nextprev { display: grid; grid-template-columns: minmax(0, 1fr); } .nextprev .m-btn--main { order: -1; } .cube .gc-stage { width: min(100%, 230px); } }
+@media (max-width: 480px) { .quiz { grid-template-columns: minmax(0, 1fr); justify-items: center; } .quiz > div { width: 100%; text-align: center; } .cases { grid-template-columns: repeat(2, minmax(0, 1fr)); } .acts .m-btn { width: 100%; } }
+</style>
+</head>
+<body data-place="learn">
+<main class="m-wrap">
+<p class="crumb"><a href="learn-a-percurso.html">Aprender</a> / Primeiro cubo</p>
+<div class="class">
+<header class="head"><h1>A cruz amarela</h1><p class="m-lede">Ficas com uma cruz amarela em cima. Para já, ignora os cantos e as cores dos lados.</p>
+<nav class="bar8" aria-label="Passos do método"></nav><p class="m-note">Passo 5 de 8. Precisas de ter as duas primeiras camadas feitas.</p></header>
+<section class="cube m-card" aria-label="Cubo 3D"><div class="tabs" role="group" aria-label="Caso no cubo"><button data-case="line">Linha</button><button data-case="l">L</button><button data-case="dot">Ponto</button></div><div id="cube"></div><p id="hold" role="status"></p></section>
+<section class="part" aria-labelledby="h1"><h2 id="h1">1. Olha só para as arestas</h2><p>Conta as <strong>arestas</strong> amarelas à volta do centro. Os cantos não contam, mesmo que sejam amarelos. Vês sempre um destes quatro desenhos.</p><div class="cases" id="cases"></div></section>
+<section class="part" aria-labelledby="h2"><h2 id="h2">2. A mesma sequência serve para todos</h2><p>Abre com a frente, faz os quatro movimentos que já conheces da primeira camada e fecha com a frente.</p><div class="m-alg" aria-label="F R U R' U' F'"><span>F</span><span>R U R' U'</span><span>F'</span></div><div class="acts"><button class="m-btn m-btn--main" id="play">Ver no cubo</button><button class="m-btn" id="copy">Copiar</button></div><p>A ordem é sempre <strong>ponto, L, linha, cruz</strong>. Se fizeres a sequência e aparecer o desenho seguinte, estás no bom caminho.</p></section>
+<section class="part" aria-labelledby="h3"><h2 id="h3">3. Pratica</h2><p>Que desenho é este?</p><div class="quiz m-card"><div id="ask"></div><div><div class="opts"></div><p id="said" role="status">Escolhe uma resposta.</p></div></div>
+<h3 style="margin-top:26px">Agora no teu cubo</h3><p>Chega à cruz cinco vezes, a partir de um cubo baralhado. Marca cada uma.</p><div class="reps" role="group" aria-label="Repetições feitas"></div>
+<div class="acts"><a class="m-btn" href="../../index.html#vcube">Não tenho um cubo aqui</a></div>
+<nav class="nextprev" aria-label="Aulas"><a class="m-btn" href="learn-a-percurso.html">Passo 4: a segunda camada</a><a class="m-btn m-btn--main" href="learn-a-percurso.html">Passo 6: alinhar as arestas</a></nav></section>
+</div>
+</main>
+<script src="maquetas.js"></script>
+<script src="../../vcube-model.js"></script>
+<script src="../../guide-data.js"></script>
+<script src="../../guide-cube.js"></script>
+<script>
+'use strict';
+const NAMES = ['A margarida', 'A cruz branca', 'A primeira camada', 'A segunda camada', 'A cruz amarela', 'Alinhar as arestas', 'Cantos no sítio', 'Torcer os cantos'];
+document.querySelector('.bar8').innerHTML = NAMES.map((n, i) => `<a href="learn-a-percurso.html" aria-label="Passo ${i + 1}: ${n}" title="${n}"${i === 4 ? ' aria-current="step"' : ''}>${i + 1}</a>`).join('');
+// Yellow edges on top, clockwise from the back: back, right, front, left.
+const CASES = { dot: ['Ponto', []], l: ['L', [0, 3]], line: ['Linha', [1, 3]], cross: ['Cruz feita', [0, 1, 2, 3]] };
+const top9 = (edges, label) => {
+  const on = new Set([4, ...edges.map(e => [1, 5, 7, 3][e])]);
+  return `<svg class="top9" viewBox="0 0 96 96" role="img" aria-label="${label}"><rect width="96" height="96" rx="10" fill="#16171c"/>${[...Array(9).keys()].map(i => `<rect x="${5 + 30 * (i % 3)}" y="${5 + 30 * Math.floor(i / 3)}" width="26" height="26" rx="5" fill="${on.has(i) ? '#ffd500' : '#969aa2'}"/>`).join('')}</svg>`;
+};
+document.getElementById('cases').innerHTML = Object.values(CASES).map(([n, e]) => `<figure>${top9(e, n + ', visto de cima')}<figcaption>${n}</figcaption></figure>`).join('');
+const HOLD = { line: ['y-line', 'Segura a linha na horizontal, da esquerda para a direita. Uma vez chega.'], l: ['y-l', 'As duas arestas ficam atrás e à esquerda. Depois da sequência, tens uma linha.'], dot: ['y-dot', 'Começa de qualquer lado. No fim, o U2 põe o L atrás e à esquerda.'] };
+const D = window.GuideData.DEMOS;
+const P = window.GuideCube.create(D['y-line'], { label: 'Cubo 3D com a sequência da cruz amarela' });
+document.getElementById('cube').appendChild(P.root);
+const pick = id => { window.GuideCube.setAlg(P, D[HOLD[id][0]].alg, D[HOLD[id][0]].setup); document.getElementById('hold').textContent = HOLD[id][1]; document.querySelectorAll('[data-case]').forEach(b => b.setAttribute('aria-pressed', b.dataset.case === id)); };
+document.querySelector('.tabs').addEventListener('click', e => { if (e.target.dataset.case) pick(e.target.dataset.case); });
+pick('line');
+// guide-cube.js stops a cube that is off screen: it plays once it is back in sight.
+document.getElementById('play').addEventListener('click', () => { P.root.scrollIntoView({ block: 'center', behavior: 'instant' }); setTimeout(() => window.GuideCube.play(P), 150); });
+document.getElementById('copy').addEventListener('click', async e => { try { await navigator.clipboard.writeText("F R U R' U' F'"); e.target.textContent = 'Copiado'; } catch (err) { e.target.textContent = 'O browser não deixou copiar'; } });
+let now = null, right = 0, asked = 0;
+const ask = () => { const left = Object.keys(CASES).filter(k => k !== now); now = left[Math.floor(Math.random() * left.length)]; const turn = Math.floor(Math.random() * 4); document.getElementById('ask').innerHTML = top9(CASES[now][1].map(e => (e + turn) % 4), 'Face de cima do cubo'); };
+document.querySelector('.opts').innerHTML = Object.entries(CASES).map(([k, [n]]) => `<button class="m-btn" data-is="${k}">${n}</button>`).join('');
+document.querySelector('.opts').addEventListener('click', e => {
+  const is = e.target.dataset.is; if (!is) return;
+  asked++; const ok = is === now; if (ok) right++;
+  document.getElementById('said').textContent = `${ok ? 'Certo.' : 'Era: ' + CASES[now][0] + '. Conta só as arestas.'} ${right} certas em ${asked}.`;
+  ask();
+});
+ask();
+document.querySelector('.reps').innerHTML = [1, 2, 3, 4, 5].map(n => `<button aria-pressed="false" aria-label="Repetição ${n}">${n}</button>`).join('');
+document.querySelector('.reps').addEventListener('click', e => { if (e.target.tagName === 'BUTTON') e.target.setAttribute('aria-pressed', e.target.getAttribute('aria-pressed') !== 'true'); });
+</script>
+</body>
+</html>
