@@ -26,6 +26,7 @@ const clubs = require('../_lib/clubs.js');
 const rtdb = require('../_lib/rtdb.js');
 const rate = require('../_lib/ratelimit.js');
 const L = require('../../league.js');
+const { EARN } = require('../_lib/coins.js');
 
 const READ = { max: 120, windowMs: 60 * 1000 };
 const WRITE = { max: 10, windowMs: 60 * 60 * 1000 };
@@ -89,7 +90,7 @@ module.exports = async function handler(req, res) {
         await rtdb.set(`coach/${me.uid}/league/weeks/${w}`, tier);
         // A club that cannot be reached must not lose somebody's week.
         if (avg !== null) { try { await clubs.addScore(me.uid, w, avg); } catch (e) { console.error('[league] club score not saved:', e.message); } }
-        sendJson(res, 200, { saved: true, tier, avg });
+        sendJson(res, 200, { saved: true, tier, avg, coins: EARN.league });
     } catch (err) {
         if (err && err.name === 'StorageError') return sendError(res, bad(503, 'storage', 'The leagues cannot be reached just now.'));
         sendError(res, err);

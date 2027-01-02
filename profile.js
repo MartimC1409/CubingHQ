@@ -173,8 +173,10 @@
         const avatar = p.avatar
             ? `<img class="pf-avatar" src="${esc(p.avatar)}" alt="" width="96" height="96">`
             : `<span class="pf-avatar pf-avatar-ini" aria-hidden="true">${esc(initials(p.name))}</span>`;
+        // A frame from the collection (collection.js).
+        const framed = p.frame ? `<span class="pf-frame pf-frame-${esc(p.frame)}">${avatar}</span>` : avatar;
         let h = `<header class="pf-head">
-                ${avatar}
+                ${framed}
                 <div class="pf-who">
                     <h1 class="pf-name" id="pf-name">${esc(p.name)}</h1>
                     <p class="pf-handle">@${esc(p.handle)}</p>
@@ -187,6 +189,7 @@
                 <div class="pf-actions">
                     <button type="button" class="btn btn-primary pf-share" data-pf="share">${esc(T('pf.share', 'Share'))}</button>
                     ${mine ? `<button type="button" class="btn btn-secondary" data-pf="edit">${esc(T('pf.edit', 'Edit profile'))}</button>` : ''}
+                    ${mine ? `<a class="btn btn-secondary" href="#collection">${esc(T('col.title', 'Collection'))}</a>` : ''}
                 </div>
             </header>
             <p class="pf-copied" id="pf-copied" role="status" aria-live="polite"></p>`;

@@ -84,7 +84,7 @@
             if (r.solves.length !== 5 || r.sent || S.busy) return;
             if (!token()) { S.msg = t('lg.signin'); render(); return; }
             S.busy = true; S.msg = t('lg.sending'); render();
-            try { const j = await api('/api/auth/league', { week: r.week, solves: r.solves }); r.sent = true; keep(r); S.tier = j.tier; S.msg = t('lg.sent', { t: tierName(j.tier) }); }
+            try { const j = await api('/api/auth/league', { week: r.week, solves: r.solves }); r.sent = true; keep(r); S.tier = j.tier; S.msg = t('lg.sent', { t: tierName(j.tier) }); if (root.CubingCollection) S.msg += ` ${root.CubingCollection.won(j.coins)}`; }
             catch (e) {
                 const k = { already: 'lg.already', email_unverified: 'lg.verify', bad_week: 'lg.over', bad_time: 'lg.badtime' }[e.code];
                 if (e.code === 'already') { r.sent = true; keep(r); }

@@ -73,7 +73,8 @@
                 '#competitions': 'competitions', '#algorithms': 'algorithms',
                 '#practice': 'practice', '#battle': 'battle',
                 '#friends': 'friends', '#sor': 'sor', '#fights': 'fights',
-                '#news': 'news', '#vcube': 'vcube', '#gen3d': 'gen3d', '#tutorial': 'tutorial', '#trainers': 'trainers', '': 'home'
+                '#news': 'news', '#vcube': 'vcube', '#gen3d': 'gen3d', '#tutorial': 'tutorial', '#trainers': 'trainers', '': 'home',
+                '#collection': 'collection'
             };
             try {
                 // A WCA OAuth redirect comes back with the token in the hash.
@@ -119,7 +120,7 @@
     <link rel="stylesheet" href="style.css?v=906be084">
     <link rel="stylesheet" href="launch-ui.css?v=91d9aff7">
     <link rel="stylesheet" href="fight.css?v=e77b8e7b">
-    <link rel="stylesheet" href="emerald-ui.css?v=3e1f98c2">
+    <link rel="stylesheet" href="emerald-ui.css?v=b2d4f59a">
     <link rel="stylesheet" href="trainers.css?v=88b55b13">
     <link rel="stylesheet" href="zb-learn.css?v=053d95fd">
     <script src="emerald-ui.js?v=1f743b0e" defer></script>
@@ -190,9 +191,9 @@
     <script defer src="/_vercel/insights/script.js"></script>
     <script defer src="/_vercel/speed-insights/script.js"></script>
     <!-- Spanish, Brazilian Portuguese and Polish, fetched by i18n.js only when chosen. -->
-    <link rel="x-chq-dict" hreflang="es" href="i18n-es.js?v=b63b00d4">
-    <link rel="x-chq-dict" hreflang="pt-BR" href="i18n-pt-br.js?v=1819d3c5">
-    <link rel="x-chq-dict" hreflang="pl" href="i18n-pl.js?v=276c6191">
+    <link rel="x-chq-dict" hreflang="es" href="i18n-es.js?v=8d5f9d49">
+    <link rel="x-chq-dict" hreflang="pt-BR" href="i18n-pt-br.js?v=709f66ee">
+    <link rel="x-chq-dict" hreflang="pl" href="i18n-pl.js?v=bc53fe19">
     <!-- The trainers' texts in Polish, fetched by tr-core.js only when chosen. -->
     <link rel="x-chq-trainers" hreflang="pl" href="tr-pl.js?v=08359249">
 </head>
@@ -536,6 +537,7 @@
             <button id="account-link" class="lu-btn lu-btn-default lu-dialog-cta" data-i18n="account.linkWca">Link your WCA account</button>
             <button id="account-stats" class="lu-btn lu-btn-default lu-dialog-cta" style="display:none;" data-i18n="account.viewStats">View my WCA stats</button>
             <button id="account-profile" class="lu-btn lu-btn-default lu-dialog-cta" data-i18n="pf.set.open">Public profile</button>
+            <a id="account-collection" class="lu-btn lu-btn-default lu-dialog-cta" href="#collection" data-i18n="col.title">Collection</a>
             <button id="account-logout" class="lu-btn lu-btn-ghost lu-dialog-skip" data-i18n="account.logout">Log out</button>
             <!-- Your data (account-tools.js): a copy of it, or its erasure. -->
             <div class="account-data-row">
@@ -583,6 +585,7 @@
             <div id="del-what" class="del-what">
                 <p data-i18n="acct.del.what">This erases, at once and for good: your account, the times kept on it, your public profile, your friends and friend requests, the groups you own (you leave the others) and your Cube Fights history.</p>
                 <p data-i18n="acct.del.algs">It also erases which algorithms you marked as known or learning, as kept on your account.</p>
+                <p data-i18n="acct.del.coins">Your coins and everything in your collection go too.</p>
                 <p data-i18n="acct.del.copy">Want a copy first? Use "Download my data".</p>
             </div>
             <div id="del-password-row" class="del-row">
@@ -2135,6 +2138,16 @@
             <div class="pf-container" id="pf-root"></div>
         </section>
 
+        <!-- ====== THE COLLECTION (collection.js): coins and what they buy ====== -->
+        <section id="collection-view" class="view" aria-labelledby="col-title">
+            <div class="pf-container">
+                <h1 class="col-title" id="col-title" data-i18n="col.title">Collection</h1>
+                <p class="col-lede" data-i18n="col.lede">Take part, earn coins, and change how your cube and your profile look.</p>
+                <p class="pf-msg" id="col-msg" role="status" aria-live="polite"></p>
+                <div id="col-root"></div>
+            </div>
+        </section>
+
         <!-- ====== TRAINERS (tr-core.js + tr-hub.js + tr-*.js) ======
              Small trainers, one module each, opened from a list of cards. -->
         <section id="trainers-view" class="view" aria-labelledby="trn-title">
@@ -3259,7 +3272,7 @@
     <div class="toast-container" id="toast-container">    </div>
     
     
-    <script src="i18n.js?v=1157bbcd"></script>
+    <script src="i18n.js?v=3b45793c"></script>
     <!-- Before app.js: it checks for window.AppTheme to avoid double-binding
          the theme button. -->
     <script src="theme.js?v=03678ae7"></script>
@@ -3279,7 +3292,7 @@
     <script src="cstimer-import.js?v=566f425b"></script>
     <script src="timer.js?v=faabb6e1"></script>
     <script src="ext-timers.js?v=8626c30b"></script>
-    <script src="daily.js?v=55c92d58"></script>
+    <script src="daily.js?v=4397a9e2"></script>
     <script src="timer-mobile.js?v=c432b375"></script>
     <script src="solve-analysis.js?v=b4c9c90e"></script>
     <script src="timer-phases.js?v=3a38ba05"></script>
@@ -3321,8 +3334,9 @@
     <script src="sync.js?v=43796504"></script>
     <script src="install.js?v=3983e38b"></script>
     <script src="bug-report.js?v=9d7c1b3a"></script>
-    <script src="profile.js?v=eb69287d"></script>
-    <script src="account-tools.js?v=3ffdb92c"></script>
+    <script src="profile.js?v=d25dc0dc"></script>
+    <script src="collection.js?v=de810849"></script>
+    <script src="account-tools.js?v=28a486e2"></script>
     <script src="safety.js?v=a2bf619b"></script>
     <script src="comp-alerts.js?v=e0ba89b1"></script>
     <script src="vcube-trainer.js?v=080c889a"></script>
@@ -3359,13 +3373,13 @@
     <script src="home-today.js?v=1c623bf5"></script>
     <script src="comp-day.js?v=c2c43780"></script>
     <script src="tr-comp.js?v=51b36a5f"></script>
-    <script src="tr-league.js?v=707179e7"></script>
+    <script src="tr-league.js?v=968f8491"></script>
     <!-- Gerar 3D: a solve as a video (its timeline, its drawing, the page). -->
     <script src="gen3d-puzzles.js?v=f9256f0d"></script>
     <script src="gen3d-core.js?v=56d53b55"></script>
     <script src="gen3d-render.js?v=3d69a88f"></script>
     <script src="gen3d.js?v=8c046e69"></script>
-    <script src="app.js?v=e82ac0e5"></script>
+    <script src="app.js?v=563bd279"></script>
     <!-- Opens and closes the Train / Compete / Data menus on desktop. -->
     <script src="nav-menus.js?v=3878df8e"></script>
     <script src="mobile-nav.js?v=75b54be0"></script>

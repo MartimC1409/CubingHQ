@@ -12,7 +12,8 @@
      wca_links/<wcaId>                the WCA ID → account map
      coach/<uid>                      the times kept on the account,
                                       the marks on algorithm cases,
-                                      the public profile, and what the
+                                      the public profile, what coins
+                                      bought (coins.js), and what the
                                       retired AI Coach kept
      coach/_handles/<handle>          the profile's address
      coach/_alerts/<uid>              competition alerts
@@ -37,6 +38,7 @@
 
 const rtdb = require('./rtdb.js');
 const clubs = require('./clubs.js');
+const coins = require('./coins.js');
 const { checkNamesIn } = require('./names.js');
 
 const safeKey = s => String(s).replace(/[.$#[\]/\x00-\x1f\x7f]/g, '_').slice(0, 128);
@@ -113,7 +115,7 @@ async function collect(uid) {
         for (const { k, s, c } of (sync.parts && sync.parts[`a_${i}`]) || []) if (s !== 'new') algorithmProgress.push({ case: k, status: s, changedAt: c ? new Date(c).toISOString() : null });
     }
     const otherCoach = coach ? Object.assign({}, coach) : null;
-    if (otherCoach) { delete otherCoach.sync; delete otherCoach.profile; delete otherCoach.daily; delete otherCoach.league; delete otherCoach.clubs; }
+    if (otherCoach) { delete otherCoach.sync; delete otherCoach.profile; delete otherCoach.daily; delete otherCoach.league; delete otherCoach.clubs; delete otherCoach.coins; }
     return {
         about: 'Everything CubingHQ holds for this account, as of the date below. Times kept only on your devices are not included: export them from the timer.',
         exportedAt: new Date().toISOString(),
@@ -130,6 +132,7 @@ async function collect(uid) {
         dailyChallenge: await dailyEntries(uid, coach),
         weeklyLeagues: await leagueEntries(uid, coach),
         clubs: await clubs.collect(uid).catch(() => ({})),
+        coins: await coins.collect(uid),
         retiredAiCoach: otherCoach && Object.keys(otherCoach).length ? otherCoach : null,
     };
 }

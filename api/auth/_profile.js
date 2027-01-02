@@ -30,6 +30,7 @@ const accounts = require('../_lib/accounts.js');
 const rtdb = require('../_lib/rtdb.js');
 const ratelimit = require('../_lib/ratelimit.js');
 const accountData = require('../_lib/account-data.js');
+const coins = require('../_lib/coins.js');
 
 const HANDLE = /^[a-z0-9_-]{3,20}$/;
 const RESERVED = new Set(['admin', 'api', 'cubinghq', 'wca', 'me', 'settings', 'help', 'support', 'root', 'null', 'undefined',
@@ -114,7 +115,9 @@ module.exports = async function handler(req, res) {
             const account = await accounts.findByUid(uid);
             if (!account) throw bad(404, 'no_profile', 'There is no profile with that name.');
             res.setHeader('Cache-Control', 'public, max-age=60');
-            return sendJson(res, 200, { profile: publicView(profile, account) });
+            // Only an ornament: a profile does without it.
+            const frame = await coins.frameOf(uid).catch(() => null);
+            return sendJson(res, 200, { profile: { ...publicView(profile, account), frame } });
         }
 
         const me = await resolveSignedInUser(req, { required: 'Sign in to have a public profile.' });

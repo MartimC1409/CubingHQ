@@ -1436,9 +1436,11 @@
     // ========== NAVIGATION (Hash-based Routing) ==========
     const VIEW_TO_HASH = {
         'home': '#home', 'setup': '#simulation', 'dashboard': '#simulation',
+        'collection': '#collection',
         'statistics': '#stats', 'records': '#records', 'competitions': '#competitions', 'algorithms': '#algorithms', 'practice': '#practice', 'battle': '#battle', 'friends': '#friends', 'sor': '#sor', 'fights': '#fights', 'news': '#news', 'vcube': '#vcube', 'gen3d': '#gen3d', 'tutorial': '#tutorial', 'trainers': '#trainers'
     };
     const HASH_TO_VIEW = {
+        '#collection': 'collection',
         '#home': 'home', '#simulation': 'setup', '#stats': 'statistics', '#records': 'records', '#history': 'setup', '#competitions': 'competitions', '#algorithms': 'algorithms', '#practice': 'practice', '#battle': 'battle', '#friends': 'friends', '#sor': 'sor', '#fights': 'fights', '#news': 'news', '#vcube': 'vcube', '#gen3d': 'gen3d', '#tutorial': 'tutorial', '#trainers': 'trainers', '': 'home'
     };
 
@@ -1470,6 +1472,9 @@
         if (viewName === 'setup') renderSavedComp();
         // The virtual cube is built the first time it is shown, at its size.
         if (viewName === 'vcube' && window.VCube) window.VCube.open();
+        // Its theme, and the page it comes from (collection.js).
+        if (viewName === 'vcube' && window.CubingCollection) window.CubingCollection.cubeShown();
+        if (viewName === 'collection' && window.CubingCollection) window.CubingCollection.open();
         // Gerar 3D: built the first time it is shown; its preview stops when it is left.
         if (viewName === 'gen3d' && window.Gen3D) window.Gen3D.open();
         else if (state.currentView === 'gen3d' && window.Gen3D) window.Gen3D.leave();

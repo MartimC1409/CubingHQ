@@ -110,6 +110,7 @@
                     : j && j.error && j.error.code === 'already' ? T('daily.already', 'You already did today\'s challenge. Your first attempt is the one that counts.')
                         : T('daily.failed', 'Your time could not be sent just now.');
             } else ui.msg = T('daily.sent', 'In the ranking!');
+            if (res.ok && j && j.coins) ui.msg += ` ${T('col.won', '+{n} coins for your collection.').replace('{n}', j.coins)}`;
         } catch (e) { ui.msg = T('daily.failed', 'Your time could not be sent just now.'); }
         loadBoard();
     }

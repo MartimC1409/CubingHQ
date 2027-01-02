@@ -2,6 +2,15 @@
 
 ## 1 de janeiro de 2027
 
+### Moedas e coleção
+- **Ganham-se moedas por participar:** 10 por cada desafio diário e 50 por cada semana da liga, com sessão iniciada. O tempo não conta, e um DNF vale o mesmo. O que já tinhas feito também conta.
+- **Página nova "Coleção"** (`#collection`), a que se chega pela conta. Mostra o saldo, como se ganham moedas e 11 itens: seis temas para o cubo virtual e cinco molduras para o perfil público. Cada um vê-se antes de o teres, e o site pergunta antes de gastar.
+- **Só muda o aspeto:** nada do que era grátis passou a custar moedas. Não se compram com dinheiro, não se trocam e não há sorte à mistura.
+- **Contas feitas no servidor:** o saldo é calculado a partir dos desafios e das semanas que já estavam confirmados na conta. Repetir um desafio não dá moedas duas vezes, e de duas compras ao mesmo tempo com saldo para uma só passa uma.
+- **Privacidade:** a política já o diz. O saldo, a data de cada ganho e os itens vão em "Descarregar os meus dados" e são apagados com a conta.
+- **Para mudar valores e preços:** estão no início de `api/_lib/coins.js`. Mudar o que se ganha muda também o que valem os dias passados.
+- `scripts/test_coins.js` confirma tudo isto.
+
 ### Painel de gestão: corrigir todos os bugs de uma vez
 - **Botão "Corrigir todos" nos Bugs:** mostra os bugs por corrigir e entrega-os todos a um só agente. Os que já têm um agente ou um pull request não entram.
 - **Uma só proposta para todos:** aprovas uma vez, abre um pull request e fazes um merge. Quando a alteração fica publicada, os bugs passam todos a corrigidos.
