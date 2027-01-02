@@ -1503,6 +1503,7 @@
         // "Today", for somebody with times on this device.
         if (viewName === 'home' && window.HomeToday) window.HomeToday.refresh();
         state.currentView = viewName;
+        if (viewName === 'dashboard' && isSimulationActive()) startCompetitorClock();
         
         if (viewName === 'dashboard' && state.soundEnabled) {
             // No seek any more: the bed is generated, so it has no intro to skip.
@@ -4975,9 +4976,6 @@
         switchView('dashboard');
         showToast(`🏁 ${i18nT('toast.simStarted', 'Simulation started!')} ${EVENT_NAMES[state.event]} - ${getRoundName(state.round)}`, 'info');
         
-        if (state.rtInterval) clearInterval(state.rtInterval);
-        state.rtInterval = setInterval(updateRealTimeSimulation, 500);
-
         saveSimState();
     }
 
@@ -5201,6 +5199,12 @@
             _lastSimRender = nowTs;
             renderLeaderboard();
         }
+    }
+
+    /** The competitors only solve while this runs: on the dashboard, with a round under way. */
+    function startCompetitorClock() {
+        if (state.rtInterval) clearInterval(state.rtInterval);
+        state.rtInterval = setInterval(updateRealTimeSimulation, 500);
     }
 
     function drawSolveTime(comp) {
@@ -5916,6 +5920,7 @@
             comp.best = Infinity;
             comp.average = Infinity;
             comp.status = 'waiting';
+            comp.statusUntil = Date.now() + Math.random() * ATTEMPT_GAP_MAX;
         });
 
         state.currentSolve = 0;
@@ -5931,6 +5936,7 @@
         resetTimer();
 
         showToast(`🏁 ${i18nT('toast.roundStarted', '{round} started! {n} competitors remaining.').replace('{round}', getRoundName(state.round)).replace('{n}', state.numCompetitors)}`, 'info');
+        if (state.currentView === 'dashboard') startCompetitorClock();
         saveSimState();
     }
 
@@ -6551,7 +6557,7 @@
             resetTimer();
 
             switchView('dashboard');
-            state.rtInterval = setInterval(updateRealTimeSimulation, 500);
+            startCompetitorClock();
             showToast('🔄 ' + i18nT('toast.simRestored', 'Simulation restored!'), 'info');
             return true;
         } catch (err) {
@@ -7524,9 +7530,9 @@
                     ${room.isPrivate ? LOCK_CLOSED : LOCK_OPEN}
                     <span>${esc(room.isPrivate ? i18nT('battle.privateRoom', 'Private Room') : i18nT('battle.publicRoom', 'Public Room'))}</span>
                 </div>
-                <div class="battle-room-card-event" style="background:${evtInfo.color}22;color:${evtInfo.color};border-color:${evtInfo.color}44">${evtInfo.label}</div>
-                <div class="battle-room-card-name">${room.name || esc(i18nT('battle.unnamedRoom', 'Unnamed Room'))}</div>
-                <div class="battle-room-card-host">${esc(i18nT('battle.host', 'Host'))}: ${room.hostName || esc(i18nT('battle.unknown', 'Unknown'))}</div>
+                <div class="battle-room-card-event" style="background:${evtInfo.color}22;color:${evtInfo.color};border-color:${evtInfo.color}44">${esc(evtInfo.label)}</div>
+                <div class="battle-room-card-name">${esc(room.name || i18nT('battle.unnamedRoom', 'Unnamed Room'))}</div>
+                <div class="battle-room-card-host">${esc(i18nT('battle.host', 'Host'))}: ${esc(room.hostName || i18nT('battle.unknown', 'Unknown'))}</div>
                 <div class="battle-room-card-footer">
                     <div class="battle-room-card-players">
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
@@ -7972,7 +7978,7 @@
             const color = `hsl(${(i * 67 + 180) % 360},55%,45%)`;
             html += `<th class="bct-th-player ${isMe ? 'bct-me' : ''}" style="--pcol:${color}">
                 <span class="bct-player-dot" style="background:${color}"></span>
-                ${m.name || pid}${isHost ? ' 👑' : ''}${isMe ? '<br><span class="bct-you-tag">(You)</span>' : ''}
+                ${esc(m.name || pid)}${isHost ? ' 👑' : ''}${isMe ? '<br><span class="bct-you-tag">(You)</span>' : ''}
             </th>`;
         });
         html += '</tr></thead><tbody>';

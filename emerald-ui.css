@@ -1496,6 +1496,8 @@ a.nav-btn { text-decoration: none; line-height: normal; }   /* Guides is a page,
 }
 /* On a phone the bar is fixed over the page: start below it. */
 @media (max-width: 768px) { .hd-today { padding-top: 64px; } }
+/* No room beside the time for the days in a row: under it. */
+@media (max-width: 480px) { .hd-row:has(#hd-daily-note) { height: 78px; } .hd-row:has(#hd-daily-note) .hd-now { height: 46px; } .hd-now #hd-daily-note { display: block; margin-left: 0; line-height: 18px; } }
 @media (max-width: 360px) { .hd-card { padding-inline: 12px; } .hd-now b { font-size: 16px; } .hd-row { column-gap: 6px; } .hd-what, .hd-now small { font-size: 12px; } .hd-now small { margin-left: 5px; } .hd-go { padding: 0 9px; font-size: 13px; } }
 
 /* ---------- 8a. Hero ---------- */
