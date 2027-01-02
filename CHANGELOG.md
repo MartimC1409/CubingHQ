@@ -2,6 +2,11 @@
 
 ## 2 de janeiro de 2027
 
+### Estudo do cube.academy e maquetes para a página Aprender
+- **Relatório em `docs/cube-academy-relatorio.md`**, com três mudanças a fazer primeiro e doze ideias por prioridade.
+- **Quatro maquetes em `docs/cube-academy-layouts/`:** duas versões da página Aprender, uma aula e a página inicial de quem chega pela primeira vez.
+- **O site não muda:** a pasta `docs/` não é publicada.
+
 ### Telemóvel: o site todo mais fácil de usar com o dedo
 - **Nada começa tapado pela barra de cima:** no telemóvel, o topo de Início, Simulação, Recordes, Notícias, Algoritmos, Aprender a resolver e de outras páginas ficava por baixo dela.
 - **O iPhone já não aproxima a página ao tocar num campo:** todos os campos e listas têm letra de 16 px nos ecrãs táteis.

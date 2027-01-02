@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pt-PT" data-theme="dark" data-accent="green">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Aprender: percurso único | Maquete CubingHQ</title>
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../style.css">
+<link rel="stylesheet" href="../../launch-ui.css">
+<link rel="stylesheet" href="../../emerald-ui.css">
+<link rel="stylesheet" href="maquetas.css">
+<style>
+.top { padding: 48px 0 30px; }
+.where { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; align-items: center; }
+.where p { width: 100%; font-weight: 650; }
+.road { display: grid; grid-template-columns: 218px minmax(0, 1fr); gap: 32px; align-items: start; }
+.rail { position: sticky; top: 88px; }
+.rail ol { margin: 0; padding: 0; list-style: none; }
+.rail a { display: flex; gap: 12px; align-items: center; min-height: 46px; color: var(--clr-text-secondary); font-size: .93rem; text-decoration: none; }
+.rail i { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border: 1px solid var(--clr-border-active); border-radius: 8px; font: 700 .8rem var(--vg-mono); }
+.rail a:hover, .rail .on a { color: var(--clr-text); font-weight: 650; }
+.rail .done i { background: var(--clr-primary-solid); color: #fff; }
+.count { margin-top: 12px !important; }
+.stage { margin-bottom: 18px; scroll-margin-top: 84px; }
+.stage summary { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; gap: 18px; align-items: center; padding: 16px 20px; cursor: pointer; list-style: none; }
+.stage summary::-webkit-details-marker { display: none; }
+.stage summary p { margin-top: 4px; line-height: 1.5; color: var(--clr-text-secondary); }
+.stage summary::after { content: '+'; font-size: 1.5rem; color: var(--clr-primary); }
+.stage[open] summary::after { content: '−'; }
+.in { padding: 4px 20px 20px; }
+.lanes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.lanes h3 { margin-bottom: 10px; }
+.lanes .m-item + .m-item { margin-top: 8px; }
+.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0 0 20px; padding: 0; list-style: none; }
+.steps a { display: flex; gap: 10px; align-items: center; height: 100%; min-height: 58px; padding: 8px 12px; border-radius: 10px; background: var(--clr-surface); font-size: .9rem; line-height: 1.3; text-decoration: none; }
+.steps a:hover { background: var(--clr-bg-card-hover); }
+.steps b { font: 700 .95rem var(--vg-mono); color: var(--clr-primary); }
+.pass { display: flex; gap: 16px; align-items: center; justify-content: space-between; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--clr-border); }
+.pass p { line-height: 1.5; color: var(--clr-text-secondary); }
+.pass b { color: var(--clr-text); }
+.pass .m-btn { flex: none; }
+@media (max-width: 900px) { .lanes, .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } .road { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .rail { position: static; } .rail ol { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; } .rail a { justify-content: center; } .rail a span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .rail i { width: 100%; height: 44px; } .rail .on i { border-width: 2px; } }
+@media (max-width: 560px) { .top { padding: 30px 0 24px; } .where .m-btn { width: 100%; justify-content: flex-start; } .lanes { grid-template-columns: minmax(0, 1fr); } .in { padding: 4px 14px 16px; }
+  .stage summary { grid-template-columns: 60px minmax(0, 1fr) auto; gap: 12px; padding: 14px; } .stage .gc-stage { width: 60px; } .pass { display: grid; } .pass .m-btn { width: 100%; } }
+</style>
+</head>
+<body data-place="learn">
+<main class="m-wrap">
+<div class="top">
+<h1>Do primeiro cubo resolvido <em>à primeira competição</em></h1>
+<p class="m-lede">Seis etapas por ordem. Cada uma junta o que há para ler, os algoritmos que precisas de saber e o treino que os fixa.</p>
+<div class="where" role="group" aria-labelledby="q"><p id="q">Onde estás agora?</p>
+<button class="m-btn m-btn--main" data-go="1">Nunca resolvi um cubo</button>
+<button class="m-btn" data-go="2">Resolvo, mas consulto</button>
+<button class="m-btn" data-go="3">Resolvo de memória</button>
+<button class="m-btn" data-go="6">Quero competir</button></div>
+</div>
+<div class="road"><nav class="rail" aria-label="Etapas"><ol></ol><p class="m-note count" role="status"></p></nav><div id="stages"></div></div>
+</main>
+<script src="maquetas.js"></script>
+<script src="../../vcube-model.js"></script>
+<script src="../../guide-data.js"></script>
+<script src="../../guide-cube.js"></script>
+<script>
+'use strict';
+const G = '../../guides/', A = '../../algorithms/', T = '../../index.html#trainers/', H = '../../index.html#';
+const STAGES = [
+  { name: 'Primeiro cubo', title: 'Resolve o teu primeiro cubo', text: 'O método para principiantes, passo a passo, com cubos 3D.', demo: 'd-goal', steps: ['A margarida', 'A cruz branca', 'A primeira camada', 'A segunda camada', 'A cruz amarela', 'Alinhar as arestas', 'Cantos no sítio', 'Torcer os cantos'],
+    learn: [['Ler os movimentos', 'As letras e as rotações', H + 'tutorial'], ['O método por escrito', 'E o que fazer quando corre mal', G + 'how-to-solve-a-rubiks-cube.html']],
+    algs: [['7 sequências curtas', 'Aparecem no passo em que se usam', H + 'tutorial']],
+    train: [['Aprender no cubo virtual', 'Sem um cubo à mão', H + 'vcube']], pass: 'resolves um cubo baralhado seguindo os oito passos.' },
+  { name: 'De memória', title: 'Resolve sem consultar nada', text: 'O mesmo método, já sem o guia ao lado e com as mãos mais soltas.', demo: 'f-goal',
+    learn: [['Finger tricks', 'Que dedo faz cada movimento', G + 'finger-tricks.html'], ['Cuidar do cubo', 'Tensão, limpeza e lubrificação', G + 'speedcube-maintenance.html']],
+    algs: [['As 7 sequências, de cor', 'O resumo numa só página', H + 'tutorial']],
+    train: [['Cronómetro', 'Começa a guardar os teus tempos', '../../timer.html'], ['Seguir as jogadas', 'Executar sem parar para ler', T + 'follow']], pass: 'fazes vários cubos seguidos sem abrir o guia.' },
+  { name: 'CFOP básico', title: 'Muda para o CFOP com 16 algoritmos', text: 'F2L por intuição e a última camada em quatro passos curtos.', demo: 'm-goal',
+    learn: [['CFOP, Roux ou ZZ?', 'Escolher um método', G + 'cfop-roux-zz.html'], ['Como praticar', 'Um teste mostra onde perdes tempo', G + 'how-to-practise-speedcubing.html']],
+    algs: [['F2L', '41 casos; primeiro, perceber os pares', A + 'f2l.html'], ['OLL e PLL em 2 passos', '16 algoritmos', A + '2-look-oll-pll.html']],
+    train: [['Inspeção da cruz', 'Planear a cruz antes de começar', T + 'cross'], ['Casos no cubo virtual', 'Repetir um caso de cada vez', H + 'vcube']], pass: 'já não paras entre os quatro passos da última camada.' },
+  { name: 'OLL e PLL', title: 'Completa o PLL e depois o OLL', text: 'Menos um passo em cada um, com 78 algoritmos no total.', demo: '', setup: "z2 R U2 R' U' R U' R'",
+    learn: [['Aprender sem te cansares', 'Uma ordem que se aguenta', G + 'learn-oll-pll.html']],
+    algs: [['PLL', '21 casos', A + 'pll.html'], ['OLL', '57 casos', A + 'oll.html']],
+    train: [['Memória muscular', 'Vês o caso e fazes no cubo', T + 'muscle'], ['Sets de algoritmos', 'Aprender, treinar e reconhecer', T + 'algs']], pass: 'reconheces cada caso sem ter de o procurar.' },
+  { name: 'Sem pausas', title: 'Tira as pausas do solve', text: 'Ver o par seguinte enquanto as mãos acabam o anterior.', demo: '', setup: "z2 R U R' U' F' U2 F",
+    learn: [['Como praticar', 'O que trabalhar em cada nível', G + 'how-to-practise-speedcubing.html']],
+    algs: [['F2L, caso a caso', 'Trocar as soluções lentas', A + 'f2l.html'], ['ZBLL e COLL', 'Opcional, depois do PLL e do OLL', T + 'algs']],
+    train: [['Metrónomo de look-ahead', 'Uma jogada por batida', T + 'metro'], ['Seguir a peça', 'Onde acaba este sticker?', T + 'track'], ['Diagnóstico semanal', 'A tua fase mais fraca', T + 'week']], pass: 'o diagnóstico semanal deixa de apontar sempre a mesma fase.' },
+  { name: 'Competição', title: 'Prepara a primeira competição', text: 'As regras, o dia e a pressão, antes de lá chegares.', demo: '', setup: 'z2',
+    learn: [['A primeira competição', 'O que acontece nesse dia', G + 'first-wca-competition.html'], ['As regras da WCA', 'Inspeção, +2 e DNF', G + 'wca-regulations-explained.html'], ['Resolver sob pressão', 'Porque os tempos pioram', G + 'competition-nerves.html']],
+    algs: [['Rever o que já sabes', 'Nada de novo nas vésperas', H + 'algorithms']],
+    train: [['Simular uma ronda', 'Cinco tentativas, sem repetir', H + 'simulation'], ['Competições perto de ti', 'O calendário da WCA', H + 'competitions']], pass: 'acabas uma ronda simulada sem recomeçar.' },
+];
+const items = list => list.map(([a, b, href]) => `<a class="m-item" href="${href}"><b>${a}</b><small>${b}</small></a>`).join('');
+const stages = document.getElementById('stages'), rail = document.querySelector('.rail ol'), done = new Set();
+STAGES.forEach((s, i) => {
+  const n = i + 1;
+  rail.insertAdjacentHTML('beforeend', `<li><a href="#etapa-${n}"><i>${n}</i><span>${s.name}</span></a></li>`);
+  stages.insertAdjacentHTML('beforeend', `<details class="stage m-card" id="etapa-${n}"${i ? '' : ' open'}><summary><div data-demo="${s.demo}" data-setup="${s.setup || ''}" data-label="Cubo da etapa ${n}"></div><div><h2>${n}. ${s.title}</h2><p>${s.text}</p></div></summary><div class="in">
+  ${s.steps ? `<ol class="steps">${s.steps.map((t, k) => `<li><a href="aula-cruz-amarela.html"><b>${k + 1}</b>${t}</a></li>`).join('')}</ol>` : ''}
+  <div class="lanes"><section><h3>Lê</h3>${items(s.learn)}</section><section><h3>Memoriza</h3>${items(s.algs)}</section><section><h3>Treina</h3>${items(s.train)}</section></div>
+  <div class="pass"><p><b>Passa à frente quando</b> ${s.pass}</p><button class="m-btn" data-done="${n}" aria-pressed="false">Marcar como feita</button></div></div></details>`);
+});
+const show = () => {
+  let next = STAGES.findIndex((s, i) => !done.has(i + 1)) + 1;
+  [...rail.children].forEach((li, i) => { li.className = done.has(i + 1) ? 'done' : i + 1 === next ? 'on' : ''; });
+  document.querySelector('.count').textContent = `${done.size} de ${STAGES.length} etapas feitas`;
+};
+const open = n => { const d = document.getElementById('etapa-' + n); d.open = true; d.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
+document.addEventListener('click', e => {
+  const go = e.target.closest('[data-go]'), link = e.target.closest('.rail a'), mark = e.target.closest('[data-done]');
+  if (go) { document.querySelectorAll('[data-go]').forEach(b => b.classList.toggle('m-btn--main', b === go)); open(go.dataset.go); }
+  if (link) { e.preventDefault(); open(link.hash.slice(7)); }
+  if (mark) { const n = Number(mark.dataset.done), on = !done.has(n); done[on ? 'add' : 'delete'](n); mark.setAttribute('aria-pressed', on); mark.textContent = on ? 'Feita. Anular' : 'Marcar como feita'; show(); }
+});
+show();
+if (/^#etapa-[1-6]$/.test(location.hash)) open(location.hash.slice(7));
+</script>
+</body>
+</html>

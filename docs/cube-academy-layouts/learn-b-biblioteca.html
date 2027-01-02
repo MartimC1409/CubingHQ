@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-PT" data-theme="dark" data-accent="green">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Aprender: biblioteca | Maquete CubingHQ</title>
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="stylesheet" href="../../style.css">
+<link rel="stylesheet" href="../../launch-ui.css">
+<link rel="stylesheet" href="../../emerald-ui.css">
+<link rel="stylesheet" href="maquetas.css">
+<style>
+.top { padding: 40px 0 24px; }
+.find { display: flex; margin-top: 22px; }
+.find input { width: 100%; max-width: 560px; min-height: 50px; padding: 0 16px; border: 1px solid var(--clr-border-active); border-radius: 12px; background: var(--clr-bg-elevated); color: var(--clr-text); font-size: 1rem; }
+.find input::placeholder { color: var(--clr-text-muted); opacity: 1; }
+.solve { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin: 8px 0 20px; }
+.solve button { display: grid; justify-items: center; gap: 6px; padding: 12px 6px; border: 1px solid var(--clr-border); border-radius: 14px; background: var(--clr-bg-card); color: var(--clr-text-secondary); font-weight: 620; font-size: .92rem; cursor: pointer; }
+.solve button:hover { border-color: var(--clr-border-active); }
+.solve button[aria-pressed="true"] { border-color: var(--clr-primary); background: var(--clr-surface); color: var(--clr-text); }
+.solve .gc { pointer-events: none; }
+.kinds { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 18px; }
+.kinds button { min-height: 44px; padding: 0 16px; border: 1px solid var(--clr-border); border-radius: 10px; background: none; color: var(--clr-text-secondary); font-weight: 600; cursor: pointer; }
+.kinds button[aria-pressed="true"] { border-color: transparent; background: var(--clr-primary-solid); color: #fff; }
+.kinds p { margin-left: auto; }
+.shelf { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.shelf a { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; text-decoration: none; }
+.shelf a:hover { border-color: var(--clr-border-active); background: var(--clr-bg-card-hover); }
+.shelf p { line-height: 1.5; color: var(--clr-text-secondary); font-size: .94rem; }
+.shelf small { margin-top: auto; padding-top: 8px; color: var(--clr-primary); font-size: .86rem; font-weight: 650; }
+.start { display: flex; gap: 20px; align-items: center; justify-content: space-between; margin-bottom: 30px; padding: 18px 22px; }
+.start p { margin-top: 4px; color: var(--clr-text-secondary); line-height: 1.5; }
+.start .m-btn { flex: none; }
+.none { padding: 26px; text-align: center; }
+@media (max-width: 900px) { .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .top { padding: 28px 0 20px; } .solve { grid-template-columns: repeat(3, minmax(0, 1fr)); } .solve .gc-stage { width: 62px; } .shelf { grid-template-columns: minmax(0, 1fr); } .start { display: grid; padding: 16px; } .kinds { display: grid; grid-template-columns: repeat(2, 1fr); } .kinds p { grid-column: 1 / -1; margin: 4px 0 0; } }
+</style>
+</head>
+<body data-place="learn">
+<main class="m-wrap">
+<div class="top"><h1>O que queres <em>melhorar hoje?</em></h1>
+<p class="m-lede">Escolhe a parte do solve. Aparecem os guias, os algoritmos e os treinos que tratam dela.</p>
+<div class="find"><label class="m-sr" for="q">Procurar em Aprender</label><input id="q" type="search" placeholder="Procurar: PLL, inspeção, regras…" autocomplete="off"></div></div>
+<section class="start m-card" aria-labelledby="st"><div><h2 id="st">Ainda não sabes resolver?</h2><p>Começa pelos oito passos. O resto desta página fica para depois.</p></div><a class="m-btn m-btn--main" href="aula-cruz-amarela.html">Aprender a resolver</a></section>
+<div class="solve" role="group" aria-label="Parte do solve"></div>
+<div class="kinds" role="group" aria-label="Tipo de conteúdo"></div>
+<div class="shelf"></div>
+</main>
+<script src="maquetas.js"></script>
+<script src="../../vcube-model.js"></script>
+<script src="../../guide-data.js"></script>
+<script src="../../guide-cube.js"></script>
+<script>
+'use strict';
+const G = '../../guides/', A = '../../algorithms/', T = '../../index.html#trainers/', H = '../../index.html#';
+const PARTS = [['all', 'Tudo', '', 'z2'], ['cross', 'Cruz', 'c-flip'], ['f2l', 'F2L', 'm-goal'], ['ll', 'OLL e PLL', '', "z2 R U2 R' U' R U' R'"], ['hands', 'Mãos e olhos', '', "z2 R U R' U' F' U2 F"], ['comp', 'Competição', '', 'z2']];
+const KINDS = [['all', 'Todos'], ['guide', 'Guias'], ['alg', 'Algoritmos'], ['train', 'Treinos']];
+const WORD = { guide: 'Ler o guia', alg: 'Ver os casos', train: 'Abrir o treino' };
+const SHELF = [
+  ['train', 'cross', 'Inspeção da cruz', 'Scrambles com a cruz do tamanho que escolheres: planeia, faz e confirma.', T + 'cross'],
+  ['train', 'cross', 'Inspeção de xcross', 'A cruz e o primeiro par num só plano.', T + 'xcross'],
+  ['guide', 'cross f2l ll', 'CFOP, Roux ou ZZ?', 'O que cada método tem de bom e qual escolher.', G + 'cfop-roux-zz.html'],
+  ['alg', 'f2l', 'F2L', '41 casos para juntar um canto e a aresta dele.', A + 'f2l.html'],
+  ['train', 'f2l hands', 'Metrónomo de look-ahead', 'Uma jogada por batida, sem parar.', T + 'metro'],
+  ['alg', 'll', 'OLL e PLL em 2 passos', '16 algoritmos resolvem qualquer última camada.', A + '2-look-oll-pll.html'],
+  ['alg', 'll', 'OLL', '57 casos, agrupados pela forma que se vê em cima.', A + 'oll.html'],
+  ['alg', 'll', 'PLL', '21 casos, com setas e como os reconhecer.', A + 'pll.html'],
+  ['guide', 'll', 'Aprender OLL e PLL sem te cansares', 'Uma ordem que se aguenta e porque o reconhecimento conta mais.', G + 'learn-oll-pll.html'],
+  ['train', 'll', 'Sets de algoritmos', 'Aprender, treinar e reconhecer OLL, PLL, COLL e ZBLL.', T + 'algs'],
+  ['train', 'll hands', 'Memória muscular', 'Vês o caso e fazes no cubo, até sair sem pensar.', T + 'muscle'],
+  ['guide', 'hands', 'Finger tricks', 'Que dedo faz cada movimento e o que treinar.', G + 'finger-tricks.html'],
+  ['train', 'hands f2l', 'Seguir a peça', 'Acende um sticker, passam umas jogadas: onde acaba?', T + 'track'],
+  ['guide', 'hands', 'Como praticar', 'Um teste mostra onde os teus solves perdem tempo.', G + 'how-to-practise-speedcubing.html'],
+  ['guide', 'comp', 'A primeira competição', 'O que acontece nesse dia, da inscrição à folha de tempos.', G + 'first-wca-competition.html'],
+  ['guide', 'comp', 'As regras da WCA', 'Inspeção, +2, DNF e como se fazem as médias.', G + 'wca-regulations-explained.html'],
+  ['train', 'comp', 'Simular uma ronda', 'Cinco tentativas a contar, sem repetir nenhuma.', H + 'simulation'],
+];
+let part = 'all', kind = 'all';
+const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const solve = document.querySelector('.solve'), kinds = document.querySelector('.kinds'), shelf = document.querySelector('.shelf'), q = document.getElementById('q');
+solve.innerHTML = PARTS.map(([id, t, demo, setup]) => `<button data-part="${id}"><span data-demo="${demo}" data-setup="${setup || ''}" data-label=""></span>${t}</button>`).join('');
+kinds.innerHTML = KINDS.map(([id, t]) => `<button data-kind="${id}">${t}</button>`).join('') + '<p class="m-note" role="status"></p>';
+const show = () => {
+  const words = plain(q.value.trim());
+  const found = SHELF.filter(([k, p, t, d]) => (kind === 'all' || k === kind) && (part === 'all' || p.split(' ').includes(part)) && plain(t + ' ' + d).includes(words));
+  shelf.innerHTML = found.map(([k, , t, d, href]) => `<a class="m-card" href="${href}"><h3>${t}</h3><p>${d}</p><small>${WORD[k]} →</small></a>`).join('');
+  kinds.querySelector('p').textContent = found.length === 1 ? '1 resultado' : `${found.length} resultados`;
+  if (!found.length) shelf.innerHTML = '<p class="none m-note" style="grid-column:1/-1">Nada com estes filtros. Escolhe "Tudo" ou apaga a pesquisa.</p>';
+  solve.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.part === part));
+  kinds.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.kind === kind));
+};
+solve.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { part = b.dataset.part; show(); } });
+kinds.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { kind = b.dataset.kind; show(); } });
+q.addEventListener('input', show);
+show();
+</script>
+</body>
+</html>
