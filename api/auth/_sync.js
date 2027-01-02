@@ -60,7 +60,7 @@ function cleanSolve(s) {
     if (!/^[A-Za-z0-9_.-]{1,60}$/.test(id) || !isFinite(time) || time < 0 || time > 24 * 3600 * 1000) return null;
     const out = { id, time: Math.round(time) };
     if (s.penalty === '+2' || s.penalty === 'DNF') out.penalty = s.penalty;
-    for (const k of ['timestamp', 'at', 'editedAt', 'inspectionMs', 'moves']) {
+    for (const k of ['timestamp', 'at', 'editedAt', 'addedAt', 'inspectionMs', 'moves']) {
         if (Number(s[k]) > 0 && isFinite(Number(s[k]))) out[k] = Math.round(Number(s[k]));
     }
     if (typeof s.scramble === 'string' && s.scramble) out.scramble = s.scramble.slice(0, 600);
