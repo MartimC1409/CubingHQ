@@ -2,6 +2,11 @@
 
 ## 1 de janeiro de 2027
 
+### Simulador: os adversários resolvem em todas as rondas
+- **Da segunda ronda em diante**, os adversários voltam a fazer os seus solves. Antes ficavam parados, e qualquer tempo dava o 1.º lugar.
+- **Ao ir a outra página e voltar**, ou ao recarregar a meio de uma ronda, continuam de onde estavam. Enquanto estás fora, a ronda espera por ti.
+- `scripts/test_sim_rivals.js` confirma tudo isto.
+
 ### Batalhas: as salas passam a ser geridas pelo servidor
 - **Entrar, sair, enviar um tempo, mudar de evento, pedir outro scramble e escrever no chat** são agora ações com regras próprias no servidor, que confirma quem faz cada pedido e guarda só os dados de que precisa.
 - **Quem joga não nota diferença:** criar uma sala continua a pedir conta, e entrar, resolver e conversar continua aberto a convidados.

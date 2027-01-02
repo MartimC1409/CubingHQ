@@ -1483,6 +1483,7 @@
         // "Today", for somebody with times on this device.
         if (viewName === 'home' && window.HomeToday) window.HomeToday.refresh();
         state.currentView = viewName;
+        if (viewName === 'dashboard') startCompetitorClock();
         
         if (viewName === 'dashboard' && state.soundEnabled) {
             // No seek any more: the bed is generated, so it has no intro to skip.
@@ -4954,10 +4955,15 @@
         switchView('dashboard');
         showToast(`🏁 ${i18nT('toast.simStarted', 'Simulation started!')} ${EVENT_NAMES[state.event]} - ${getRoundName(state.round)}`, 'info');
         
-        if (state.rtInterval) clearInterval(state.rtInterval);
-        state.rtInterval = setInterval(updateRealTimeSimulation, 500);
-
         saveSimState();
+    }
+
+    /** The competitors only solve while this runs: on the dashboard, with a round under way. */
+    function startCompetitorClock() {
+        if (state.rtInterval) clearInterval(state.rtInterval);
+        state.rtInterval = null;
+        if (state.currentView !== 'dashboard' || !isSimulationActive()) return;
+        state.rtInterval = setInterval(updateRealTimeSimulation, 500);
     }
 
     // ========== SCRAMBLE GENERATION ==========
@@ -5876,6 +5882,8 @@
             comp.solves = [];
             comp.best = Infinity;
             comp.average = Infinity;
+            comp.status = 'waiting';
+            comp.statusUntil = Date.now() + Math.random() * ATTEMPT_GAP_MAX;
         });
 
         state.currentSolve = 0;
@@ -5891,6 +5899,7 @@
         resetTimer();
 
         showToast(`🏁 ${i18nT('toast.roundStarted', '{round} started! {n} competitors remaining.').replace('{round}', getRoundName(state.round)).replace('{n}', state.numCompetitors)}`, 'info');
+        startCompetitorClock();
         saveSimState();
     }
 
@@ -6481,7 +6490,8 @@
                 currentSolve: restored.currentSolve || 0,
                 scrambles: restored.scrambles,
                 solves: restored.solves || [],
-                competitors: restored.competitors || [],
+                // JSON has no Infinity: no time yet, and DNF, come back from storage as null.
+                competitors: (restored.competitors || []).map(c => ({ ...c, best: c.best ?? Infinity, average: c.average ?? Infinity })),
                 selectedPenalty: restored.selectedPenalty || 'none',
                 playerData: restored.playerData || null,
                 spacebarTimer: restored.spacebarTimer || false,
