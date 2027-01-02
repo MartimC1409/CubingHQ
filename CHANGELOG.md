@@ -7,6 +7,39 @@
 - **Quatro maquetes em `docs/cube-academy-layouts/`:** duas versões da página Aprender, uma aula e a página inicial de quem chega pela primeira vez.
 - **O site não muda:** a pasta `docs/` não é publicada.
 
+### Telemóvel: o site todo mais fácil de usar com o dedo
+- **Nada começa tapado pela barra de cima:** no telemóvel, o topo de Início, Simulação, Recordes, Notícias, Algoritmos, Aprender a resolver e de outras páginas ficava por baixo dela.
+- **O iPhone já não aproxima a página ao tocar num campo:** todos os campos e listas têm letra de 16 px nos ecrãs táteis.
+- **Botões com altura para o dedo:** filtros, separadores, opções dos treinos, controlos dos cubos animados e links do rodapé passam a 44 px, ou a 40 px nas jogadas soltas. Com rato fica tudo como estava.
+- **Timer com o telemóvel deitado:** o cubo, o relógio e as médias ficam lado a lado. Antes o relógio aparecia por cima dos botões e das médias. Nos telemóveis maiores, o relógio vem antes do desenho do scramble e vê-se sem descer.
+- **Cubo virtual com o telemóvel deitado, no modo Livre:** o título e a dica dão lugar ao cubo, que já não fica por cima do texto.
+- **Ecrãs estreitos:** o menu de Sobre, Contacto, Privacidade, Termos, Cookies e Reembolsos já não sai do ecrã, e na prática de algoritmos volta a ver-se o tempo de espera escolhido.
+- **Letras mais pequenas do site** (barra de baixo, nomes das médias, etiquetas) um pouco maiores no telemóvel.
+- `scripts/test_mobile_fit.js` confirma as regras de que isto depende.
+
+### Timer: a entrada manual aceita a vírgula
+- **Escrever 1:02,34 guarda 1:02.34**, e 9,8 guarda 9.80. Antes, o primeiro ficava em 1:02.00 e o segundo era recusado.
+- **O ponto e os tempos só com algarismos** funcionam como antes.
+- `scripts/test_timer_manual_comma.js` confirma tudo isto.
+
+### Batalhas: os nomes aparecem tal como foram escritos
+- **Na lista de salas e na tabela de tempos**, os nomes da sala, do anfitrião e dos jogadores aparecem sempre como texto, também quando têm símbolos como &, < ou aspas.
+- `scripts/test_battle_room_names.js` confirma tudo isto.
+
+### Desafio diário: dias seguidos e calendário
+- **No painel do desafio**, uma linha diz quantos dias seguidos já fizeste e um calendário mostra os dias feitos, até 60 dias para trás. Tocar num dia mostra o tempo.
+- **Os dias são UTC, como o desafio.** Um DNF conta como dia feito. Antes de fazeres o de hoje, a sequência de ontem continua à vista; se falhares um dia, recomeça em 1. A partir de 60 aparece "60+".
+- **O cartão "Hoje" da página inicial** mostra também os dias seguidos.
+- **Com sessão iniciada**, contam os dias feitos em qualquer aparelho. Só tu os vês. Sem conta, ficam guardados neste aparelho.
+- **O painel desliza por dentro** quando não cabe, e o timer fica sempre à vista no telemóvel.
+- **Privacidade:** as políticas de privacidade e de cookies já o dizem.
+- `scripts/test_daily_streak.js` confirma tudo isto.
+
+### Simulador: os adversários resolvem em todas as rondas
+- **Da segunda ronda em diante**, os adversários fazem os seus solves enquanto fazes os teus, como na primeira. Antes a tabela ficava parada até acabares.
+- **Ao ir a outra página e voltar**, continuam de onde estavam. Enquanto estás fora, a ronda espera por ti.
+- `scripts/test_sim_rivals.js` confirma tudo isto.
+
 ### Moedas e coleção
 - **Ganham-se moedas por participar:** 10 por cada desafio diário e 50 por cada semana da liga, com sessão iniciada. O tempo não conta, e um DNF vale o mesmo. O que já tinhas feito também conta.
 - **Página nova "Coleção"** (`#collection`), a que se chega pela conta. Mostra o saldo, como se ganham moedas e 11 itens: seis temas para o cubo virtual e cinco molduras para o perfil público. Cada um vê-se antes de o teres, e o site pergunta antes de gastar.

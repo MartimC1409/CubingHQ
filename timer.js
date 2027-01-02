@@ -1086,7 +1086,8 @@
 
     /** A typed time → ms; NaN, 0 or less when it is not one. */
     function parseTime(raw) {
-        // Accept formats: "1234" = 12.34s, "1.23", "12:34.5"
+        // Accept formats: "1234" = 12.34s, "1.23", "12:34.5", and "1,23"
+        raw = raw.replace(',', '.');
         let ms = null;
         if (raw.includes(':')) {
             const parts = raw.split(':');
@@ -1539,7 +1540,7 @@
         const valid = (ok) => { error.hidden = ok; raw.input.setAttribute('aria-invalid', String(!ok)); };
         valid(true);
         raw.input.addEventListener('change', () => {
-            const ms = parseTime(raw.input.value.trim().replace(',', '.'));
+            const ms = parseTime(raw.input.value.trim());
             valid(ms > 0);
             if (!(ms > 0)) return;
             raw.input.value = fmt(ms);

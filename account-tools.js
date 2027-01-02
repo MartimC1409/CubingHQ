@@ -17,6 +17,9 @@
     const SIGN_IN_KEYS = ['chq_auth_token', 'wca_access_token', 'chq_nav_profile', 'chq_sync_seen', 'chq_profile_handle', 'chq_profile_published', 'chq_avatar_parts'];
     const TIME_KEYS = ['cstimer_data_v2', 'cubinghq_vcube_times_v1'];
     const DONE_KEY = 'chq_account_deleted';
+    // The days of the daily challenge (daily.js): the account's, and the ones done here.
+    SIGN_IN_KEYS.push('chq_daily_account');
+    TIME_KEYS.push('chq_daily_days', 'chq_daily_done');
 
     function token() {
         try { return localStorage.getItem('chq_auth_token') || localStorage.getItem('wca_access_token') || null; } catch (e) { return null; }
