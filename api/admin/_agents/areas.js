@@ -12,7 +12,7 @@
 const AREAS = [
     { id: 'timer', name: 'Timer e estatísticas', files: ['timer.html', 'timer*.js', 'timer.css', 'ext-timers.js', 'cube-bt.js', 'cstimer-import.js', 'cube-stats.js', 'solve-analysis.js', 'scramble-engine.js', 'square1-drawer.js', 'ambient-noise.js', 'wake-lock.js'] },
     { id: 'vcube', name: 'Cubo virtual e 3D', files: ['vcube*.js', 'smartcube.js', 'gen3d*.js', 'guide*.js'] },
-    { id: 'daily', name: 'Desafio diário e liga', files: ['daily.js', 'league.js', 'tr-league.js', 'api/auth/_daily.js', 'api/auth/_league.js'] },
+    { id: 'daily', name: 'Desafio diário e liga', files: ['daily.js', 'league.js', 'tr-league.js', 'collection.js', 'api/auth/_daily.js', 'api/auth/_league.js', 'api/auth/_coins.js', 'api/_lib/coins.js'] },
     { id: 'trainers', name: 'Treinos e algoritmos', files: ['tr-*.js', 'trainers.css', 'alg*.js', 'my-algs.js', 'zb-*.js', 'f2l-data.js', 'cross-solver.js', 'xcross-solver.js'] },
     { id: 'app', name: 'Aplicação principal, recordes, competições e notícias', files: ['index.html', 'app.js', 'home-today.js', 'world-records.js', 'record-format.js', 'news.js', 'comp-*.js', 'wca-countries.js'] },
     { id: 'fights', name: 'Batalhas e duelos', files: ['fight*.js', 'fight.css', 'api/fight/', 'api/battle.js', 'api/_lib/fights.js'] },

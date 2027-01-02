@@ -2,6 +2,34 @@
 
 ## 2 de janeiro de 2027
 
+### Moedas e coleção
+- **Ganham-se moedas por participar:** 10 por cada desafio diário e 50 por cada semana da liga, com sessão iniciada. O tempo não conta, e um DNF vale o mesmo. O que já tinhas feito também conta.
+- **Página nova "Coleção"** (`#collection`), a que se chega pela conta. Mostra o saldo, como se ganham moedas e 11 itens: seis temas para o cubo virtual e cinco molduras para o perfil público. Cada um vê-se antes de o teres, e o site pergunta antes de gastar.
+- **Só muda o aspeto:** nada do que era grátis passou a custar moedas. Não se compram com dinheiro, não se trocam e não há sorte à mistura.
+- **Contas feitas no servidor:** o saldo é calculado a partir dos desafios e das semanas que já estavam confirmados na conta. Repetir um desafio não dá moedas duas vezes, e de duas compras ao mesmo tempo com saldo para uma só passa uma.
+- **Privacidade:** a política já o diz. O saldo, a data de cada ganho e os itens vão em "Descarregar os meus dados" e são apagados com a conta.
+- **Para mudar valores e preços:** estão no início de `api/_lib/coins.js`. Mudar o que se ganha muda também o que valem os dias passados.
+- `scripts/test_coins.js` confirma tudo isto.
+
+### Timer, Desafio diário e Simulador: sete correções
+- **Armazenamento do navegador cheio:** o timer passa a avisar, acima do relógio, que os tempos novos não estão a ser guardados, com um botão para exportar uma cópia e outro para libertar espaço. Libertar espaço pergunta primeiro e tira só os scrambles dos tempos mais antigos: os tempos ficam, e os scrambles dos últimos 200 de cada sessão também. O aviso desaparece quando os tempos voltam a ser guardados.
+- **Timer aberto em dois separadores:** os tempos feitos nos dois ficam guardados, e cada um mostra o que se faz no outro. O que se apaga num separador não volta pelo outro.
+- **Simulador:** o número da tentativa, os competidores, o estado do relógio, as mensagens do fim da ronda e o texto de "Copiar resultados" aparecem no idioma escolhido.
+- **Desafio diário:** se o scramble mudar antes do solve, o botão para fazer o desafio volta a aparecer.
+- **Sincronização:** os tempos por fase e a marca da sessão do Desafio diário passam para os outros aparelhos, e um +2 ou DNF dado noutro aparelho já não apaga as fases.
+- **Teclas 1, 2 e 3:** com o relógio a andar ou na inspeção, já não mudam a penalização do tempo anterior.
+- **Tempos mesmo abaixo do minuto:** 59,996 s aparece como 1:00.00, e não como 60.00.
+- `scripts/test_timer_keeps_solves.js`, `scripts/test_sync_phases.js`, `scripts/test_daily_rearm.js`, `scripts/test_sim_strings.js` e `scripts/test_time_rounding.js` confirmam tudo isto.
+
+### Conquistas: doze marcos no timer, e até três no perfil público
+- **Botão "Conquistas" por baixo dos recordes pessoais do timer:** abre a lista com as que já estão feitas e quanto falta para as outras. Funciona sem conta.
+- **As doze:** 100, 1000 e 5000 solves; a primeira média de 5 em 3x3x3 abaixo de 60, 45, 30, 20, 15 e 10 segundos; OLL completo; PLL completo; solves em cinco eventos diferentes.
+- **Contam com o que já está guardado.** Quem já tem os tempos vê logo as que merece, e apagar o solve que deu uma conquista tira-a da lista.
+- **Aviso depois do solve**, no mesmo sítio do "Novo PB!" e nunca mais do que um por solve. A opção de não avisar dos recordes desliga também este.
+- **No perfil público**, um interruptor próprio, desligado de início, deixa escolher até três para o topo da página. A página diz que não são verificadas. As outras não saem do aparelho.
+- **Política de privacidade atualizada** com as conquistas que se podem mostrar no perfil.
+- `scripts/test_achievements.js` confirma tudo isto.
+
 ### Painel de gestão: um agente corrige o pull request conjunto em que os testes falham
 - **Botão "Pedir a um agente que corrija"** no pull request que junta várias propostas, quando os testes falham. Antes só dava para o fechar e aprovar as propostas uma a uma.
 - **O agente recebe o site já com todas as alterações**, corre os testes, corrige o que falha e entrega uma proposta só com a correção.

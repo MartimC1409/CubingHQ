@@ -119,6 +119,7 @@
                     : j && j.error && j.error.code === 'already' ? T('daily.already', 'You already did today\'s challenge. Your first attempt is the one that counts.')
                         : T('daily.failed', 'Your time could not be sent just now.');
             } else ui.msg = T('daily.sent', 'In the ranking!');
+            if (res.ok && j && j.coins) ui.msg += ` ${T('col.won', '+{n} coins for your collection.').replace('{n}', j.coins)}`;
         } catch (e) { ui.msg = T('daily.failed', 'Your time could not be sent just now.'); }
         loadBoard();
     }
@@ -203,6 +204,14 @@
         const { solve } = e.detail, done = doneLocally();
         if (!done || !done.ask || solve.time !== done.time || solve.scramble !== scrambleFor(ui.date)) return;
         keep({ ...done, penalty: solve.penalty });
+        render();
+    });
+    // Another scramble on screen: the next solve is not the attempt any more,
+    // and the button that brings the day's scramble back is needed again.
+    document.addEventListener('cs-scramble-changed', (e) => {
+        if (!ui.armed || !e.detail || e.detail.scramble === scrambleFor(ui.date)) return;
+        ui.armed = false;
+        ui.msg = '';
         render();
     });
     document.addEventListener('app-language-changed', render);

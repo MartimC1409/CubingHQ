@@ -36,6 +36,7 @@ const PAGES = [
     ['fights', 'Cube Fights', '/#fights'],
     ['friends', 'Amigos', '/#friends'],
     ['profile', 'Perfil público de alguém', '/#u'],
+    ['collection', 'Coleção', '/#collection'],
     ['guides', 'Guias: lista', '/guides/'],
     ['guide-solve', 'Guia: resolver o cubo', '/guides/how-to-solve-a-rubiks-cube.html'],
     ['guide-practise', 'Guia: como treinar', '/guides/how-to-practise-speedcubing.html'],

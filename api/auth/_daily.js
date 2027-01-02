@@ -24,6 +24,7 @@ const { checkNames } = require('../_lib/names.js');
 const rtdb = require('../_lib/rtdb.js');
 const rate = require('../_lib/ratelimit.js');
 const daily = require('../../daily.js');
+const { EARN } = require('../_lib/coins.js');
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const READ = { max: 120, windowMs: 60 * 1000 };
@@ -86,7 +87,7 @@ module.exports = async function handler(req, res) {
         const name = String((account && account.name) || me.name || 'Cuber').slice(0, 40);
         await rtdb.set(`coach/_daily/${date}/${me.uid}`, { name, nameOk: true, time, penalty, at: now });
         await rtdb.set(`coach/${me.uid}/daily/${date}`, true);
-        sendJson(res, 200, { saved: true });
+        sendJson(res, 200, { saved: true, coins: EARN.daily });
     } catch (err) {
         if (err && err.name === 'StorageError') return sendError(res, bad(503, 'storage', 'The ranking cannot be reached just now.'));
         sendError(res, err);
