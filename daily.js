@@ -168,5 +168,13 @@
         ui.armed = false;
         submit(d.solve);
     });
+    // Another scramble on screen: the next solve is not the attempt any more,
+    // and the button that brings the day's scramble back is needed again.
+    document.addEventListener('cs-scramble-changed', (e) => {
+        if (!ui.armed || !e.detail || e.detail.scramble === scrambleFor(ui.date)) return;
+        ui.armed = false;
+        ui.msg = '';
+        render();
+    });
     document.addEventListener('app-language-changed', render);
 })(typeof self !== 'undefined' ? self : this);

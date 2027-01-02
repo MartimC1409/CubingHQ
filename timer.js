@@ -140,6 +140,7 @@
             if (!raw) return false;
             const data = JSON.parse(raw);
             if (data && data.sessions) {
+                _lastRaw = raw;
                 TSTATE.sessions = data.sessions;
                 TSTATE.sessionOrder = data.sessionOrder || Object.keys(data.sessions);
                 if (data.settings) Object.assign(TSTATE.settings, data.settings);
@@ -152,6 +153,50 @@
             }
         } catch (e) { console.warn('Failed to load timer data', e); }
         return false;
+    }
+
+    // What this tab last read from the storage or wrote to it. When something
+    // else is there, another tab has saved since.
+    let _lastRaw = null;
+
+    /**
+     * Brings in what another tab saved since this one last looked: a session
+     * changed only there is taken as it is there, one changed in both is
+     * merged solve by solve, as the account sync does. Without this, each tab
+     * would write its own list over the other's.
+     */
+    function takeStored() {
+        let stored, base;
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw || raw === _lastRaw) return;
+            stored = JSON.parse(raw);
+            if (!stored || !stored.sessions) return;
+            base = (_lastRaw && JSON.parse(_lastRaw)) || { sessions: {} };
+            _lastRaw = raw;
+        } catch (e) { return; }
+        const active = getSession(), event = active && active.event;
+        const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+        const merge = window.ChqSync && window.ChqSync.mergeSession;
+        const sessions = {};
+        for (const id of new Set([...Object.keys(TSTATE.sessions), ...Object.keys(stored.sessions)])) {
+            const here = TSTATE.sessions[id], there = stored.sessions[id], was = base.sessions[id];
+            if (same(there, was)) { if (here) sessions[id] = here; }          // not touched there
+            else if (same(here, was)) { if (there) sessions[id] = there; }    // not touched here
+            else if (here && there && merge) sessions[id] = merge(here, there);
+            else sessions[id] = here || there;                                // deleted on one side, changed on the other
+        }
+        // Each tab deleted what the other had left: one session has to stay.
+        if (!Object.keys(sessions).length) return;
+        const order = same(TSTATE.sessionOrder, base.sessionOrder) ? stored.sessionOrder || [] : TSTATE.sessionOrder;
+        TSTATE.sessionOrder = [...new Set([...order, ...Object.keys(sessions)])].filter(id => sessions[id]);
+        TSTATE.sessions = sessions;
+        if (!sessions[TSTATE.activeSession]) TSTATE.activeSession = TSTATE.sessionOrder[0];
+        if (pbCache) pbCache.invalidate();
+        // A scramble of another event is no use to the session now open.
+        const now = getSession();
+        if (now && now.event !== event && !isBusy()) rollScramble(now.event);
+        renderAll();
     }
 
     let saveTimer = null;
@@ -172,18 +217,62 @@
     function saveState(debouncedMs = 0) {
         if (saveTimer) clearTimeout(saveTimer);
         saveTimer = setTimeout(() => {
-            try {
-                const data = {
-                    sessions: TSTATE.sessions,
-                    sessionOrder: TSTATE.sessionOrder,
-                    settings: TSTATE.settings,
-                    activeSession: TSTATE.activeSession,
-                };
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-            } catch (e) { console.warn('Failed to save timer data', e); }
+            warnUnsaved(!writeNow());
             // The account sync (sync.js) takes it from here.
             document.dispatchEvent(new CustomEvent('cs-timer-saved'));
         }, debouncedMs);
+    }
+
+    // Up for as long as the times made here are not being saved.
+    let _unsaved = null;
+
+    function warnUnsaved(unsaved) {
+        if (!unsaved) {
+            if (_unsaved) _unsaved.remove();
+            _unsaved = null;
+            return;
+        }
+        const surface = timerTapSurface();
+        if (_unsaved || !surface) return;
+        _unsaved = document.createElement('div');
+        _unsaved.className = 'cs-unsaved';
+        _unsaved.setAttribute('role', 'alert');
+        surface.parentNode.insertBefore(_unsaved, surface);
+        renderUnsaved();
+    }
+
+    function renderUnsaved() {
+        if (!_unsaved) return;
+        const text = document.createElement('p');
+        text.textContent = T('timer.unsaved', "Your new times are not being saved: this browser's storage is full or blocked. Export a copy before you close this page.");
+        const button = (label, onClick) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'cs-undo-btn';
+            btn.textContent = label;
+            btn.addEventListener('click', onClick);
+            return btn;
+        };
+        _unsaved.textContent = '';
+        _unsaved.append(text,
+            button(T('timer.unsavedExport', 'Export a copy'), exportJSON),
+            button(T('timer.unsavedFree', 'Free up space'), freeSpace));
+    }
+
+    // Scrambles take most of the room. The older solves give theirs up, and
+    // only when asked: the times stay.
+    function freeSpace() {
+        if (!confirm(T('timer.unsavedFreeConfirm', 'Remove the scrambles of your older times? The times stay, and so do the scrambles of the latest 200 in each session. If you are signed in, they are removed from your account too.'))) return;
+        const taken = [];
+        for (const sess of Object.values(TSTATE.sessions)) {
+            for (const s of sess.solves.slice(0, -200)) { taken.push([s, s.scramble]); delete s.scramble; }
+        }
+        const saved = writeNow();
+        warnUnsaved(!saved);
+        // For nothing: they go back.
+        if (!saved) for (const [s, scramble] of taken) s.scramble = scramble;
+        if (!saved) alert(T('timer.unsavedStill', 'There is still not enough room. Export a copy, and delete a session you no longer need.'));
+        renderSolveList();
     }
 
     // ========== SESSION HELPERS ==========
@@ -645,6 +734,7 @@
         if (isTypingTarget(e.target)) return;
         // Keys pressed on the Undo button are the button's.
         if (_undo && _undo.bar.contains(e.target)) return;
+        if (_unsaved && _unsaved.contains(e.target)) return;
         // It is up for seconds only: the first Tab goes straight to it.
         if (e.key === 'Tab' && !e.shiftKey && _undo && !_undo.tabbed) {
             e.preventDefault();
@@ -692,6 +782,7 @@
         if (!timerView || !timerView.classList.contains('active')) return;
         if (_average || isTypingTarget(e.target)) return;
         if (_undo && _undo.bar.contains(e.target)) return;
+        if (_unsaved && _unsaved.contains(e.target)) return;
         if (isCardKey(e)) return;
         if (TSTATE.settings.useManualEntry) return;
         if (e.code === 'Space') {
@@ -798,6 +889,8 @@
     }
 
     function markLastSolvePenalty(penalty) {
+        // A hand on the keyboard to stop the clock must not touch the solve before.
+        if (isBusy()) return;
         const sess = getSession();
         if (!sess || sess.solves.length === 0) return;
         const last = sess.solves[sess.solves.length - 1];
@@ -1750,15 +1843,18 @@
     // only gets the solves it did not have, so importing again later just
     // brings the new times over.
     function writeNow() {
+        takeStored();
         try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            const raw = JSON.stringify({
                 sessions: TSTATE.sessions,
                 sessionOrder: TSTATE.sessionOrder,
                 settings: TSTATE.settings,
                 activeSession: TSTATE.activeSession,
-            }));
+            });
+            localStorage.setItem(STORAGE_KEY, raw);
+            _lastRaw = raw;
             return true;
-        } catch (e) { return false; }
+        } catch (e) { console.warn('Failed to save timer data', e); return false; }
     }
 
     function importCsTimer(data) {
@@ -1792,6 +1888,7 @@
         if (!confirm(msg)) return;
 
         const before = JSON.stringify({ sessions: TSTATE.sessions, sessionOrder: TSTATE.sessionOrder, activeSession: TSTATE.activeSession });
+        const seenRaw = _lastRaw;
         const added = [];
         let firstNew = null;
         for (const p of plan) {
@@ -1843,11 +1940,13 @@
         if (!ok) {
             const b = JSON.parse(before);
             TSTATE.sessions = b.sessions; TSTATE.sessionOrder = b.sessionOrder; TSTATE.activeSession = b.activeSession;
+            _lastRaw = seenRaw;     // what another tab saved is not in there
             writeNow();
             alert(T('timer.cst.full', "There is not enough room in this browser's storage for these solves. Nothing was imported."));
             renderAll();
             return;
         }
+        warnUnsaved(false);
         pbsChanged();
         rollScramble(getSession().event);
         renderAll();
@@ -1953,6 +2052,13 @@
         closeSolveCard();
         renderAll();
         renderPhaseBadge();
+        renderUnsaved();
+    });
+
+    // Another tab saved: show its times here too. In the middle of a solve it
+    // waits; they are brought in when that solve is saved.
+    if (window.addEventListener) window.addEventListener('storage', (e) => {
+        if (e.key === STORAGE_KEY && TSTATE.loaded && !isBusy()) takeStored();
     });
 
     // ---------- Smart cube hooks (used by smartcube.js) ----------
@@ -2006,6 +2112,7 @@
     // ---- the account sync (sync.js) ---------------------------------
     // The sessions as they are now, read and written back synchronously.
     function getSyncData() {
+        takeStored();
         return { sessions: TSTATE.sessions, sessionOrder: TSTATE.sessionOrder };
     }
     async function applySyncData(data) {
@@ -2016,7 +2123,7 @@
         }
         if (!TSTATE.sessions[TSTATE.activeSession]) TSTATE.activeSession = TSTATE.sessionOrder[0];
         pbsChanged();
-        writeNow();
+        warnUnsaved(!writeNow());
         renderAll();
     }
     function isBusy() {

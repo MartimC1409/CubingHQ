@@ -46,13 +46,12 @@
     /** 12.34, 1:02.34, or DNF. Milliseconds in. */
     function fmt(ms) {
         if (ms === Infinity || ms === null || ms === undefined || Number.isNaN(ms)) return 'DNF';
-        if (ms >= 60000) {
-            const totalSec = ms / 1000;
-            const m = Math.floor(totalSec / 60);
-            const s = (totalSec % 60).toFixed(2);
-            return `${m}:${s.padStart(5, '0')}`;
-        }
-        return (ms / 1000).toFixed(2);
+        const totalSec = ms / 1000;
+        let m = ms >= 60000 ? Math.floor(totalSec / 60) : 0;
+        let s = (m ? totalSec % 60 : totalSec).toFixed(2);
+        // 59.996 s rounds up to the minute: 1:00.00, not 60.00.
+        if (s === '60.00') { m++; s = '0.00'; }
+        return m ? `${m}:${s.padStart(5, '0')}` : s;
     }
 
     const SEVERITY = { '': 0, '+2': 1, 'DNF': 2 };

@@ -2,6 +2,16 @@
 
 ## 1 de janeiro de 2027
 
+### Timer, Desafio diário e Simulador: sete correções
+- **Armazenamento do navegador cheio:** o timer passa a avisar, acima do relógio, que os tempos novos não estão a ser guardados, com um botão para exportar uma cópia e outro para libertar espaço. Libertar espaço pergunta primeiro e tira só os scrambles dos tempos mais antigos: os tempos ficam, e os scrambles dos últimos 200 de cada sessão também. O aviso desaparece quando os tempos voltam a ser guardados.
+- **Timer aberto em dois separadores:** os tempos feitos nos dois ficam guardados, e cada um mostra o que se faz no outro. O que se apaga num separador não volta pelo outro.
+- **Simulador:** o número da tentativa, os competidores, o estado do relógio, as mensagens do fim da ronda e o texto de "Copiar resultados" aparecem no idioma escolhido.
+- **Desafio diário:** se o scramble mudar antes do solve, o botão para fazer o desafio volta a aparecer.
+- **Sincronização:** os tempos por fase e a marca da sessão do Desafio diário passam para os outros aparelhos, e um +2 ou DNF dado noutro aparelho já não apaga as fases.
+- **Teclas 1, 2 e 3:** com o relógio a andar ou na inspeção, já não mudam a penalização do tempo anterior.
+- **Tempos mesmo abaixo do minuto:** 59,996 s aparece como 1:00.00, e não como 60.00.
+- `scripts/test_timer_keeps_solves.js`, `scripts/test_sync_phases.js`, `scripts/test_daily_rearm.js`, `scripts/test_sim_strings.js` e `scripts/test_time_rounding.js` confirmam tudo isto.
+
 ### Painel de gestão: corrigir todos os bugs de uma vez
 - **Botão "Corrigir todos" nos Bugs:** mostra os bugs por corrigir e entrega-os todos a um só agente. Os que já têm um agente ou um pull request não entram.
 - **Uma só proposta para todos:** aprovas uma vez, abre um pull request e fazes um merge. Quando a alteração fica publicada, os bugs passam todos a corrigidos.
