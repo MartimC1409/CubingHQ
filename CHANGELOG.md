@@ -2,6 +2,15 @@
 
 ## 1 de janeiro de 2027
 
+### Conquistas: doze marcos no timer, e até três no perfil público
+- **Botão "Conquistas" por baixo dos recordes pessoais do timer:** abre a lista com as que já estão feitas e quanto falta para as outras. Funciona sem conta.
+- **As doze:** 100, 1000 e 5000 solves; a primeira média de 5 em 3x3x3 abaixo de 60, 45, 30, 20, 15 e 10 segundos; OLL completo; PLL completo; solves em cinco eventos diferentes.
+- **Contam com o que já está guardado.** Quem já tem os tempos vê logo as que merece, e apagar o solve que deu uma conquista tira-a da lista.
+- **Aviso depois do solve**, no mesmo sítio do "Novo PB!" e nunca mais do que um por solve. A opção de não avisar dos recordes desliga também este.
+- **No perfil público**, um interruptor próprio, desligado de início, deixa escolher até três para o topo da página. A página diz que não são verificadas. As outras não saem do aparelho.
+- **Política de privacidade atualizada** com as conquistas que se podem mostrar no perfil.
+- `scripts/test_achievements.js` confirma tudo isto.
+
 ### Painel de gestão: corrigir todos os bugs de uma vez
 - **Botão "Corrigir todos" nos Bugs:** mostra os bugs por corrigir e entrega-os todos a um só agente. Os que já têm um agente ou um pull request não entram.
 - **Uma só proposta para todos:** aprovas uma vez, abre um pull request e fazes um merge. Quando a alteração fica publicada, os bugs passam todos a corrigidos.

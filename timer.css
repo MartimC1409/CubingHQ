@@ -1448,3 +1448,59 @@ button.cs-solve-time:focus-visible { outline: 2px solid var(--clr-primary); outl
 .cs-card-error { font-size: 0.8rem; color: var(--clr-danger); }
 .cs-card-error[hidden] { display: none; }
 .cs-card .cs-card-delete { color: var(--clr-danger); }
+
+/* ---- Achievements (achievements.js) ----
+   A button under the personal bests, and the list it opens: a window of
+   its own, like the times behind an average. */
+.ach-icon { flex: none; }
+.ach-open {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    min-height: 40px;
+    margin-top: 8px;
+    border: 1px solid var(--clr-border);
+    border-radius: 8px;
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--clr-text);
+    background: none;
+    cursor: pointer;
+}
+.ach-open .ach-icon { width: 16px; height: 16px; color: #e9b949; }
+.ach-open:hover { border-color: #e9b949; }
+.ach-open:focus-visible, .ach-close:focus-visible, .ach-list:focus-visible { outline: 2px solid var(--clr-primary); outline-offset: -2px; }
+.ach-dialog {
+    width: min(520px, calc(100vw - 24px));
+    max-height: min(720px, calc(100dvh - 24px));
+    margin: auto;
+    padding: 20px;
+    border: 1px solid var(--clr-border);
+    border-radius: 16px;
+    color: var(--clr-text);
+    background: var(--clr-bg-elevated, var(--clr-bg));
+    box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .7);
+}
+.ach-dialog[open] { display: flex; flex-direction: column; }
+.ach-dialog::backdrop { background: rgba(0, 0, 0, .55); }
+.ach-dialog h2 { margin: 0; padding-right: 44px; font-size: 1.15rem; font-weight: 750; }
+.ach-count { margin: 4px 0 0; font-weight: 700; color: #e9b949; }
+.ach-note { margin: 4px 0 12px; font-size: 0.8rem; color: var(--clr-text-secondary); }
+.ach-close { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; border: 0; border-radius: 999px; font-size: 1.5rem; line-height: 1; color: var(--clr-text-secondary); background: none; cursor: pointer; }
+.ach-close:hover { color: var(--clr-text); }
+.ach-list { flex: 0 1 auto; min-height: 0; margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; border-block: 1px solid var(--clr-border); }
+.ach-list li { display: flex; align-items: center; gap: 12px; padding: 10px 4px; }
+.ach-list li + li { border-top: 1px solid var(--clr-border); }
+.ach-list div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ach-list span { font-size: 0.8rem; color: var(--clr-text-secondary); }
+.ach-list .ach-left { font-variant-numeric: tabular-nums; color: var(--clr-text); }
+.ach-list .ach-icon { color: var(--clr-text-muted); }
+.ach-list .is-done .ach-icon, .ach-done { color: #e9b949; }
+.ach-done { font-size: 0.8rem; }
+[data-theme="light"] .ach-open .ach-icon, [data-theme="light"] .ach-count,
+[data-theme="light"] .ach-list .is-done .ach-icon, [data-theme="light"] .ach-done { color: #8a6100; }
+.cs-pb-item .ach-icon { width: 16px; height: 16px; margin-right: 5px; vertical-align: -3px; }
+.cs-pb-item .ach-icon + b { font-family: inherit; }

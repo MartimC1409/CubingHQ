@@ -292,6 +292,23 @@
         _pbToastTimer = setTimeout(hidePBToast, 7000);
     }
 
+    // A milestone (achievements.js) goes in the same notice as a PB: a solve
+    // never gives two. What there was before it, and then what it gave.
+    function milestonesBefore(event) {
+        hidePBToast();
+        return window.Achievements ? window.Achievements.earned(event) : null;
+    }
+    function showMilestones(had, event) {
+        const el = document.getElementById('cs-pb-toast');
+        const text = had ? window.Achievements.notice(had, event) : '';
+        if (!el || !text || TSTATE.settings.pbNotice === false) return;
+        if (el.hidden) el.innerHTML = '';
+        el.insertAdjacentHTML('beforeend', `<span class="cs-pb-item">${window.Achievements.ICON}<b>${esc(T('ach.new', 'Achievement: {name}').replace('{name}', text))}</b></span>`);
+        el.hidden = false;
+        clearTimeout(_pbToastTimer);
+        _pbToastTimer = setTimeout(hidePBToast, 7000);
+    }
+
     // ========== PHASE / TIMER LOGIC ==========
     // The transitions themselves (inspection, hold delay, start, stop) are
     // TimerCore's. This file reacts to them: classes on the display, the
@@ -516,9 +533,11 @@
                 penalty: penalty || '',
                 timestamp: Date.now(),
             };
+            const had = milestonesBefore(sess.event);
             if (pbCache) pbCache.get(sess.event);        // the records before this solve
             sess.solves.push(solve);
             if (pbCache) showNewPB(pbCache.solveAdded(sess));
+            showMilestones(had, sess.event);
             // Let listeners (the AI Coach's drill runner) react to a finished
             // solve without polling the session array.
             document.dispatchEvent(new CustomEvent('cs-solve-recorded', {
@@ -917,6 +936,7 @@
         }
         const sess = getSession();
         if (!sess) return;
+        const had = milestonesBefore(sess.event);
         if (pbCache) pbCache.get(sess.event);
         sess.solves.push({
             id: uid(),
@@ -927,6 +947,7 @@
             timestamp: Date.now(),
         });
         if (pbCache) showNewPB(pbCache.solveAdded(sess));
+        showMilestones(had, sess.event);
         input.value = '';
         rollScramble(sess.event);
         saveState(50);
@@ -1461,6 +1482,7 @@
                 <dl class="cs-pbs-grid">
                     ${cell(T('pb.single', 'Single'), pb.single, fmt)}${cell(avgLabel, pb.ao5, fmtMean, 'ao5')}${cell('Ao12', pb.ao12, fmtMean, 'ao12')}${cell('Ao100', pb.ao100, fmtMean, 'ao100')}
                 </dl>
+                ${window.Achievements ? window.Achievements.button() : ''}
             </div>`;
     }
 
@@ -2045,6 +2067,7 @@
         exportJSON,
         exportCSV,
         getHeadlineStats: () => _headlineStats,
+        getRecords: (event) => (pbCache ? pbCache.get(event) : null),
         closeSolve: closeSolveCard,
         // Smart cube integration
         smartStart,

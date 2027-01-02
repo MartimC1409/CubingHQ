@@ -93,6 +93,14 @@
         return { timer, vcube: vcubeStats() };
     }
 
+    /** Of the achievements picked for the page, those the times here no longer give. */
+    function lostOf(picked) {
+        const A = root.Achievements;
+        if (!A || !picked.length) return [];
+        const earned = A.earned();
+        return picked.filter(id => !earned.includes(id));
+    }
+
     // After a sync, the page shows the records as they are now (at most
     // every ten minutes, and only with a profile switched on).
     async function publishStats(force) {
@@ -101,7 +109,13 @@
         if (!handle || !token()) return;
         if (!force && Date.now() - last < 10 * 60 * 1000) return;
         try {
-            await api('POST', '', { statsOnly: true, stats: computeStats() });
+            const stats = computeStats();
+            const { profile } = await api('POST', '', { statsOnly: true, stats });
+            // An achievement whose solve was deleted leaves the page, and comes back with it.
+            if (profile && profile.show && profile.show.achievements) {
+                const lost = lostOf(profile.achievements || []);
+                if (lost.join() !== (profile.lost || []).join()) await api('POST', '', { statsOnly: true, stats, lost });
+            }
             localStorage.setItem(PUBLISHED_KEY, String(Date.now()));
         } catch (e) { /* next time */ }
     }
@@ -191,6 +205,8 @@
             </header>
             <p class="pf-copied" id="pf-copied" role="status" aria-live="polite"></p>`;
 
+        h += achievementsSection(p, mine);
+
         const evs = TIMER_EVENTS.filter(ev => p.stats && p.stats.timer && p.stats.timer[ev]);
         const vc = p.stats && p.stats.vcube;
         if (evs.length || vc) {
@@ -235,9 +251,22 @@
             }
             h += '</section>';
         }
-        if (!evs.length && !vc && !p.wcaId) h += `<p class="pf-note pf-quiet">${esc(T('pf.nothing', 'Nothing to show yet.'))}</p>`;
+        if (!evs.length && !vc && !p.wcaId && !(p.achievements || []).length) h += `<p class="pf-note pf-quiet">${esc(T('pf.nothing', 'Nothing to show yet.'))}</p>`;
         if (!mine && root.ChqSafety) h += `<p class="pf-report"><button type="button" class="pf-report-btn" data-pf="report">${esc(T('safety.reportProfile', 'Report this profile'))}</button></p>`;
         box.innerHTML = h;
+    }
+
+    /** The ones they picked. On their own page, also the way to all of them. */
+    function achievementsSection(p, mine) {
+        const A = root.Achievements;
+        const shown = A ? (p.achievements || []).filter(id => A.name(id)) : [];
+        if (!A || (!shown.length && !mine)) return '';
+        const note = shown.length ? T('ach.pubNote', 'From their times on the CubingHQ timer and the cases they marked as known: not verified.')
+            : T('ach.mineNone', 'Only you see this. To show up to three achievements here, pick them in “Edit profile”.');
+        return `<section class="pf-sec" aria-labelledby="pf-ach"><h2 class="pf-sec-title" id="pf-ach">${esc(T('ach.title', 'Achievements'))}</h2>
+            <p class="pf-note">${esc(note)}</p>
+            ${shown.length ? `<ul class="pf-ach">${shown.map(id => `<li>${A.ICON}<span>${esc(A.name(id))}</span></li>`).join('')}</ul>` : ''}
+            ${mine ? `<button type="button" class="btn btn-secondary btn-sm" data-ach="open">${esc(T('ach.all', 'See all my achievements'))}</button>` : ''}</section>`;
     }
 
     async function share() {
@@ -287,9 +316,21 @@
         $('pf-show-timer').checked = show.timer !== false;
         $('pf-show-vcube').checked = show.vcube !== false;
         $('pf-show-wca').checked = show.wca !== false;
+        $('pf-show-ach').checked = show.achievements === true;
+        fillPicks((p && p.achievements) || []);
         syncForm();
         try { if (on) localStorage.setItem(HANDLE_KEY, p.handle); else localStorage.removeItem(HANDLE_KEY); } catch (e) { /* private mode */ }
     }
+    /** Those there are to pick, and any picked before that the times here do not give now. */
+    function fillPicks(picked) {
+        const A = root.Achievements, box = $('pf-ach-picks');
+        if (!A) return;
+        const can = A.list().filter(a => a.done || picked.includes(a.id));
+        box.innerHTML = can.map(a => `<label><input type="checkbox" value="${a.id}"${picked.includes(a.id) ? ' checked' : ''}> <span>${esc(A.name(a.id))}</span></label>`).join('')
+            || `<p class="pf-hint">${esc(T('pf.set.achNone', 'None yet. The timer shows how much is missing for each.'))}</p>`;
+    }
+    /** Switched off, not even the ones ticked leave the device. */
+    const picks = () => (!$('pf-show-ach').checked ? [] : [...$('pf-ach-picks').querySelectorAll('input:checked')].map(i => i.value));
     function suggestHandle() {
         try {
             const prof = JSON.parse(localStorage.getItem('chq_nav_profile') || 'null');
@@ -301,6 +342,9 @@
     function syncForm() {
         const on = $('pf-enabled').checked;
         $('pf-fields').hidden = !on;
+        $('pf-ach-picks').hidden = !$('pf-show-ach').checked;
+        const full = root.Achievements && picks().length >= root.Achievements.MAX_SHOWN;
+        for (const i of $('pf-ach-picks').querySelectorAll('input')) i.disabled = full && !i.checked;
         const h = $('pf-handle').value.trim().toLowerCase();
         const link = $('pf-open');
         if (link) { link.hidden = !on || !/^[a-z0-9_-]{3,20}$/.test(h); link.href = `#u/${h}`; }
@@ -323,7 +367,8 @@
         try {
             const r = await api('POST', '', {
                 enabled: on, handle, bio: $('pf-bio').value,
-                show: { timer: $('pf-show-timer').checked, vcube: $('pf-show-vcube').checked, wca: $('pf-show-wca').checked },
+                show: { timer: $('pf-show-timer').checked, vcube: $('pf-show-vcube').checked, wca: $('pf-show-wca').checked, achievements: $('pf-show-ach').checked },
+                achievements: picks(), lost: lostOf(picks()),
                 stats: on ? computeStats() : undefined,
             });
             fillForm(r.profile);
@@ -356,6 +401,8 @@
             modal.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSettings(); });
             $('profile-close').addEventListener('click', closeSettings);
             $('pf-enabled').addEventListener('change', syncForm);
+            $('pf-show-ach').addEventListener('change', syncForm);
+            $('pf-ach-picks').addEventListener('change', syncForm);
             $('pf-handle').addEventListener('input', syncForm);
             $('pf-save').addEventListener('click', save);
             $('pf-open').addEventListener('click', closeSettings);
