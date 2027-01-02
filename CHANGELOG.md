@@ -2,6 +2,15 @@
 
 ## 1 de janeiro de 2027
 
+### Desafio diário: dias seguidos e calendário
+- **No painel do desafio**, uma linha diz quantos dias seguidos já fizeste e um calendário mostra os dias feitos, até 60 dias para trás. Tocar num dia mostra o tempo.
+- **Os dias são UTC, como o desafio.** Um DNF conta como dia feito. Antes de fazeres o de hoje, a sequência de ontem continua à vista; se falhares um dia, recomeça em 1. A partir de 60 aparece "60+".
+- **O cartão "Hoje" da página inicial** mostra também os dias seguidos.
+- **Com sessão iniciada**, contam os dias feitos em qualquer aparelho. Só tu os vês. Sem conta, ficam guardados neste aparelho.
+- **O painel desliza por dentro** quando não cabe, e o timer fica sempre à vista no telemóvel.
+- **Privacidade:** as políticas de privacidade e de cookies já o dizem.
+- `scripts/test_daily_streak.js` confirma tudo isto.
+
 ### Painel de gestão: corrigir todos os bugs de uma vez
 - **Botão "Corrigir todos" nos Bugs:** mostra os bugs por corrigir e entrega-os todos a um só agente. Os que já têm um agente ou um pull request não entram.
 - **Uma só proposta para todos:** aprovas uma vez, abre um pull request e fazes um merge. Quando a alteração fica publicada, os bugs passam todos a corrigidos.

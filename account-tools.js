@@ -14,8 +14,8 @@
     const T = (k, f) => (root.AppI18N ? root.AppI18N.t(k, f) : f);
     const $ = id => document.getElementById(id);
     // Signed-in state, and everything that belongs to it on this device.
-    const SIGN_IN_KEYS = ['chq_auth_token', 'wca_access_token', 'chq_nav_profile', 'chq_sync_seen', 'chq_profile_handle', 'chq_profile_published'];
-    const TIME_KEYS = ['cstimer_data_v2', 'cubinghq_vcube_times_v1'];
+    const SIGN_IN_KEYS = ['chq_auth_token', 'wca_access_token', 'chq_nav_profile', 'chq_sync_seen', 'chq_profile_handle', 'chq_profile_published', 'chq_daily_account'];
+    const TIME_KEYS = ['cstimer_data_v2', 'cubinghq_vcube_times_v1', 'chq_daily_days', 'chq_daily_done'];
     const DONE_KEY = 'chq_account_deleted';
 
     function token() {
