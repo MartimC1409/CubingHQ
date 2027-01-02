@@ -1,5 +1,14 @@
 # Changelog do CubingHQ
 
+## 2 de janeiro de 2027
+
+### Painel de gestão: um agente corrige o pull request conjunto em que os testes falham
+- **Botão "Pedir a um agente que corrija"** no pull request que junta várias propostas, quando os testes falham. Antes só dava para o fechar e aprovar as propostas uma a uma.
+- **O agente recebe o site já com todas as alterações**, corre os testes, corrige o que falha e entrega uma proposta só com a correção.
+- **Quando a aprovas**, a correção entra no mesmo pull request e os testes correm outra vez. As propostas que já tinhas aprovado ficam como estavam.
+- **Um de cada vez:** enquanto um agente trata disso, ou há uma resposta dele à tua espera, o botão leva-te até lá. Cada pedido gasta uma execução do teu plano.
+- `scripts/test_admin_fix_join.js` confirma tudo isto.
+
 ## 1 de janeiro de 2027
 
 ### Painel de gestão: juntar todas as propostas num só pull request

@@ -637,6 +637,33 @@ async function one() {
         await title(page, 'Junta 2 alterações ao site');
         ok('one pull request has the others', fakes.github.pulls.size === pullsBefore + 1 && await page.locator('.card', { hasText: 'As propostas que junta' }).locator('a').count() === 2);
         await screen(page, 'join-all-pull', 'Junta 2 alterações ao site');
+
+        /* ---- its tests fail, and an agent is asked to put it right ------------------------------- */
+        const jointHead = () => fakes.github.refs.get([...fakes.github.pulls.values()].at(-1).branch), failed = jointHead();
+        fakes.github.tests(failed, 'failure');
+        fakes.github.vercel(failed, 'success');
+        await page.reload();
+        const askFix = page.locator('button', { hasText: 'Pedir a um agente que corrija' });
+        await askFix.waitFor();
+        await screen(page, 'join-all-failed', 'Junta 2 alterações ao site');
+        await askFix.focus();
+        await page.keyboard.press('Enter');
+        await page.locator('dialog', { hasText: 'Gasta uma execução do teu plano' }).waitFor();
+        await screen(page, 'join-all-fix-ask', 'Junta 2 alterações ao site', 'dialog *');
+        await page.click('dialog button.main');
+        await title(page, 'Construtor');
+        ok('the owner is taken to the agent', /#execucoes\//.test(page.url()) && /Pull request conjunto/.test(fakes.claude.sessions.at(-1).text), page.url());
+        const jointPull = `${origin}/admin/#alteracoes/pr-${[...fakes.github.pulls.keys()].at(-1)}`;
+        await page.goto(jointPull);
+        ok('the pull request says an agent is on it', await page.locator('.stops', { hasText: 'Há um agente a corrigir' }).locator('a', { hasText: 'Ver o agente' }).waitFor().then(() => true, () => false));
+        await fakes.tell(lastCode(), { change: proposal({ title: 'Acerta os testes', summary: 'As duas mudavam a mesma contagem.', evidence: [], files: [text('count.js', 'four();\n')], baseCommit: failed }), final: true });
+        await page.reload();
+        await page.locator('.stops a', { hasText: 'Ver a proposta' }).click();
+        await screen(page, 'join-all-fix', 'Acerta os testes');
+        await page.locator('button', { hasText: 'Aprovar e juntar ao pull request' }).click();
+        await title(page, 'Junta 2 alterações ao site');
+        ok('approved, it goes into the same pull request', fakes.github.pulls.size === pullsBefore + 1 && jointHead() !== failed && await page.locator('.card', { hasText: 'As propostas que junta' }).locator('a').count() === 3);
+        ok('and there is nothing more to ask', await askFix.count() === 0);
         await page.click('text=Fechar sem merge');
         await page.click('dialog button.main');
         await page.locator('.road', { hasText: 'Fechado sem merge' }).waitFor();

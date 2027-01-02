@@ -25,6 +25,9 @@
    site, which waits for the owner (changes.js). It may be about a bug or
    an idea, or about several bugs, which are in progress while it lasts.
 
+   Or it may have `fixes`, { pull, sha }: the pull request of several proposals
+   whose tests it is to make pass, and the commit it starts from.
+
    When the plan's usage is spent the run waits, with its place and all it
    has, and goes on by itself when there is usage again. A session of
    Claude cannot be picked up from here, so it goes on in a new one, with
@@ -109,7 +112,7 @@ async function open() {
 }
 
 /** What a run is about, in a line. */
-const titleOf = (run) => [run.agent ? run.agent.name : 'Agente', run.item ? run.item.title : nameOf(run.area)].join(' · ');
+const titleOf = (run) => [run.agent ? run.agent.name : 'Agente', run.fixes ? `Corrigir o pull request ${run.fixes.pull}` : run.item ? run.item.title : nameOf(run.area)].join(' · ');
 
 /** The area left alone the longest, for what is being asked, that nobody is on right now. */
 async function pickArea(mode) {
@@ -123,7 +126,7 @@ async function pickArea(mode) {
 }
 
 /** What an open run is for, in the words the others are compared with. */
-const aboutOf = (item) => items.eachOf(item).map(({ kind, id }) => `${kind}:${id}`);
+const aboutOf = ({ item, fixes }) => (fixes ? [`pull:${fixes.pull}`] : items.eachOf(item).map(({ kind, id }) => `${kind}:${id}`));
 // One alone was kept as text, before a run could be for several.
 const isOn = (row, about) => [row.about || []].flat().includes(about);
 
@@ -196,7 +199,7 @@ async function reserve(id, { key, area, about }) {
 
 /**
  * Starts a run.
- * @param ask  {mode, area, notes, key, agent, mission, item, previous, attached},
+ * @param ask  {mode, area, notes, key, agent, mission, item, previous, attached, fixes},
  *             already checked; `key` is the same for two clicks on the same
  *             button, `previous` is the proposal this one is to replace
  * @returns the id of the run
@@ -218,7 +221,7 @@ async function start({ key, ...ask }, uid) {
     // Before asking Claude: once the agent is there it has to find its run.
     await rtdb.set(path(id), run);
     let taken;
-    try { taken = await reserve(id, { key, area, about: aboutOf(item) }); } finally {
+    try { taken = await reserve(id, { key, area, about: aboutOf(run) }); } finally {
         if (taken !== id) await rtdb.del(path(id));
     }
     if (taken !== id) return taken;
@@ -361,23 +364,26 @@ const term = (id) => rtdb.get(`coach/_admin/terms/${id}`);
 
 /** What the agent hands in, checked, as it is kept until the end. */
 async function examine(run, { report, change }) {
-    if (run.mode === 'change') return changes.prepare(change, run.item);
+    if (run.mode === 'change') return changes.prepare(change, run.item, run.fixes);
     try { return schema.check(report, run); } catch (err) { throw err instanceof schema.BadReport ? refuse(422, 'bad_report', err.message) : err; }
 }
 
 /** What the agent's program needs to begin; and to go on, when somebody was here before it. */
-async function welcome({ id, agent, item, previous, turn, files, attached }) {
-    const half = await rtdb.get(`coach/_admin/halves/${id}`);
+async function welcome({ id, agent, item, previous, turn, files, attached, fixes }) {
+    const [half, joint] = await Promise.all([rtdb.get(`coach/_admin/halves/${id}`), fixes ? changes.partsOf(fixes) : null]);
     return {
         agent: agent ? agent.name : null, item: item ? item.id : null, previous: previous ? await changes.filesOf(previous) : null,
         attached: (attached || []).map(({ name }) => `${attachments.FOLDER}${name}`),
+        joint: joint && { commit: joint.commit, baseCommit: joint.baseCommit, parts: joint.parts.length },
         before: half || turn ? { half: !!half, files: Object.values(files || {}).map(f => f.name), steps: (await steps(id)).map(s => s.text) } : null,
     };
 }
 
-/** One of the things welcome() said there are: a proof or a file of the owner by its name, in base64, or the work as it stood. */
+/** One of the things welcome() said there are: a proof or a file of the owner by its name, in base64, the work as it stood, or a part of the pull request it is to fix. */
 async function kept(run, name) {
     if (name === 'half') return rtdb.get(`coach/_admin/halves/${run.id}`);
+    const [, part] = /^joint\/(\d{1,3})$/.exec(name) || [];
+    if (part) { const files = run.fixes && await changes.partOf(run.fixes, Number(part)); return files ? JSON.stringify(files) : null; }
     const bytes = await readFile(run, name);
     return bytes && bytes.toString('base64');
 }

@@ -11,7 +11,8 @@
    together, and these screens ask it to whenever they see it is needed.
 
    The proposals that wait can also be approved all at once, into one pull
-   request (joinAll).
+   request (joinAll). When its tests fail an agent can be asked to put it
+   right (askFix): what it hands in goes into that same pull request.
    ============================================================ */
 (function () {
     'use strict';
@@ -128,7 +129,7 @@
         el('span', { class: 'row-title' }, c.title), chip(...STATUS[c.status]),
         el('span', { class: 'row-facts' }, [c.agent && c.agent.name, ago(c.at), c.files > 0 && plural(c.files, 'ficheiro', 'ficheiros'), c.pr && `pull request ${c.pr}`, c.status === 'pending' && c.error].filter(Boolean).join(' · '))))));
 
-    const stateOf = (p) => (p.ready ? ['Pronto para o merge', 'good'] : p.clash && p.clash.run ? ['A ser refeito'] : p.mends ? ['A juntar'] : p.tests === 'failure' || p.conflict ? ['Precisa de ti', 'bad'] : p.tests === 'pending' || p.tests === 'missing' ? ['A testar'] : ['Ainda não']);
+    const stateOf = (p) => (p.ready ? ['Pronto para o merge', 'good'] : p.clash && p.clash.run ? ['A ser refeito'] : p.fix && p.fix.state === 'working' ? ['A ser corrigido'] : p.mends ? ['A juntar'] : p.tests === 'failure' || p.conflict ? ['Precisa de ti', 'bad'] : p.tests === 'pending' || p.tests === 'missing' ? ['A testar'] : ['Ainda não']);
     const pullRows = (pulls) => el('ul', { class: 'rows' }, ...pulls.map(p => el('li', {}, link(`alteracoes/pr-${p.number}`, { class: 'row' },
         el('span', { class: 'row-title' }, p.title), chip(...stateOf(p)),
         el('span', { class: 'row-facts' }, [`Pull request ${p.number}`, p.clash && p.clash.run ? 'Chocava com outra alteração e foi pedida outra vez a um agente.' : p.stops[0] || 'Os testes passaram e não há conflitos.'].join(' · '))))));
@@ -168,7 +169,7 @@
         }, ({ pulls }) => pulls.rows, ({ changes, pulls }, rename, redraw) => {
             lead(link('lancar/construtor', { class: 'btn main' }, icon('plus'), 'Pedir', longer(' uma alteração')));
             const waiting = changes.rows.filter(c => ['pending', 'answer', 'opening'].includes(c.status)), shownAbove = pulls.rows.map(p => p.number), past = changes.rows.filter(c => !waiting.includes(c) && !shownAbove.includes(c.pr));
-            const ready = changes.rows.filter(c => c.status === 'pending');
+            const ready = changes.rows.filter(c => c.status === 'pending' && !c.fixes);
             const kept = el('div', {}, rows(past));
             let next = changes.next;
             const more = button('Mostrar mais', async () => {
@@ -217,7 +218,7 @@
                     if (!sure) return;
                 }
                 const { pr } = await api('change-approve', { method: 'POST', body: { id, confirmed: sensitive.length > 0 } });
-                announce('Pull request aberto');
+                announce(c.fixes ? 'Correção junta ao pull request' : 'Pull request aberto');
                 pulse();
                 go(`alteracoes/pr-${pr}`);
             };
@@ -228,12 +229,12 @@
             };
             return [
                 facts([['Estado', chip(...STATUS[c.status])], ['Agente', c.agent && el('span', { class: 'who-is' }, face(c.agent), c.agent.name)], ['Entregue', when(c.at)],
-                    ['Sobre', c.item && c.item.kind !== 'bugs' && aboutLinks(c.item)], ['Pull request', c.pr && link(`alteracoes/pr-${c.pr}`, {}, String(c.pr))],
+                    ['Corrige', c.fixes && link(`alteracoes/pr-${c.fixes.pull}`, {}, `Pull request ${c.fixes.pull}`)], ['Sobre', c.item && c.item.kind !== 'bugs' && aboutLinks(c.item)], ['Pull request', c.pr && link(`alteracoes/pr-${c.pr}`, {}, String(c.pr))],
                     ['Como foi feita', link(`execucoes/${c.id}`, {}, 'Ver a execução')], ['Tentativa anterior', c.from && link(`alteracoes/${c.from}`, {}, 'Ver')], ['Nova tentativa', c.next && link(`execucoes/${c.next}`, {}, 'Ver')], ['A tua resposta', c.reason], ['O que pediste', c.notes]]),
-                c.error && problem({ message: `O pull request não foi aberto. ${c.error}` }),
+                c.error && problem({ message: `${c.fixes ? 'A correção não entrou no pull request.' : 'O pull request não foi aberto.'} ${c.error}` }),
                 c.status === 'pending' && c.item && c.item.private && el('p', { class: 'notice' }, `${c.item.kind === 'bugs' ? 'Há bugs privados entre estes' : 'O bug é privado'}. Se aprovares, o título, o texto e o código desta proposta ficam públicos no GitHub antes de a correção estar no site. Confirma que não explicam como abusar do problema.`),
                 c.pr && el('div', { class: 'actions' }, link(`alteracoes/pr-${c.pr}`, { class: 'btn main' }, 'Ver o pull request')),
-                c.status === 'opening' && el('p', { class: 'notice' }, 'O pull request está a ser criado. Se continuar assim daqui a dois minutos, volta a abrir este ecrã.'),
+                c.status === 'opening' && el('p', { class: 'notice' }, c.fixes ? 'A correção está a entrar no pull request. Se continuar assim daqui a dois minutos, volta a abrir este ecrã.' : 'O pull request está a ser criado. Se continuar assim daqui a dois minutos, volta a abrir este ecrã.'),
                 c.status === 'opening' && button('Ver outra vez', () => redraw({ quietly: true })),
                 c.result !== 'ready' && card(RESULT[c.result] || 'O que o agente respondeu', c.question && el('p', { class: 'text' }, c.question)),
                 card(c.result === 'ready' ? 'O que muda' : 'O que o agente viu', el('p', { class: 'text' }, c.summary), ...text('Causa', c.cause), ...text('Como voltar atrás', c.revert)),
@@ -247,7 +248,7 @@
                     ...listed('Experimentado', c.tested), ...listed('Por testar', c.notTested)),
                 (c.evidence || []).length > 0 && evidence(c),
                 undecided && decide(
-                    c.status === 'pending' && button('Aprovar e abrir o pull request', approve, { kind: 'main' }),
+                    c.status === 'pending' && button(c.fixes ? `Aprovar e juntar ao pull request ${c.fixes.pull}` : 'Aprovar e abrir o pull request', approve, { kind: 'main' }),
                     button(c.status === 'answer' ? 'Responder' : 'Pedir diferente', () => again(id, c.status === 'answer' ? 'Responder ao agente' : 'O que deve ficar diferente?', c.status === 'answer' ? 'Ele recomeça com a tua resposta.' : 'O agente recomeça a partir desta proposta, com o que escreveres.', true), { kind: c.status === 'answer' ? 'main' : '' }),
                     button('Rejeitar', reject, { kind: 'bad' })),
             ];
@@ -306,7 +307,7 @@
                 await after();
             };
             const close = async () => {
-                const sure = await ask('Fechar sem fazer o merge?', [el('p', {}, p.changes ? 'O site fica como está. As propostas voltam a ficar à tua espera, e podes juntá-las outra vez ou aprová-las uma a uma.' : 'O site fica como está. O ramo continua no GitHub.')], 'Fechar o pull request', { bad: true });
+                const sure = await ask('Fechar sem fazer o merge?', [el('p', {}, p.changes ? 'O site fica como está. As propostas voltam a ficar à tua espera, e podes juntá-las outra vez ou aprová-las uma a uma.' : 'O site fica como está. O ramo continua no GitHub.'), (p.changes || []).some(c => c.fix) && el('p', {}, 'A correção do agente perde-se: foi feita para este conjunto.')], 'Fechar o pull request', { bad: true });
                 if (!sure) return;
                 await send('pull-close');
                 announce('Pull request fechado');
@@ -318,10 +319,24 @@
                 const { number: other } = await send('pull-revert');
                 go(`alteracoes/pr-${other}`);
             };
-            const redoing = p.clash && p.clash.run;
+            const askFix = async () => {
+                const key = crypto.randomUUID();
+                let run = null;
+                await ask('Pedir a um agente que corrija?', [
+                    el('p', {}, 'O agente recebe o site já com todas estas alterações, corre os testes, corrige o que falha e entrega uma proposta só com a correção.'),
+                    el('p', {}, 'Quando a aprovares, ela entra neste pull request e os testes correm outra vez.'),
+                    el('p', { class: 'soft' }, 'Gasta uma execução do teu plano.'),
+                ], 'Pedir a correção', { submit: async () => { ({ run } = await send('pull-fix', { sha: p.sha, key })); } });
+                if (run) { pulse(); go(`execucoes/${run}`); }
+            };
+            const redoing = p.clash && p.clash.run, fixing = p.fix && p.fix.state;
+            const fix = fixing === 'none' ? button('Pedir a um agente que corrija', askFix, { kind: 'main' })
+                : fixing === 'working' ? link(`execucoes/${p.fix.run}`, { class: 'btn main' }, 'Ver o agente') : fixing === 'ready' && link(`alteracoes/${p.fix.run}`, { class: 'btn main' }, 'Ver a proposta');
             return [
                 road(p, release),
-                p.open && !p.ready && el('div', { class: 'card stops' }, el('h2', {}, 'O que falta para o merge'), bullets(p.stops), redoing && el('div', { class: 'actions' }, link(`execucoes/${redoing}`, { class: 'btn main' }, 'Ver o agente'))),
+                p.open && !p.ready && el('div', { class: 'card stops' }, el('h2', {}, 'O que falta para o merge'), bullets(p.stops),
+                    fix && el('p', {}, { none: 'Um agente pode corrigir o que falha, sem desfazer o pull request.', working: 'Há um agente a corrigir o que falha. Quando acabar, recebes uma proposta para aprovar.', ready: 'O agente já respondeu. A resposta está à tua espera.' }[fixing]), fix && el('div', { class: 'actions' }, fix),
+                    redoing && el('div', { class: 'actions' }, link(`execucoes/${redoing}`, { class: 'btn main' }, 'Ver o agente'))),
                 release && release.state === 'problem' && el('div', { class: 'card stops' }, el('h2', {}, 'Problema na publicação'), el('p', {}, release.problem),
                     release.checks && bullets(release.checks.filter(k => !k.ok).map(k => `${k.name}: ${k.problem}`)),
                     el('p', {}, 'Para voltares já à versão anterior, abre o projeto na ', outside(DASHBOARD, 'Vercel'), ' e usa “Instant Rollback”. É o caminho mais rápido.'),
